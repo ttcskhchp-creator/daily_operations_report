@@ -2632,7 +2632,6 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           </div>
           <div style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="etdCriticalSummaryBadge" class="badge green">✅ Đang tính tiến độ ETD...</span>
-            <button type="button" class="sm" onclick="openTanVuScheduleModal()" title="Xem toàn bộ lịch tàu & sà lan Cảng Tân Vũ (vesselcalldaily)">📅 Lịch Tân Vũ</button>
             <button type="button" class="sm primary" onclick="openCriticalHoldsIn3D()" title="Mở thẳng các hầm trọng điểm trên màn hình 3D">🧊 Soi 3D Trọng điểm</button>
           </div>
         </div>
@@ -6589,14 +6588,25 @@ const TanVuLiveFeed = {
     });
 
     const todayVN = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const nowMs = Date.now();
     const merged = new Map();
 
-    // 1. Lọc tàu tại Tân Vũ trong ngày từ lịch Cảng vụ
+    // 1. Lọc tàu tại Tân Vũ trong ngày từ lịch Cảng vụ (loại tàu cũ thiếu ngày rời ETD)
     tanVuCalls.forEach(c => {
       if (!c.etb) return;
+      const etbDt = this.parseDateTime(c.etb);
+      const etdDt = this.parseDateTime(c.etd);
       const etbD = String(c.etb).split('T')[0];
-      const etdD = c.etd ? String(c.etd).split('T')[0] : '9999-12-31';
-      if (etbD <= todayVN && etdD >= todayVN) {
+      let keepCall = false;
+      if (etdDt) {
+        const etdD = String(c.etd).split('T')[0];
+        keepCall = (etbD <= todayVN && etdD >= todayVN);
+      } else if (etbDt) {
+        // Nếu Cảng vụ chưa có ngày rời (ETD trống), chỉ giữ tàu cập trong vòng 24h qua đến 48h tới
+        const diffH = (etbDt.getTime() - nowMs) / 3600000;
+        keepCall = (diffH >= -24 && diffH <= 48);
+      }
+      if (keepCall) {
         const name = String(c.vessel || '').trim().toUpperCase();
         const spec = catalog[name] || {};
         merged.set(name, {
@@ -7286,57 +7296,6 @@ function openReloadStowageForCutoff() {
   switchTab('tab-setup', 'upload');
   const card = document.getElementById('card-edi') || document.getElementById('uploadCardsContainer');
   if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function openTanVuScheduleModal() {
-  const list = state.tanVuLiveVessels || [];
-  const titleEl = document.getElementById('exceptionModalTitle');
-  const bodyEl = document.getElementById('exceptionModalBody');
-  const updatedStr = state.liveFeedUpdatedAt ? TanVuLiveFeed.fmtVN(state.liveFeedUpdatedAt) : 'Chưa đồng bộ';
-
-  titleEl.textContent = `⚓ Lịch Tàu & Tiến độ Cảng Tân Vũ (vesselcalldaily · ${list.length} tàu/sà lan)`;
-  bodyEl.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;">
-      <span style="color:var(--muted);">Nguồn hợp nhất 3 API JSON: <b>ePort BerthMap</b> + <b>Lịch Cảng vụ HP</b> + <b>Catalog thông số tàu</b> · Cập nhật: <b>${updatedStr}</b></span>
-      <button class="sm primary" onclick="TanVuLiveFeed.refresh().then(()=>{renderAll();openTanVuScheduleModal();})">🔄 Làm mới ngay</button>
-    </div>
-    <div class="table-wrap" style="max-height:58vh;">
-      <table>
-        <thead>
-          <tr>
-            <th>Bến</th>
-            <th>Tên tàu / Sà lan</th>
-            <th>Hãng / Loại</th>
-            <th>LOA × Beam / DWT</th>
-            <th>Cập (ATB/ETB)</th>
-            <th>Rời (ETD)</th>
-            <th>Trạng thái / Tiến độ</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${list.length ? list.map(v => {
-            const etdDt = TanVuLiveFeed.parseDateTime(v.etd);
-            const leftH = etdDt ? ((etdDt.getTime() - Date.now()) / 3600000) : null;
-            const departedRow = (leftH !== null && leftH <= 0 && (!v.on_berth_eport || (v.progress_pct !== null && v.progress_pct >= 100)));
-            const statusCell = departedRow
-              ? '<span class="badge">🚢 Đã rời cầu</span>'
-              : (v.progress_pct !== null
-                  ? `<b style="color:var(--cyan);">${v.progress_pct}%</b> <span style="color:var(--muted);font-size:10.5px;">(${v.done_plan || v.cont_teu || 'ePort'})</span>`
-                  : '<span class="badge amber">Theo kế hoạch</span>');
-            return `<tr>
-              <td><b style="color:var(--cyan);">${v.berth || '—'}</b></td>
-              <td><b>${v.vessel}</b>${v.is_barge ? ' <span class="badge">Sà lan</span>' : ''}</td>
-              <td>${v.operator || '—'}</td>
-              <td>${v.loa ? v.loa + 'm' : '—'}${v.beam ? ' × ' + v.beam + 'm' : ''}${v.dwt ? ' · ' + v.dwt + 'T' : ''}</td>
-              <td style="color:var(--green);font-weight:700;">${TanVuLiveFeed.fmtVN(v.etb)}</td>
-              <td style="color:var(--amber);font-weight:700;">${TanVuLiveFeed.fmtVN(v.etd)}</td>
-              <td>${statusCell}</td>
-            </tr>`;
-          }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tàu tại cầu Cảng Tân Vũ.</td></tr>'}
-        </tbody>
-      </table>
-    </div>`;
-  document.getElementById('exceptionModal').classList.add('open');
 }
 
 function onEtdCapConfigChange() {
