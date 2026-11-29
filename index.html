@@ -305,10 +305,10 @@ input, select {
 .step1-guard.confirmed .step1-guard-title { color: var(--green); }
 .upload-zone-locked { opacity: 0.5; pointer-events: none; filter: grayscale(0.35); }
 .edi-required-banner {
-  border: 2px solid var(--red);
-  background: rgba(220, 38, 38, 0.10);
+  border: 2px solid var(--amber);
+  background: rgba(217, 119, 6, 0.09);
   border-radius: 10px;
-  padding: 11px 14px;
+  padding: 10px 13px;
   margin-bottom: 12px;
   display: none;
   justify-content: space-between;
@@ -318,14 +318,45 @@ input, select {
 }
 .edi-required-banner.show { display: flex; }
 .upload-card.edi-first-highlight {
-  border: 2.5px solid var(--red) !important;
-  background: rgba(220, 38, 38, 0.06) !important;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+  border: 2px dashed var(--amber) !important;
+  background: rgba(217, 119, 6, 0.05) !important;
+  box-shadow: none;
 }
-.upload-card.sub-locked-by-edi {
-  opacity: 0.48;
-  pointer-events: none;
-  filter: grayscale(0.4);
+.edi-reminder-toast {
+  position: fixed;
+  right: 14px;
+  bottom: 16px;
+  z-index: 1200;
+  width: min(390px, calc(100vw - 24px));
+  background: var(--card);
+  border: 2px solid var(--amber);
+  border-left: 5px solid var(--amber);
+  border-radius: 12px;
+  padding: 11px 13px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  animation: ediToastIn 0.22s ease;
+}
+.edi-reminder-toast.show { display: flex; }
+@keyframes ediToastIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+:root[data-view="mobile"] .edi-reminder-toast {
+  right: 10px;
+  left: 10px;
+  width: auto;
+  bottom: 72px;
+}
+@media (max-width: 768px) {
+  .edi-reminder-toast {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    bottom: 72px;
+  }
 }
 .upload-lock-notice {
   background: rgba(220,38,38,0.09);
@@ -2158,8 +2189,8 @@ button.primary{background:var(--cyan);border-color:var(--cyan);}
 :root[data-theme="dark"] #tab-setup .upload-card{background:rgba(15,34,56,.7);border-color:#2c4a6b;}
 #tab-setup .upload-card.loaded{border:1px solid var(--green);background:#f3fbf7;}
 :root[data-theme="dark"] #tab-setup .upload-card.loaded{background:#0f2a22;}
-#tab-setup .upload-card.edi-first-highlight{border:1.5px solid #e08b85 !important;background:#fff7f6 !important;box-shadow:none;}
-:root[data-theme="dark"] #tab-setup .upload-card.edi-first-highlight{background:#2a1618 !important;}
+#tab-setup .upload-card.edi-first-highlight{border:1.5px dashed #d97706 !important;background:#fffaf0 !important;box-shadow:none;}
+:root[data-theme="dark"] #tab-setup .upload-card.edi-first-highlight{background:#2a2312 !important;}
 #tab-setup .badge{background:var(--tint);color:var(--cyan);font-weight:750;}
 #tab-setup .badge.red{background:#fdecea;color:#b42318;}
 #tab-setup .badge.green{background:#e6f6ef;color:#0a7a53;}
@@ -2503,12 +2534,15 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
     <div class="edi-required-banner" id="globalEdiRequiredBanner">
       <div style="flex:1;min-width:240px;">
-        <div style="font-weight:900;font-size:13px;color:var(--red);">🚨 YÊU CẦU BẮT BUỘC: TÀU NÀY CHƯA CÓ DỮ LIỆU SƠ ĐỒ .ASC ($604) HOẶC .EDI (BAPLIE)</div>
-        <div style="font-size:11.5px;margin-top:2px;">
-          Tàu <b id="ediBannerVesselName" style="color:var(--cyan);">—</b> chưa từng được ai nạp file <b>.ASC / .EDI</b> trên Cloud. Hệ thống yêu cầu <b>nạp file EDI / ASC đầu tiên</b> để dựng sơ đồ hầm – bay – vị trí dự kiến trước khi gọi hàng hoặc chạy Bot OM.
+        <div style="font-weight:900;font-size:12.5px;color:var(--amber);">💡 KHUYẾN NGHỊ KHI LÀM HÀNG XUẤT: TÀU CHƯA CÓ SƠ ĐỒ .ASC ($604) / .EDI (BAPLIE)</div>
+        <div style="font-size:11.5px;margin-top:2px;" id="ediBannerDescText">
+          Tàu <b id="ediBannerVesselName" style="color:var(--cyan);">—</b> chưa từng nạp file <b>.ASC / .EDI</b> trên Cloud. Nếu chỉ xem <b>Hàng nhập</b>, bạn vẫn nạp SBP / Job List &amp; chạy Bot OM bình thường. Khi làm <b>Hàng xuất</b>, khuyến nghị nạp <b>.ASC / .EDI</b> để dựng sơ đồ hầm – bay – 3D &amp; gọi đuổi chính xác <i>(tự nhắc lại mỗi 10 phút nếu chưa nạp)</i>.
         </div>
       </div>
-      <button class="danger" onclick="jumpToMandatoryEdiUpload()">📂 Nạp file EDI / ASC ngay</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="warning sm" onclick="jumpToMandatoryEdiUpload()">📂 Nạp .ASC / .EDI</button>
+        <button class="sm" onclick="EdiAscReminderEngine.snooze(10)" title="Ẩn tạm và tự nhắc lại sau 10 phút nếu vẫn chưa nạp .ASC / .EDI">⏰ Nhắc sau 10p</button>
+      </div>
     </div>
     
     <div class="cat-legend" aria-label="Chú giải màu">
@@ -3077,16 +3111,16 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           🔒 Các ô nạp file đang KHÓA AN TOÀN. Hãy bấm nút "Xác nhận đúng tàu này để mở nạp file" ở Bước 1 phía trên!
         </div>
         <div id="ediFirstStepNotice" class="upload-lock-notice" style="display:none;background:rgba(217,119,6,0.12);border-color:var(--amber);color:var(--amber);">
-          ⚠️ <b>BƯỚC 2A (BẮT BUỘC ĐẦU TIÊN):</b> Tàu này chưa có file <b>.ASC ($604) / .EDI</b>. Vui lòng <b>liên hệ bộ phận Shiplanner</b> để lấy file sơ đồ dự kiến (<b>không chạy Bot được</b>) và nạp vào <b>Ô 1 (viền đỏ)</b> trước; sau khi nạp xong, các danh sách Reserved / Final / Job List (có thể chạy Bot OM) sẽ tự động mở khóa!
+          💡 <b>KHUYẾN NGHỊ KHI LÀM HÀNG XUẤT:</b> Tàu này chưa có file <b>.ASC ($604) / .EDI</b>. Nếu chỉ theo dõi <b>Hàng nhập</b>, bạn có thể nạp ngay <b>Ô 4 (Job List)</b>, <b>Ô 5 (SBP)</b> hoặc bật <b>Bot OM</b> mà không cần nạp .ASC. Khi chuẩn bị làm <b>Hàng xuất</b>, liên hệ <b>Shiplanner</b> nạp file vào <b>Ô 1</b> (hệ thống tự nhắc lại mỗi 10 phút nếu chưa nạp).
         </div>
 
         <div class="upload-grid upload-zone-locked" id="uploadCardsContainer">
           <div class="upload-card optional" id="card-edi">
             <div>
-              <span class="badge red">Ô 1 · BẮT BUỘC ĐẦU TIÊN (Không chạy Bot)</span>
+              <span class="badge amber">Ô 1 · Khuyến nghị Hàng xuất (Không chạy Bot)</span>
               <h4 style="margin:6px 0 4px;">1. Sơ đồ .ASC ($604) / .EDI & Chỉ dẫn xếp</h4>
               <div style="font-size:11px;color:var(--muted);">
-                <b>Liên hệ bộ phận Shiplanner</b> để lấy file sơ đồ hãng tàu (<b>không chạy Bot được</b>). Nạp <b>.asc ($604)</b>, <b>.edi</b> hoặc <b>chỉ dẫn xếp (.xlsx)</b> trước tiên.
+                <b>Khuyến nghị khi làm Hàng xuất</b> (xem Hàng nhập chưa cần nạp). Lấy từ <b>Shiplanner</b> để nạp <b>.asc ($604)</b>, <b>.edi</b> hoặc <b>chỉ dẫn xếp (.xlsx)</b>.
               </div>
             </div>
             <div>
@@ -3281,7 +3315,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   <div class="ft-inner">
     <span class="chp-logo" role="img" aria-label="Cảng Hải Phòng"></span>
     <div class="ft-text">
-      <b>CẢNG HẢI PHÒNG · Since 1874</b>
+      <b>CẢNG HẢI PHÒNG · Từ năm 1874</b>
       <span>Vận hành bởi Trung tâm Khai thác và Dịch vụ Khách hàng</span>
     </div>
   </div>
@@ -3306,6 +3340,19 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <div style="display:flex;justify-content:flex-end;margin-top:12px;padding-top:8px;border-top:1px solid var(--line);">
       <button class="primary sm" onclick="closeModal('helpInfoModal')">Đã hiểu</button>
     </div>
+  </div>
+</div>
+
+<!-- THẺ NHẮC KHUYẾN NGHỊ NẠP .ASC / .EDI ĐỊNH KỲ 10 PHÚT/LẦN -->
+<div class="edi-reminder-toast" id="ediAscReminderToast" role="status" aria-live="polite">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+    <strong style="font-size:12px;color:var(--amber);">💡 Khuyến nghị nạp .ASC / .EDI (Hàng xuất)</strong>
+    <span class="badge amber" id="ediToastCycleBadge">Nhắc mỗi 10p</span>
+  </div>
+  <div id="ediToastBodyText" style="font-size:11.5px;line-height:1.45;color:var(--ink);"></div>
+  <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:2px;">
+    <button type="button" class="sm" onclick="EdiAscReminderEngine.snooze(10)">⏰ Để sau (nhắc sau 10p)</button>
+    <button type="button" class="warning sm" onclick="EdiAscReminderEngine.dismissToastOnly();jumpToMandatoryEdiUpload()">📂 Nạp .ASC / .EDI ngay</button>
   </div>
 </div>
 
@@ -3602,8 +3649,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <!-- BƯỚC 1: NẠP FILE ASC / EDI -->
     <div class="wiz-pane active" id="wpane-1">
       <div style="background:rgba(2,132,199,0.08);border:1px solid var(--cyan);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;">
-        <b>Bước 1/5 — Nạp sơ đồ dự kiến .ASC ($604) hoặc .EDI (BAPLIE):</b><br>
-        Hệ thống tự động đọc số vị trí container, số Bay/Hầm và nhận diện sơ bộ Tier trên boong / dưới hầm.
+        <b>Bước 1/5 — Nạp sơ đồ dự kiến .ASC ($604) hoặc .EDI (BAPLIE) <i>(Khuyến nghị khi làm Hàng xuất)</i>:</b><br>
+        Hệ thống tự động đọc vị trí container dự kiến, Bay/Hầm và nhận diện Tier trên boong / dưới hầm. Nếu mới chỉ theo dõi <b>Hàng nhập</b>, bạn có thể bấm <b>Tiếp theo</b> để bỏ qua bước này (hệ thống sẽ nhắc lại mỗi 10 phút cho đến khi nạp).
       </div>
       <div class="form-field">
         <label>Chọn file .ASC ($604), .EDI (BAPLIE) hoặc Chỉ dẫn xếp (.xlsx):</label>
@@ -4501,8 +4548,9 @@ const CloudRepo = {
       renderAll();
       if (opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
         ScreenStateManager.restoreAfterDataLoad();
-      } else if (!hasVesselEdiOrAscData()) {
-        switchTab('tab-upload');
+      }
+      if (typeof EdiAscReminderEngine !== 'undefined') {
+        EdiAscReminderEngine.onSessionChanged();
       }
 
       this.setStatus('● Đã đồng bộ Cloud');
@@ -7765,8 +7813,162 @@ function jumpToMandatoryEdiUpload() {
   }
 }
 
+const EdiAscReminderEngine = {
+  INTERVAL_MS: 10 * 60 * 1000, // Nhắc lại liên tục cứ 10 phút 1 lần nếu tàu chưa có dữ liệu .ASC / .EDI
+  _snoozedUntilBySession: {},
+  _lastToastAtBySession: {},
+  _remindCountBySession: {},
+
+  _storageKey(sid) {
+    return `tos_edi_asc_rem_v1_${sid || 'DEFAULT'}`;
+  },
+
+  _loadLastTs(sid) {
+    if (!sid) return 0;
+    if (this._lastToastAtBySession[sid]) return this._lastToastAtBySession[sid];
+    try {
+      const v = parseInt(localStorage.getItem(this._storageKey(sid)) || '0', 10);
+      if (v > 0) this._lastToastAtBySession[sid] = v;
+      return v || 0;
+    } catch (e) { return 0; }
+  },
+
+  _saveLastTs(sid, ts) {
+    if (!sid) return;
+    this._lastToastAtBySession[sid] = ts;
+    try { localStorage.setItem(this._storageKey(sid), String(ts)); } catch (e) {}
+  },
+
+  isSnoozed(sid = state.sessionId) {
+    const until = this._snoozedUntilBySession[sid] || 0;
+    return Date.now() < until;
+  },
+
+  dismissToastOnly() {
+    document.getElementById('ediAscReminderToast')?.classList.remove('show');
+  },
+
+  snooze(mins = 10) {
+    const sid = state.sessionId;
+    if (!sid) return;
+    const now = Date.now();
+    this._snoozedUntilBySession[sid] = now + mins * 60 * 1000;
+    this._saveLastTs(sid, now);
+    this.dismissToastOnly();
+    const banner = document.getElementById('globalEdiRequiredBanner');
+    if (banner) banner.classList.remove('show');
+  },
+
+  onEdiLoaded() {
+    const sid = state.sessionId;
+    if (sid) {
+      delete this._snoozedUntilBySession[sid];
+      delete this._lastToastAtBySession[sid];
+      delete this._remindCountBySession[sid];
+      try { localStorage.removeItem(this._storageKey(sid)); } catch (e) {}
+    }
+    this.dismissToastOnly();
+    updateEdiFirstRequirementUI();
+  },
+
+  onSessionChanged() {
+    this.dismissToastOnly();
+    if (!state.sessionId || hasVesselEdiOrAscData()) {
+      updateEdiFirstRequirementUI();
+      return;
+    }
+    // Khi mới chuyển sang tàu chưa có .ASC / .EDI, đặt mốc đếm 10 phút nếu chưa có mốc trước đó
+    const sid = state.sessionId;
+    const lastTs = this._loadLastTs(sid);
+    if (!lastTs) {
+      this._saveLastTs(sid, Date.now());
+    }
+    updateEdiFirstRequirementUI();
+    // Nếu đã quá 10 phút từ lần nhắc gần nhất của tàu này thì nhắc ngay
+    if (lastTs && (Date.now() - lastTs >= this.INTERVAL_MS)) {
+      this.triggerReminder(false);
+    }
+  },
+
+  getExportContextCount() {
+    const expJobs = (state.liveJobs || []).filter(j => j.io === 'Export' || j.job_type === 'Xếp tàu' || /xuất\s*tàu/i.test(j.out_plan || ''));
+    const expRemJobs = expJobs.filter(j => j.status === 'A' || j.status === 'B').length;
+    const resCnt = (state.reservedExport || []).length;
+    const finCnt = (state.finalLoading || []).filter(f => !f.cancel).length;
+    return Math.max(expRemJobs, resCnt, finCnt);
+  },
+
+  triggerReminder(forceNow = false) {
+    const sid = state.sessionId;
+    if (!sid || !AdminPinGuard.isUnlocked()) return;
+    if (hasVesselEdiOrAscData()) {
+      this.onEdiLoaded();
+      return;
+    }
+    const now = Date.now();
+    const lastTs = this._loadLastTs(sid);
+    if (!forceNow && lastTs && (now - lastTs < this.INTERVAL_MS)) return;
+    if (!forceNow && this.isSnoozed(sid)) return;
+
+    delete this._snoozedUntilBySession[sid];
+    this._saveLastTs(sid, now);
+    this._remindCountBySession[sid] = (this._remindCountBySession[sid] || 0) + 1;
+    const cnt = this._remindCountBySession[sid];
+    const expCnt = this.getExportContextCount();
+    const hm = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+    // Mở lại banner khuyến nghị trên Tab 1 (nếu đã ẩn tạm trước đó)
+    updateEdiFirstRequirementUI();
+    // Bỏ qua trạng thái dismiss của thẻ nhắc ASC trong Cockpit để nhắc lại sau mỗi 10 phút
+    if (state.dismissedRecs && state.dismissedRecs.has('AL_EDI_ASC_REC')) {
+      state.dismissedRecs.delete('AL_EDI_ASC_REC');
+      saveDismissedRecs();
+    }
+
+    const bodyEl = document.getElementById('ediToastBodyText');
+    const badgeEl = document.getElementById('ediToastCycleBadge');
+    const toastEl = document.getElementById('ediAscReminderToast');
+    const contextLine = expCnt > 0
+      ? `Tàu <b>${sid}</b> đang có <b>${expCnt} container Hàng xuất</b> nhưng chưa nạp sơ đồ <b>.ASC ($604) / .EDI</b>.`
+      : `Tàu <b>${sid}</b> chưa có dữ liệu <b>.ASC ($604) / .EDI</b> (đang xem Hàng nhập vẫn dùng bình thường).`;
+    if (bodyEl) {
+      bodyEl.innerHTML = `${contextLine}<br><span style="color:var(--muted);">Khi làm Hàng xuất, khuyến nghị nạp file .ASC / .EDI (Ô 1) để dựng sơ đồ hầm – 3D &amp; gọi đuổi chính xác.</span>`;
+    }
+    if (badgeEl) badgeEl.textContent = `Nhắc lần ${cnt} · ${hm}`;
+    if (toastEl) toastEl.classList.add('show');
+
+    // Gửi 1 thông báo khuyến nghị vào Hộp thư (mỗi mốc 10 phút tối đa 1 lần)
+    if (typeof ShiftHistoryManager !== 'undefined') {
+      ShiftHistoryManager.pushRecommendations([{
+        severity: 'warn',
+        title: `💡 [${hm}] Khuyến nghị nạp .ASC / .EDI cho tàu ${sid} khi làm Hàng xuất`,
+        detail: expCnt > 0
+          ? `Tàu đang có ${expCnt} cont Hàng xuất nhưng chưa có sơ đồ .ASC/.EDI trên Cloud. Nạp tại Cài đặt → Ô 1 để tối ưu gọi hàng & 3D.`
+          : `Nếu chỉ xem Hàng nhập chưa cần nạp. Khi chuyển sang làm Hàng xuất, vui lòng nạp file .ASC/.EDI tại Cài đặt → Ô 1.`
+      }]);
+    }
+  },
+
+  tick() {
+    if (!AdminPinGuard.isUnlocked() || !state.sessionId) return;
+    if (hasVesselEdiOrAscData()) {
+      this.dismissToastOnly();
+      return;
+    }
+    const sid = state.sessionId;
+    const lastTs = this._loadLastTs(sid);
+    if (!lastTs) {
+      this._saveLastTs(sid, Date.now());
+      return;
+    }
+    if (Date.now() - lastTs >= this.INTERVAL_MS && !this.isSnoozed(sid)) {
+      this.triggerReminder(false);
+    }
+  }
+};
+
 function updateEdiFirstRequirementUI() {
-  const missingEdi = !hasVesselEdiOrAscData();
+  const missingEdi = Boolean(state.sessionId) && !hasVesselEdiOrAscData();
   const globalBanner = document.getElementById('globalEdiRequiredBanner');
   const bannerVessel = document.getElementById('ediBannerVesselName');
   const ediNotice = document.getElementById('ediFirstStepNotice');
@@ -7774,8 +7976,11 @@ function updateEdiFirstRequirementUI() {
   const otherCards = ['card-sbp', 'card-final', 'card-reserved', 'card-jobs'].map(id => document.getElementById(id)).filter(Boolean);
   const vesselUnlocked = VesselUploadGuard.isUnlocked(state.sessionId);
 
-  if (bannerVessel) bannerVessel.textContent = state.sessionId;
-  if (globalBanner) globalBanner.classList.toggle('show', missingEdi);
+  if (bannerVessel) bannerVessel.textContent = state.sessionId || '—';
+  if (globalBanner) {
+    const snoozed = typeof EdiAscReminderEngine !== 'undefined' && EdiAscReminderEngine.isSnoozed(state.sessionId);
+    globalBanner.classList.toggle('show', missingEdi && !snoozed);
+  }
 
   if (cardEdi) {
     cardEdi.classList.toggle('edi-first-highlight', missingEdi);
@@ -7783,8 +7988,9 @@ function updateEdiFirstRequirementUI() {
   if (ediNotice) {
     ediNotice.style.display = (vesselUnlocked && missingEdi) ? 'block' : 'none';
   }
+  // Không khóa các ô nạp file khác để người dùng xem Hàng nhập (SBP / Job List) hoặc chạy Bot OM thoải mái
   otherCards.forEach(c => {
-    c.classList.toggle('sub-locked-by-edi', vesselUnlocked && missingEdi);
+    c.classList.remove('sub-locked-by-edi');
   });
 }
 
@@ -7837,11 +8043,11 @@ function handleUploadExcel(evt, kind) {
     evt.target.value = '';
     return;
   }
-  if (!hasVesselEdiOrAscData()) {
-    alert('🚨 BẮT BUỘC NẠP FILE EDI HOẶC ASC ĐẦU TIÊN!\n\nTàu [' + state.sessionId + '] chưa có dữ liệu .ASC ($604) hoặc .EDI (BAPLIE).\nVui lòng nạp file EDI/ASC ở Ô 5 trước rồi mới nạp các danh sách khác!');
-    evt.target.value = '';
-    jumpToMandatoryEdiUpload();
-    return;
+  if (!hasVesselEdiOrAscData() && (kind === 'reserved' || kind === 'final')) {
+    // Chỉ khuyến nghị khi nạp dữ liệu Hàng xuất (không chặn upload; Hàng nhập SBP/Job List nạp bình thường)
+    if (typeof EdiAscReminderEngine !== 'undefined') {
+      setTimeout(() => EdiAscReminderEngine.triggerReminder(true), 600);
+    }
   }
   const file = evt.target.files[0];
   if (!file) return;
@@ -7938,6 +8144,7 @@ function handleUploadEdiOrStowage(evt) {
         Object.assign(state.stowageInstructions, DataAdapters.normalizeStowageInstructions(rows));
         setCardStatus('edi', `✓ ${state.preStowagePlan.length} vị trí + ${Object.keys(state.stowageInstructions).length} chỉ dẫn`, true);
         await CloudRepo.uploadFile(state.sessionId, 'edi_stowage.json', { instructions: state.stowageInstructions, preStowage: state.preStowagePlan });
+        EdiAscReminderEngine.onEdiLoaded();
         renderAll();
       };
       reader.readAsArrayBuffer(file);
@@ -7956,7 +8163,7 @@ function handleUploadEdiOrStowage(evt) {
         setCardStatus('edi', `✓ ${state.preStowagePlan.length} vị trí (${res.detectedVessel || file.name})`, true);
         await CloudRepo.saveSessionMeta();
         await CloudRepo.uploadFile(state.sessionId, 'edi_stowage.json', { instructions: state.stowageInstructions, preStowage: state.preStowagePlan });
-        updateEdiFirstRequirementUI();
+        EdiAscReminderEngine.onEdiLoaded();
         renderAll();
         openPostAscSetupModal(res.items);
       };
@@ -11062,6 +11269,18 @@ function renderOpsCockpitAndTicker(pool) {
       });
     }
   });
+  if (state.sessionId && !hasVesselEdiOrAscData()) {
+    const expNeedCount = pool.filter(isRemAB).length;
+    issues.push({
+      id: 'EDI_ASC_REC',
+      severity: 'warn',
+      title: expNeedCount > 0
+        ? `💡 Chưa nạp sơ đồ .ASC / .EDI (${expNeedCount} cont Hàng xuất) — Khuyến nghị nạp để tối ưu xếp & 3D`
+        : '💡 Chưa nạp sơ đồ .ASC / .EDI (xem Hàng nhập bình thường; nạp khi làm Hàng xuất)',
+      detail: 'Không bắt buộc khi mới xem Hàng nhập. Khuyến nghị nạp file .ASC ($604) / .EDI tại Cài đặt → Ô 1 khi bắt đầu làm Hàng xuất (tự nhắc lại mỗi 10 phút).',
+      action: "jumpToMandatoryEdiUpload()"
+    });
+  }
   if (noJobList.length > 0) {
     issues.push({ severity: 'warn', title: `${noJobList.length} cont Final chưa có Job trên OM`, detail: 'Cần báo bộ phận Data / Hãng tàu kiểm tra bắn job bổ sung.', action: "openExceptionModal('NO_JOB')" });
   }
@@ -11891,7 +12110,7 @@ const HELP_TOPICS = {
     title: '⚙️ Quy trình Nạp File & Chạy Bot OM cho người mới',
     html: `
       <ol>
-        <li><b>Bước 1 (Bắt buộc đầu tiên):</b> Liên hệ bộ phận <b>Shiplanner</b> để lấy file sơ đồ <b>.ASC ($604) / .EDI</b> (<b>không chạy Bot được</b>) và nạp vào <b>Ô 1</b>.</li>
+        <li><b>Bước 1 (Khuyến nghị khi làm Hàng xuất):</b> Nếu chỉ theo dõi <b>Hàng nhập</b>, bạn có thể nạp ngay <b>SBP (Ô 5)</b>, <b>Job List (Ô 4)</b> hoặc chạy <b>Bot OM</b> mà chưa cần nạp .ASC. Khi làm <b>Hàng xuất</b>, liên hệ <b>Shiplanner</b> nạp file sơ đồ <b>.ASC ($604) / .EDI</b> vào <b>Ô 1</b> (hệ thống tự nhắc lại mỗi 10 phút nếu chưa nạp).</li>
         <li><b>Bước 2 (Có thể chạy Bot OM):</b> Các danh sách <b>Reserved</b>, <b>Final Loading List</b> và <b>Thay đổi công việc tàu (Job List)</b> có thể bật <b>🤖 Bot OM</b> tự động cập nhật mỗi 5 phút hoặc nạp Excel thủ công.</li>
         <li><b>Bước 3:</b> Chọn thiết bị cẩu, hướng cập mạn (Trái/Phải) và bấm <b>⚡ Tự chia Hầm đúng ray</b> (mặc định vẽ gọn 12 hầm).</li>
         <li><b>Bước 4:</b> Kiểm tra danh mục bãi ngoài (số km + số xe mặc định 05 xe) và khung giờ cao điểm.</li>
@@ -12369,12 +12588,9 @@ async function startRemoteBot() {
   }
 
   if (!hasVesselEdiOrAscData()) {
-    msgEl.style.color = 'var(--red)';
-    msgEl.innerHTML = '🚨 Tàu <b>' + state.sessionId + '</b> chưa có file <b>.EDI hoặc .ASC</b>! Bắt buộc nạp file EDI/ASC đầu tiên ở <b>Cài đặt → Ô 1</b> trước khi chạy Bot OM.';
-    alert('🚨 BẮT BUỘC NẠP FILE EDI / ASC ĐẦU TIÊN!\n\nTàu [' + state.sessionId + '] chưa có dữ liệu sơ đồ .ASC ($604) hoặc .EDI (BAPLIE) trên Cloud.\nHệ thống sẽ chuyển bạn tới Ô 1 để nạp file EDI/ASC trước.');
-    closeModal('botControlModal');
-    jumpToMandatoryEdiUpload();
-    return;
+    // Không chặn chạy Bot OM (để vẫn xem tiến độ Hàng nhập / Job List bình thường); chỉ nhắc nhẹ nếu chuẩn bị làm Hàng xuất
+    msgEl.style.color = 'var(--amber)';
+    msgEl.innerHTML = '💡 Lưu ý: Tàu chưa có sơ đồ <b>.ASC / .EDI</b> (xem Hàng nhập bình thường; khi làm Hàng xuất khuyến nghị nạp thêm ở Ô 1). Đang tiếp tục xếp hàng đợi Bot...';
   }
 
   if (!(await AdminPinGuard.requireAuth(`xếp tàu ${state.sessionId} vào hàng đợi Bot OM`))) return;
@@ -14334,9 +14550,12 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 10000);
 
-  // Kiểm tra trạng thái Bot mỗi 15 giây (chỉ chạy khi thiết bị đã mở khóa PIN)
+  // Kiểm tra trạng thái Bot mỗi 15 giây & kiểm tra chu kỳ nhắc khuyến nghị nạp .ASC / .EDI (10 phút/lần)
   botStatusTimer = setInterval(() => {
-    if (AdminPinGuard.isUnlocked()) refreshBotCommandStatus(false);
+    if (AdminPinGuard.isUnlocked()) {
+      refreshBotCommandStatus(false);
+      EdiAscReminderEngine.tick();
+    }
   }, 15000);
 });
 </script>
