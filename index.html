@@ -10331,14 +10331,14 @@ function openBayPopup(bay) {
     <div class="table-wrap">
       <div style="text-align:center;font-size:10.5px;font-weight:850;color:var(--cyan);margin-bottom:3px;">▲ TRÊN BOONG (TIER ≥ ${effDeckMin})</div>
       <table class="bay-matrix">
-        <thead><tr><th>Tier \ Row</th>${deckRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+        <thead><tr><th>Tier \\ Row</th>${deckRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
         <tbody>${deckTiers.map(t => renderTierRow(t, true, deckRows)).join('')}</tbody>
       </table>
       <div style="margin:6px auto;max-width:100%;padding:3px 10px;text-align:center;font-size:10px;font-weight:850;color:#fff;border-radius:4px;background:repeating-linear-gradient(45deg,#334155,#334155 6px,#475569 6px,#475569 12px);">
         ══════════ NẮP HẦM (TIER &lt; ${effDeckMin} DƯỚI HẦM) ══════════
       </div>
       <table class="bay-matrix">
-        <thead><tr><th>Tier \ Row</th>${holdRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+        <thead><tr><th>Tier \\ Row</th>${holdRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
         <tbody>${holdTiers.map(t => renderTierRow(t, false, holdRows)).join('')}</tbody>
       </table>
     </div>
@@ -11098,10 +11098,10 @@ function classifyCargoTypes(item) {
   const f = item.instFlags || DataAdapters.parseInstructionFlags(inst);
   const types = [];
   if (f.isReefer || iso.includes('R') || /RF|RH|REEF/.test(sz)) types.push('RF');
-  if (f.isDanger || / DG |IMDG|DANGER/.test(inst)) types.push('DG');
-  if (f.isOog || / OOG | OH | OG | AK /.test(inst)) types.push('OOG');
-  if (iso.includes('U') || / OT |OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
-  if (iso.includes('P') || / FR |FLAT/.test(sz + ' ' + inst)) types.push('FR');
+  if (f.isDanger || /DG|IMDG|DANGER/.test(inst)) types.push('DG');
+  if (f.isOog || /OOG|OH|OG|AK/.test(inst)) types.push('OOG');
+  if (iso.includes('U') || /OT|OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
+  if (iso.includes('P') || /FR|FLAT/.test(sz + ' ' + inst)) types.push('FR');
   if (types.length === 0) types.push('GP');
   return types;
 }
@@ -14608,7 +14608,7 @@ const Hold3DEngine = {
                   kind: 'ROB_INFERRED', isExplicitRob: false,
                   bay: role.aftBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.aftBay}${rec.row}${tStr}`,
                   cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40' tầng trên'
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
                 });
               } else if (!hasF && hasA && baySet.has(role.foreBay)) {
                 const k = `${role.foreBay}_${rec.row}_${tStr}`;
@@ -14617,7 +14617,7 @@ const Hold3DEngine = {
                   kind: 'ROB_INFERRED', isExplicitRob: false,
                   bay: role.foreBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.foreBay}${rec.row}${tStr}`,
                   cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40' tầng trên'
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
                 });
               } else {
                 const k = `${rec.bay}_${rec.row}_${tStr}`;
