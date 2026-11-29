@@ -10012,18 +10012,34 @@ function renderHoldsAndChase() {
     holds.map(h => `<option value="${h.hold}">${h.label} (Bay ${h.bays.join(', ')})</option>`).join('');
   chaseFilter.value = holds.some(h => String(h.hold) === prevVal) ? prevVal : 'ALL';
 
+  const deckTierMinOv = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
   document.getElementById('holdsOverviewGrid').innerHTML = holds.map(h => {
-    const expInH = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && h.bays.includes(p.bay); });
+    const expInH = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && h.bays.includes(p.bay); });
     const expDone = expInH.filter(c => c.jobStatus === 'C').length;
     const expReadyB = expInH.filter(c => c.jobStatus === 'B').length;
     const expHoldA = expInH.filter(c => c.jobStatus === 'A').length;
+    const expRem = expInH.length - expDone;
+    let expUnderRem = 0, expDeckRem = 0;
+    expInH.forEach(c => {
+      if (c.jobStatus === 'C') return;
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv);
+      if (p && p.tierNum >= deckTierMinOv) expDeckRem++;
+      else expUnderRem++;
+    });
     const expPct = expInH.length ? Math.round((expDone / expInH.length) * 100) : 0;
 
-    const impInH = impJobs.filter(j => { const p = DataAdapters.parsePos6(j.pos); return p && h.bays.includes(p.bay); });
+    const impInH = impJobs.filter(j => { const p = DataAdapters.parsePos6(j.pos, deckTierMinOv); return p && h.bays.includes(p.bay); });
     const impDone = impInH.filter(j => j.status === 'C').length;
     const impReadyB = impInH.filter(j => j.status === 'B').length;
     const impHoldA = impInH.filter(j => j.status === 'A').length;
     const impRem = impInH.length - impDone;
+    let impUnderRem = 0, impDeckRem = 0;
+    impInH.forEach(j => {
+      if (j.status === 'C') return;
+      const p = DataAdapters.parsePos6(j.pos, deckTierMinOv);
+      if (p && p.tierNum >= deckTierMinOv) impDeckRem++;
+      else impUnderRem++;
+    });
     const impPct = impInH.length ? Math.round((impDone / impInH.length) * 100) : 100;
 
     return `
@@ -10037,9 +10053,15 @@ function renderHoldsAndChase() {
             ${holds.length > 1 ? `<button class="sm" style="padding:1px 6px;min-height:22px;" title="Xóa hầm này" onclick="removeManualHold(${h.hold})">✕</button>` : ''}
           </div>
         </div>
-        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
-          <span>Nhập: <b style="color:var(--cyan)">${impDone}/${impInH.length}</b> (còn ${impRem})</span>
-          <span>Xuất: <b style="color:var(--green)">${expDone}/${expInH.length}</b> (còn ${expReadyB + expHoldA})</span>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;flex-direction:column;gap:2px;">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
+            <span>Nhập: <b style="color:var(--cyan)">${impDone}/${impInH.length}</b></span>
+            <span>${impRem === 0 ? '<b style="color:var(--green)">✓ Sạch nhập</b>' : `Còn <b style="color:var(--ink)">${impRem}</b> (Hầm: <b>${impUnderRem}</b> · Boong: <b>${impDeckRem}</b>)`}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
+            <span>Xuất: <b style="color:var(--green)">${expDone}/${expInH.length}</b> (${expPct}%)</span>
+            <span>${expRem === 0 ? (expInH.length ? '<b style="color:var(--green)">✓ Xong xuất</b>' : 'Còn 0') : `Còn <b style="color:var(--ink)">${expRem}</b> (Hầm: <b>${expUnderRem}</b> · Boong: <b>${expDeckRem}</b>)`}</span>
+          </div>
         </div>
         <div class="prog-track" title="Tiến độ Dỡ Nhập: ${impPct}%"><div class="prog-fill imp" style="width:${impPct}%"></div></div>
         <div class="prog-track" title="Tiến độ Xếp Xuất: ${expPct}%"><div class="prog-fill" style="width:${expPct}%"></div></div>
@@ -10535,7 +10557,7 @@ function renderCranesSetup() {
                 <td>
                   <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
                     <button class="sm ${c.paused ? 'danger' : 'warning'}" onclick="toggleCranePause('${c.id}')" title="Báo thiết bị dừng sự cố / hỏng hóc để hiện PA tiếp ứng & thay thế">
-                      ${c.paused ? `▶ Chạy lại (${mm}:${ss})` : '⏸ Dừng hỏng'}
+                      ${c.paused ? `▶ Chạy lại (<span class="crane-pause-timer" data-crane-id="${c.id}">${mm}:${ss}</span>)` : '⏸ Dừng hỏng'}
                     </button>
                     <button class="sm" style="color:var(--red);border-color:rgba(220,38,38,0.4);" onclick="cutCraneFromWork('${c.id}')" title="Loại thiết bị này khỏi danh sách làm tàu">
                       ✕ Loại TB
@@ -10553,7 +10575,7 @@ function renderCranesSetup() {
   const plans = CraneEngine.buildFailoverPlans(state, PRESET_CRANES);
   document.getElementById('failoverAdvicePanel').innerHTML = plans.map(p => `
     <div style="border:1px solid var(--red);background:rgba(220,38,38,0.08);border-radius:8px;padding:10px;margin-top:8px;">
-      <strong style="color:var(--red);">⚠️ Sự cố ${p.crane.id} (Gián đoạn ${p.pausedMins}p · Hụt ~${p.lostMoves} moves · Ràng buộc ray):</strong>
+      <strong style="color:var(--red);">⚠️ Sự cố ${p.crane.id} (<span class="crane-failover-timer" data-crane-id="${p.crane.id}">Gián đoạn ${p.pausedMins}p · Hụt ~${p.lostMoves} moves</span> · Ràng buộc ray):</strong>
       <div style="margin-top:6px;font-size:11.5px;display:flex;flex-direction:column;gap:6px;">
         <div>• <b>PA A (Chỉ cẩu liền kề trên ray — không vượt mặt):</b>
           ${p.planA_neighbors.length ? p.planA_neighbors.map(n => `
@@ -10594,10 +10616,43 @@ function updateCraneMode(craneId, mode) {
   saveCraneAndVesselConfigPersist();
   renderAll();
 }
+function updatePausedCraneTimersOnly() {
+  if (!state.cranes.some(c => c.active && c.paused)) return;
+  const now = Date.now();
+  document.querySelectorAll('.crane-pause-timer[data-crane-id]').forEach(el => {
+    const cId = el.getAttribute('data-crane-id');
+    const c = state.cranes.find(x => x.id === cId && x.active && x.paused);
+    if (!c) return;
+    const sec = c.pauseStart ? Math.max(0, Math.floor((now - c.pauseStart) / 1000)) : 0;
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    el.textContent = `${mm}:${ss}`;
+  });
+  document.querySelectorAll('.crane-failover-timer[data-crane-id]').forEach(el => {
+    const cId = el.getAttribute('data-crane-id');
+    const c = state.cranes.find(x => x.id === cId && x.active && x.paused);
+    if (!c) return;
+    const sec = c.pauseStart ? Math.max(0, Math.floor((now - c.pauseStart) / 1000)) : 0;
+    const pausedMins = Math.max(1, Math.round(sec / 60));
+    const lostMoves = Math.max(1, Math.round((pausedMins / 60) * (c.rate || 25)));
+    el.textContent = `Gián đoạn ${pausedMins}p · Hụt ~${lostMoves} moves`;
+  });
+}
+
+function isUserEditingCranesPanel() {
+  const ae = document.activeElement;
+  if (!ae || !/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
+  return Boolean(ae.closest('#craneAssignmentTable, #failoverAdvicePanel'));
+}
+
 function updateCraneHolds(craneId, str) {
   const c = state.cranes.find(x => x.id === craneId);
   const maxH = Math.max(1, state.holdConfig.length);
-  if (c) c.holds = str.split(',').map(x => parseInt(x.trim(), 10)).filter(n => n >= 1 && n <= maxH);
+  if (c) {
+    c.holds = Array.from(new Set(
+      String(str || '').split(/[\s,;]+/).map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= maxH)
+    ));
+  }
   saveCraneAndVesselConfigPersist();
   renderAll();
 }
@@ -10622,8 +10677,21 @@ function swapBackupCrane(oldId) {
   const newId = sel ? sel.value : 'QC09';
   const o = state.cranes.find(c => c.id === oldId);
   if (o && newId) {
-    state.cranes.push({ id: newId, active: true, mode: o.mode, holds: [...o.holds], paused: false, pauseStart: null, rate: o.rate });
+    const existing = state.cranes.find(c => c.id === newId);
+    if (existing) {
+      existing.active = true;
+      existing.mode = o.mode;
+      existing.holds = [...o.holds];
+      existing.paused = false;
+      existing.pauseStart = null;
+      existing.rate = o.rate || existing.rate || 25;
+    } else {
+      state.cranes.push({ id: newId, active: true, mode: o.mode, holds: [...o.holds], paused: false, pauseStart: null, rate: o.rate });
+    }
     o.active = false;
+    o.paused = false;
+    o.pauseStart = null;
+    ShiftHistoryManager.logAction('THAY THẾ CẨU', `Thay ${oldId} bằng thiết bị dự phòng ${newId}`);
   }
   saveCraneAndVesselConfigPersist();
   renderAll();
@@ -11142,10 +11210,10 @@ function classifyCargoTypes(item) {
   const f = item.instFlags || DataAdapters.parseInstructionFlags(inst);
   const types = [];
   if (f.isReefer || iso.includes('R') || /RF|RH|REEF/.test(sz)) types.push('RF');
-  if (f.isDanger || /DG|IMDG|DANGER/.test(inst)) types.push('DG');
-  if (f.isOog || /OOG|OH|OG|AK/.test(inst)) types.push('OOG');
-  if (iso.includes('U') || /OT|OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
-  if (iso.includes('P') || /FR|FLAT/.test(sz + ' ' + inst)) types.push('FR');
+  if (f.isDanger || / DG |IMDG|DANGER/.test(inst)) types.push('DG');
+  if (f.isOog || / OOG | OH | OG | AK /.test(inst)) types.push('OOG');
+  if (iso.includes('U') || / OT |OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
+  if (iso.includes('P') || / FR |FLAT/.test(sz + ' ' + inst)) types.push('FR');
   if (types.length === 0) types.push('GP');
   return types;
 }
@@ -11845,7 +11913,7 @@ function openCraneSetupForDevice(craneId = '') {
 function cutCraneFromWork(craneId) {
   if (!confirm(`Xác nhận CẮT LÀM VIỆC thiết bị ${craneId} (tắt khỏi danh sách cẩu đang chạy tàu này)?`)) return;
   const c = state.cranes.find(x => x.id === craneId);
-  if (c) c.active = false;
+  if (c) { c.active = false; c.paused = false; c.pauseStart = null; }
   ShiftHistoryManager.logAction('CẮT CẨU', `Cắt làm việc thiết bị ${craneId}`);
   saveCraneAndVesselConfigPersist();
   renderAll();
@@ -13657,7 +13725,7 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
     if (cloudChanged) {
       renderCallableCargoSummary(pool);
       renderHoldsAndChase();
-      renderCranesSetup();
+      if (!isUserEditingCranesPanel()) renderCranesSetup();
     }
     if (typeof renderHold3DViews === 'function' && (
       document.getElementById('hold3DModal')?.classList.contains('open') ||
@@ -13689,7 +13757,7 @@ setInterval(() => {
 }, 60000);
 
 setInterval(() => {
-  if (state.cranes.some(c => c.active && c.paused)) renderCranesSetup();
+  updatePausedCraneTimersOnly();
 }, 1000);
 
 
@@ -14709,14 +14777,25 @@ const Hold3DEngine = {
         });
       }
 
-      let underDeckRemain = 0;
-      let onDeckRemain = 0;
-      rawSlotRecords.forEach(rec => {
-        if (rec.kind === 'PLANNED_ASC') {
-          if (rec.tierNum >= effDeckMin) onDeckRemain++;
-          else underDeckRemain++;
-        }
+      let impUnderDeckRemain = 0;
+      let impOnDeckRemain = 0;
+      impListH.forEach(j => {
+        if (j.status === 'C') return;
+        if (j.p && j.p.tierNum >= effDeckMin) impOnDeckRemain++;
+        else impUnderDeckRemain++;
       });
+
+      let expUnderDeckRemain = 0;
+      let expOnDeckRemain = 0;
+      expInH.forEach(c => {
+        if (c.jobStatus === 'C') return;
+        const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
+        if (p && p.tierNum >= effDeckMin) expOnDeckRemain++;
+        else expUnderDeckRemain++;
+      });
+
+      const underDeckRemain = impUnderDeckRemain + expUnderDeckRemain;
+      const onDeckRemain = impOnDeckRemain + expOnDeckRemain;
 
       return {
         hold: h, holdBays, baySet, filteredBays, rawSlotRecords, displayedRecords,
@@ -14724,7 +14803,9 @@ const Hold3DEngine = {
         progress: {
           holdNo: h.hold, label: h.label, bays: holdBays, ownerCranes,
           expTotal: expInH.length, expDone, expReadyB, expHoldA, expRemain, expPct,
+          expUnderDeckRemain, expOnDeckRemain,
           impTotal: impListH.length, impDone, impRemain, impPct,
+          impUnderDeckRemain, impOnDeckRemain,
           underDeckRemain, onDeckRemain,
           counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: waitingExpCount, rob: 0, shadow40: 0 }
         }
@@ -16030,7 +16111,7 @@ function renderHold3DPicker(prefix, summaryList, model) {
 function renderHold3DCompareStrip(prefix, model) {
   const wrap = document.getElementById(`${prefix}3dCompareWrap`);
   if (!wrap) return;
-  if (!model || !model.holdUnits || model.holdUnits.length < 2) {
+  if (!model || !model.holdUnits || model.holdUnits.length < 1) {
     wrap.classList.remove('show');
     wrap.innerHTML = '';
     return;
@@ -16038,26 +16119,50 @@ function renderHold3DCompareStrip(prefix, model) {
 
   wrap.classList.add('show');
   const units = model.holdUnits;
-  const lagging = units.find(u => u.progress.paceTag === 'LAGGING');
-  const leading = units.find(u => u.progress.paceTag === 'LEADING');
-  const totalUnderRem = units.reduce((s, u) => s + u.progress.underDeckRemain, 0);
-  const totalDeckRem = units.reduce((s, u) => s + u.progress.onDeckRemain, 0);
-  const totalImpRem = units.reduce((s, u) => s + u.progress.impRemain, 0);
+  const isMulti = units.length > 1;
+  const lagging = isMulti ? units.find(u => u.progress.paceTag === 'LAGGING') : null;
+  const leading = isMulti ? units.find(u => u.progress.paceTag === 'LEADING') : null;
 
-  const deltaBadge = model.deltaPct >= 15
-    ? `<span class="badge red">⚠️ Lệch tiến độ Xuất: Δ${model.deltaPct}%</span>`
-    : `<span class="badge green">✅ Tiến độ khá đều (Δ${model.deltaPct}%)</span>`;
+  const totalImpRem = units.reduce((s, u) => s + (u.progress.impRemain || 0), 0);
+  const totalImpUnder = units.reduce((s, u) => s + (u.progress.impUnderDeckRemain || 0), 0);
+  const totalImpDeck = units.reduce((s, u) => s + (u.progress.impOnDeckRemain || 0), 0);
 
-  const alignHint = (lagging && leading && model.deltaPct >= 10)
-    ? `<span>💡 Căn chỉnh: <b>${lagging.progress.label}</b> (${lagging.progress.expPct}%) đang chậm hơn <b>${leading.progress.label}</b> (${leading.progress.expPct}%) → ưu tiên cấp hàng bãi TV gần & mở B cho <b>${lagging.progress.label}</b>.</span>`
-    : `<span>Đang đối chiếu <b>${units.length} hầm</b> · Tồn chung: Nhập còn <b>${totalImpRem}</b> · Dưới hầm còn <b>${totalUnderRem}</b> · Boong còn <b>${totalDeckRem}</b>.</span>`;
+  const totalExpRem = units.reduce((s, u) => s + (u.progress.expRemain || 0), 0);
+  const totalExpUnder = units.reduce((s, u) => s + (u.progress.expUnderDeckRemain || 0), 0);
+  const totalExpDeck = units.reduce((s, u) => s + (u.progress.expOnDeckRemain || 0), 0);
+
+  const deltaBadge = isMulti
+    ? (model.deltaPct >= 15
+        ? `<span class="badge red">⚠️ Lệch tiến độ Xuất: Δ${model.deltaPct}%</span>`
+        : `<span class="badge green">✅ Tiến độ khá đều (Δ${model.deltaPct}%)</span>`)
+    : `<span class="badge">Tổng tồn: ${totalImpRem + totalExpRem} cont</span>`;
+
+  const totalsSummaryHtml = `
+    <div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;">
+      <span>📥 <b style="color:var(--cyan);">Nhập còn ${totalImpRem}</b> (Dưới hầm: <b style="color:var(--ink);">${totalImpUnder}</b> · Boong: <b style="color:var(--ink);">${totalImpDeck}</b>)</span>
+      <span>📤 <b style="color:var(--green);">Xuất còn ${totalExpRem}</b> (Dưới hầm: <b style="color:var(--ink);">${totalExpUnder}</b> · Boong: <b style="color:var(--ink);">${totalExpDeck}</b>)</span>
+    </div>`;
+
+  const alignExtraHtml = (lagging && leading && model.deltaPct >= 10)
+    ? `<div style="margin-top:3px;color:var(--amber);">💡 Căn chỉnh: <b>${lagging.progress.label}</b> (${lagging.progress.expPct}%) đang chậm hơn <b>${leading.progress.label}</b> (${leading.progress.expPct}%) → ưu tiên cấp hàng bãi TV gần & mở B cho <b>${lagging.progress.label}</b>.</div>`
+    : '';
 
   const cardsHtml = units.map(u => {
     const p = u.progress;
-    const cls = p.paceTag === 'LAGGING' ? 'lagging' : (p.paceTag === 'LEADING' ? 'leading' : '');
-    const pacePill = p.paceTag === 'LAGGING'
-      ? '<span class="badge red">🐢 Chậm nhất</span>'
-      : (p.paceTag === 'LEADING' ? '<span class="badge green">🚀 Nhanh nhất</span>' : '<span class="badge">⚖️ Cân nhịp</span>');
+    const cls = isMulti ? (p.paceTag === 'LAGGING' ? 'lagging' : (p.paceTag === 'LEADING' ? 'leading' : '')) : '';
+    const pacePill = isMulti
+      ? (p.paceTag === 'LAGGING'
+          ? '<span class="badge red">🐢 Chậm nhất</span>'
+          : (p.paceTag === 'LEADING' ? '<span class="badge green">🚀 Nhanh nhất</span>' : '<span class="badge">⚖️ Cân nhịp</span>'))
+      : '';
+
+    const impRightHtml = p.impRemain === 0
+      ? '<b style="color:var(--green);">✓ Sạch nhập</b>'
+      : `Còn <b style="color:var(--ink);">${p.impRemain}</b> <span style="font-size:9.5px;">(Hầm: <b style="color:var(--ink);">${p.impUnderDeckRemain}</b> · Boong: <b style="color:var(--ink);">${p.impOnDeckRemain}</b>)</span>`;
+
+    const expRightHtml = p.expRemain === 0
+      ? (p.expTotal > 0 ? '<b style="color:var(--green);">✓ Xong xuất</b>' : '<span>Còn 0</span>')
+      : `Còn <b style="color:var(--ink);">${p.expRemain}</b> <span style="font-size:9.5px;">(Hầm: <b style="color:var(--ink);">${p.expUnderDeckRemain}</b> · Boong: <b style="color:var(--ink);">${p.expOnDeckRemain}</b>)</span>`;
 
     return `
       <div class="hold3d-cmp-card ${cls}">
@@ -16065,17 +16170,23 @@ function renderHold3DCompareStrip(prefix, model) {
           <strong style="color:var(--cyan);cursor:pointer;" onclick="openHoldDetailPopup(${p.holdNo})">${p.label} ${p.ownerCranes.length ? `(${p.ownerCranes.join('/')})` : ''}</strong>
           <div style="display:flex;align-items:center;gap:4px;">
             ${pacePill}
-            <button class="sm" style="padding:0 5px;min-height:20px;" title="Bỏ tích hầm này" onclick="toggleHold3DSelection(${p.holdNo}, false)">✕</button>
+            ${isMulti ? `<button class="sm" style="padding:0 5px;min-height:20px;" title="Bỏ tích hầm này" onclick="toggleHold3DSelection(${p.holdNo}, false)">✕</button>` : ''}
           </div>
         </div>
-        <div style="margin-top:4px;font-size:10.5px;color:var(--muted);">
-          <div class="hold3d-cmp-row"><span>Nhập: <b>${p.impDone}/${p.impTotal}</b></span><span>${p.impRemain === 0 ? '✓ Sạch nhập' : `Còn ${p.impRemain}`}</span></div>
+        <div style="margin-top:5px;font-size:10.5px;color:var(--muted);">
+          <div class="hold3d-cmp-row">
+            <span>Nhập: <b style="color:var(--cyan);">${p.impDone}/${p.impTotal}</b></span>
+            <span>${impRightHtml}</span>
+          </div>
           <div class="prog-track" style="height:5px;"><div class="prog-fill imp" style="width:${p.impPct}%"></div></div>
-          <div class="hold3d-cmp-row" style="margin-top:3px;"><span>Xuất: <b style="color:var(--ink);">${p.expDone}/${p.expTotal}</b></span><b style="color:${p.paceTag === 'LAGGING' ? 'var(--red)' : 'var(--green)'};">${p.expPct}%</b></div>
+          <div class="hold3d-cmp-row" style="margin-top:4px;">
+            <span>Xuất: <b style="color:var(--green);">${p.expDone}/${p.expTotal}</b> <span style="font-size:9.5px;">(${p.expPct}%)</span></span>
+            <span>${expRightHtml}</span>
+          </div>
           <div class="prog-track" style="height:5px;"><div class="prog-fill" style="width:${p.expPct}%;background:${p.paceTag === 'LAGGING' ? 'var(--red)' : 'var(--green)'};"></div></div>
         </div>
         <div style="margin-top:4px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
-          <span>Hầm còn: <b style="color:var(--ink);">${p.underDeckRemain}</b> · Boong: <b style="color:var(--ink);">${p.onDeckRemain}</b></span>
+          <span>Tổng còn: <b style="color:var(--ink);">${p.impRemain + p.expRemain}</b> (Hầm: <b>${p.underDeckRemain}</b> · Boong: <b>${p.onDeckRemain}</b>)</span>
           <span>B:${p.expReadyB} / A:${p.expHoldA} · ROB:${p.counts.rob}</span>
         </div>
         ${u.etd && u.etd.totalRem > 0 ? `
@@ -16089,10 +16200,10 @@ function renderHold3DCompareStrip(prefix, model) {
   wrap.innerHTML = `
     <div class="hold3d-compare-head">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-        <strong>📊 Đối chiếu & Căn chỉnh Tiến độ (${units.length} Hầm)</strong>
+        <strong>${isMulti ? `📊 Đối chiếu & Căn chỉnh Tiến độ (${units.length} Hầm)` : `📊 Tiến độ & Tồn Hầm / Boong (${units[0].progress.label})`}</strong>
         ${deltaBadge}
       </div>
-      <div style="font-size:11px;color:var(--muted);">${alignHint}</div>
+      <div style="font-size:11px;color:var(--muted);">${totalsSummaryHtml}${alignExtraHtml}</div>
     </div>
     <div class="hold3d-compare-grid">${cardsHtml}</div>
   `;
