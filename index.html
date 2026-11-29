@@ -3079,8 +3079,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <label class="hold3d-check" title="Tách riêng các Bay 20'/40' dọc trục để quan sát không bị che khuất">
             <input type="checkbox" id="inline3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
           </label>
-          <label class="hold3d-check" title="Bật / Tắt hiển thị các khối xám ROB (để lại / suy đoán đỡ tầng)">
-            <input type="checkbox" id="inline3dShowRob" checked onchange="onHold3DControlChange('showRob', this.checked)"> Hiện ROB
+          <label class="hold3d-check" title="Mặc định tắt để tránh suy đoán ROB lung tung (vẫn luôn hiện ROB thật có trên tàu). Tích bật nếu muốn ước lượng khối đỡ tầng dưới cont đang nằm thật trên tàu.">
+            <input type="checkbox" id="inline3dShowRob" onchange="onHold3DControlChange('showRob', this.checked)"> Suy đoán ROB
           </label>
           <label class="hold3d-check" id="inline3dExtRobWrap" title="Suy đoán thêm các khối xám đậm đối xứng trong phạm vi vỏ tàu">
             <input type="checkbox" id="inline3dExtRob" onchange="onHold3DControlChange('extendedRob', this.checked)"> ROB đối xứng
@@ -3565,8 +3565,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <label class="hold3d-check">
         <input type="checkbox" id="modal3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
       </label>
-      <label class="hold3d-check" title="Bật / Tắt hiển thị các khối xám ROB (để lại / suy đoán đỡ tầng)">
-        <input type="checkbox" id="modal3dShowRob" checked onchange="onHold3DControlChange('showRob', this.checked)"> Hiện ROB
+      <label class="hold3d-check" title="Mặc định tắt để tránh suy đoán ROB lung tung (vẫn luôn hiện ROB thật có trên tàu). Tích bật nếu muốn ước lượng khối đỡ tầng dưới cont đang nằm thật trên tàu.">
+        <input type="checkbox" id="modal3dShowRob" onchange="onHold3DControlChange('showRob', this.checked)"> Suy đoán ROB
       </label>
       <label class="hold3d-check" id="modal3dExtRobWrap" title="Suy đoán thêm các khối xám đậm đối xứng trong phạm vi vỏ tàu">
         <input type="checkbox" id="modal3dExtRob" onchange="onHold3DControlChange('extendedRob', this.checked)"> ROB đối xứng
@@ -4198,7 +4198,7 @@ const state = {
     colorMode: 'POD', // 'POD' | 'WEIGHT'
     zoneFilter: 'ALL', // 'ALL' | 'HOLD' | 'DECK'
     separateBays: false,
-    showRob: true,
+    showRob: false,
     extendedRob: false,
     showDischargedImp: false,
     hideFloatingLabels: false,
@@ -4839,17 +4839,26 @@ const DataAdapters = {
     };
   },
 
-  // Kiểm tra vị trí 6 số có phải tọa độ tàu hợp lệ theo ngưỡng hầm / boong đã cài đặt hay không
-  // (Ngăn chặn số niêm chì 6 chữ số như 031746, 015768, 016485 làm méo sơ đồ hầm 2D/3D)
-  isValidVesselPos(p, holdMaxTier = 24, deckTierMin = 80) {
+  // Ước lượng Row tối đa hợp lý theo bề rộng tàu (Beam) để chặn số niêm chì 6 số lọt thành Row 18/20
+  getMaxPlausibleRow(beamM = 27.6) {
+    const B = parseFloat(beamM) || 27.6;
+    const raw = Math.ceil(B / 2.35) + 2;
+    const evenCap = raw % 2 === 0 ? raw : raw + 1;
+    return Math.min(20, Math.max(12, evenCap));
+  },
+
+  // Kiểm tra vị trí 6 số có phải tọa độ tàu hợp lệ theo ngưỡng hầm / boong & bề rộng tàu hay không
+  // (Ngăn chặn số niêm chì 6 chữ số như 031746, 015768, 022022 làm méo sơ đồ hầm 2D/3D)
+  isValidVesselPos(p, holdMaxTier = 16, deckTierMin = 80, maxRowNum = 20) {
     if (!p) return false;
     const bNum = p.bayNum !== undefined ? p.bayNum : parseInt(p.bay, 10);
     const rNum = p.rowNum !== undefined ? p.rowNum : parseInt(p.row, 10);
     const tNum = p.tierNum !== undefined ? p.tierNum : parseInt(p.tier, 10);
     if (isNaN(bNum) || bNum < 1 || bNum > 62) return false;
-    if (isNaN(rNum) || rNum < 0 || rNum > 22) return false;
+    const rCap = Math.min(20, Math.max(8, parseInt(maxRowNum, 10) || 20));
+    if (isNaN(rNum) || rNum < 0 || rNum > rCap) return false;
     if (isNaN(tNum) || tNum < 2 || tNum > 98 || tNum % 2 !== 0) return false;
-    const maxH = Math.max(2, parseInt(holdMaxTier, 10) || 24);
+    const maxH = Math.min(18, Math.max(2, parseInt(holdMaxTier, 10) || 16));
     const minD = Math.max(60, parseInt(deckTierMin, 10) || 80);
     return (tNum >= 2 && tNum <= maxH) || (tNum >= minD && tNum <= 98);
   },
@@ -5129,14 +5138,17 @@ const DataAdapters = {
           pod = fpod;
         }
       }
+      const statusVal = String(r.status || r['Trạng thái công việc'] || '').trim().toUpperCase();
+      // Hàng xuất chưa xếp (A/B) trên PL-TOS chưa có vị trí tàu -> ép rỗng để chặn tuyệt đối số niêm chì 6 số lọt từ dữ liệu bot cũ
+      const safePosRaw = (io === 'Export' && statusVal !== 'C') ? '' : (p ? p.raw : '');
       return {
         cntr, io,
         job_type: jobType || (io === 'Export' ? 'Xếp tàu' : 'Dỡ tàu'),
         out_plan: outPlan,
-        status: String(r.status || r['Trạng thái công việc'] || '').trim().toUpperCase(),
+        status: statusVal,
         crane: String(r.crane || r['Mã thiết bị'] || '').trim().toUpperCase(),
         truck: String(r.truck || r['Xe kéo'] || '').trim(),
-        pos: p ? p.raw : '',
+        pos: safePosRaw,
         pol,
         pod,
         fpod,
@@ -5425,16 +5437,20 @@ const HoldLayoutEngine = {
     const baySet = new Set();
     const deckMin = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
     const holdMax = Math.max(12, parseInt(document.getElementById('cfgHoldMaxTier')?.value, 10) || 12);
+    const maxRow = DataAdapters.getMaxPlausibleRow(document.getElementById('cfgBeam')?.value || 27.6);
     const add = (p) => {
       const parsed = DataAdapters.parsePos6(p, deckMin);
       if (!parsed || !parsed.bay) return;
-      if (DataAdapters.isValidVesselPos(parsed, Math.max(24, holdMax), Math.min(70, deckMin))) {
+      if (DataAdapters.isValidVesselPos(parsed, Math.max(16, holdMax), Math.min(80, deckMin), maxRow)) {
         baySet.add(parsed.bay);
       }
     };
     (st.sbpImport || []).forEach(x => add(x.pos));
     (st.preStowagePlan || []).forEach(x => add(x.pos));
-    (st.liveJobs || []).forEach(x => add(x.pos));
+    (st.liveJobs || []).forEach(x => {
+      if (x.io === 'Export' && x.status !== 'C') return;
+      add(x.pos);
+    });
     return Array.from(baySet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
   },
 
@@ -5443,30 +5459,40 @@ const HoldLayoutEngine = {
     const orderedBlocks = [];
 
     if (nums.length > 0) {
-      // Tự gom cụm Bay theo đúng cấu trúc thực tế của tàu (hỗ trợ đầy đủ cả các Bay 40' chia hết cho 4 như 12, 16, 20, 24!)
+      // Ưu tiên bảo toàn nguyên bộ 3 bay của mỗi khối Cont 40' [e-1, e, e+1] trong cùng 1 hầm (không bao giờ cắt đôi cont 40'!)
       const numSet = new Set(nums);
       const claimed = new Set();
       const clusters = [];
 
-      // 1. Mỗi Bay chẵn (40') tự gom với 2 Bay lẻ kề bên (e-1, e, e+1) nếu có mặt trong sơ đồ tàu
+      // 1. Mọi Bay chẵn (40') luôn giữ nguyên cụm đủ 3 bay [e-1, e, e+1] để xếp đủ 40' (VD: có Bay 30 -> tự giữ đủ 29-30-31)
       nums.filter(n => n % 2 === 0).forEach(e => {
         const grp = [];
-        if (numSet.has(e - 1) && !claimed.has(e - 1)) { grp.push(e - 1); claimed.add(e - 1); }
-        grp.push(e); claimed.add(e);
-        if (numSet.has(e + 1) && !claimed.has(e + 1)) { grp.push(e + 1); claimed.add(e + 1); }
+        if (e - 1 >= 1 && !claimed.has(e - 1)) {
+          grp.push(e - 1);
+          claimed.add(e - 1);
+        }
+        grp.push(e);
+        claimed.add(e);
+        const conflictRightEven = numSet.has(e + 2);
+        if (!claimed.has(e + 1) && (!conflictRightEven || (numSet.has(e + 1) && e % 4 === 2))) {
+          grp.push(e + 1);
+          claimed.add(e + 1);
+        }
         clusters.push(grp);
       });
 
-      // 2. Các Bay lẻ còn lại (không có Bay chẵn kèm): ghép cặp 2 Bay lẻ liên tiếp cách nhau 2 (VD: 33 & 35)
+      // 2. Các Bay lẻ còn lại: nếu 2 bay lẻ cách nhau 2 (VD: 33 & 35) -> tự bổ sung bay 40' ở giữa [33, 34, 35] để xếp đủ 40'
       const remOdds = nums.filter(n => n % 2 === 1 && !claimed.has(n));
       for (let i = 0; i < remOdds.length; i++) {
         const a = remOdds[i];
         const b = remOdds[i + 1];
-        if (b !== undefined && b - a === 2) {
-          clusters.push([a, b]);
+        if (b !== undefined && b - a === 2 && !claimed.has(a + 1)) {
+          clusters.push([a, a + 1, b]);
+          claimed.add(a); claimed.add(a + 1); claimed.add(b);
           i++;
         } else {
           clusters.push([a]);
+          claimed.add(a);
         }
       }
 
@@ -8279,7 +8305,7 @@ const ScreenStateManager = {
         colorMode: state.hold3d.colorMode || 'POD',
         zoneFilter: state.hold3d.zoneFilter || 'ALL',
         separateBays: Boolean(state.hold3d.separateBays),
-        showRob: state.hold3d.showRob !== false,
+        showRob: Boolean(state.hold3d.showRob),
         extendedRob: Boolean(state.hold3d.extendedRob),
         showDischargedImp: Boolean(state.hold3d.showDischargedImp),
         hideFloatingLabels: Boolean(state.hold3d.hideFloatingLabels),
@@ -10130,169 +10156,185 @@ function renderRollingChaseByHold() {
 
 function openBayPopup(bay) {
   const cfg = getLiveVesselCfg();
-  const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
-  const expInBay = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && p.bay === bay; });
+  const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
+  const cfgHoldMax = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
+  const maxRowAllowed = DataAdapters.getMaxPlausibleRow(cfg.beam_m);
+  const pool = UnifiedPoolBuilder.build(state, effDeckMin);
+  const holdNo = HoldLayoutEngine.getHoldByBay(bay, state.holdConfig);
+  const holdObj = (state.holdConfig || []).find(h => h.hold === holdNo);
+  const holdBays = holdObj ? holdObj.bays : [bay];
+  const role = Hold3DEngine.getBayRole(bay, holdBays);
+  const partnerBays = role.kind === '40'
+    ? [role.foreBay, role.aftBay].filter(Boolean)
+    : [role.evenBay].filter(Boolean);
 
-  // Đọc thêm container Nhập (Dỡ tàu) từ file Thay đổi công việc tàu (liveJobs) & SBP
-  const impMap = new Map();
-  (state.sbpImport || []).forEach(s => {
-    const p = DataAdapters.parsePos6(s.pos);
-    if (p && p.bay === bay) {
-      impMap.set(s.cntr, { cntr: s.cntr, pos: p, status: 'B', pod: s.pod || 'HPH', weight: Number(s.weight) || 0, isImport: true });
-    }
-  });
-  (state.liveJobs || []).filter(j => j.io === 'Import' || j.job_type === 'Dỡ tàu').forEach(j => {
-    const p = DataAdapters.parsePos6(j.pos);
-    if (p && p.bay === bay) {
-      const prev = impMap.get(j.cntr);
-      const inferredSize = j.size || (prev ? prev.size : (String(j.iso || '').startsWith('2') || (p.bayNum % 2 === 1) ? '20DC' : '40HC'));
-      impMap.set(j.cntr, {
-        cntr: j.cntr,
-        pos: p,
-        status: j.status || (prev ? prev.status : 'B'),
-        pol: j.pol || (prev ? prev.pol : ''),
-        pod: j.pod || (prev ? prev.pod : 'VNTVP'),
-        weight: prev ? prev.weight : 0,
-        size: inferredSize,
-        iso: j.iso || (prev ? prev.iso : ''),
-        crane: j.crane || '',
-        isImport: true
+  const isPlausible2D = (p) => p && DataAdapters.isValidVesselPos(p, Math.max(16, cfgHoldMax), effDeckMin, maxRowAllowed);
+
+  const collectForBay = (targetBay) => {
+    const expList = pool.filter(c => {
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
+      return p && p.bay === targetBay && isPlausible2D(p);
+    });
+    const impM = new Map();
+    (state.sbpImport || []).forEach(s => {
+      const p = DataAdapters.parsePos6(s.pos, effDeckMin);
+      if (p && p.bay === targetBay && isPlausible2D(p)) {
+        const sz = s.size || (String(s.iso || '').startsWith('2') || (p.bayNum % 2 === 1) ? '20DC' : '40HC');
+        impM.set(s.cntr, { cntr: s.cntr, pos: p, status: 'B', pol: '', pod: s.pod || 'VNTVP', weight: Number(s.weight) || 0, size: sz, iso: s.iso || '', crane: '', isImport: true });
+      }
+    });
+    (state.liveJobs || []).filter(j => j.io === 'Import' || j.job_type === 'Dỡ tàu').forEach(j => {
+      const p = DataAdapters.parsePos6(j.pos, effDeckMin);
+      if (p && p.bay === targetBay && isPlausible2D(p)) {
+        const prev = impM.get(j.cntr);
+        const inferredSize = j.size || (prev ? prev.size : (String(j.iso || '').startsWith('2') || (p.bayNum % 2 === 1) ? '20DC' : '40HC'));
+        impM.set(j.cntr, {
+          cntr: j.cntr, pos: p,
+          status: j.status || (prev ? prev.status : 'B'),
+          pol: j.pol || (prev ? prev.pol : ''),
+          pod: j.pod || (prev ? prev.pod : 'VNTVP'),
+          weight: prev ? prev.weight : 0,
+          size: inferredSize,
+          iso: j.iso || (prev ? prev.iso : ''),
+          crane: j.crane || '',
+          isImport: true
+        });
+      }
+    });
+    return { expList, impList: Array.from(impM.values()) };
+  };
+
+  const buildSlotMap = (expList, impList, mode) => {
+    const sm = {};
+    const pts = [];
+    const addExpPt = (c) => {
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
+      if (!p) return null;
+      pts.push(p);
+      return p;
+    };
+    if (mode === 'IMPORT_ONLY') {
+      impList.forEach(imp => { pts.push(imp.pos); sm[`${imp.pos.row}_${imp.pos.tier}`] = imp; });
+    } else if (mode === 'EXPORT_ONLY') {
+      expList.forEach(c => { const p = addExpPt(c); if (p) sm[`${p.row}_${p.tier}`] = c; });
+    } else {
+      expList.filter(c => c.jobStatus === 'C').forEach(c => { const p = addExpPt(c); if (p) sm[`${p.row}_${p.tier}`] = c; });
+      impList.filter(imp => imp.status !== 'C').forEach(imp => {
+        pts.push(imp.pos);
+        const k = `${imp.pos.row}_${imp.pos.tier}`;
+        if (!sm[k]) sm[k] = { ...imp, waitingExport: null };
+      });
+      expList.filter(c => c.jobStatus !== 'C').forEach(c => {
+        const p = addExpPt(c);
+        if (!p) return;
+        const k = `${p.row}_${p.tier}`;
+        if (!sm[k]) sm[k] = c;
+        else if (sm[k].isImport && sm[k].status !== 'C') sm[k].waitingExport = c;
+      });
+      impList.filter(imp => imp.status === 'C').forEach(imp => {
+        pts.push(imp.pos);
+        const k = `${imp.pos.row}_${imp.pos.tier}`;
+        if (!sm[k]) sm[k] = imp;
       });
     }
-  });
-  const impInBay = Array.from(impMap.values());
+    return { sm, pts };
+  };
+
+  const cargoMode2D = state.hold3d.cargoMode || 'MIXED';
+  const mainData = collectForBay(bay);
+  const expInBay = mainData.expList;
+  const impInBay = mainData.impList;
   const impRemain = impInBay.filter(x => x.status !== 'C').length;
 
-  const holdNo = HoldLayoutEngine.getHoldByBay(bay, state.holdConfig);
+  const { sm: slotMap, pts: mainPts } = buildSlotMap(expInBay, impInBay, cargoMode2D);
+  const allPoints = [...mainPts];
+
+  const shadowMap = {};
+  partnerBays.forEach(pb => {
+    const pData = collectForBay(pb);
+    const { sm: pSlotMap } = buildSlotMap(pData.expList, pData.impList, cargoMode2D);
+    Object.entries(pSlotMap).forEach(([k, rec]) => {
+      if (slotMap[k]) return;
+      const [rStr, tStr] = k.split('_');
+      const pPt = DataAdapters.parsePos6(`${pb}${rStr}${tStr}`, effDeckMin);
+      if (pPt) allPoints.push(pPt);
+      if (!shadowMap[k]) shadowMap[k] = [];
+      shadowMap[k].push({ srcBay: pb, shadowKind: role.kind === '40' ? '20' : '40', rec });
+    });
+  });
+  const shadowCount = Object.keys(shadowMap).length;
+
   window._currentBayModalHold = holdNo;
   window._currentBayModalBay = bay;
   document.getElementById('bayModalTitle').textContent =
-    `Sơ đồ Bay ${bay} (HOLD ${String(holdNo).padStart(2,'0')}) · Nhập còn ${impRemain}/${impInBay.length} · Xuất ${expInBay.length} cont`;
+    `Sơ đồ Bay ${bay} (${role.kind === '40' ? '40ft' : '20ft'} · HOLD ${String(holdNo).padStart(2,'0')}) · Nhập còn ${impRemain}/${impInBay.length} · Xuất ${expInBay.length}${shadowCount ? ` · Bóng ${role.kind === '40' ? '20ft' : '40ft'}: ${shadowCount}` : ''}`;
 
-  // Đồng bộ chế độ xem 2D cùng chế độ 3D (Hỗn hợp / Chỉ Nhập / Chỉ Xuất)
-  const cargoMode2D = state.hold3d.cargoMode || 'MIXED';
-  const allPoints = [];
-  const slotMap = {};
-  const addExpPoint = (c) => {
-    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos);
-    if (!p) return null;
-    allPoints.push(p);
-    return p;
-  };
-
-  if (cargoMode2D === 'IMPORT_ONLY') {
-    impInBay.forEach(imp => {
-      allPoints.push(imp.pos);
-      slotMap[`${imp.pos.row}_${imp.pos.tier}`] = imp;
-    });
-  } else if (cargoMode2D === 'EXPORT_ONLY') {
-    expInBay.forEach(c => {
-      const p = addExpPoint(c);
-      if (p) slotMap[`${p.row}_${p.tier}`] = c;
-    });
-  } else {
-    // MIXED: Ưu tiên 1) Xuất đã xếp (C) -> 2) Nhập chưa dỡ (B/A) -> 3) Xuất dự kiến (khi nhập đã dỡ C hoặc ô trống) -> 4) Nhập đã dỡ (C)
-    expInBay.filter(c => c.jobStatus === 'C').forEach(c => {
-      const p = addExpPoint(c);
-      if (p) slotMap[`${p.row}_${p.tier}`] = c;
-    });
-    impInBay.filter(imp => imp.status !== 'C').forEach(imp => {
-      allPoints.push(imp.pos);
-      const k = `${imp.pos.row}_${imp.pos.tier}`;
-      if (!slotMap[k]) slotMap[k] = { ...imp, waitingExport: null };
-    });
-    expInBay.filter(c => c.jobStatus !== 'C').forEach(c => {
-      const p = addExpPoint(c);
-      if (!p) return;
-      const k = `${p.row}_${p.tier}`;
-      if (!slotMap[k]) {
-        slotMap[k] = c;
-      } else if (slotMap[k].isImport && slotMap[k].status !== 'C') {
-        slotMap[k].waitingExport = c;
-      }
-    });
-    impInBay.filter(imp => imp.status === 'C').forEach(imp => {
-      allPoints.push(imp.pos);
-      const k = `${imp.pos.row}_${imp.pos.tier}`;
-      if (!slotMap[k]) slotMap[k] = imp;
-    });
-  }
-
-  // Tuân thủ ngưỡng Nắp hầm & tự động nhận diện Tier hầm tối đa thật (VD: T14, T16) để không bỏ sót hàng nhập
-  const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
-  const cfgHoldMax = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
-  let detectedHoldMax = cfgHoldMax;
-  allPoints.forEach(p => {
-    if (DataAdapters.isValidVesselPos(p, 22, effDeckMin) && p.tierNum < effDeckMin && p.tierNum > detectedHoldMax) {
-      detectedHoldMax = p.tierNum;
-    }
-  });
-  const maxHoldTier = detectedHoldMax % 2 === 0 ? detectedHoldMax : detectedHoldMax + 1;
-
-  // Tách trục Row độc lập giữa Trên Boong (có thể có 00) & Dưới Hầm (chỉ có 00 nếu thực sự có cont ở 00)
-  let maxDeckRowNum = 8;
-  let maxHoldRowNum = 8;
-  let hasDeckRow00 = false;
-  let hasHoldRow00 = false;
-  const deckRowMaxTier = {};
-  const holdRowMaxTier = {};
-  const holdRowMinTier = {};
-  let minDeckTier = effDeckMin % 2 === 0 ? effDeckMin : effDeckMin + 1;
-  let maxDeckTier = minDeckTier + 4;
-  let minHoldTierAll = maxHoldTier;
+  let maxDeckRowNum = 0, maxHoldRowNum = 0;
+  let hasDeckRow00 = false, hasHoldRow00 = false;
+  let minDeckTier = Infinity, maxDeckTier = 0;
+  let minHoldTier = Infinity, maxHoldTier = 0;
 
   allPoints.forEach(p => {
-    if (!DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin)) return;
     const rn = parseInt(p.row, 10);
     const tn = parseInt(p.tier, 10);
     const symRow = rn === 0 ? 0 : (rn % 2 === 1 ? rn + 1 : rn - 1);
-
     if (tn >= effDeckMin) {
       if (rn === 0) hasDeckRow00 = true;
       if (Math.max(rn, symRow) > maxDeckRowNum) maxDeckRowNum = Math.max(rn, symRow);
       if (tn > maxDeckTier) maxDeckTier = tn;
       if (tn < minDeckTier) minDeckTier = tn;
-      deckRowMaxTier[rn] = Math.max(deckRowMaxTier[rn] || 0, tn);
-      deckRowMaxTier[symRow] = Math.max(deckRowMaxTier[symRow] || 0, tn);
-    } else if (tn >= 2 && tn <= maxHoldTier) {
+    } else if (tn >= 2 && tn <= Math.max(16, cfgHoldMax)) {
       if (rn === 0) hasHoldRow00 = true;
       if (Math.max(rn, symRow) > maxHoldRowNum) maxHoldRowNum = Math.max(rn, symRow);
-      if (tn < minHoldTierAll) minHoldTierAll = tn;
-      holdRowMaxTier[rn] = Math.max(holdRowMaxTier[rn] || 0, tn);
-      holdRowMaxTier[symRow] = Math.max(holdRowMaxTier[symRow] || 0, tn);
-      holdRowMinTier[rn] = holdRowMinTier[rn] ? Math.min(holdRowMinTier[rn], tn) : tn;
-      holdRowMinTier[symRow] = holdRowMinTier[symRow] ? Math.min(holdRowMinTier[symRow], tn) : tn;
+      if (tn > maxHoldTier) maxHoldTier = tn;
+      if (tn < minHoldTier) minHoldTier = tn;
     }
   });
-  if (minHoldTierAll > maxHoldTier) minHoldTierAll = 2;
 
   const buildRowAxis = (maxRn, include00) => {
-    const evenMax = Math.min(20, maxRn % 2 === 0 ? maxRn : maxRn + 1);
+    const safeMax = maxRn > 0 ? maxRn : 4;
+    const evenMax = Math.min(maxRowAllowed, safeMax % 2 === 0 ? safeMax : safeMax + 1);
     const out = [];
     for (let r = evenMax; r >= 2; r -= 2) out.push(String(r).padStart(2, '0'));
     if (include00) out.push('00');
     for (let r = 1; r <= evenMax - 1; r += 2) out.push(String(r).padStart(2, '0'));
     return out;
   };
-  const deckRows = buildRowAxis(maxDeckRowNum, hasDeckRow00);
-  const holdRows = buildRowAxis(maxHoldRowNum, hasHoldRow00);
+  const deckRows = buildRowAxis(maxDeckRowNum || maxHoldRowNum, hasDeckRow00);
+  const holdRows = buildRowAxis(maxHoldRowNum || maxDeckRowNum, hasHoldRow00);
 
   const deckTiers = [];
-  for (let t = maxDeckTier; t >= minDeckTier; t -= 2) deckTiers.push(String(t).padStart(2, '0'));
+  if (maxDeckTier >= minDeckTier) {
+    for (let t = maxDeckTier; t >= minDeckTier; t -= 2) deckTiers.push(String(t).padStart(2, '0'));
+  }
   const holdTiers = [];
-  for (let t = maxHoldTier; t >= Math.min(2, minHoldTierAll); t -= 2) holdTiers.push(String(t).padStart(2, '0'));
+  if (maxHoldTier >= minHoldTier) {
+    for (let t = maxHoldTier; t >= minHoldTier; t -= 2) holdTiers.push(String(t).padStart(2, '0'));
+  }
 
   const renderTierRow = (t, isDeck, rowAxis) => {
-    const tn = parseInt(t, 10);
     return `<tr><th>${t}</th>${rowAxis.map(r => {
-      const rn = parseInt(r, 10);
-      const item = slotMap[`${r}_${t}`];
+      const k = `${r}_${t}`;
+      const item = slotMap[k];
       if (!item) {
-        const inferredMax = isDeck ? (deckRowMaxTier[rn] || 0) : (holdRowMaxTier[rn] || 0);
-        const inferredMin = isDeck ? minDeckTier : (holdRowMinTier[rn] || 99);
-        const isInferredSlot = inferredMax > 0 && tn <= inferredMax && tn >= inferredMin;
-        if (isInferredSlot) {
-          return `<td class="slot-EMPTY" style="background:rgba(148,163,184,0.14);color:var(--muted);" title="Vị trí trong vỏ tàu (trống hoặc hàng ROB/Transit)">·</td>`;
+        const shList = shadowMap[k];
+        if (shList && shList.length) {
+          const sh0 = shList[0];
+          const r0 = sh0.rec;
+          const isImpSh = Boolean(r0.isImport);
+          const tagLbl = sh0.shadowKind === '40'
+            ? `40' B${sh0.srcBay}`
+            : `20' ${shList.map(x => 'B' + x.srcBay).join('+')}`;
+          const tip = shList.map(x => {
+            const rr = x.rec;
+            const kindTxt = rr.isImport ? `NHẬP(${rr.status})` : `XUẤT(${rr.jobStatus})`;
+            return `Bóng ${x.shadowKind}ft từ Bay ${x.srcBay}: ${kindTxt} ${rr.cntr} (${rr.pod || '---'})`;
+          }).join(' | ');
+          const subTxt = isImpSh ? `NHẬP ${r0.cntr.slice(-4)}` : `${r0.pod || '---'} ${r0.cntr ? r0.cntr.slice(-4) : ''}`;
+          return `<td style="background:repeating-linear-gradient(135deg,rgba(100,116,139,0.16),rgba(100,116,139,0.16) 5px,rgba(203,213,225,0.22) 5px,rgba(203,213,225,0.22) 10px);border:1.5px dashed #64748b;color:var(--muted);" title="${tip}">
+            <div style="font-size:8.5px;font-weight:900;color:#475569;">${tagLbl}</div>
+            <div style="font-size:8.5px;font-weight:700;">${subTxt}</div>
+          </td>`;
         }
         return `<td class="slot-EMPTY">-</td>`;
       }
@@ -10322,25 +10364,27 @@ function openBayPopup(bay) {
         <button class="${cargoMode2D === 'IMPORT_ONLY' ? 'active' : ''}" onclick="onHold3DControlChange('cargoMode','IMPORT_ONLY');openBayPopup('${bay}')">📥 Chỉ Nhập (${impInBay.length})</button>
         <button class="${cargoMode2D === 'EXPORT_ONLY' ? 'active' : ''}" onclick="onHold3DControlChange('cargoMode','EXPORT_ONLY');openBayPopup('${bay}')">📤 Chỉ Xuất (${expInBay.length})</button>
       </div>
-      <span style="font-size:11px;color:var(--muted);">Đồng bộ chế độ xem 2D & 3D</span>
+      <span style="font-size:11px;color:var(--muted);">Đồng bộ chế độ xem 2D & 3D · Đã cắt bỏ Tier trống</span>
     </div>
     <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">
-      • Ô <span style="display:inline-block;padding:0 5px;border:1px solid #7c3aed;background:rgba(139,92,246,0.22);border-radius:3px;color:#7c3aed;font-weight:700;">NHẬP</span>: Cont nhập đọc từ <b>Thay đổi công việc tàu</b> (tím = còn lại chưa dỡ, xanh lá = đã dỡ).
-      • Trục Row Trên boong (${hasDeckRow00 ? 'có 00 ở tâm' : 'không có 00'}) và Dưới hầm (${hasHoldRow00 ? 'có 00' : 'chẵn/lẻ sát nhau, không có 00'}) được tách độc lập đúng kết cấu tàu.
+      • Ô <span style="display:inline-block;padding:0 5px;border:1px solid #7c3aed;background:rgba(139,92,246,0.22);border-radius:3px;color:#7c3aed;font-weight:700;">NHẬP</span>: Cont nhập thực tế.
+      • Ô <span style="display:inline-block;padding:0 5px;border:1.5px dashed #64748b;background:rgba(148,163,184,0.18);border-radius:3px;color:#475569;font-weight:700;">Bóng ${role.kind === '40' ? '20ft' : '40ft'}</span>: Chiếu bóng chiếm chỗ từ Bay ${partnerBays.join('/')} cùng hầm để tránh xếp chồng hoặc suy diễn ROB ảo.
     </div>
     <div class="table-wrap">
-      <div style="text-align:center;font-size:10.5px;font-weight:850;color:var(--cyan);margin-bottom:3px;">▲ TRÊN BOONG (TIER ≥ ${effDeckMin})</div>
-      <table class="bay-matrix">
-        <thead><tr><th>Tier \\ Row</th>${deckRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
-        <tbody>${deckTiers.map(t => renderTierRow(t, true, deckRows)).join('')}</tbody>
-      </table>
+      ${deckTiers.length ? `
+        <div style="text-align:center;font-size:10.5px;font-weight:850;color:var(--cyan);margin-bottom:3px;">▲ TRÊN BOONG (T${String(minDeckTier).padStart(2,'0')} – T${String(maxDeckTier).padStart(2,'0')})</div>
+        <table class="bay-matrix">
+          <thead><tr><th>Tier \\ Row</th>${deckRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+          <tbody>${deckTiers.map(t => renderTierRow(t, true, deckRows)).join('')}</tbody>
+        </table>` : `<div style="text-align:center;font-size:11px;color:var(--muted);padding:4px;">Không có container Trên boong ở Bay ${bay}</div>`}
       <div style="margin:6px auto;max-width:100%;padding:3px 10px;text-align:center;font-size:10px;font-weight:850;color:#fff;border-radius:4px;background:repeating-linear-gradient(45deg,#334155,#334155 6px,#475569 6px,#475569 12px);">
         ══════════ NẮP HẦM (TIER &lt; ${effDeckMin} DƯỚI HẦM) ══════════
       </div>
-      <table class="bay-matrix">
-        <thead><tr><th>Tier \\ Row</th>${holdRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
-        <tbody>${holdTiers.map(t => renderTierRow(t, false, holdRows)).join('')}</tbody>
-      </table>
+      ${holdTiers.length ? `
+        <table class="bay-matrix">
+          <thead><tr><th>Tier \\ Row</th>${holdRows.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+          <tbody>${holdTiers.map(t => renderTierRow(t, false, holdRows)).join('')}</tbody>
+        </table>` : `<div style="text-align:center;font-size:11px;color:var(--muted);padding:4px;">Không có container Dưới hầm ở Bay ${bay}</div>`}
     </div>
   `;
   const impDetailRows = impInBay.map((x, i) => `
@@ -14141,23 +14185,23 @@ const Hold3DEngine = {
     const cfg = getLiveVesselCfg();
     const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
     const cfgHoldMaxQ = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
-    const maxHoldTier = Math.max(cfgHoldMaxQ, 22);
+    const maxHoldTier = Math.max(cfgHoldMaxQ, 16);
+    const maxRowAllowed = DataAdapters.getMaxPlausibleRow(cfg.beam_m);
     const holds = state.holdConfig || [];
     const pool = UnifiedPoolBuilder.build(state, effDeckMin);
     const impJobs = (state.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
     const activeCranes = CraneRailOrder.sortCranesOnRail((state.cranes || []).filter(c => c.active));
 
-    // Gộp Hàng nhập từ cả SBP + Job List (không trùng số cont)
     const impMerged = new Map();
     (state.sbpImport || []).forEach(s => {
       const p = DataAdapters.parsePos6(s.pos, effDeckMin);
-      if (p && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin)) {
+      if (p && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin, maxRowAllowed)) {
         impMerged.set(s.cntr, { cntr: s.cntr, bay: p.bay, status: 'B' });
       }
     });
     impJobs.forEach(j => {
       const p = DataAdapters.parsePos6(j.pos, effDeckMin);
-      if (p && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin)) {
+      if (p && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin, maxRowAllowed)) {
         impMerged.set(j.cntr, { cntr: j.cntr, bay: p.bay, status: j.status || 'B' });
       }
     });
@@ -14167,7 +14211,7 @@ const Hold3DEngine = {
       const baySet = new Set(h.bays || []);
       const expInH = pool.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
-        return p && baySet.has(p.bay) && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin);
+        return p && baySet.has(p.bay) && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin, maxRowAllowed);
       });
       const expDone = expInH.filter(c => c.jobStatus === 'C').length;
       const expPct = expInH.length ? Math.round((expDone / expInH.length) * 100) : 0;
@@ -14179,17 +14223,9 @@ const Hold3DEngine = {
 
       const owners = activeCranes.filter(c => (c.holds || []).includes(h.hold)).map(c => c.id);
       return {
-        hold: h.hold,
-        label: h.label,
-        bays: h.bays || [],
-        owners,
-        expTotal: expInH.length,
-        expDone,
-        expPct,
-        impTotal: impInH.length,
-        impDone,
-        impRem,
-        impPct
+        hold: h.hold, label: h.label, bays: h.bays || [], owners,
+        expTotal: expInH.length, expDone, expPct,
+        impTotal: impInH.length, impDone, impRem, impPct
       };
     });
   },
@@ -14213,7 +14249,7 @@ const Hold3DEngine = {
         holdTiers: [], deckTiers: [], blocks: [], podColorMap: {},
         effDeckMin: cfg.deck_tier_min || 80, multiLayout: opts.multiLayout || 'SIDE_BY_SIDE',
         cargoMode,
-        counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: 0, rob: 0 }
+        counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: 0, rob: 0, shadow40: 0 }
       };
     }
 
@@ -14224,32 +14260,53 @@ const Hold3DEngine = {
     const bayFilter = opts.bayFilter || 'ALL';
     const zoneFilter = opts.zoneFilter || 'ALL';
     const separateBays = Boolean(opts.separateBays);
-    const showRob = opts.showRob !== false;
+    const showRob = Boolean(opts.showRob); // Mặc định TẮT để tránh suy diễn ROB lung tung!
     const extendedRob = showRob && Boolean(opts.extendedRob);
     const showDischargedImp = Boolean(opts.showDischargedImp);
     const multiLayout = chosenHolds.length > 1 ? (opts.multiLayout || 'SIDE_BY_SIDE') : 'SINGLE';
 
-    // Tuân thủ ngưỡng Nắp hầm (cfgDeckTier) và tự mở rộng Tier hầm tối đa nếu dữ liệu thật của tàu có T14..T22
     const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
     const cfgHoldMaxRaw = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
-    let detectedHoldMax = cfgHoldMaxRaw;
+    const maxRowAllowed = DataAdapters.getMaxPlausibleRow(cfg.beam_m);
+
+    // Xác định trần Tier hầm thực tế bằng quy tắc liên tục (tier > cfgHoldMax chỉ hợp lệ nếu tier-2 thực sự có cont — chặn 100% số niêm chì T18/T20/T22!)
     const chosenBaySetAll = new Set(chosenHolds.flatMap(h => h.bays || []));
-    const probeHoldTier = (posStr) => {
+    const holdTierCounts = {};
+    const deckTierCounts = {};
+    const probePoint = (posStr) => {
       const p = DataAdapters.parsePos6(posStr, effDeckMin);
-      if (p && chosenBaySetAll.has(p.bay) && DataAdapters.isValidVesselPos(p, 22, effDeckMin) && p.tierNum < effDeckMin) {
-        if (p.tierNum > detectedHoldMax) detectedHoldMax = p.tierNum;
-      }
+      if (!p || !chosenBaySetAll.has(p.bay)) return;
+      if (!DataAdapters.isValidVesselPos(p, 18, effDeckMin, maxRowAllowed)) return;
+      if (p.tierNum < effDeckMin) holdTierCounts[p.tierNum] = (holdTierCounts[p.tierNum] || 0) + 1;
+      else deckTierCounts[p.tierNum] = (deckTierCounts[p.tierNum] || 0) + 1;
     };
-    pool.forEach(c => probeHoldTier(c.actualPos || c.plannedPos));
-    (state.preStowagePlan || []).forEach(ps => probeHoldTier(ps.pos));
-    (state.sbpImport || []).forEach(s => probeHoldTier(s.pos));
-    impJobsAll.forEach(j => probeHoldTier(j.pos));
+    pool.forEach(c => probePoint(c.actualPos || c.plannedPos));
+    (state.preStowagePlan || []).forEach(ps => probePoint(ps.pos));
+    (state.sbpImport || []).forEach(s => probePoint(s.pos));
+    impJobsAll.forEach(j => probePoint(j.pos));
 
-    const maxHoldTier = detectedHoldMax % 2 === 0 ? detectedHoldMax : detectedHoldMax + 1;
-    const minDeckTier = effDeckMin % 2 === 0 ? effDeckMin : effDeckMin + 1;
+    let validHoldCeil = Math.max(10, cfgHoldMaxRaw);
+    for (let t = validHoldCeil + 2; t <= 18; t += 2) {
+      if ((holdTierCounts[t] || 0) > 0 && (holdTierCounts[t - 2] || 0) > 0) {
+        validHoldCeil = t;
+      } else {
+        break;
+      }
+    }
+    const maxHoldTierAllowed = validHoldCeil % 2 === 0 ? validHoldCeil : validHoldCeil + 1;
 
-    // Bước 1: Thu thập toàn bộ bản ghi hợp lệ theo từng Hầm (lọc bỏ tuyệt đối vị trí sai ngưỡng / nhầm số niêm chì 6 số)
-    const allParsedPts = [];
+    const presentDeckTiers = Object.keys(deckTierCounts).map(Number).sort((a, b) => a - b);
+    let maxDeckTierAllowed = 98;
+    if (presentDeckTiers.length) {
+      let topValidDeck = presentDeckTiers[0];
+      for (let i = 1; i < presentDeckTiers.length; i++) {
+        if (presentDeckTiers[i] - topValidDeck <= 4) topValidDeck = presentDeckTiers[i];
+        else break;
+      }
+      maxDeckTierAllowed = Math.max(effDeckMin + 8, topValidDeck);
+    }
+
+    // Bước 1: Thu thập bản ghi hợp lệ theo từng Hầm
     const invalidPosBlocks = [];
     const perHoldRaw = chosenHolds.map(h => {
       const holdBays = [...(h.bays || [])].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
@@ -14258,14 +14315,15 @@ const Hold3DEngine = {
 
       const acceptPos = (p, cntr) => {
         if (!p || !baySet.has(p.bay)) return false;
-        if (!DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin)) {
+        const okBase = DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed);
+        const okDeckTop = p.tierNum < effDeckMin || p.tierNum <= maxDeckTierAllowed;
+        if (!okBase || !okDeckTop) {
           invalidPosBlocks.push({ cntr: cntr || '---', pos: p.raw, holdNo: h.hold, bay: p.bay, row: p.row, tier: p.tier });
           return false;
         }
         return true;
       };
 
-      // Thu thập tách bạch từng nhóm (Xuất đã xếp C, Xuất dự kiến ASC/Pool, Hàng Nhập SBP+Job)
       const loadedExportMap = new Map();
       pool.filter(c => c.jobStatus === 'C').forEach(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
@@ -14331,7 +14389,6 @@ const Hold3DEngine = {
         });
       });
 
-      // Hàng Nhập trong hầm (gộp SBP + Job List, giữ chuẩn kích cỡ 20'/40' và Cảng xếp/Cảng dỡ)
       const isLocalDisch = v => /^(VNTVP|VNHPH|HPH|TV)$/i.test(v || '');
       const impByCntr = new Map();
       (state.sbpImport || []).forEach(s => {
@@ -14339,8 +14396,7 @@ const Hold3DEngine = {
         if (!acceptPos(p, s.cntr)) return;
         const sz = s.size || (String(s.iso || '').startsWith('2') || (p.bayNum % 2 === 1) ? '20DC' : '40HC');
         impByCntr.set(s.cntr, {
-          cntr: s.cntr, p, status: 'B',
-          pol: '',
+          cntr: s.cntr, p, status: 'B', pol: '',
           pod: isLocalDisch(s.pod) ? s.pod : 'VNTVP',
           weight: Number(s.weight) || 0, size: sz, iso: s.iso || '', crane: ''
         });
@@ -14359,12 +14415,9 @@ const Hold3DEngine = {
         }
         impByCntr.set(j.cntr, {
           cntr: j.cntr, p, status: j.status || (prev ? prev.status : 'B'),
-          pol: polVal,
-          pod: podVal,
+          pol: polVal, pod: podVal,
           weight: prev ? prev.weight : 0,
-          size: szVal,
-          iso: isoVal,
-          crane: j.crane || ''
+          size: szVal, iso: isoVal, crane: j.crane || ''
         });
       });
 
@@ -14382,7 +14435,6 @@ const Hold3DEngine = {
         waitingExports: []
       });
 
-      // Helper kiểm tra trùng vị trí vật lý (cả đúng ô lẫn chồng lấn 20ft/40ft cùng cụm Bay)
       const getBlockingRecords = (bay, row, tier) => {
         const hits = [];
         const kExact = `${bay}_${row}_${tier}`;
@@ -14410,48 +14462,28 @@ const Hold3DEngine = {
       let waitingExpCount = 0;
 
       if (cargoMode === 'IMPORT_ONLY') {
-        // CHỈ XEM HÀNG NHẬP: Hiện toàn bộ hàng nhập trên tàu (+ hàng nhập đã dỡ nếu tích Nhập đã dỡ)
         impByCntr.forEach(imp => {
           if (imp.status === 'C' && !showDischargedImp) return;
-          allParsedPts.push(imp.p);
           const key = `${imp.p.bay}_${imp.p.row}_${imp.p.tier}`;
           if (!rawSlotRecords.has(key)) rawSlotRecords.set(key, makeImportRec(imp, key));
         });
       } else if (cargoMode === 'EXPORT_ONLY') {
-        // CHỈ XEM HÀNG XUẤT: Hiện toàn bộ Xuất đã xếp (C) + Xuất dự kiến (ASC/Pool) để tính toán trước/trong khi làm tàu
-        loadedExportMap.forEach(({ p, key, rec }) => {
-          allParsedPts.push(p);
-          rawSlotRecords.set(key, rec);
-        });
-        plannedExportMap.forEach(({ p, key, rec }) => {
-          allParsedPts.push(p);
-          if (!rawSlotRecords.has(key)) rawSlotRecords.set(key, rec);
-        });
+        loadedExportMap.forEach(({ key, rec }) => { rawSlotRecords.set(key, rec); });
+        plannedExportMap.forEach(({ key, rec }) => { if (!rawSlotRecords.has(key)) rawSlotRecords.set(key, rec); });
       } else {
-        // CHẾ ĐỘ HỖN HỢP (THỰC TẾ):
-        // 1) Xuất đã xếp (C) đang nằm thật trên tàu
-        loadedExportMap.forEach(({ p, key, rec }) => {
-          allParsedPts.push(p);
-          rawSlotRecords.set(key, rec);
-        });
-        // 2) Hàng Nhập chưa dỡ (B/A) đang chiếm vị trí thật trên tàu
+        loadedExportMap.forEach(({ key, rec }) => { rawSlotRecords.set(key, rec); });
         impByCntr.forEach(imp => {
           if (imp.status === 'C') return;
-          allParsedPts.push(imp.p);
           const key = `${imp.p.bay}_${imp.p.row}_${imp.p.tier}`;
           if (!rawSlotRecords.has(key)) rawSlotRecords.set(key, makeImportRec(imp, key));
         });
-        // 3) Hàng Xuất dự kiến (ASC/Pool): CHỈ hiện lên vị trí xuất ngay khi ô đó trống hoặc Hàng Nhập tại vị trí đó ĐÃ DỠ (C)!
         plannedExportMap.forEach(({ p, key, rec }) => {
           const blockers = getBlockingRecords(p.bay, p.row, p.tier);
           if (blockers.length === 0) {
-            // Ô đã trống hoặc Nhập ở đây đã dỡ (C) -> Hiện ngay khối Hàng Xuất dự kiến vào vị trí xuất!
-            allParsedPts.push(p);
             const prevImp = dischargedImpBySlot.get(key);
             const enriched = prevImp ? { ...rec, replacedImport: prevImp.cntr } : rec;
             rawSlotRecords.set(key, enriched);
           } else {
-            // Đang còn Hàng Nhập chưa dỡ tại ô này -> Gắn thông tin Xuất đang chờ vào khối Nhập để soi khi trỏ chuột
             const impBlockers = blockers.filter(b => b.kind === 'IMPORT' && !b.discharged);
             if (impBlockers.length > 0) {
               waitingExpCount++;
@@ -14461,13 +14493,11 @@ const Hold3DEngine = {
             }
           }
         });
-        // 4) Nếu bật "Nhập đã dỡ": chỉ hiện ở các ô chưa có Xuất chiếm/dự kiến (tránh che khuất khối Xuất vừa hiện lên)
         if (showDischargedImp) {
           impByCntr.forEach(imp => {
             if (imp.status !== 'C') return;
             const blockers = getBlockingRecords(imp.p.bay, imp.p.row, imp.p.tier);
             if (blockers.length === 0) {
-              allParsedPts.push(imp.p);
               const key = `${imp.p.bay}_${imp.p.row}_${imp.p.tier}`;
               rawSlotRecords.set(key, makeImportRec(imp, key));
             }
@@ -14475,10 +14505,9 @@ const Hold3DEngine = {
         }
       }
 
-      // Tính thống kê tiến độ chuẩn cho Hầm này (bao gồm đầy đủ cả Nhập lẫn Xuất)
       const expInH = pool.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
-        return p && baySet.has(p.bay) && DataAdapters.isValidVesselPos(p, maxHoldTier, effDeckMin);
+        return p && baySet.has(p.bay) && DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed);
       });
       const expDone = expInH.filter(c => c.jobStatus === 'C').length;
       const expReadyB = expInH.filter(c => c.jobStatus === 'B').length;
@@ -14490,14 +14519,18 @@ const Hold3DEngine = {
       const impDone = impListH.filter(j => j.status === 'C').length;
       const impRemain = impListH.length - impDone;
       const impPct = impListH.length ? Math.round((impDone / impListH.length) * 100) : 0;
-
       const ownerCranes = activeCranes.filter(c => (c.holds || []).includes(h.hold)).map(c => c.id);
 
-      // Thu thập biên vỏ tàu thực tế của hầm (dựa trên mọi vị trí thật Nhập + Xuất + ASC) để ROB không đục thủng vỏ chữ V
+      // Thu thập đáy vỏ chữ V dưới hầm & sàn boong THỰC TẾ của riêng hầm này
       const hullPairMinTier = {};
       const hullPairMaxTier = {};
+      let holdDeckMinTier = Infinity;
       const recordHullPt = (pt) => {
-        if (!pt || pt.tierNum >= effDeckMin) return;
+        if (!pt) return;
+        if (pt.tierNum >= effDeckMin) {
+          if (pt.tierNum < holdDeckMinTier) holdDeckMinTier = pt.tierNum;
+          return;
+        }
         const rn = parseInt(pt.row, 10);
         const pIdx = rn === 0 ? 0 : Math.ceil(rn / 2);
         if (hullPairMinTier[pIdx] === undefined || pt.tierNum < hullPairMinTier[pIdx]) hullPairMinTier[pIdx] = pt.tierNum;
@@ -14506,51 +14539,231 @@ const Hold3DEngine = {
       loadedExportMap.forEach(({ p }) => recordHullPt(p));
       plannedExportMap.forEach(({ p }) => recordHullPt(p));
       impByCntr.forEach(imp => recordHullPt(imp.p));
+      if (!isFinite(holdDeckMinTier)) holdDeckMinTier = effDeckMin;
+
+      // Bước 1B: Suy đoán ROB CHẶT CHẼ (chỉ chạy khi người dùng bật "Suy đoán ROB", chỉ dưới cont nằm thật trên tàu!)
+      const hasSlot = (bayStr, rowStr, tierNum) => rawSlotRecords.has(`${bayStr}_${rowStr}_${String(tierNum).padStart(2, '0')}`);
+      const isOccupiedOrKnownEmpty = (bayStr, rowStr, tierNum) => {
+        const tStr = String(tierNum).padStart(2, '0');
+        const k = `${bayStr}_${rowStr}_${tStr}`;
+        if (rawSlotRecords.has(k) || dischargedImpBySlot.has(k) || plannedExportMap.has(k)) return true;
+        const rRole = this.getBayRole(bayStr, holdBays);
+        if (rRole.kind === '40') {
+          const kf = `${rRole.foreBay}_${rowStr}_${tStr}`;
+          const ka = `${rRole.aftBay}_${rowStr}_${tStr}`;
+          if (rawSlotRecords.has(kf) && rawSlotRecords.has(ka)) return true;
+        } else {
+          const ke = `${rRole.evenBay}_${rowStr}_${tStr}`;
+          if (rawSlotRecords.has(ke) || dischargedImpBySlot.has(ke) || plannedExportMap.has(ke)) return true;
+        }
+        return false;
+      };
+
+      if (showRob) {
+        const physicalOnShip = Array.from(rawSlotRecords.values()).filter(r =>
+          (r.kind === 'IMPORT' && !r.discharged) || r.kind === 'LOADED_EXPORT'
+        );
+        physicalOnShip.forEach(rec => {
+          const isDeck = rec.tierNum >= effDeckMin;
+          const rn = parseInt(rec.row, 10);
+          const pIdx = rn === 0 ? 0 : Math.ceil(rn / 2);
+          const baseT = isDeck
+            ? holdDeckMinTier
+            : (hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum);
+          const role = this.getBayRole(rec.bay, holdBays);
+
+          for (let t = rec.tierNum - 2; t >= baseT; t -= 2) {
+            const tStr = String(t).padStart(2, '0');
+            if (role.kind === '40') {
+              const has40 = hasSlot(rec.bay, rec.row, t);
+              const hasF = hasSlot(role.foreBay, rec.row, t);
+              const hasA = hasSlot(role.aftBay, rec.row, t);
+              if (has40 || (hasF && hasA)) continue;
+              if (hasF && !hasA && baySet.has(role.aftBay) && !isOccupiedOrKnownEmpty(role.aftBay, rec.row, t)) {
+                const k = `${role.aftBay}_${rec.row}_${tStr}`;
+                rawSlotRecords.set(k, {
+                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
+                  kind: 'ROB_INFERRED', isExplicitRob: false,
+                  bay: role.aftBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.aftBay}${rec.row}${tStr}`,
+                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
+                });
+              } else if (!hasF && hasA && baySet.has(role.foreBay) && !isOccupiedOrKnownEmpty(role.foreBay, rec.row, t)) {
+                const k = `${role.foreBay}_${rec.row}_${tStr}`;
+                rawSlotRecords.set(k, {
+                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
+                  kind: 'ROB_INFERRED', isExplicitRob: false,
+                  bay: role.foreBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.foreBay}${rec.row}${tStr}`,
+                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
+                });
+              } else if (!hasF && !hasA && !isOccupiedOrKnownEmpty(rec.bay, rec.row, t)) {
+                const k = `${rec.bay}_${rec.row}_${tStr}`;
+                rawSlotRecords.set(k, {
+                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
+                  kind: 'ROB_INFERRED', isExplicitRob: false,
+                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
+                  cntr: '', pod: 'ROB', weight: 0, size: '40ft (Suy đoán)', iso: '', crane: '',
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
+                });
+              }
+            } else {
+              const supported = hasSlot(rec.bay, rec.row, t) || hasSlot(role.evenBay, rec.row, t);
+              if (!supported && !isOccupiedOrKnownEmpty(rec.bay, rec.row, t)) {
+                const k = `${rec.bay}_${rec.row}_${tStr}`;
+                rawSlotRecords.set(k, {
+                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
+                  kind: 'ROB_INFERRED', isExplicitRob: false,
+                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
+                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
+                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
+                });
+              }
+            }
+          }
+        });
+
+        if (extendedRob) {
+          physicalOnShip.forEach(rec => {
+            if (rec.tierNum >= effDeckMin) return;
+            const rn = parseInt(rec.row, 10);
+            if (rn === 0) return;
+            const pIdx = Math.ceil(rn / 2);
+            const minAllow = hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum;
+            if (rec.tierNum < minAllow) return;
+            const symRow = String(rn % 2 === 1 ? rn + 1 : rn - 1).padStart(2, '0');
+            const role = this.getBayRole(rec.bay, holdBays);
+            const tStr = rec.tier;
+            if (!isOccupiedOrKnownEmpty(rec.bay, symRow, rec.tierNum)) {
+              const k = `${rec.bay}_${symRow}_${tStr}`;
+              rawSlotRecords.set(k, {
+                id: `H${h.hold}_ROB_SYM_${k}`, holdNo: h.hold, holdLabel: h.label,
+                kind: 'ROB_INFERRED', isExplicitRob: false,
+                bay: rec.bay, row: symRow, tier: tStr, tierNum: rec.tierNum, pos: `${rec.bay}${symRow}${tStr}`,
+                cntr: '', pod: 'ROB', weight: 0, size: role.kind === '40' ? '40ft (Suy đoán)' : '20ft (Suy đoán)',
+                iso: '', crane: '', yardPos: 'Suy đoán đối xứng', transferPort: 'ROB', isOffDock: false,
+                jobStatus: 'ROB', inst: 'Vị trí để lại suy đoán đối xứng'
+              });
+            }
+          });
+        }
+      }
+
+      // Bước 1C: Lọc Bay/Vùng & Chiếu BÓNG CONT 40' / 20'
+      const displayedRecords = [];
+      const addDisplayed = (rec) => {
+        if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
+        const isDeck = rec.tierNum >= effDeckMin;
+        if (zoneFilter === 'HOLD' && isDeck) return;
+        if (zoneFilter === 'DECK' && !isDeck) return;
+        displayedRecords.push(rec);
+      };
+
+      const filteredBays = bayFilter === 'ALL' ? holdBays : holdBays.filter(b => b === bayFilter);
+      const filteredBaySet = new Set(filteredBays);
+      rawSlotRecords.forEach(rec => {
+        if (filteredBaySet.has(rec.bay)) addDisplayed(rec);
+      });
+
+      const needShadowProjection = separateBays || bayFilter !== 'ALL';
+      if (needShadowProjection) {
+        const existDisplayedKey = new Set(displayedRecords.map(r => `${r.bay}_${r.row}_${r.tier}`));
+        rawSlotRecords.forEach(rec => {
+          if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
+          const isDeck = rec.tierNum >= effDeckMin;
+          if (zoneFilter === 'HOLD' && isDeck) return;
+          if (zoneFilter === 'DECK' && !isDeck) return;
+          const role = this.getBayRole(rec.bay, holdBays);
+
+          if (role.kind === '40') {
+            [role.foreBay, role.aftBay].forEach(oddB => {
+              if (!oddB || !filteredBaySet.has(oddB)) return;
+              const kOdd = `${oddB}_${rec.row}_${rec.tier}`;
+              if (existDisplayedKey.has(kOdd) || rawSlotRecords.has(kOdd)) return;
+              existDisplayedKey.add(kOdd);
+              displayedRecords.push({
+                ...rec,
+                id: `H${h.hold}_SH40_${rec.bay}_ON_${oddB}_${rec.row}_${rec.tier}`,
+                kind: 'SHADOW_40',
+                shadowFromBay: rec.bay,
+                shadowSourceKind: rec.kind,
+                bay: oddB,
+                inst: `Bóng Cont 40ft từ Bay ${rec.bay} (${rec.cntr || rec.pod}) chiếm chỗ vị trí này`
+              });
+            });
+          } else if (bayFilter !== 'ALL' && filteredBaySet.has(role.evenBay)) {
+            const kEven = `${role.evenBay}_${rec.row}_${rec.tier}_${role.kind}`;
+            if (existDisplayedKey.has(`${role.evenBay}_${rec.row}_${rec.tier}`) || existDisplayedKey.has(kEven)) return;
+            existDisplayedKey.add(kEven);
+            displayedRecords.push({
+              ...rec,
+              id: `H${h.hold}_SH20_${rec.bay}_ON_${role.evenBay}_${rec.row}_${rec.tier}`,
+              kind: 'SHADOW_20',
+              shadowFromBay: rec.bay,
+              shadowHalf: role.kind,
+              shadowSourceKind: rec.kind,
+              bay: role.evenBay,
+              inst: `Bóng Cont 20ft từ Bay ${rec.bay} (${rec.cntr || rec.pod}) đang chiếm nửa ${role.kind === '20F' ? 'trước' : 'sau'} ô 40ft`
+            });
+          }
+        });
+      }
+
+      rawSlotRecords.forEach(rec => {
+        if (rec.kind === 'PLANNED_ASC') {
+          if (rec.tierNum >= effDeckMin) progress.onDeckRemain++;
+          else progress.underDeckRemain++;
+        }
+      });
 
       return {
-        hold: h, holdBays, baySet, rawSlotRecords, hullPairMinTier, hullPairMaxTier,
+        hold: h, holdBays, baySet, filteredBays, rawSlotRecords, displayedRecords,
+        hullPairMinTier, hullPairMaxTier, holdDeckMinTier,
         progress: {
           holdNo: h.hold, label: h.label, bays: holdBays, ownerCranes,
           expTotal: expInH.length, expDone, expReadyB, expHoldA, expRemain, expPct,
           impTotal: impListH.length, impDone, impRemain, impPct,
           underDeckRemain: 0, onDeckRemain: 0,
-          counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: waitingExpCount, rob: 0 }
+          counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: waitingExpCount, rob: 0, shadow40: 0 }
         }
       };
     });
 
-    // Bước 2: Tách trục Row ĐỘC LẬP giữa Dưới hầm (holdRows) & Trên boong (deckRows)
-    // => Tránh chèn cột Row 00 giả làm chẻ đôi Dưới hầm khi chỉ Trên boong mới có hàng tâm 00!
-    let maxHoldRowNum = 8;
-    let maxDeckRowNum = 8;
-    let hasHoldRow00 = false;
-    let hasDeckRow00 = false;
-    let maxDeckTier = Math.max(minDeckTier + 4, 84);
-    let actualMinHoldTier = maxHoldTier;
+    // Bước 2: Tính trục Row & Tier CHÍNH XÁC theo các khối thực tế đang hiển thị (CẮT BỎ HOÀN TOÀN Tier cao/thấp & Row trống!)
+    let maxHoldRowNum = 0, maxDeckRowNum = 0;
+    let hasHoldRow00 = false, hasDeckRow00 = false;
+    let actualMinHoldTier = Infinity, actualMaxHoldTier = 0;
+    let actualMinDeckTier = Infinity, actualMaxDeckTier = 0;
 
-    allParsedPts.forEach(p => {
-      const rn = parseInt(p.row, 10);
-      const sym = rn === 0 ? 0 : (rn % 2 === 1 ? rn + 1 : rn - 1);
-      const rMax = Math.max(rn, sym);
-      if (p.tierNum >= effDeckMin && p.tierNum <= 98) {
-        if (rn === 0) hasDeckRow00 = true;
-        if (rMax > maxDeckRowNum) maxDeckRowNum = rMax;
-        if (p.tierNum > maxDeckTier) maxDeckTier = p.tierNum;
-      } else if (p.tierNum >= 2 && p.tierNum <= maxHoldTier) {
-        if (rn === 0) hasHoldRow00 = true;
-        if (rMax > maxHoldRowNum) maxHoldRowNum = rMax;
-        if (p.tierNum < actualMinHoldTier) actualMinHoldTier = p.tierNum;
-      }
+    perHoldRaw.forEach(item => {
+      item.displayedRecords.forEach(rec => {
+        const rn = parseInt(rec.row, 10);
+        const sym = rn === 0 ? 0 : (rn % 2 === 1 ? rn + 1 : rn - 1);
+        const rMax = Math.max(rn, sym);
+        if (rec.tierNum >= effDeckMin) {
+          if (rn === 0) hasDeckRow00 = true;
+          if (rMax > maxDeckRowNum) maxDeckRowNum = rMax;
+          if (rec.tierNum < actualMinDeckTier) actualMinDeckTier = rec.tierNum;
+          if (rec.tierNum > actualMaxDeckTier) actualMaxDeckTier = rec.tierNum;
+        } else {
+          if (rn === 0) hasHoldRow00 = true;
+          if (rMax > maxHoldRowNum) maxHoldRowNum = rMax;
+          if (rec.tierNum < actualMinHoldTier) actualMinHoldTier = rec.tierNum;
+          if (rec.tierNum > actualMaxHoldTier) actualMaxHoldTier = rec.tierNum;
+        }
+      });
     });
+
     const buildAxis = (maxRn, include00) => {
-      const evenMax = Math.min(20, maxRn % 2 === 0 ? maxRn : maxRn + 1);
+      const safeMax = maxRn > 0 ? maxRn : 4;
+      const evenMax = Math.min(maxRowAllowed, safeMax % 2 === 0 ? safeMax : safeMax + 1);
       const arr = [];
       for (let r = evenMax; r >= 2; r -= 2) arr.push(String(r).padStart(2, '0'));
       if (include00) arr.push('00');
       for (let r = 1; r <= evenMax - 1; r += 2) arr.push(String(r).padStart(2, '0'));
       return arr;
     };
-    const holdRows = buildAxis(maxHoldRowNum, hasHoldRow00);
+    const holdRows = buildAxis(maxHoldRowNum || maxDeckRowNum, hasHoldRow00);
     const deckRows = buildAxis(Math.max(maxDeckRowNum, maxHoldRowNum), hasDeckRow00);
     const rows = deckRows.length >= holdRows.length ? deckRows : holdRows;
 
@@ -14566,138 +14779,35 @@ const Hold3DEngine = {
     const rowCenterOffset = maxHalfSpanX;
 
     const holdTiers = [];
-    for (let t = 2; t <= maxHoldTier; t += 2) holdTiers.push(t);
+    if (actualMaxHoldTier >= actualMinHoldTier) {
+      for (let t = actualMinHoldTier; t <= actualMaxHoldTier; t += 2) holdTiers.push(t);
+    }
     const deckTiers = [];
-    for (let t = minDeckTier; t <= maxDeckTier; t += 2) deckTiers.push(t);
+    if (actualMaxDeckTier >= actualMinDeckTier) {
+      for (let t = actualMinDeckTier; t <= actualMaxDeckTier; t += 2) deckTiers.push(t);
+    }
 
     const holdTierIdxMap = {};
     holdTiers.forEach((t, i) => { holdTierIdxMap[t] = i; });
     const deckTierIdxMap = {};
     deckTiers.forEach((t, i) => { deckTierIdxMap[t] = i; });
 
-    const deckBaseY = holdTiers.length + 0.85;
+    const deckBaseY = (holdTiers.length > 0 ? holdTiers.length * 0.96 : 0.4) + 0.85;
 
-    // Bước 3: Suy đoán ROB đỡ tầng (có thể Bật/Tắt bằng showRob; tôn trọng vỏ mũi/lái chữ V của từng hầm)
+    // Bước 3: Dựng tọa độ 3D chuẩn tỷ lệ cho từng Hầm
     const holdUnits = perHoldRaw.map(item => {
-      const { hold, holdBays, baySet, rawSlotRecords, hullPairMinTier, hullPairMaxTier, progress } = item;
-      const hasSlot = (bayStr, rowStr, tierNum) => rawSlotRecords.has(`${bayStr}_${rowStr}_${String(tierNum).padStart(2, '0')}`);
-
-      if (showRob) {
-        const existingList = Array.from(rawSlotRecords.values()).filter(r => r.kind !== 'ROB_INFERRED');
-        existingList.forEach(rec => {
-          const isDeck = rec.tierNum >= effDeckMin;
-          const rn = parseInt(rec.row, 10);
-          const pIdx = rn === 0 ? 0 : Math.ceil(rn / 2);
-          // Dưới hầm: CHỈ suy đoán đỡ tầng xuống tới đáy thật của cặp Row trong hầm (tránh đục ROB xuyên vỏ mũi/lái chữ V!)
-          const baseT = isDeck
-            ? minDeckTier
-            : (hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum);
-          const role = this.getBayRole(rec.bay, holdBays);
-
-          for (let t = rec.tierNum - 2; t >= baseT; t -= 2) {
-            const tStr = String(t).padStart(2, '0');
-            if (role.kind === '40') {
-              const has40 = hasSlot(rec.bay, rec.row, t);
-              const hasF = hasSlot(role.foreBay, rec.row, t);
-              const hasA = hasSlot(role.aftBay, rec.row, t);
-              if (has40 || (hasF && hasA)) continue;
-              if (hasF && !hasA && baySet.has(role.aftBay)) {
-                const k = `${role.aftBay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${hold.hold}_ROB_INF_${k}`, holdNo: hold.hold, holdLabel: hold.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: role.aftBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.aftBay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
-                });
-              } else if (!hasF && hasA && baySet.has(role.foreBay)) {
-                const k = `${role.foreBay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${hold.hold}_ROB_INF_${k}`, holdNo: hold.hold, holdLabel: hold.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: role.foreBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.foreBay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
-                });
-              } else {
-                const k = `${rec.bay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${hold.hold}_ROB_INF_${k}`, holdNo: hold.hold, holdLabel: hold.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '40ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
-                });
-              }
-            } else {
-              const supported = hasSlot(rec.bay, rec.row, t) || hasSlot(role.evenBay, rec.row, t);
-              if (!supported) {
-                const k = `${rec.bay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${hold.hold}_ROB_INF_${k}`, holdNo: hold.hold, holdLabel: hold.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
-                });
-              }
-            }
-          }
-        });
-
-        if (extendedRob) {
-          const snap = Array.from(rawSlotRecords.values()).filter(r => r.kind !== 'ROB_INFERRED');
-          snap.forEach(rec => {
-            if (rec.tierNum >= effDeckMin) return;
-            const rn = parseInt(rec.row, 10);
-            if (rn === 0) return;
-            const pIdx = Math.ceil(rn / 2);
-            const minAllow = hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum;
-            if (rec.tierNum < minAllow) return;
-            const symRow = String(rn % 2 === 1 ? rn + 1 : rn - 1).padStart(2, '0');
-            const role = this.getBayRole(rec.bay, holdBays);
-            const tStr = rec.tier;
-            const occupiedSym = hasSlot(rec.bay, symRow, rec.tierNum)
-              || (role.kind !== '40' && hasSlot(role.evenBay, symRow, rec.tierNum))
-              || (role.kind === '40' && (hasSlot(role.foreBay, symRow, rec.tierNum) || hasSlot(role.aftBay, symRow, rec.tierNum)));
-            if (!occupiedSym) {
-              const k = `${rec.bay}_${symRow}_${tStr}`;
-              rawSlotRecords.set(k, {
-                id: `H${hold.hold}_ROB_SYM_${k}`, holdNo: hold.hold, holdLabel: hold.label,
-                kind: 'ROB_INFERRED', isExplicitRob: false,
-                bay: rec.bay, row: symRow, tier: tStr, tierNum: rec.tierNum, pos: `${rec.bay}${symRow}${tStr}`,
-                cntr: '', pod: 'ROB', weight: 0, size: role.kind === '40' ? '40ft (Suy đoán)' : '20ft (Suy đoán)',
-                iso: '', crane: '', yardPos: 'Suy đoán đối xứng', transferPort: 'ROB', isOffDock: false,
-                jobStatus: 'ROB', inst: 'Vị trí để lại suy đoán đối xứng'
-              });
-            }
-          });
-        }
-      }
-
-      // Đếm tồn dưới hầm / trên boong trong hầm này (tính theo ASC chưa xếp)
-      rawSlotRecords.forEach(rec => {
-        if (rec.kind === 'PLANNED_ASC') {
-          if (rec.tierNum >= effDeckMin) progress.onDeckRemain++;
-          else progress.underDeckRemain++;
-        }
-      });
-
+      const { hold, holdBays, filteredBays, displayedRecords, progress, holdDeckMinTier } = item;
       const uniqueBlks = Array.from(new Set(holdBays.map(b => this.getBayRole(b, holdBays).blkKey)));
       const blkIdxMap = {};
       uniqueBlks.forEach((bk, i) => { blkIdxMap[bk] = i; });
-      const filteredBays = bayFilter === 'ALL' ? holdBays : holdBays.filter(b => b === bayFilter);
       const sepIndexMap = {};
       filteredBays.forEach((b, i) => { sepIndexMap[b] = i; });
 
       const localBlocks = [];
-      rawSlotRecords.forEach(rec => {
-        if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
-        if (bayFilter !== 'ALL' && rec.bay !== bayFilter) return;
-        const isDeck = rec.tierNum >= effDeckMin;
-        if (zoneFilter === 'HOLD' && isDeck) return;
-        if (zoneFilter === 'DECK' && !isDeck) return;
+      const footprint40Set = new Set();
 
+      displayedRecords.forEach(rec => {
+        const isDeck = rec.tierNum >= effDeckMin;
         const rIdx = isDeck ? deckRowIdxMap[rec.row] : holdRowIdxMap[rec.row];
         if (rIdx === undefined) return;
         const tIdx = isDeck ? deckTierIdxMap[rec.tierNum] : holdTierIdxMap[rec.tierNum];
@@ -14711,7 +14821,22 @@ const Hold3DEngine = {
 
         const role = this.getBayRole(rec.bay, holdBays);
         let z0 = -0.95, z1 = 0.95;
-        if (separateBays) {
+        let is40Foot = role.kind === '40';
+
+        if (rec.kind === 'SHADOW_20') {
+          is40Foot = false;
+          if (separateBays) {
+            const sIdx = sepIndexMap[rec.bay] || 0;
+            const sCenter = (sIdx - Math.max(0, filteredBays.length - 1) / 2) * 2.45;
+            if (rec.shadowHalf === '20F') { z0 = sCenter - 0.95; z1 = sCenter - 0.04; }
+            else { z0 = sCenter + 0.04; z1 = sCenter + 0.95; }
+          } else {
+            const bOrder = blkIdxMap[role.blkKey] || 0;
+            const blkCenter = (bOrder - Math.max(0, uniqueBlks.length - 1) / 2) * 2.65;
+            if (rec.shadowHalf === '20F') { z0 = blkCenter - 0.98; z1 = blkCenter - 0.04; }
+            else { z0 = blkCenter + 0.04; z1 = blkCenter + 0.98; }
+          }
+        } else if (separateBays) {
           const sIdx = sepIndexMap[rec.bay] || 0;
           const sCenter = (sIdx - Math.max(0, filteredBays.length - 1) / 2) * 2.45;
           const halfL = role.kind === '40' ? 0.95 : 0.48;
@@ -14725,17 +14850,23 @@ const Hold3DEngine = {
           else { z0 = blkCenter - 0.98; z1 = blkCenter + 0.98; }
         }
 
+        if (is40Foot && !separateBays) {
+          footprint40Set.add(`${isDeck ? 'D' : 'H'}_${x0.toFixed(2)}_${x1.toFixed(2)}_${z0.toFixed(2)}_${z1.toFixed(2)}`);
+        }
+
         if (rec.kind === 'LOADED_EXPORT') progress.counts.loaded++;
         else if (rec.kind === 'PLANNED_ASC') progress.counts.asc++;
         else if (rec.kind === 'IMPORT') {
           if (rec.discharged) progress.counts.impDone++;
           else progress.counts.imp++;
-        } else progress.counts.rob++;
+        } else if (rec.kind === 'SHADOW_40' || rec.kind === 'SHADOW_20') {
+          progress.counts.shadow40++;
+        } else {
+          progress.counts.rob++;
+        }
 
         localBlocks.push({
-          ...rec,
-          isDeck,
-          x0, x1, y0, y1, z0, z1,
+          ...rec, isDeck, is40Foot, x0, x1, y0, y1, z0, z1,
           tierKey: (isDeck ? 1000 : 0) + rec.tierNum,
           weightBand: this.getWeightBandInfo(rec.weight)
         });
@@ -14745,31 +14876,25 @@ const Hold3DEngine = {
       const localZMax = localBlocks.length ? Math.max(1.02, ...localBlocks.map(b => b.z1)) : 1.02;
       const depthZ = Math.max(2.1, localZMax - localZMin);
 
+      const footprints40 = Array.from(footprint40Set).map(s => {
+        const [zone, fx0, fx1, fz0, fz1] = s.split('_');
+        return { isDeck: zone === 'D', x0: parseFloat(fx0), x1: parseFloat(fx1), z0: parseFloat(fz0), z1: parseFloat(fz1) };
+      });
+
       return {
-        hold,
-        bays: holdBays,
-        progress,
-        localBlocks,
-        localZMin,
-        localZMax,
-        depthZ,
-        offsetX: 0,
-        offsetZ: 0
+        hold, bays: holdBays, holdDeckMinTier, progress,
+        localBlocks, footprints40, localZMin, localZMax, depthZ, offsetX: 0, offsetZ: 0
       };
     });
 
-    // Bước 4: Định vị từng Hầm vào không gian 3D chung theo chế độ Xếp ngang hàng hoặc Dọc thân tàu
     const holdWidthX = rows.length + 2.4;
     if (multiLayout === 'SIDE_BY_SIDE') {
       const k = holdUnits.length;
-      holdUnits.forEach((u, i) => {
-        u.offsetX = (i - (k - 1) / 2) * holdWidthX;
-        u.offsetZ = 0;
-      });
+      holdUnits.forEach((u, i) => { u.offsetX = (i - (k - 1) / 2) * holdWidthX; u.offsetZ = 0; });
     } else if (multiLayout === 'ALONG_SHIP') {
       const bulkheadGap = 1.2;
       let cursorZ = 0;
-      holdUnits.forEach((u, i) => {
+      holdUnits.forEach(u => {
         u.offsetX = 0;
         u.offsetZ = cursorZ - u.localZMin;
         cursorZ += u.depthZ + bulkheadGap;
@@ -14779,9 +14904,8 @@ const Hold3DEngine = {
       holdUnits.forEach(u => { u.offsetZ += shiftZ; });
     }
 
-    // Dịch khối sang tọa độ thế giới & tổng hợp chỉ số chung
     const allBlocks = [];
-    const totalCounts = { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: 0, rob: 0 };
+    const totalCounts = { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: 0, rob: 0, shadow40: 0 };
     const allBays = [];
 
     holdUnits.forEach(u => {
@@ -14794,16 +14918,13 @@ const Hold3DEngine = {
       u.centerZ = (u.zMinFrame + u.zMaxFrame) / 2;
 
       u.blocks = u.localBlocks.map(b => {
-        const wb = {
-          ...b,
-          x0: b.x0 + u.offsetX,
-          x1: b.x1 + u.offsetX,
-          z0: b.z0 + u.offsetZ,
-          z1: b.z1 + u.offsetZ
-        };
+        const wb = { ...b, x0: b.x0 + u.offsetX, x1: b.x1 + u.offsetX, z0: b.z0 + u.offsetZ, z1: b.z1 + u.offsetZ };
         allBlocks.push(wb);
         return wb;
       });
+      u.worldFootprints40 = (u.footprints40 || []).map(fp => ({
+        ...fp, x0: fp.x0 + u.offsetX, x1: fp.x1 + u.offsetX, z0: fp.z0 + u.offsetZ, z1: fp.z1 + u.offsetZ
+      }));
 
       totalCounts.loaded += u.progress.counts.loaded;
       totalCounts.asc += u.progress.counts.asc;
@@ -14811,9 +14932,9 @@ const Hold3DEngine = {
       totalCounts.impDone += (u.progress.counts.impDone || 0);
       totalCounts.waitingExp += (u.progress.counts.waitingExp || 0);
       totalCounts.rob += u.progress.counts.rob;
+      totalCounts.shadow40 += (u.progress.counts.shadow40 || 0);
     });
 
-    // Đánh dấu Hầm chậm nhất / nhanh nhất để căn chỉnh tiến độ khi so sánh >= 2 hầm
     const withExp = holdUnits.filter(u => u.progress.expTotal > 0);
     let minExpPct = 100, maxExpPct = 0;
     withExp.forEach(u => {
@@ -14840,35 +14961,21 @@ const Hold3DEngine = {
       u.etd = (etdEval.holdMap && etdEval.holdMap[u.hold.hold]) ? etdEval.holdMap[u.hold.hold] : null;
     });
 
+    const effectiveDeckMinLabel = deckTiers.length ? deckTiers[0] : effDeckMin;
+
     return {
       hold: holdUnits[0].hold,
       selectedHolds: holdUnits.map(u => u.hold.hold),
-      holdUnits,
-      etdEval,
-      multiLayout,
-      cargoMode,
-      deltaPct,
-      minExpPct,
-      maxExpPct,
-      bays: allBays,
-      rows,
-      holdRows,
-      deckRows,
-      hasHoldRow00,
-      hasDeckRow00,
-      holdRowCenterOffset,
-      deckRowCenterOffset,
-      holdTiers,
-      deckTiers,
-      effDeckMin,
-      deckBaseY,
-      rowCenterOffset,
+      holdUnits, etdEval, multiLayout, cargoMode,
+      deltaPct, minExpPct, maxExpPct,
+      bays: allBays, rows, holdRows, deckRows,
+      hasHoldRow00, hasDeckRow00, holdRowCenterOffset, deckRowCenterOffset,
+      holdTiers, deckTiers,
+      effDeckMin: effectiveDeckMinLabel,
+      deckBaseY, rowCenterOffset,
       xMinAll, xMaxAll, zMinAll, zMaxAll,
-      blocks: allBlocks,
-      podColorMap,
-      counts: totalCounts,
-      invalidPosBlocks,
-      invalidPosCount: invalidPosBlocks.length
+      blocks: allBlocks, podColorMap, counts: totalCounts,
+      invalidPosBlocks, invalidPosCount: invalidPosBlocks.length
     };
   },
 
@@ -15238,8 +15345,8 @@ class Hold3DCanvasController {
 
     const isMulti = m.holdUnits.length > 1;
     const totalH = (state.hold3d.zoneFilter === 'HOLD')
-      ? Math.max(3, m.holdTiers.length)
-      : (m.deckBaseY + Math.max(2, m.deckTiers.length));
+      ? Math.max(2.5, m.holdTiers.length * 0.96)
+      : (m.deckBaseY + Math.max(1.5, m.deckTiers.length * 0.96));
     const centerX = (m.xMinAll + m.xMaxAll) / 2;
     const centerY = (state.hold3d.zoneFilter === 'DECK')
       ? (m.deckBaseY + m.deckTiers.length * 0.45)
@@ -15354,6 +15461,15 @@ class Hold3DCanvasController {
         line1 = b.discharged ? 'NHẬP✓' : 'NHẬP';
         line2 = b.cntr ? b.cntr.slice(-4) : '';
         if (b.discharged) alpha = 0.55;
+      } else if (b.kind === 'SHADOW_40' || b.kind === 'SHADOW_20') {
+        baseCol = isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(14, 116, 144, 0.16)';
+        topCol = isDark ? 'rgba(56, 189, 248, 0.30)' : 'rgba(14, 116, 144, 0.24)';
+        sideCol = isDark ? 'rgba(30, 64, 175, 0.22)' : 'rgba(14, 116, 144, 0.12)';
+        strokeCol = isDark ? '#38bdf8' : '#0284c7';
+        textCol = isDark ? '#e0f2fe' : '#0369a1';
+        line1 = b.kind === 'SHADOW_40' ? `40'B${b.shadowFromBay}` : `20'B${b.shadowFromBay}`;
+        line2 = b.cntr ? b.cntr.slice(-4) : (b.pod || 'BÓNG');
+        alpha = 0.85;
       } else {
         baseCol = '#334155';
         topCol = '#475569';
@@ -15367,10 +15483,12 @@ class Hold3DCanvasController {
       const isSelected = state.hold3d.selectedBlockId === b.id || this.hoveredBlockId === b.id;
       const isCalled = b.cntr && state.calledContainers.has(b.cntr);
 
+      const isShadowBlk = b.kind === 'SHADOW_40' || b.kind === 'SHADOW_20';
       ctx.save();
       if (alpha < 1) ctx.globalAlpha = alpha;
+      if (isShadowBlk) ctx.setLineDash([4, 3]);
 
-      const borderW = isSelected ? 2.4 : (isWhiteBg ? 1.35 : 0.95);
+      const borderW = isSelected ? 2.4 : (isShadowBlk ? 1.4 : (isWhiteBg ? 1.35 : 0.95));
       const effStroke = isSelected ? '#38bdf8' : (isCalled ? '#f97316' : strokeCol);
 
       let sidePoly, sideTL, sideTR, sideBL;
@@ -15465,6 +15583,16 @@ class Hold3DCanvasController {
             ctx.fillText(r, lp.x, lp.y + 4);
           }
         });
+        (u.worldFootprints40 || []).filter(fp => !fp.isDeck).forEach(fp => {
+          const padPts = [
+            proj(fp.x0, 0.02, fp.z0), proj(fp.x1, 0.02, fp.z0),
+            proj(fp.x1, 0.02, fp.z1), proj(fp.x0, 0.02, fp.z1)
+          ];
+          ctx.save();
+          ctx.setLineDash([3, 2]);
+          drawQuad(padPts, isDark ? 'rgba(56,189,248,0.14)' : 'rgba(2,132,199,0.12)', isDark ? 'rgba(56,189,248,0.45)' : 'rgba(2,132,199,0.45)', 0.9);
+          ctx.restore();
+        });
       }
 
       const drawHatchCoverSlab = () => {
@@ -15484,6 +15612,16 @@ class Hold3DCanvasController {
 
         drawQuad(deckPtsFront, isDark ? 'rgba(71,85,105,0.85)' : 'rgba(51,65,85,0.78)', '#0f172a', 1);
         drawQuad(deckPtsTop, isDark ? 'rgba(100,116,139,0.34)' : 'rgba(71,85,105,0.22)', isDark ? '#64748b' : '#475569', 1.1);
+        (u.worldFootprints40 || []).filter(fp => fp.isDeck).forEach(fp => {
+          const padPts = [
+            proj(fp.x0, yTop + 0.02, fp.z0), proj(fp.x1, yTop + 0.02, fp.z0),
+            proj(fp.x1, yTop + 0.02, fp.z1), proj(fp.x0, yTop + 0.02, fp.z1)
+          ];
+          ctx.save();
+          ctx.setLineDash([3, 2]);
+          drawQuad(padPts, isDark ? 'rgba(56,189,248,0.18)' : 'rgba(2,132,199,0.15)', isDark ? 'rgba(56,189,248,0.55)' : 'rgba(2,132,199,0.50)', 0.9);
+          ctx.restore();
+        });
         if ((state.hold3d.zoneFilter === 'DECK' || (m.hasDeckRow00 !== m.hasHoldRow00 && m.holdUnits.length <= 2)) && (m.multiLayout !== 'ALONG_SHIP' || u === m.holdUnits[m.holdUnits.length - 1])) {
           const dRows = m.deckRows || m.rows;
           const dCenter = m.deckRowCenterOffset !== undefined ? m.deckRowCenterOffset : m.rowCenterOffset;
@@ -15527,7 +15665,7 @@ class Hold3DCanvasController {
       }
 
       // Lưu nhãn nổi tên Hầm + Cẩu + % tiến độ để vẽ trên cùng cho rõ nét
-      const topY = (state.hold3d.zoneFilter === 'HOLD') ? (m.holdTiers.length + 0.55) : (m.deckBaseY + m.deckTiers.length + 0.55);
+      const topY = (state.hold3d.zoneFilter === 'HOLD') ? (Math.max(1, m.holdTiers.length) * 0.96 + 0.55) : (m.deckBaseY + Math.max(1, m.deckTiers.length) * 0.96 + 0.55);
       const hp = proj(u.centerX, topY, uCz);
       floatingHeaders.push({ u, pt: hp });
     });
@@ -15663,7 +15801,11 @@ class Hold3DCanvasController {
             ? { ico: '✅', txt: 'Đã xếp (C)', col: '#34d399' }
             : (b.kind === 'PLANNED_ASC'
                 ? { ico: '📋', txt: `Dự kiến ASC (${b.jobStatus})`, col: '#38bdf8' }
-                : { ico: '🧱', txt: b.isExplicitRob ? 'ROB để lại' : 'ROB suy đoán', col: '#94a3b8' }));
+                : (b.kind === 'SHADOW_40'
+                    ? { ico: '🔲', txt: `Bóng Cont 40ft (từ Bay ${b.shadowFromBay})`, col: '#38bdf8' }
+                    : (b.kind === 'SHADOW_20'
+                        ? { ico: '▫️', txt: `Bóng Cont 20ft (từ Bay ${b.shadowFromBay})`, col: '#38bdf8' }
+                        : { ico: '🧱', txt: b.isExplicitRob ? 'ROB để lại' : 'ROB suy đoán', col: '#94a3b8' }))));
 
       const zoneTxt = b.isDeck ? 'Boong' : 'Dưới hầm';
       const cLine1 = `${kindMeta.ico} ${b.cntr || 'Vị trí ROB suy đoán'} · ${kindMeta.txt}`;
@@ -15990,7 +16132,7 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
 
   const cbSep = document.getElementById(`${prefix}3dSeparateBays`);
   if (cbSep) cbSep.checked = Boolean(state.hold3d.separateBays);
-  const showRobOn = state.hold3d.showRob !== false;
+  const showRobOn = Boolean(state.hold3d.showRob);
   const cbShowRob = document.getElementById(`${prefix}3dShowRob`);
   if (cbShowRob) cbShowRob.checked = showRobOn;
   const cbRob = document.getElementById(`${prefix}3dExtRob`);
@@ -16020,12 +16162,14 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
     }
     const ovCnt = document.getElementById(`${prefix}3dOverlayCounts`);
     if (ovCnt) {
+      const shTxt = c.shadow40 ? ` · Bóng 40'/20': ${c.shadow40}` : '';
+      const robTxt = c.rob ? ` · ROB: ${c.rob}` : '';
       if (curCargo === 'IMPORT_ONLY') {
-        ovCnt.textContent = `Nhập trên tàu: ${c.imp}${c.impDone ? ` · Đã dỡ C: ${c.impDone}` : ''} · ROB: ${c.rob}`;
+        ovCnt.textContent = `Nhập trên tàu: ${c.imp}${c.impDone ? ` · Đã dỡ C: ${c.impDone}` : ''}${shTxt}${robTxt}`;
       } else if (curCargo === 'EXPORT_ONLY') {
-        ovCnt.textContent = `Đã xếp C: ${c.loaded} · Dự kiến ASC: ${c.asc} · ROB: ${c.rob}`;
+        ovCnt.textContent = `Đã xếp C: ${c.loaded} · Dự kiến ASC: ${c.asc}${shTxt}${robTxt}`;
       } else {
-        ovCnt.textContent = `Nhập còn: ${c.imp} · Đã xếp C: ${c.loaded} · Hiện xuất ASC: ${c.asc}${c.waitingExp ? ` · Chờ dỡ nhập: ${c.waitingExp}` : ''} · ROB: ${c.rob}`;
+        ovCnt.textContent = `Nhập còn: ${c.imp} · Đã xếp C: ${c.loaded} · Hiện xuất ASC: ${c.asc}${c.waitingExp ? ` · Chờ dỡ nhập: ${c.waitingExp}` : ''}${shTxt}${robTxt}`;
       }
     }
     const ovTop = document.getElementById(`${prefix}3dOverlayTop`);
@@ -16098,11 +16242,15 @@ function renderHold3DLegend(elId, model) {
     ${modeNote}
     ${impSwatch}
     ${ascSwatch}
-    ${state.hold3d.showRob !== false ? `
-    <span class="hold3d-swatch" title="Container để lại (ROB) hoặc vị trí suy đoán đỡ tầng trong phạm vi vỏ tàu">
+    <span class="hold3d-swatch" title="Bóng Cont 40ft/20ft chiếu sang Bay lân cận cùng hầm (hoặc dấu chân 40ft trên sàn/nắp hầm)">
+      <i class="hold3d-swatch-box" style="background:rgba(14,116,144,0.18);border:1.5px dashed #0284c7;"></i>
+      <span>Bóng Cont 40'/20'</span>
+    </span>
+    ${state.hold3d.showRob ? `
+    <span class="hold3d-swatch" title="Container để lại (ROB) hoặc ước lượng đỡ chân dưới cont thật trên tàu">
       <i class="hold3d-swatch-box" style="background:${Hold3DEngine.ROB_COLOR};border:1px solid #0f172a;"></i>
-      <span>Để lại / ROB suy đoán</span>
-    </span>` : `<span class="hold3d-swatch" style="opacity:0.65;"><span>🚫 Đang ẩn ROB (chỉ hiện cont thật)</span></span>`}
+      <span>ROB (có suy đoán)</span>
+    </span>` : `<span class="hold3d-swatch" style="opacity:0.78;"><span>✓ Tắt suy đoán ROB ảo</span></span>`}
     ${cMode !== 'IMPORT_ONLY' ? `<span style="color:var(--muted);font-weight:800;margin-left:4px;">Đã xếp C (${mode === 'WEIGHT' ? 'Dải tấn' : 'Cảng'}):</span>${loadedSwatches}` : ''}
   `;
 }
@@ -16121,7 +16269,9 @@ function renderHold3DInspector(block) {
           ? `<span class="badge" style="background:#fff;color:#0f172a;border:1.5px solid #334155;">📋 Dự kiến ASC (${block.jobStatus})</span>`
           : (block.kind === 'IMPORT'
               ? `<span class="badge purple">📥 Hàng Nhập (${block.jobStatus})</span>`
-              : '<span class="badge" style="background:#334155;color:#fff;">🧱 ROB / Để lại suy đoán</span>'));
+              : (block.kind === 'SHADOW_40' || block.kind === 'SHADOW_20'
+                  ? `<span class="badge" style="border:1px dashed var(--cyan);">🔲 Bóng ${block.kind === 'SHADOW_40' ? '40ft' : '20ft'} từ Bay ${block.shadowFromBay}</span>`
+                  : '<span class="badge" style="background:#334155;color:#fff;">🧱 ROB / Để lại</span>')));
 
     const hTag = block.holdLabel || `HOLD ${String(block.holdNo || state.hold3d.holdNo).padStart(2, '0')}`;
     const callBtn = (block.kind === 'PLANNED_ASC' && block.jobStatus === 'B' && block.cntr)
