@@ -15239,7 +15239,8 @@ const Hold3DEngine = {
       loadedExportMap.forEach(({ p }) => recordHullPt(p));
       plannedExportMap.forEach(({ p }) => recordHullPt(p));
       impByCntr.forEach(imp => recordHullPt(imp.p));
-      if (!isFinite(holdDeckMinTier)) holdDeckMinTier = effDeckMin;
+      const hasActualDeckTier = isFinite(holdDeckMinTier);
+      if (!hasActualDeckTier) holdDeckMinTier = effDeckMin;
 
       // Bước 1B: Suy đoán ROB CHẶT CHẼ (chỉ chạy khi người dùng bật "Suy đoán ROB", chỉ dưới cont nằm thật trên tàu!)
       const hasSlot = (bayStr, rowStr, tierNum) => rawSlotRecords.has(`${bayStr}_${rowStr}_${String(tierNum).padStart(2, '0')}`);
@@ -15431,7 +15432,7 @@ const Hold3DEngine = {
 
       return {
         hold: h, holdBays, baySet, filteredBays, rawSlotRecords, displayedRecords,
-        hullPairMinTier, hullPairMaxTier, holdDeckMinTier,
+        hullPairMinTier, hullPairMaxTier, holdDeckMinTier, hasActualDeckTier,
         progress: {
           holdNo: h.hold, label: h.label, bays: holdBays, ownerCranes,
           expTotal: expInH.length, expDone, expReadyB, expHoldA, expRemain, expPct,
@@ -15507,11 +15508,52 @@ const Hold3DEngine = {
     const deckTierIdxMap = {};
     deckTiers.forEach((t, i) => { deckTierIdxMap[t] = i; });
 
-    const deckBaseY = (holdTiers.length > 0 ? holdTiers.length * 0.96 : 0.4) + 0.85;
+    const baseDeckTier = deckTiers.length ? deckTiers[0] : effDeckMin;
+    // Tìm tầng boong thấp nhất phổ biến nhất làm mặc định cho các hầm chưa có cont trên boong
+    const deckMinFreq = {};
+    perHoldRaw.forEach(it => {
+      if (it.hasActualDeckTier) {
+        deckMinFreq[it.holdDeckMinTier] = (deckMinFreq[it.holdDeckMinTier] || 0) + 1;
+      }
+    });
+    let dominantDeckMinTier = baseDeckTier;
+    let bestFreq = 0;
+    Object.entries(deckMinFreq).forEach(([tStr, cnt]) => {
+      const tn = parseInt(tStr, 10);
+      if (cnt > bestFreq || (cnt === bestFreq && tn < dominantDeckMinTier)) {
+        bestFreq = cnt;
+        dominantDeckMinTier = tn;
+      }
+    });
+
+    // Tính bậc nâng nắp hầm riêng cho từng hầm (VD: hầm mũi boong nâng cao T84 so với hầm giữa T82)
+    perHoldRaw.forEach(it => {
+      const effUnitDeckMin = it.hasActualDeckTier ? it.holdDeckMinTier : dominantDeckMinTier;
+      const rawStep = effUnitDeckMin > baseDeckTier ? Math.round((effUnitDeckMin - baseDeckTier) / 2) : 0;
+      // Chỉ nhận bậc kết cấu thật 1-2 tier (+2/+4) để tránh nâng ảo khi hầm chỉ có vài cont nằm trên ROB
+      it.deckStepTiers = (rawStep > 0 && rawStep <= 2) ? rawStep : 0;
+      it.unitDeckMinTier = baseDeckTier + it.deckStepTiers * 2;
+      let uMaxHoldT = null;
+      it.displayedRecords.forEach(rec => {
+        if (rec.tierNum < effDeckMin && (uMaxHoldT === null || rec.tierNum > uMaxHoldT)) {
+          uMaxHoldT = rec.tierNum;
+        }
+      });
+      it.uMaxHoldTopY = (uMaxHoldT !== null && holdTierIdxMap[uMaxHoldT] !== undefined)
+        ? (holdTierIdxMap[uMaxHoldT] * 0.96 + 0.88)
+        : 0;
+    });
+
+    const minRulerDeckBaseY = holdTiers.length > 0 ? ((holdTiers.length - 1) * 0.96 + 0.80) : 1.25;
+    const perHoldReqBaseY = perHoldRaw.map(it =>
+      it.uMaxHoldTopY > 0 ? (it.uMaxHoldTopY + 0.88 - it.deckStepTiers * 0.96) : 1.25
+    );
+    const deckBaseY = Math.max(1.25, minRulerDeckBaseY, ...perHoldReqBaseY);
 
     // Bước 3: Dựng tọa độ 3D chuẩn tỷ lệ cho từng Hầm
     const holdUnits = perHoldRaw.map(item => {
-      const { hold, holdBays, filteredBays, displayedRecords, progress, holdDeckMinTier } = item;
+      const { hold, holdBays, filteredBays, displayedRecords, progress, holdDeckMinTier, deckStepTiers, unitDeckMinTier } = item;
+      const unitDeckBaseY = deckBaseY + deckStepTiers * 0.96;
       const uniqueBlks = Array.from(new Set(holdBays.map(b => this.getBayRole(b, holdBays).blkKey)));
       const blkIdxMap = {};
       uniqueBlks.forEach((bk, i) => { blkIdxMap[bk] = i; });
@@ -15597,7 +15639,7 @@ const Hold3DEngine = {
       });
 
       return {
-        hold, bays: holdBays, holdDeckMinTier, progress,
+        hold, bays: holdBays, holdDeckMinTier, deckStepTiers, unitDeckMinTier, unitDeckBaseY, progress,
         localBlocks, footprints40, localZMin, localZMax, depthZ, offsetX: 0, offsetZ: 0
       };
     });
@@ -15677,6 +15719,7 @@ const Hold3DEngine = {
     });
 
     const effectiveDeckMinLabel = deckTiers.length ? deckTiers[0] : effDeckMin;
+    const steppedDeckTiers = Array.from(new Set(holdUnits.map(u => u.unitDeckMinTier))).sort((a, b) => a - b);
 
     return {
       hold: holdUnits[0].hold,
@@ -15687,6 +15730,7 @@ const Hold3DEngine = {
       hasHoldRow00, hasDeckRow00, holdRowCenterOffset, deckRowCenterOffset,
       holdTiers, deckTiers,
       effDeckMin: effectiveDeckMinLabel,
+      steppedDeckTiers,
       deckBaseY, rowCenterOffset,
       xMinAll, xMaxAll, zMinAll, zMaxAll,
       blocks: allBlocks, podColorMap, counts: totalCounts,
@@ -16312,21 +16356,78 @@ class Hold3DCanvasController {
 
       const drawHatchCoverSlab = () => {
         if (state.hold3d.zoneFilter === 'HOLD') return;
-        const yBot = m.deckBaseY - 0.36;
-        const yTop = m.deckBaseY - 0.08;
+        const uDeckY = u.unitDeckBaseY !== undefined ? u.unitDeckBaseY : m.deckBaseY;
+        const isStepped = (u.deckStepTiers || 0) > 0;
+        const yBot = uDeckY - 0.36;
+        const yTop = uDeckY - 0.08;
         const padX = 0.22;
+        const xL = xMinFrame - padX;
+        const xR = xMaxFrame + padX;
+
+        // Nếu nắp hầm dâng bậc (VD: boong mũi T84 cao hơn hầm giữa T82), vẽ trụ thành quây nét đứt nối xuống cao độ boong chuẩn (không che khuất T14 bên dưới)
+        if (isStepped) {
+          const baseBot = m.deckBaseY - 0.36;
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.55)' : 'rgba(2,132,199,0.58)';
+          ctx.lineWidth = 1.25;
+          [[xL, zMinFrame], [xR, zMinFrame], [xR, zMaxFrame], [xL, zMaxFrame]].forEach(([cx, cz]) => {
+            const pTop = proj(cx, yBot, cz);
+            const pLow = proj(cx, baseBot, cz);
+            ctx.beginPath(); ctx.moveTo(pTop.x, pTop.y); ctx.lineTo(pLow.x, pLow.y); ctx.stroke();
+          });
+          ctx.restore();
+        }
+
         const deckPtsTop = [
-          proj(xMinFrame - padX, yTop, zMinFrame),
-          proj(xMaxFrame + padX, yTop, zMinFrame),
-          proj(xMaxFrame + padX, yTop, zMaxFrame),
-          proj(xMinFrame - padX, yTop, zMaxFrame)
+          proj(xL, yTop, zMinFrame),
+          proj(xR, yTop, zMinFrame),
+          proj(xR, yTop, zMaxFrame),
+          proj(xL, yTop, zMaxFrame)
         ];
         const deckPtsFront = vz >= 0
-          ? [proj(xMinFrame - padX, yTop, zMaxFrame), proj(xMaxFrame + padX, yTop, zMaxFrame), proj(xMaxFrame + padX, yBot, zMaxFrame), proj(xMinFrame - padX, yBot, zMaxFrame)]
-          : [proj(xMaxFrame + padX, yTop, zMinFrame), proj(xMinFrame - padX, yTop, zMinFrame), proj(xMinFrame - padX, yBot, zMinFrame), proj(xMaxFrame + padX, yBot, zMinFrame)];
+          ? [proj(xL, yTop, zMaxFrame), proj(xR, yTop, zMaxFrame), proj(xR, yBot, zMaxFrame), proj(xL, yBot, zMaxFrame)]
+          : [proj(xR, yTop, zMinFrame), proj(xL, yTop, zMinFrame), proj(xL, yBot, zMinFrame), proj(xR, yBot, zMinFrame)];
+        const sideX = vx >= 0 ? xR : xL;
+        const deckPtsSide = vx >= 0
+          ? [proj(sideX, yTop, zMaxFrame), proj(sideX, yTop, zMinFrame), proj(sideX, yBot, zMinFrame), proj(sideX, yBot, zMaxFrame)]
+          : [proj(sideX, yTop, zMinFrame), proj(sideX, yTop, zMaxFrame), proj(sideX, yBot, zMaxFrame), proj(sideX, yBot, zMinFrame)];
 
-        drawQuad(deckPtsFront, isDark ? 'rgba(71,85,105,0.85)' : 'rgba(51,65,85,0.78)', '#0f172a', 1);
-        drawQuad(deckPtsTop, isDark ? 'rgba(100,116,139,0.34)' : 'rgba(71,85,105,0.22)', isDark ? '#64748b' : '#475569', 1.1);
+        const slabFrontFill = isStepped
+          ? (isDark ? 'rgba(30,64,115,0.92)' : 'rgba(15,58,108,0.86)')
+          : (isDark ? 'rgba(71,85,105,0.85)' : 'rgba(51,65,85,0.78)');
+        const slabSideFill = isStepped
+          ? (isDark ? 'rgba(23,51,94,0.94)' : 'rgba(12,45,86,0.88)')
+          : (isDark ? 'rgba(51,65,85,0.88)' : 'rgba(30,41,59,0.82)');
+        const slabTopFill = isStepped
+          ? (isDark ? 'rgba(56,189,248,0.28)' : 'rgba(2,132,199,0.20)')
+          : (isDark ? 'rgba(100,116,139,0.34)' : 'rgba(71,85,105,0.22)');
+        const slabStroke = isStepped ? (isDark ? '#38bdf8' : '#0284c7') : '#0f172a';
+        const slabTopStroke = isStepped ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? '#64748b' : '#475569');
+
+        if (vy >= 0) {
+          drawQuad(deckPtsSide, slabSideFill, slabStroke, isStepped ? 1.25 : 1);
+          drawQuad(deckPtsFront, slabFrontFill, slabStroke, isStepped ? 1.25 : 1);
+          drawQuad(deckPtsTop, slabTopFill, slabTopStroke, isStepped ? 1.3 : 1.1);
+        } else {
+          drawQuad(deckPtsTop, slabTopFill, slabTopStroke, isStepped ? 1.3 : 1.1);
+          drawQuad(deckPtsSide, slabSideFill, slabStroke, isStepped ? 1.25 : 1);
+          drawQuad(deckPtsFront, slabFrontFill, slabStroke, isStepped ? 1.25 : 1);
+        }
+
+        // Nhãn bậc tầng nắp hầm (VD: T84) ngay trên cạnh nắp hầm nâng bậc
+        if (isStepped) {
+          const isSideView = Math.abs(vx) > Math.abs(vz) * 1.15;
+          const badgePt = isSideView
+            ? proj(sideX, (yTop + yBot) / 2, (zMinFrame + zMaxFrame) / 2)
+            : proj((xL + xR) / 2, (yTop + yBot) / 2, vz >= 0 ? zMaxFrame : zMinFrame);
+          ctx.save();
+          ctx.font = '850 8.5px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillText(`T${String(u.unitDeckMinTier).padStart(2, '0')}`, badgePt.x, badgePt.y + 3);
+          ctx.restore();
+        }
         (u.worldFootprints40 || []).filter(fp => fp.isDeck).forEach(fp => {
           const padPts = [
             proj(fp.x0, yTop + 0.02, fp.z0), proj(fp.x1, yTop + 0.02, fp.z0),
@@ -16406,7 +16507,11 @@ class Hold3DCanvasController {
       ctx.fillStyle = isDark ? '#38bdf8' : '#0c2340';
       ctx.font = '850 9.5px Inter, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`NẮP HẦM (≥${m.effDeckMin})`, dLbl.x, dLbl.y);
+      const stepTiers = Array.isArray(m.steppedDeckTiers) ? m.steppedDeckTiers : [];
+      const hatchLblText = stepTiers.length > 1
+        ? `NẮP HẦM (${stepTiers.map(t => 'T' + String(t).padStart(2, '0')).join(' / ')})`
+        : `NẮP HẦM (≥T${String(m.effDeckMin).padStart(2, '0')})`;
+      ctx.fillText(hatchLblText, dLbl.x, dLbl.y);
     }
 
     if (!isMulti || m.multiLayout === 'ALONG_SHIP') {
