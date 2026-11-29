@@ -14709,10 +14709,12 @@ const Hold3DEngine = {
         });
       }
 
+      let underDeckRemain = 0;
+      let onDeckRemain = 0;
       rawSlotRecords.forEach(rec => {
         if (rec.kind === 'PLANNED_ASC') {
-          if (rec.tierNum >= effDeckMin) progress.onDeckRemain++;
-          else progress.underDeckRemain++;
+          if (rec.tierNum >= effDeckMin) onDeckRemain++;
+          else underDeckRemain++;
         }
       });
 
@@ -14723,7 +14725,7 @@ const Hold3DEngine = {
           holdNo: h.hold, label: h.label, bays: holdBays, ownerCranes,
           expTotal: expInH.length, expDone, expReadyB, expHoldA, expRemain, expPct,
           impTotal: impListH.length, impDone, impRemain, impPct,
-          underDeckRemain: 0, onDeckRemain: 0,
+          underDeckRemain, onDeckRemain,
           counts: { loaded: 0, asc: 0, imp: 0, impDone: 0, waitingExp: waitingExpCount, rob: 0, shadow40: 0 }
         }
       };
