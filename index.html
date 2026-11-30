@@ -12979,7 +12979,7 @@ const TimeWindowCallPlanEngine = {
     const remList = opsPool.filter(c => c.jobStatus !== 'C' && !c.instFlags?.isStandby);
 
     if (!remList.length) {
-      return { windows: [], allGroups: [], totalCont: 0, readyBCount: 0 };
+      return { windows: [], allGroups: [], allBriefs: [], totalCont: 0, readyBCount: 0 };
     }
 
     // Ước lượng năng suất cầu theo giờ để chia các khung giờ gọi 60 phút hợp lý
@@ -13196,7 +13196,7 @@ const TimeWindowCallPlanEngine = {
         if (it._holdNo > 0) {
           b.holdCounts.set(it._holdNo, (b.holdCounts.get(it._holdNo) || 0) + 1);
           if (it._holdNo < b.minHoldNo) b.minHoldNo = it._holdNo;
-          (holdCraneMap[it._holdNo] || []).forEach(cid => b.craneSet.add(cid));
+          (craneByHold[it._holdNo] || []).forEach(cid => b.craneSet.add(cid));
         }
         if (it._qcInfo?.qcOnly) b.qcSweepCount++;
         if (it._isUnder) b.underCount++;
@@ -13297,7 +13297,15 @@ function renderTimeWindowCallSchedule() {
   const cfg = getLiveVesselCfg();
   const pool = window._latestExportPool || UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
   const sortMode = window._callSchedulePopupSortMode || 'NEAR_BAY_ABC';
-  const plan = TimeWindowCallPlanEngine.build(state, pool, sortMode);
+  let plan;
+  try {
+    plan = TimeWindowCallPlanEngine.build(state, pool, sortMode);
+  } catch (err) {
+    console.error('[renderTimeWindowCallSchedule] Lỗi lập lịch:', err);
+    if (badge) { badge.textContent = '⚠ Lỗi lập lịch'; badge.className = 'badge red'; }
+    grid.innerHTML = `<div style="font-size:11.5px;color:var(--red);padding:6px;">Không thể lập lịch gọi hàng: ${err?.message || err}</div>`;
+    return;
+  }
   window._latestCallSchedulePlan = plan;
   window._callScheduleGroupMap = {};
   window._callScheduleBriefMap = {};
