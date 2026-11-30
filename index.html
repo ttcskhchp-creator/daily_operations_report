@@ -3004,6 +3004,165 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   color: var(--red);
 }
 
+
+/* =====================================================================
+   v65 · LỚP THIẾT KẾ LẠI (OVERLAY) — chỉ đổi giao diện, không đổi logic
+   Quy ước: nhóm Hàng/Bãi = cam · Thiết bị/Cẩu = xanh dương · Tàu/Hầm = tím
+   ===================================================================== */
+:root{
+  --v-r:14px;
+  --v-shadow:0 1px 2px rgba(11,58,120,.06),0 8px 22px rgba(11,58,120,.06);
+  --v-ring:rgba(26,111,196,.28);
+}
+:root[data-theme="dark"]{ --v-shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.28); }
+
+/* ---------- Khung thẻ thống nhất ---------- */
+.panel{ border-radius:var(--v-r); box-shadow:var(--v-shadow); border-left-width:4px; }
+.panel[data-cat="cargo"]{ border-left-color:var(--c-cargo,#d97706); }
+.panel[data-cat="equip"]{ border-left-color:var(--c-equip,#1a6fc4); }
+.panel[data-cat="vessel"]{ border-left-color:var(--c-vessel,#7c3aed); }
+.panel-head{ background:var(--card) !important; padding:10px 14px; border-bottom:1px solid var(--line); }
+.panel-head h3{ font-size:13px; line-height:1.35; }
+.panel-collapse-btn{ border-radius:999px !important; padding:2px 10px !important; background:var(--tint,#eaf3fb) !important; color:var(--cyan) !important; border-color:transparent !important; }
+.tab-pane.active{ animation:v65fade .22s ease; }
+@keyframes v65fade{ from{opacity:.0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+/* ---------- Các khối con trong thẻ Khuyến nghị gọi hàng: tách rõ từng khối ---------- */
+#panel-smart-dispatch .panel-body{ display:flex; flex-direction:column; gap:12px; }
+#box-call-time-schedule,#box-prep-hatch-advisory{
+  margin:0 !important; border-radius:12px !important; border:1px solid var(--line) !important;
+  background:var(--card) !important; box-shadow:none; position:relative; padding-top:12px !important;
+}
+#box-call-time-schedule{ border-top:3px solid var(--c-cargo,#d97706) !important; }
+#box-prep-hatch-advisory{ border-top:3px solid var(--c-vessel,#7c3aed) !important; }
+#craneDispatchColumns{ border-top:3px solid var(--c-equip,#1a6fc4); border-radius:12px; padding-top:8px; }
+
+/* ---------- Banner cảnh báo gọn ---------- */
+.edi-required-banner{ border-radius:12px; }
+.cat-legend{ padding:0 2px 8px; }
+
+/* ---------- Thanh KPI: lưới cân đối trên PC · băng chuyền tự chạy trên ĐT ---------- */
+.kpi-card{ border-top:3px solid var(--cyan); background:var(--card); box-shadow:var(--v-shadow); border-radius:12px; }
+.kpi-card:nth-child(2){ border-top-color:var(--green); }
+.kpi-card:nth-child(3){ border-top-color:var(--sky,#2aa7e6); }
+.kpi-card:nth-child(4){ border-top-color:var(--c-cargo,#d97706); }
+.kpi-card:nth-child(5){ border-top-color:var(--c-vessel,#7c3aed); }
+.kpi-strip{ background:transparent; border-bottom:0; }
+:root[data-view="pc"] .kpi-strip{ max-width:1500px; margin:0 auto; }
+
+/* ---------- Thanh 4 trọng tâm (cockpit) ---------- */
+.ck-tabs{ display:none; }
+.cockpit-list{ max-height:300px; overflow-y:auto; overscroll-behavior:contain; padding-right:2px; }
+.cockpit-card{ border-radius:14px; box-shadow:var(--v-shadow); }
+
+/* ---------- Nút bộ lọc gọi hàng (gom 3 ô chọn) ---------- */
+.flt-toggle{ display:none; }
+
+/* =========================== ĐIỆN THOẠI / MÁY TÍNH BẢNG =========================== */
+:root[data-view="mobile"] .app-head{ position:relative !important; }
+:root[data-view="mobile"] .container{ padding:8px 10px 24px; }
+:root[data-view="mobile"] .panel{ margin-bottom:10px; }
+:root[data-view="mobile"] .panel-head{ padding:9px 11px; }
+:root[data-view="mobile"] .panel-head h3{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px;
+}
+:root[data-view="mobile"] .panel-body{ padding:10px; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+/* Header gọn */
+:root[data-view="mobile"] .app-head .topbar{ padding:6px 10px; gap:5px 8px; }
+:root[data-view="mobile"] .topbar-btn-group button{ min-height:30px; font-size:11px; }
+
+/* KPI = băng chuyền */
+:root[data-view="mobile"] .kpi-strip{
+  display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth;
+  gap:8px; padding:10px 10px 4px; scrollbar-width:none;
+}
+:root[data-view="mobile"] .kpi-strip::-webkit-scrollbar{ display:none; }
+:root[data-view="mobile"] .kpi-card{ flex:0 0 min(62vw,210px); scroll-snap-align:start; }
+
+/* Thanh chạy chữ: 2 hàng */
+:root[data-view="mobile"] .advisory-ticker-bar{ flex-wrap:wrap; gap:6px; border-radius:12px; padding:7px 8px; }
+:root[data-view="mobile"] .advisory-ticker-bar .ticker-inbox-btn{ order:1; flex:0 0 auto; }
+:root[data-view="mobile"] .advisory-ticker-bar .ticker-viewport{ order:2; flex:1 1 0; min-width:0; }
+:root[data-view="mobile"] .advisory-ticker-bar > button.ghost.sm{ order:3; flex:1 1 calc(50% - 4px); }
+
+/* Tiêu đề khu vực + dải nút cuộn ngang */
+:root[data-view="mobile"] .zone-intro{ flex-direction:column; align-items:stretch; gap:8px; }
+:root[data-view="mobile"] .zone-intro-sub{ display:none; }
+:root[data-view="mobile"] .zone-intro > div:last-child{
+  display:flex; flex-wrap:nowrap !important; overflow-x:auto; gap:6px; padding:2px 2px 4px;
+  scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);
+  mask-image:linear-gradient(90deg,#000 88%,transparent);
+}
+:root[data-view="mobile"] .zone-intro > div:last-child > button{ flex:0 0 auto; white-space:nowrap; }
+:root[data-view="mobile"] .cat-legend{
+  flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:12px; scrollbar-width:none;
+}
+:root[data-view="mobile"] .cat-legend::-webkit-scrollbar{ display:none; }
+
+/* Cockpit: mỗi lần 1 thẻ, chọn bằng thanh 4 tab */
+:root[data-view="mobile"].v65-ck .ops-cockpit .cockpit-card{ display:none; }
+:root[data-view="mobile"].v65-ck .ops-cockpit .cockpit-card.ck-on{ display:flex; animation:v65fade .2s ease; }
+:root[data-view="mobile"] .cockpit-list{ max-height:46vh; }
+:root[data-view="mobile"] .ck-tabs{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin:0 0 8px;
+  background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; box-shadow:var(--v-shadow);
+}
+.ck-tabs button{
+  flex-direction:column; gap:1px; min-height:46px; padding:4px 2px; border:0; border-radius:10px;
+  background:transparent; color:var(--muted); font-size:10.5px; font-weight:800; position:relative;
+}
+.ck-tabs button i{ font-style:normal; font-size:15px; line-height:1; }
+.ck-tabs button em{
+  position:absolute; top:2px; right:6px; min-width:16px; height:16px; line-height:16px; padding:0 4px;
+  border-radius:9px; font-style:normal; font-size:10px; background:var(--green); color:#fff; display:none;
+}
+.ck-tabs button em.on{ display:block; }
+.ck-tabs button em.hot{ background:var(--red); animation:v65pulse 1.4s infinite; }
+.ck-tabs button.on{ background:var(--tint,#eaf3fb); color:var(--cyan); box-shadow:inset 0 0 0 1.5px var(--v-ring); }
+.ck-tabs .ck-bar{ grid-column:1/-1; height:3px; border-radius:3px; background:var(--line); overflow:hidden; margin:2px 4px 0; }
+.ck-tabs .ck-bar b{ display:block; height:100%; width:0; background:var(--cyan); }
+.ck-tabs .ck-bar b.run{ animation:v65bar 7s linear forwards; }
+@keyframes v65bar{ from{width:0} to{width:100%} }
+@keyframes v65pulse{ 0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5)} 50%{box-shadow:0 0 0 5px rgba(220,38,38,0)} }
+
+/* Bộ lọc gọi hàng: gom vào 1 nút */
+:root[data-view="mobile"] .flt-host{ width:100%; display:flex; flex-wrap:wrap; gap:6px; }
+:root[data-view="mobile"] .flt-host .flt-toggle{ display:inline-flex; flex:1 1 auto; justify-content:space-between; }
+:root[data-view="mobile"] .flt-host select{ display:none; width:100%; }
+:root[data-view="mobile"] .flt-host.flt-open select{ display:block; }
+
+/* Báo nghiêng mạn / mũi lái: 2 hàng nút đều nhau */
+:root[data-view="mobile"] #vesselAttitudeBar{ flex-direction:column; align-items:stretch; gap:8px; border-radius:14px; }
+:root[data-view="mobile"] #vesselAttitudeBar .attitude-group{ display:grid; grid-template-columns:repeat(3,1fr); gap:5px !important; }
+:root[data-view="mobile"] #vesselAttitudeBar .attitude-group > span{ grid-column:1/-1; }
+:root[data-view="mobile"] #vesselAttitudeBar .att-btn{ padding:7px 3px; font-size:10.5px; line-height:1.2; white-space:normal; min-height:38px; }
+:root[data-view="mobile"] #vesselAttitudeBar > div:last-child{ margin-left:0 !important; justify-content:space-between; }
+
+/* Thanh nhóm trượt ngang (Chi tiết / Cài đặt) */
+:root[data-view="mobile"] .swipe-hint{ display:none; }
+:root[data-view="mobile"] .sub-pill-bar{ gap:6px; padding:2px 2px 8px; }
+:root[data-view="mobile"] .sub-pill{ min-height:34px; padding:5px 12px; font-size:11.5px; }
+
+/* Thanh điều hướng dưới */
+:root[data-view="mobile"] .mobile-bottom-nav button{ border-radius:12px; transition:background .15s,color .15s; }
+:root[data-view="mobile"] .mobile-bottom-nav button.active{ background:var(--tint,#eaf3fb); color:var(--cyan); }
+:root[data-view="mobile"] .mobile-bottom-nav button.active .m-ico{ transform:translateY(-1px) scale(1.12); }
+
+/* Cửa sổ popup = bảng trượt từ đáy */
+:root[data-view="mobile"] .modal-shade{ align-items:flex-end; padding:0; }
+:root[data-view="mobile"] .modal-card{
+  width:100% !important; max-width:100% !important; max-height:92vh; border-radius:18px 18px 0 0;
+  padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+}
+:root[data-view="mobile"] .modal-card::before{
+  content:""; display:block; width:40px; height:4px; border-radius:4px; background:var(--line); margin:0 auto 10px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .tab-pane.active,.ck-on,.ck-tabs em.hot{ animation:none !important; }
+  .ck-tabs .ck-bar b.run{ animation:none !important; }
+}
 </style>
 </head>
 <body>
@@ -22216,5 +22375,101 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 <!-- Đã thay thế MutationObserver toàn document.body bằng scheduleMarkDeadCards() chạy theo chu kỳ render -->
+<script>
+/* v65 · hành vi cho lớp thiết kế mới (không đụng logic gốc) */
+(function(){
+  var root=document.documentElement;
+  function mob(){ return root.getAttribute('data-view')==='mobile'; }
+  var reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1) KPI: băng chuyền tự chạy, hết thì quay lại đầu; chạm vào là tạm dừng */
+  function initKpi(){
+    var strip=document.querySelector('.kpi-strip'); if(!strip||strip._v65) return; strip._v65=1;
+    var pause=0;
+    ['touchstart','pointerdown','wheel'].forEach(function(ev){
+      strip.addEventListener(ev,function(){ pause=Date.now()+12000; },{passive:true});
+    });
+    setInterval(function(){
+      if(reduce||!mob()||document.hidden||Date.now()<pause) return;
+      var cards=strip.querySelectorAll('.kpi-card'), max=strip.scrollWidth-strip.clientWidth;
+      if(cards.length<2||max<8) return;
+      if(strip.scrollLeft>=max-4){ strip.scrollTo({left:0,behavior:'smooth'}); return; }
+      var target=max;
+      for(var i=0;i<cards.length;i++){
+        if(cards[i].offsetLeft>strip.scrollLeft+24){ target=cards[i].offsetLeft-10; break; }
+      }
+      strip.scrollTo({left:Math.min(target,max),behavior:'smooth'});
+    },3600);
+  }
+
+  /* 2) Cockpit 4 thẻ: thanh tab + tự đổi thẻ; có cảnh báo thì ở lại thẻ cảnh báo */
+  function initCockpit(){
+    var ck=document.getElementById('mobileOpsCockpit'); if(!ck||document.getElementById('ckTabs')) return;
+    var defs=[['ckCard-alert','🚨','Không ổn','ckAlertCount'],['ckCard-need','🎯','Cần hàng','ckNeedCount'],
+              ['ckCard-area','📍','Khu vực','ckAreaSummary'],['ckCard-remain','📦','Còn lại','ckRemainSummary']];
+    var bar=document.createElement('div'); bar.id='ckTabs'; bar.className='ck-tabs';
+    var cards=[], btns=[], cur=0, lock=0, lastAlert=0;
+    defs.forEach(function(d,i){
+      var b=document.createElement('button'); b.type='button';
+      b.innerHTML='<i>'+d[1]+'</i><span>'+d[2]+'</span><em></em>';
+      b.addEventListener('click',function(){ lock=Date.now()+45000; show(i); });
+      bar.appendChild(b); btns.push(b); cards.push(document.getElementById(d[0]));
+    });
+    var prog=document.createElement('div'); prog.className='ck-bar'; prog.innerHTML='<b></b>'; bar.appendChild(prog);
+    ck.parentNode.insertBefore(bar,ck);
+    function restartBar(){
+      var b=prog.firstChild; b.classList.remove('run'); void b.offsetWidth; if(!reduce) b.classList.add('run');
+    }
+    function show(i){
+      cur=i;
+      cards.forEach(function(c,k){ if(c) c.classList.toggle('ck-on',k===i); });
+      btns.forEach(function(b,k){ b.classList.toggle('on',k===i); });
+      restartBar();
+    }
+    function sync(){
+      var el=document.getElementById('ckAlertCount'), n=el?parseInt((el.textContent.match(/\d+/)||[0])[0],10):0;
+      var em=btns[0].querySelector('em'); em.textContent=n; em.className=n>0?'on hot':'';
+      if(n>0&&lastAlert===0&&Date.now()>lock) show(0);
+      lastAlert=n;
+    }
+    root.classList.add('v65-ck'); show(0); sync();
+    setInterval(sync,2000);
+    setInterval(function(){
+      if(reduce||!mob()||document.hidden||Date.now()<lock||lastAlert>0) return;
+      show((cur+1)%cards.length);
+    },7000);
+  }
+
+  /* 3) Gom 3 ô chọn chiến lược gọi hàng vào một nút */
+  function initFilters(){
+    var ids=['podStrategy','weightStrategy','yardFilter'], s=ids.map(function(i){return document.getElementById(i);});
+    if(s.some(function(x){return !x;})) return;
+    var host=s[0].parentNode; if(host.classList.contains('flt-host')) return;
+    host.classList.add('flt-host');
+    var b=document.createElement('button'); b.type='button'; b.className='flt-toggle sm';
+    b.innerHTML='<span>⚙️ Bộ lọc gọi hàng</span><span>▾</span>';
+    b.addEventListener('click',function(){
+      var o=host.classList.toggle('flt-open'); b.lastChild.textContent=o?'▴':'▾';
+    });
+    host.insertBefore(b,s[0]);
+  }
+
+  /* 4) Điện thoại: tự gom các thẻ nặng/ít dùng (chỉ khi người dùng chưa tự chọn) */
+  function foldHeavy(){
+    try{
+      if(!mob()||typeof CardCollapseManager==='undefined') return;
+      ['panel-hold-3d','panel-yard-recon','panel-fleet-qc-balance','panel-crane-hourly','panel-setup-offdock']
+        .forEach(function(id){
+          if(document.getElementById(id)&&!CardCollapseManager.hasExplicit(id)) CardCollapseManager.set(id,true,true);
+        });
+    }catch(e){}
+  }
+
+  function boot(){ initKpi(); initCockpit(); initFilters(); setTimeout(foldHeavy,1200); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,400);});
+  else setTimeout(boot,400);
+})();
+</script>
+
 </body>
 </html>
