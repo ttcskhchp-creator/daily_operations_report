@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b3a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -250,6 +251,134 @@ select, input {
   background: var(--green);
   border-color: var(--green);
   box-shadow: none;
+}
+
+/* ==================== CIRCULAR VOICE & AUTO-SCROLL PLAYER BAR ==================== */
+.loop-player-bar {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 16px rgba(11, 58, 120, 0.22);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.loop-player-bar.speaking {
+  border-color: #fde047;
+  box-shadow: 0 4px 20px rgba(2, 132, 199, 0.38);
+}
+.loop-player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.loop-now-text {
+  font-size: 13px;
+  font-weight: 850;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.eq-bars i {
+  display: block;
+  width: 3px;
+  height: 5px;
+  background: #fde047;
+  border-radius: 2px;
+}
+.loop-player-bar.speaking .eq-bars i:nth-child(1) { animation: eqBounce 0.65s infinite alternate; }
+.loop-player-bar.speaking .eq-bars i:nth-child(2) { animation: eqBounce 0.48s 0.15s infinite alternate; }
+.loop-player-bar.speaking .eq-bars i:nth-child(3) { animation: eqBounce 0.58s 0.28s infinite alternate; }
+@keyframes eqBounce {
+  0% { height: 4px; }
+  100% { height: 15px; }
+}
+.loop-player-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.loop-player-ctrls button,
+.loop-player-ctrls select {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.loop-player-ctrls select option {
+  background: #0b3a78;
+  color: #fff;
+}
+.loop-player-ctrls button.lp-active {
+  background: #10b981;
+  border-color: #34d399;
+  color: #fff;
+}
+.loop-player-ctrls button.lp-warn {
+  background: #f59e0b;
+  border-color: #fde047;
+  color: #0f172a;
+}
+.bg-badge-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+  white-space: nowrap;
+}
+.bg-badge-pill.off {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Spotlight card currently being read aloud & scrolled to */
+.job-card.is-speaking-focus {
+  border: 3.5px solid #0284c7 !important;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.36), 0 10px 28px rgba(2, 132, 199, 0.32) !important;
+  transform: scale(1.012);
+  z-index: 5;
+}
+.job-card.state-called.is-speaking-focus {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.42), 0 10px 30px rgba(234, 88, 12, 0.45) !important;
+}
+.speaking-now-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(90deg, #0284c7, #2563eb);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+.state-called .speaking-now-ribbon {
+  background: linear-gradient(90deg, #dc2626, #ea580c);
 }
 
 /* ==================== URGENT FLASHING BANNER ==================== */
@@ -684,6 +813,128 @@ select, input {
   font-size: 12px;
 }
 
+.truck-claim-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 10px;
+  margin-bottom: 9px;
+  background: rgba(2, 132, 199, 0.12);
+  border: 1.5px solid var(--cyan);
+  font-size: 13px;
+  font-weight: 850;
+}
+.truck-claim-banner.picking {
+  background: rgba(234, 88, 12, 0.12);
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.truck-claim-banner.onway {
+  background: rgba(5, 150, 105, 0.13);
+  border-color: var(--green);
+  color: var(--green);
+}
+.truck-claim-banner .plate-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: var(--navy);
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+.truck-claim-banner.picking .plate-tag { background: #ea580c; }
+.truck-claim-banner.onway .plate-tag { background: #059669; }
+.my-truck-tag {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fde047;
+  color: #0f172a;
+}
+.modal-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(7, 17, 30, 0.72);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-shade.open { display: flex; }
+.modal-box {
+  width: min(440px, 100%);
+  background: var(--card);
+  border: 2px solid var(--cyan);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+}
+.modal-box.danger-box { border-color: var(--red); }
+.modal-title {
+  font-size: 16px;
+  font-weight: 900;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.modal-info-card {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.truck-no-input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  border: 2px solid var(--cyan);
+  border-radius: 11px;
+  padding: 8px 12px;
+}
+.truck-no-input.err {
+  border-color: var(--red);
+  background: rgba(220, 38, 38, 0.06);
+}
+.modal-err-msg {
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 18px;
+  margin-top: 5px;
+}
+.quick-plate-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+  margin-top: 13px;
+}
+.modal-actions button { min-height: 44px; font-size: 13.5px; }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -743,21 +994,42 @@ select, input {
 </header>
 
 <main class="wrap">
-  <!-- THANH BẬT CHUÔNG, RUNG & ĐẨY THÔNG BÁO -->
+  <!-- THANH BẬT CHUÔNG, CHẠY NGẦM TẮT MÀN HÌNH & ĐẨY THÔNG BÁO -->
   <section class="alert-ctrl-card" id="alertCtrlCard">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <button id="btnArmAlerts" class="btn-arm-bell" onclick="toggleAlertsArmed()">🔔 BẬT CHUÔNG & THÔNG BÁO</button>
+      <button id="btnArmAlerts" class="btn-arm-bell" onclick="toggleAlertsArmed()">🔔 BẬT CHUÔNG & PHÁT NGẦM</button>
       <select id="soundModeSelect" onchange="onSoundModeChange(this.value)" style="min-height:36px;font-size:12px;">
-        <option value="VOICE_BELL">🗣️ Chuông + Đọc tiếng Việt</option>
+        <option value="VOICE_BELL">🗣️ Chuông + Giọng nữ đọc tuần hoàn</option>
         <option value="SIREN">🚨 Còi báo động cảng</option>
         <option value="PHONE">📞 Chuông điện thoại</option>
         <option value="VIBRATE_ONLY">📳 Chỉ Rung (Im lặng)</option>
       </select>
-      <button class="sm" onclick="testAlertNow()" title="Thử chuông, rung, giọng đọc & thông báo">🔊 Thử chuông</button>
-      <button id="btnSilenceAlarm" class="danger sm" style="display:none;" onclick="silenceCurrentAlarm()">🔇 Tắt chuông đang kêu</button>
+      <button class="sm" onclick="testAlertNow()" title="Thử chuông, giọng nữ Tiếng Việt & chạy ngầm">🔊 Thử chuông</button>
+      <button id="btnSilenceAlarm" class="danger sm" style="display:none;" onclick="silenceCurrentAlarm()">🔇 Tạm dừng đọc</button>
     </div>
     <div id="alertStatusHint" style="font-size:11.5px;color:var(--muted);font-weight:700;">
-      Bấm <b>BẬT CHUÔNG</b> 1 lần để điện thoại reo, rung, đọc lệnh &amp; giữ sáng màn hình khi điều độ ấn gọi.
+      Bấm <b>BẬT CHUÔNG & PHÁT NGẦM</b> 1 lần đầu ca: khi điều độ gọi lệnh, máy sẽ <b>đổ chuông, đọc chậm rãi lần lượt từng lệnh (giọng nữ) &amp; tự cuộn tuần hoàn</b>, vẫn đọc to ngay cả khi tắt màn hình.
+    </div>
+  </section>
+
+  <!-- THANH ĐỌC LẦN LƯỢT TỪNG LỆNH & CUỘN TUẦN HOÀN (CHẠY CẢ KHI TẮT MÀN HÌNH) -->
+  <section class="loop-player-bar" id="loopPlayerBar">
+    <div class="loop-player-top">
+      <div class="loop-now-text">
+        <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="loopNowStatusText">⏸️ Chưa bật phát tự động — Bấm "BẬT CHUÔNG & PHÁT NGẦM" để nghe đọc từng lệnh.</span>
+      </div>
+      <span class="bg-badge-pill off" id="bgModeBadge">🔒 Chạy ngầm: Chưa bật</span>
+    </div>
+    <div class="loop-player-ctrls">
+      <button type="button" id="btnLoopPlayPause" onclick="toggleCircularLoopPlay()">▶️ Đọc tuần hoàn</button>
+      <button type="button" onclick="CircularAnnouncer.nextNow()" title="Chuyển ngay sang đọc lệnh tiếp theo">⏭️ Lệnh sau</button>
+      <button type="button" id="btnAutoScrollToggle" class="lp-active" onclick="toggleAutoScrollMode()" title="Tự cuộn màn hình theo lệnh đang đọc">🔄 Cuộn tuần hoàn: BẬT</button>
+      <select id="voiceSpeedSelect" onchange="onVoiceSpeedChange(this.value)" title="Tốc độ giọng nữ đọc từng lệnh">
+        <option value="SLOW">🐢 Đọc chậm rãi</option>
+        <option value="NORMAL">⚡ Đọc tốc độ vừa</option>
+      </select>
+      <span id="scrollPauseHint" style="font-size:11px;color:#fde047;font-weight:800;display:none;"></span>
     </div>
   </section>
 
@@ -769,7 +1041,7 @@ select, input {
     </div>
     <div class="urgent-banner-body" id="urgentBannerBody"></div>
     <div class="urgent-banner-actions">
-      <button class="success" onclick="ackAllVisibleUrgent()" style="background:#16a34a;color:#fff;">✅ Đã nhận hết lệnh mới</button>
+      <button id="btnBannerPrimaryAct" class="success" onclick="onUrgentBannerPrimaryAction()" style="background:#16a34a;color:#fff;">✅ Đã nhận hết lệnh mới</button>
       <button onclick="readTopUrgentAloud()" style="background:rgba(255,255,255,0.18);color:#fff;">🗣️ Đọc lại lệnh</button>
       <button onclick="silenceCurrentAlarm()" style="background:rgba(0,0,0,0.28);color:#fff;">🔇 Tạm tắt còi</button>
     </div>
@@ -778,7 +1050,7 @@ select, input {
   <!-- BỘ LỌC NHANH THEO VAI TRÒ (BLOCK CHO LÁI GIÀN / MÁNG CẨU CHO LÁI XE) -->
   <section class="filter-card">
     <div class="filter-row" id="rtgBlockFilterRow">
-      <span class="filter-lbl">📍 Block nội bộ TV đang trực:</span>
+      <span class="filter-lbl">📍 Khu / Bãi nội bộ TV đang trực:</span>
       <div class="chip-strip" id="blockFilterChips"></div>
     </div>
     <div class="filter-row" id="craneFilterRow">
@@ -798,7 +1070,7 @@ select, input {
       <span class="t-cnt" id="cntTabCalled">0 lệnh</span>
     </button>
     <button id="tabReady" onclick="setViewTab('READY')">
-      <span>📋 Tất cả Job B</span>
+      <span>📋 Tất cả Lệnh B</span>
       <span class="t-cnt" id="cntTabReady">0 cont</span>
     </button>
     <button id="tabDone" onclick="setViewTab('DONE')">
@@ -824,6 +1096,51 @@ select, input {
   </div>
 </footer>
 
+<!-- MODAL NHẬP SỐ XE KHI LÁI XE ẤN NHẬN JOB VÀO LẤY TẠI GIÀN -->
+<div class="modal-shade" id="truckClaimModal" onclick="if(event.target===this) closeTruckClaimModal()">
+  <div class="modal-box">
+    <h3 class="modal-title">
+      <span>🚛 Nhập Số Xe để Nhận Lệnh</span>
+      <button type="button" class="sm" onclick="closeTruckClaimModal()">✕</button>
+    </h3>
+    <div class="modal-info-card" id="claimModalInfo"></div>
+    <label for="inpClaimTruckNo" style="display:block;font-size:12px;font-weight:850;color:var(--muted);margin-bottom:5px;">
+      Bắt buộc gõ Số xe kéo / Biển số xe vào lấy tại giàn (*):
+    </label>
+    <input id="inpClaimTruckNo" class="truck-no-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters"
+      placeholder="VD: TV08 hoặc 15C-12345"
+      oninput="onClaimTruckInput(this)"
+      onkeydown="if(event.key==='Enter') confirmTruckClaim()">
+    <div class="quick-plate-row" id="claimQuickPlateRow" style="display:none;"></div>
+    <div class="modal-err-msg" id="claimModalErr"></div>
+    <div class="modal-actions">
+      <button type="button" onclick="closeTruckClaimModal()">✕ Không nhận</button>
+      <button type="button" class="success" id="btnConfirmTruckClaim" onclick="confirmTruckClaim()">✅ Xác nhận vào lấy</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XÁC NHẬN HỦY NHẬN JOB (KHÔNG LẤY NỮA) -->
+<div class="modal-shade" id="truckCancelModal" onclick="if(event.target===this) closeTruckCancelModal()">
+  <div class="modal-box danger-box">
+    <h3 class="modal-title" style="color:var(--red);">
+      <span>⚠️ Hủy nhận Lệnh (Không lấy nữa)?</span>
+      <button type="button" class="sm" onclick="closeTruckCancelModal()">✕</button>
+    </h3>
+    <div class="modal-info-card" id="cancelModalInfo"></div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px;">
+      Sau khi ấn <b>Xác nhận Hủy</b>, số xe sẽ được gỡ khỏi lệnh và container sẽ mở sáng lại ngay cho xe khác vào lấy tại giàn.
+    </div>
+    <div class="modal-actions">
+      <button type="button" onclick="closeTruckCancelModal()">Giữ nguyên</button>
+      <button type="button" class="danger" id="btnConfirmTruckCancel" onclick="confirmTruckCancel()">✕ Xác nhận Hủy lấy</button>
+    </div>
+  </div>
+</div>
+
+<audio id="bgKeepAliveAudio" loop preload="auto" playsinline style="display:none;"></audio>
+<audio id="bellAudioPlayer" preload="auto" playsinline style="display:none;"></audio>
+<audio id="ttsAudioPlayer" preload="auto" playsinline referrerpolicy="no-referrer" style="display:none;"></audio>
 <div class="toast" id="toastEl"></div>
 
 <script>
@@ -843,6 +1160,9 @@ const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPA
 
 const appState = {
   role: localStorage.getItem('tv_field_role') || 'RTG', // 'RTG' | 'TRUCK'
+  myTruckNo: localStorage.getItem('tv_field_my_truck') || '',
+  pendingClaimCntr: '',
+  pendingCancelCntr: '',
   viewTab: 'CALLED', // 'CALLED' | 'READY' | 'DONE'
   sessionId: '',
   sessions: [],
@@ -870,6 +1190,12 @@ const appState = {
   // Alert / Audio engine
   alertsArmed: false,
   soundMode: localStorage.getItem('tv_field_sound_mode') || 'VOICE_BELL',
+  voiceSpeed: localStorage.getItem('tv_field_voice_speed') || 'SLOW',
+  autoScrollEnabled: localStorage.getItem('tv_field_autoscroll') !== '0',
+  userScrollPausedUntil: 0,
+  speakingCntr: '',
+  speakingIndex: 0,
+  speakingTotal: 0,
   alarmSilencedUntilSig: '',
   audioCtx: null,
   wakeLock: null,
@@ -882,6 +1208,26 @@ const appState = {
 // =========================================================================
 // TIỆN ÍCH CHUNG & PARSER DỮ LIỆU KHỚP 100% VỚI INDEX-V65
 // =========================================================================
+function parseActionMeta(rawAction) {
+  const s = String(rawAction || 'CALLED').trim().toUpperCase();
+  const idx = s.indexOf('|');
+  if (idx === -1) return { code: s || 'CALLED', truckNo: '', raw: s || 'CALLED' };
+  return {
+    code: s.slice(0, idx).trim() || 'CALLED',
+    truckNo: s.slice(idx + 1).trim(),
+    raw: s
+  };
+}
+
+function sanitizeTruckNo(raw) {
+  return String(raw || '')
+    .toUpperCase()
+    .replace(/[|<>'"`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 20);
+}
+
 function normCntr(s) {
   return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -957,9 +1303,364 @@ function initTheme() {
 }
 
 // =========================================================================
-// BỘ ÂM THANH CHUÔNG REO + RUNG + GIỌNG ĐỌC TIẾNG VIỆT + ĐẨY THÔNG BÁO
+// BỘ ÂM THANH CHUÔNG REO + RUNG + GIỌNG ĐỌC NỮ TIẾNG VIỆT + ĐẨY THÔNG BÁO
 // =========================================================================
+const VI_DIGITS = {
+  '0': 'không', '1': 'một', '2': 'hai', '3': 'ba', '4': 'bốn',
+  '5': 'năm', '6': 'sáu', '7': 'bảy', '8': 'tám', '9': 'chín'
+};
+const VI_LETTERS = {
+  'A': 'A', 'B': 'Bê', 'C': 'Xê', 'D': 'Dê', 'E': 'E', 'F': 'Ép',
+  'G': 'Gờ', 'H': 'Hát', 'I': 'I', 'J': 'Gi', 'K': 'Ca', 'L': 'Lờ',
+  'M': 'Mờ', 'N': 'Nờ', 'O': 'O', 'P': 'Pê', 'Q': 'Quy', 'R': 'Rờ',
+  'S': 'Ét', 'T': 'Tê', 'U': 'U', 'V': 'Vê', 'W': 'Vê kép', 'X': 'Ích',
+  'Y': 'I dài', 'Z': 'Dét'
+};
+
+function spellDigitsVi(str) {
+  return String(str || '').split('').map(ch => VI_DIGITS[ch] || ch).join(', ');
+}
+
+function spellLettersVi(str) {
+  return String(str || '').toUpperCase().split('').map(ch => VI_LETTERS[ch] || ch).join(' ');
+}
+
+function formatCodeForViSpeech(codeStr, spellLongNumbers = false) {
+  const clean = String(codeStr || '').toUpperCase().trim();
+  if (!clean) return '';
+  const tokens = clean.match(/[A-Z]+|\d+/g) || [];
+  return tokens.map(tok => {
+    if (/^[A-Z]+$/.test(tok)) return spellLettersVi(tok);
+    if (spellLongNumbers && tok.length >= 4) return spellDigitsVi(tok);
+    if (tok.length === 2 && tok.startsWith('0')) return 'không ' + (VI_DIGITS[tok[1]] || tok[1]);
+    return String(parseInt(tok, 10));
+  }).join(' ');
+}
+
+function formatYardForViSpeech(yardPos) {
+  const raw = String(yardPos || '').trim().toUpperCase();
+  if (!raw || raw === '---') return 'bãi nội bộ Tân Vũ';
+  const parts = raw.split(/[-\s\/]+/).filter(Boolean);
+  if (parts.length >= 4) {
+    const blk = formatCodeForViSpeech(parts[0], false);
+    const bay = parseInt(parts[1], 10);
+    const row = parseInt(parts[2], 10);
+    const tier = parseInt(parts[3], 10);
+    return `bãi ${blk}, ô ${isNaN(bay) ? parts[1] : bay}, hàng ${isNaN(row) ? parts[2] : row}, tầng ${isNaN(tier) ? parts[3] : tier}`;
+  }
+  if (parts.length === 3) {
+    const blk = formatCodeForViSpeech(parts[0], false);
+    const bay = parseInt(parts[1], 10);
+    const row = parseInt(parts[2], 10);
+    return `bãi ${blk}, ô ${isNaN(bay) ? parts[1] : bay}, hàng ${isNaN(row) ? parts[2] : row}`;
+  }
+  return 'bãi ' + parts.map(p => formatCodeForViSpeech(p, false)).join(', ');
+}
+
+function formatCraneForViSpeech(craneDisplay) {
+  const c = String(craneDisplay || '').trim().toUpperCase();
+  if (!c || c === 'CHƯA RÕ MÁNG') return 'cầu tàu';
+  return 'máng ' + formatCodeForViSpeech(c, false);
+}
+
+function formatBerthForViSpeech(berth) {
+  const b = String(berth || '').trim().toUpperCase();
+  if (!b) return '';
+  return 'cầu ' + formatCodeForViSpeech(b, false);
+}
+
+const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+// Tạo file âm thanh WAV thật trong bộ nhớ để phát ổn định qua thẻ <audio> ngay cả khi điện thoại khóa màn hình
+function buildPcmWavBlobUrl(durationSec, sampleFn, sampleRate = 16000) {
+  const numSamples = Math.max(1, Math.floor(sampleRate * durationSec));
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  for (let i = 0; i < numSamples; i++) {
+    const val = Math.max(-1, Math.min(1, sampleFn(i / sampleRate, i) || 0));
+    view.setInt16(44 + i * 2, Math.round(val * 32767), true);
+  }
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
+const WavBank = {
+  _ready: false,
+  keepAliveUrl: '',
+  phoneBellUrl: '',
+  softBellUrl: '',
+  sirenUrl: '',
+  confirmChimeUrl: '',
+
+  init() {
+    if (this._ready) return;
+    this._ready = true;
+    try {
+      // 1. Luồng giữ phiên âm thanh chạy ngầm 8 giây (gần như im lặng tuyệt đối ~-78dB để OS không đóng băng tab khi tắt màn hình)
+      this.keepAliveUrl = buildPcmWavBlobUrl(8.0, (t, idx) => ((idx % 2 === 0) ? 0.00012 : -0.00012), 8000);
+      // 2. Chuông điện thoại reng đôi rõ ràng khi có lệnh mới
+      this.phoneBellUrl = buildPcmWavBlobUrl(1.05, (t) => {
+        const inBurst = (t < 0.38) || (t >= 0.54 && t < 0.94);
+        if (!inBurst) return 0;
+        const mod = (Math.floor(t * 16) % 2 === 0) ? 1150 : 1480;
+        const env = Math.sin(Math.PI * ((t * 16) % 1));
+        return 0.52 * env * Math.sin(2 * Math.PI * mod * t);
+      });
+      // 3. Chuông nhẹ "ding-dong" trước khi đọc lệnh tiếp theo
+      this.softBellUrl = buildPcmWavBlobUrl(0.55, (t) => {
+        if (t < 0.22) return 0.38 * Math.exp(-t * 11) * Math.sin(2 * Math.PI * 1046.5 * t);
+        const dt = t - 0.22;
+        return 0.42 * Math.exp(-dt * 9) * Math.sin(2 * Math.PI * 1318.5 * dt);
+      });
+      // 4. Còi báo động cảng 3 nhịp
+      this.sirenUrl = buildPcmWavBlobUrl(1.26, (t) => {
+        const step = t % 0.42;
+        const freq = step < 0.20 ? 920 : 1320;
+        return 0.44 * Math.sin(2 * Math.PI * freq * t);
+      });
+      // 5. Âm xác nhận khi lái xe nhận lệnh xong
+      this.confirmChimeUrl = buildPcmWavBlobUrl(0.42, (t) => {
+        if (t < 0.16) return 0.36 * Math.exp(-t * 10) * Math.sin(2 * Math.PI * 784 * t);
+        const dt = t - 0.16;
+        return 0.42 * Math.exp(-dt * 8) * Math.sin(2 * Math.PI * 1046.5 * dt);
+      });
+    } catch (e) {}
+  }
+};
+
+// Quản lý phiên chạy ngầm (giữ tab sống & phát âm thanh ngay cả khi khóa màn hình điện thoại)
+const BackgroundAudioKeeper = {
+  active: false,
+  lastHeartbeatPollTs: 0,
+
+  start() {
+    WavBank.init();
+    const bgEl = document.getElementById('bgKeepAliveAudio');
+    if (bgEl && WavBank.keepAliveUrl) {
+      try {
+        if (!bgEl.src || bgEl.src !== WavBank.keepAliveUrl) {
+          bgEl.src = WavBank.keepAliveUrl;
+        }
+        bgEl.loop = true;
+        bgEl.muted = false;
+        bgEl.volume = 0.01;
+        // Dùng sự kiện timeupdate làm nhịp đập nền (vẫn chạy đều đặn kể cả khi setInterval bị giảm tốc lúc khóa màn hình)
+        bgEl.ontimeupdate = () => {
+          const now = Date.now();
+          if (appState.sessionId && now - this.lastHeartbeatPollTs >= APP_CONFIG.POLL_LOGS_MS) {
+            this.lastHeartbeatPollTs = now;
+            syncDispatchLogs(false);
+          }
+        };
+        const p = bgEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            this.active = true;
+            this.updateBadge();
+            this.updateMediaSession(null);
+          }).catch(() => {
+            this.updateBadge();
+          });
+        } else {
+          this.active = true;
+          this.updateBadge();
+          this.updateMediaSession(null);
+        }
+      } catch (e) {}
+    }
+  },
+
+  stop() {
+    this.active = false;
+    const bgEl = document.getElementById('bgKeepAliveAudio');
+    if (bgEl) {
+      try {
+        bgEl.ontimeupdate = null;
+        bgEl.pause();
+      } catch (e) {}
+    }
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+    }
+    this.updateBadge();
+  },
+
+  updateBadge() {
+    const el = document.getElementById('bgModeBadge');
+    if (!el) return;
+    if (this.active && appState.alertsArmed) {
+      el.className = 'bg-badge-pill';
+      el.textContent = '🔒 Chạy ngầm tắt màn hình: BẬT';
+    } else if (appState.alertsArmed) {
+      el.className = 'bg-badge-pill';
+      el.textContent = '🔔 Chuông bật (Chạm 1 lần để giữ ngầm)';
+    } else {
+      el.className = 'bg-badge-pill off';
+      el.textContent = '🔒 Chạy ngầm: Chưa bật';
+    }
+  },
+
+  updateMediaSession(item, idx = 0, total = 0) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const title = item
+        ? `Lệnh ${idx}/${total}: ${item.cntr} (${item.yardPos || 'Bãi TV'})`
+        : `Trực lệnh Cảng Tân Vũ · ${appState.vesselName || 'Đang chờ'}`;
+      const artist = item
+        ? `Giao ${item.craneDisplay} · Cầu ${appState.berth} (${item.holdLabel})`
+        : 'Đang chạy ngầm nghe lệnh từ điều độ';
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist,
+        album: 'Lệnh Lấy Cont Nội Bộ · Cảng Hải Phòng'
+      });
+      navigator.mediaSession.playbackState = (this.active || CircularAnnouncer.running) ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!appState.alertsArmed) toggleAlertsArmed();
+        else CircularAnnouncer.resume();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        CircularAnnouncer.pauseByUser();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        CircularAnnouncer.nextNow();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', () => {
+        CircularAnnouncer.prevNow();
+      });
+    } catch (e) {}
+  }
+};
+
 const AlertEngine = {
+  mediaUnlocked: false,
+  speakSeq: 0,
+  cachedVoices: [],
+  speechTimer: null,
+
+  initVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const load = () => {
+      try {
+        const list = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (list && list.length) this.cachedVoices = list;
+      } catch (e) {}
+    };
+    load();
+    try { window.speechSynthesis.onvoiceschanged = load; } catch (e) {}
+  },
+
+  pickVietnameseFemaleVoice() {
+    const voices = (this.cachedVoices && this.cachedVoices.length)
+      ? this.cachedVoices
+      : (window.speechSynthesis && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : []);
+    if (!voices || !voices.length) return null;
+    const viVoices = voices.filter(v => {
+      const lang = String(v.lang || '').toLowerCase();
+      const name = String(v.name || '').toLowerCase();
+      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|linh/.test(name);
+    });
+    if (!viVoices.length) return null;
+
+    const scoreVoice = (v) => {
+      const name = String(v.name || '').toLowerCase();
+      const lang = String(v.lang || '').toLowerCase();
+      let score = 0;
+      if (lang === 'vi-vn' || lang === 'vi_vn') score += 15;
+      if (/hoai\s*my|hoài\s*my|linh|lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
+      if (/google/.test(name)) score += 25;
+      if (/natural|online|enhanced|premium/.test(name)) score += 15;
+      if (/nam\s*minh|namminh|male|nam|vid/.test(name)) score -= 120;
+      return score;
+    };
+
+    viVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return viVoices[0];
+  },
+
+  unlockMedia() {
+    WavBank.init();
+    this.ensureAudioCtx();
+    this.initVoices();
+    ['ttsAudioPlayer', 'bellAudioPlayer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.unlocked === '1') return;
+      try {
+        el.muted = true;
+        el.src = SILENT_WAV_URI;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            el.pause();
+            el.muted = false;
+            el.dataset.unlocked = '1';
+            this.mediaUnlocked = true;
+          }).catch(() => { el.muted = false; });
+        } else {
+          el.muted = false;
+          el.dataset.unlocked = '1';
+          this.mediaUnlocked = true;
+        }
+      } catch (e) {}
+    });
+  },
+
+  playWavBell(url, fallbackFn) {
+    WavBank.init();
+    const bellEl = document.getElementById('bellAudioPlayer');
+    return new Promise((resolve) => {
+      if (!bellEl || !url) {
+        if (typeof fallbackFn === 'function') fallbackFn();
+        return setTimeout(resolve, 650);
+      }
+      let done = false;
+      const fin = () => {
+        if (done) return;
+        done = true;
+        bellEl.onended = null;
+        bellEl.onerror = null;
+        resolve();
+      };
+      const tmr = setTimeout(fin, 2200);
+      bellEl.onended = () => { clearTimeout(tmr); fin(); };
+      bellEl.onerror = () => {
+        clearTimeout(tmr);
+        if (typeof fallbackFn === 'function') fallbackFn();
+        fin();
+      };
+      try {
+        bellEl.muted = false;
+        bellEl.volume = 1.0;
+        bellEl.src = url;
+        const p = bellEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            clearTimeout(tmr);
+            if (typeof fallbackFn === 'function') fallbackFn();
+            fin();
+          });
+        }
+      } catch (e) {
+        clearTimeout(tmr);
+        if (typeof fallbackFn === 'function') fallbackFn();
+        fin();
+      }
+    });
+  },
+
   ensureAudioCtx() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
@@ -987,22 +1688,42 @@ const AlertEngine = {
     osc.stop(now + duration + 0.03);
   },
 
+  playConfirmChime() {
+    WavBank.init();
+    return this.playWavBell(WavBank.confirmChimeUrl, () => {
+      this.playTone(784, 0, 0.11, 'sine', 0.34);
+      this.playTone(1046, 0.12, 0.16, 'sine', 0.38);
+    });
+  },
+
+  playSoftBell() {
+    WavBank.init();
+    return this.playWavBell(WavBank.softBellUrl, () => {
+      this.playTone(1046, 0, 0.14, 'sine', 0.32);
+      this.playTone(1318, 0.16, 0.18, 'sine', 0.36);
+    });
+  },
+
   playSiren() {
-    // 3 hồi còi khẩn cấp rõ nét cho môi trường cabin có tiếng máy
-    [0, 0.42, 0.84].forEach(offset => {
-      this.playTone(920, offset, 0.18, 'sawtooth', 0.36);
-      this.playTone(1320, offset + 0.18, 0.2, 'sawtooth', 0.42);
+    WavBank.init();
+    return this.playWavBell(WavBank.sirenUrl, () => {
+      [0, 0.42, 0.84].forEach(offset => {
+        this.playTone(920, offset, 0.18, 'sawtooth', 0.36);
+        this.playTone(1320, offset + 0.18, 0.2, 'sawtooth', 0.42);
+      });
     });
   },
 
   playPhoneRing() {
-    // Chuông điện thoại reng reng đôi
-    for (let burst = 0; burst < 2; burst++) {
-      const base = burst * 0.55;
-      for (let i = 0; i < 6; i++) {
-        this.playTone(i % 2 === 0 ? 1150 : 1480, base + i * 0.065, 0.06, 'triangle', 0.42);
+    WavBank.init();
+    return this.playWavBell(WavBank.phoneBellUrl, () => {
+      for (let burst = 0; burst < 2; burst++) {
+        const base = burst * 0.55;
+        for (let i = 0; i < 6; i++) {
+          this.playTone(i % 2 === 0 ? 1150 : 1480, base + i * 0.065, 0.06, 'triangle', 0.42);
+        }
       }
-    }
+    });
   },
 
   vibrateUrgent() {
@@ -1011,32 +1732,187 @@ const AlertEngine = {
     }
   },
 
-  speakVietnamese(text) {
-    if (!('speechSynthesis' in window) || !text) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'vi-VN';
-      utter.rate = 1.04;
-      utter.pitch = 1.05;
-      utter.volume = 1.0;
-      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const viVoice = voices.find(v => /vi/i.test(v.lang));
-      if (viVoice) utter.voice = viVoice;
-      window.speechSynthesis.speak(utter);
-    } catch (e) {}
+  stopSpeaking() {
+    this.speakSeq++;
+    if (this.speechTimer) {
+      clearTimeout(this.speechTimer);
+      this.speechTimer = null;
+    }
+    const audioEl = document.getElementById('ttsAudioPlayer');
+    if (audioEl) {
+      try {
+        audioEl.onended = null;
+        audioEl.onerror = null;
+        audioEl.pause();
+      } catch (e) {}
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
   },
 
-  buildVoiceScript(item) {
-    if (!item) return 'Có lệnh gọi container mới từ điều độ!';
-    const last4 = item.cntr.slice(-4).split('').join(' ');
-    const yard = item.yardPos && item.yardPos !== '---'
-      ? `vị trí ${item.yardPos.replace(/-/g, ' ')}`
-      : 'bãi nội bộ Tân Vũ';
-    const crane = item.craneDisplay && item.craneDisplay !== 'Chưa rõ máng'
-      ? `máng ${item.craneDisplay}`
-      : 'cầu tàu';
-    return `Lệnh gọi gấp! Lấy container đuôi ${last4}, tại ${yard}, giao ra ${crane}.`;
+  splitTextForTts(text, maxLen = 155) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+    const parts = clean.split(/(?<=[.!?,;])\s+/);
+    const chunks = [];
+    let cur = '';
+    parts.forEach(p => {
+      if ((cur + ' ' + p).trim().length <= maxLen) {
+        cur = (cur + ' ' + p).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        cur = p;
+      }
+    });
+    if (cur) chunks.push(cur);
+    return chunks;
+  },
+
+  playOnlineFemaleChunk(audioEl, chunk, seqId) {
+    const urls = [
+      `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(chunk)}`,
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(chunk)}`
+    ];
+    return new Promise((resolve) => {
+      let urlIdx = 0;
+      let settled = false;
+      let timer = null;
+
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        audioEl.onended = null;
+        audioEl.onerror = null;
+        audioEl.onplaying = null;
+        resolve(ok);
+      };
+
+      const tryNext = () => {
+        if (seqId !== this.speakSeq) return finish(false);
+        if (urlIdx >= urls.length) return finish(false);
+        const targetUrl = urls[urlIdx++];
+        if (timer) clearTimeout(timer);
+        // Nếu sau 4 giây không tải/phát được thì chuyển nguồn dự phòng ngay
+        timer = setTimeout(() => {
+          try { audioEl.pause(); } catch (e) {}
+          tryNext();
+        }, 4200);
+
+        audioEl.onplaying = () => {
+          if (timer) clearTimeout(timer);
+          // Khi đã bắt đầu phát thì cho phép thời gian đọc đủ dài (tối đa 18s/đoạn)
+          timer = setTimeout(() => finish(true), 18000);
+        };
+        audioEl.onended = () => finish(true);
+        audioEl.onerror = () => tryNext();
+
+        try {
+          audioEl.muted = false;
+          audioEl.volume = 1.0;
+          audioEl.playbackRate = appState.voiceSpeed === 'SLOW' ? 0.88 : 0.98;
+          audioEl.src = targetUrl;
+          const p = audioEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => tryNext());
+          }
+        } catch (e) {
+          tryNext();
+        }
+      };
+
+      tryNext();
+    });
+  },
+
+  speakLocalVietnameseFemale(text, seqId) {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window) || !text) return resolve(false);
+      const viFemale = this.pickVietnameseFemaleVoice();
+      // Tuyệt đối không đọc bằng giọng tiếng Anh nếu máy không có giọng Tiếng Việt!
+      if (!viFemale) return resolve(false);
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'vi-VN';
+        utter.voice = viFemale;
+        utter.rate = appState.voiceSpeed === 'SLOW' ? 0.85 : 0.96;
+        utter.pitch = 1.08;
+        utter.volume = 1.0;
+        let done = false;
+        const fin = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(tmr);
+          resolve(ok);
+        };
+        const tmr = setTimeout(() => fin(true), 16000);
+        utter.onend = () => fin(true);
+        utter.onerror = () => fin(false);
+        if (seqId !== this.speakSeq) return fin(false);
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  },
+
+  async speakVietnamese(text, opts = {}) {
+    const clean = String(text || '').trim();
+    if (!clean) return false;
+    this.stopSpeaking();
+    const mySeq = this.speakSeq;
+
+    // Ưu tiên 1: Giọng nữ Tiếng Việt chuẩn trực tuyến (100% tiếng Việt giọng nữ trên mọi Android / iPhone / PC)
+    const audioEl = document.getElementById('ttsAudioPlayer');
+    if (audioEl) {
+      const chunks = this.splitTextForTts(clean, 155);
+      let allOk = true;
+      for (const ch of chunks) {
+        if (mySeq !== this.speakSeq) return false;
+        const ok = await this.playOnlineFemaleChunk(audioEl, ch, mySeq);
+        if (!ok) {
+          allOk = false;
+          break;
+        }
+      }
+      if (allOk) return true;
+    }
+
+    if (mySeq !== this.speakSeq) return false;
+
+    // Ưu tiên 2: Dự phòng giọng nữ Tiếng Việt cài sẵn trên máy (Linh / Hoài My / Google Tiếng Việt)
+    const localOk = await this.speakLocalVietnameseFemale(clean, mySeq);
+    if (!localOk && !opts.silentWarn) {
+      showToast('⚠️ Hãy bấm "BẬT CHUÔNG & PHÁT NGẦM" hoặc bật mạng để phát giọng nữ Tiếng Việt!');
+    }
+    return localOk;
+  },
+
+  buildVoiceScript(item, idx = 0, total = 0) {
+    if (!item) return 'Có lệnh gọi công ten nơ mới từ điều độ!';
+    const last4 = spellDigitsVi(item.cntr.slice(-4));
+    const yard = formatYardForViSpeech(item.yardPos);
+    const crane = formatCraneForViSpeech(item.craneDisplay);
+    const berth = formatBerthForViSpeech(appState.berth);
+    const prefix = (idx > 0 && total > 1)
+      ? `Lệnh số ${idx} trên ${total}. `
+      : 'Lệnh gọi gấp! ';
+    return `${prefix}Công ten nơ đuôi ${last4}. Lấy tại ${yard}. Mang ra ${crane}${berth ? ', ' + berth : ''}.`;
+  },
+
+  buildTruckConfirmedScript(item, truckNo) {
+    if (!item) return 'Đã xác nhận nhận lệnh!';
+    const plateSpoken = formatCodeForViSpeech(truckNo || item.claimedTruck || '', true);
+    const last4 = spellDigitsVi(item.cntr.slice(-4));
+    const yard = formatYardForViSpeech(item.yardPos);
+    const crane = formatCraneForViSpeech(item.craneDisplay);
+    const berth = formatBerthForViSpeech(appState.berth);
+    const holdTxt = item.holdNo > 0 ? `, hầm ${item.holdNo}` : '';
+    const who = plateSpoken ? `Xe ${plateSpoken}` : 'Lái xe';
+    return `${who} đã xác nhận nhận lệnh! Mời lái xe vào ${yard}, lấy công ten nơ đuôi ${last4}, mang ra ${crane}${berth ? ', ' + berth : ''}${holdTxt}.`;
   },
 
   pushBrowserNotification(items) {
@@ -1074,10 +1950,13 @@ const AlertEngine = {
     } else if (mode === 'PHONE') {
       this.playPhoneRing();
     } else {
-      // VOICE_BELL: Chuông điện thoại + giọng đọc tiếng Việt rõ lệnh
+      // VOICE_BELL: Chuông điện thoại + giọng nữ Tiếng Việt đọc rõ lệnh
       this.playPhoneRing();
       if (!isRepeat || newItems.length <= 2) {
-        setTimeout(() => this.speakVietnamese(this.buildVoiceScript(newItems[0])), 850);
+        if (this.speechTimer) clearTimeout(this.speechTimer);
+        this.speechTimer = setTimeout(() => {
+          this.speakVietnamese(this.buildVoiceScript(newItems[0]));
+        }, 900);
       }
     }
   },
@@ -1095,6 +1974,318 @@ const AlertEngine = {
   }
 };
 
+
+// =========================================================================
+// BỘ ĐỌC TUẦN HOÀN TỪNG LỆNH CHẬM RÃI + TỰ CUỘN MÀN HÌNH ĐỒNG BỘ (CHẠY NGẦM)
+// =========================================================================
+const CircularAnnouncer = {
+  running: false,
+  pausedByUser: false,
+  speakingNow: false,
+  runToken: 0,
+  cursorIdx: 0,
+  gapTimer: null,
+  priorityCntrs: [],
+
+  getQueue() {
+    const pool = buildMergedPool();
+    const filtered = getFilteredItems(pool);
+    // Các lệnh điều độ đang gọi chờ nhận lấy (chưa lên tàu, chưa có xe nhận)
+    const waiting = filtered.filter(x => {
+      if (!x.isCalled || x.isLoaded) return false;
+      if (appState.role === 'TRUCK') {
+        return x.callAction === 'CALLED' || x.callAction === 'RTG_ACK';
+      }
+      return x.callAction === 'CALLED';
+    });
+    return waiting.sort((a, b) =>
+      (b.calledTs - a.calledTs) ||
+      a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
+    );
+  },
+
+  isModalBlocking() {
+    return Boolean(
+      document.getElementById('truckClaimModal')?.classList.contains('open') ||
+      document.getElementById('truckCancelModal')?.classList.contains('open')
+    );
+  },
+
+  notifyNewCalls(newCntrs = []) {
+    if (Array.isArray(newCntrs) && newCntrs.length) {
+      // Đưa các lệnh mới gọi lên ưu tiên đọc đầu tiên
+      this.priorityCntrs = [...newCntrs, ...this.priorityCntrs.filter(c => !newCntrs.includes(c))];
+    }
+    this.pausedByUser = false;
+    if (!appState.alertsArmed) {
+      this.updateBarUI();
+      return;
+    }
+    if (!this.running) {
+      this.start(true);
+    } else if (!this.speakingNow) {
+      // Đang ở khoảng nghỉ giữa 2 lệnh -> đọc ngay lệnh mới kèm chuông!
+      if (this.gapTimer) clearTimeout(this.gapTimer);
+      this.gapTimer = null;
+      this.step(this.runToken, true);
+    }
+  },
+
+  start(withFreshBell = true) {
+    this.pausedByUser = false;
+    this.running = true;
+    this.runToken++;
+    if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
+    BackgroundAudioKeeper.start();
+    this.step(this.runToken, withFreshBell);
+  },
+
+  stop(userPaused = false) {
+    this.running = false;
+    this.speakingNow = false;
+    this.pausedByUser = userPaused;
+    this.runToken++;
+    if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
+    AlertEngine.stopSpeaking();
+    this.clearSpotlight();
+    this.updateBarUI();
+  },
+
+  pauseByUser() {
+    this.stop(true);
+    showToast('⏸️ Đã tạm dừng đọc tuần hoàn');
+  },
+
+  resume() {
+    if (!appState.alertsArmed) {
+      toggleAlertsArmed();
+      return;
+    }
+    this.start(false);
+    showToast('▶️ Tiếp tục đọc tuần hoàn từng lệnh');
+  },
+
+  nextNow() {
+    AlertEngine.unlockMedia();
+    if (!appState.alertsArmed) {
+      toggleAlertsArmed();
+      return;
+    }
+    this.pausedByUser = false;
+    this.running = true;
+    this.runToken++;
+    if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
+    AlertEngine.stopSpeaking();
+    this.step(this.runToken, false);
+  },
+
+  prevNow() {
+    AlertEngine.unlockMedia();
+    const q = this.getQueue();
+    if (q.length > 0) {
+      this.cursorIdx = ((this.cursorIdx - 2) % q.length + q.length) % q.length;
+    }
+    this.nextNow();
+  },
+
+  clearSpotlight() {
+    appState.speakingCntr = '';
+    appState.speakingIndex = 0;
+    appState.speakingTotal = 0;
+    document.querySelectorAll('.job-card.is-speaking-focus').forEach(el => {
+      el.classList.remove('is-speaking-focus');
+      el.querySelector('.speaking-now-ribbon')?.remove();
+    });
+  },
+
+  applySpotlight(item, displayIdx, total) {
+    appState.speakingCntr = item ? item.cntr : '';
+    appState.speakingIndex = displayIdx;
+    appState.speakingTotal = total;
+
+    document.querySelectorAll('.job-card.is-speaking-focus').forEach(el => {
+      el.classList.remove('is-speaking-focus');
+      el.querySelector('.speaking-now-ribbon')?.remove();
+    });
+
+    if (!item) return;
+    const card = document.querySelector(`.job-card[data-cntr="${item.cntr}"]`);
+    if (card) {
+      card.classList.add('is-speaking-focus');
+      const ribbon = document.createElement('div');
+      ribbon.className = 'speaking-now-ribbon';
+      ribbon.innerHTML = `<span>🔊 ĐANG ĐỌC LỆNH ${displayIdx}/${total}</span><span>${item.yardPos || 'Bãi TV'} ➜ ${item.craneDisplay}</span>`;
+      card.insertBefore(ribbon, card.firstChild);
+
+      // Tự cuộn mượt màn hình theo đúng thẻ lệnh đang đọc (tạm dừng cuộn nếu lái xe đang chạm tay chọn)
+      if (
+        appState.autoScrollEnabled &&
+        document.visibilityState === 'visible' &&
+        !this.isModalBlocking() &&
+        Date.now() >= appState.userScrollPausedUntil
+      ) {
+        try {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+      }
+    }
+  },
+
+  updateBarUI(item = null, displayIdx = 0, total = 0) {
+    const bar = document.getElementById('loopPlayerBar');
+    const txt = document.getElementById('loopNowStatusText');
+    const playBtn = document.getElementById('btnLoopPlayPause');
+    const scrollBtn = document.getElementById('btnAutoScrollToggle');
+    const pauseHint = document.getElementById('scrollPauseHint');
+
+    if (scrollBtn) {
+      scrollBtn.textContent = appState.autoScrollEnabled ? '🔄 Cuộn tuần hoàn: BẬT' : '🔄 Cuộn tuần hoàn: TẮT';
+      scrollBtn.classList.toggle('lp-active', appState.autoScrollEnabled);
+    }
+
+    if (pauseHint) {
+      const remSec = Math.ceil((appState.userScrollPausedUntil - Date.now()) / 1000);
+      if (appState.autoScrollEnabled && remSec > 0) {
+        pauseHint.style.display = 'inline';
+        pauseHint.textContent = `✋ Tạm dừng cuộn ${remSec}s để bạn chọn...`;
+      } else {
+        pauseHint.style.display = 'none';
+      }
+    }
+
+    if (playBtn) {
+      if (this.running && !this.pausedByUser) {
+        playBtn.textContent = '⏸️ Tạm dừng';
+        playBtn.className = 'lp-warn';
+      } else {
+        playBtn.textContent = '▶️ Đọc tuần hoàn';
+        playBtn.className = 'lp-active';
+      }
+    }
+
+    bar?.classList.toggle('speaking', Boolean(this.running && this.speakingNow && item));
+
+    if (!txt) return;
+    if (!appState.alertsArmed) {
+      txt.textContent = '⏸️ Chưa bật phát tự động — Bấm "BẬT CHUÔNG & PHÁT NGẦM" để nghe đọc từng lệnh.';
+    } else if (this.pausedByUser) {
+      txt.textContent = '⏸️ Đang tạm dừng đọc tuần hoàn (bấm ▶️ để phát lại hoặc chờ lệnh mới).';
+    } else if (item && total > 0) {
+      txt.innerHTML = `🔊 Đang đọc <b>${displayIdx}/${total}</b>: <b>${item.cntr}</b> · Lấy <b>${item.yardPos || 'TV'}</b> ➜ <b>${item.craneDisplay}</b>`;
+    } else {
+      const qLen = this.getQueue().length;
+      if (qLen > 0) {
+        txt.innerHTML = `⏳ Chờ đọc tiếp <b>${qLen} lệnh</b> (tự chạy tuần hoàn kể cả khi tắt màn hình)...`;
+      } else {
+        txt.textContent = '✅ Đang trực ngầm — Sẽ tự đổ chuông & đọc chậm từng lệnh ngay khi điều độ gọi.';
+      }
+    }
+    BackgroundAudioKeeper.updateBadge();
+  },
+
+  async step(token, isFreshAlert = false) {
+    if (!this.running || token !== this.runToken || !appState.alertsArmed) return;
+
+    // Nếu lái xe đang mở hộp nhập số xe hoặc hộp hủy -> chờ êm 1.5s rồi kiểm tra lại
+    if (this.isModalBlocking()) {
+      this.speakingNow = false;
+      this.updateBarUI();
+      this.gapTimer = setTimeout(() => this.step(token, isFreshAlert), 1500);
+      return;
+    }
+
+    const queue = this.getQueue();
+    if (!queue.length) {
+      this.speakingNow = false;
+      this.cursorIdx = 0;
+      this.clearSpotlight();
+      this.updateBarUI(null, 0, 0);
+      BackgroundAudioKeeper.updateMediaSession(null);
+      // Chờ ngầm: khi có lệnh mới, syncDispatchLogs sẽ gọi notifyNewCalls() đánh thức ngay
+      this.gapTimer = setTimeout(() => this.step(token, false), 4500);
+      return;
+    }
+
+    // Ưu tiên lệnh vừa mới được điều độ gọi
+    let pickedIdx = this.cursorIdx % queue.length;
+    if (this.priorityCntrs.length) {
+      const prioCntr = this.priorityCntrs.shift();
+      const foundPos = queue.findIndex(x => x.cntr === prioCntr);
+      if (foundPos >= 0) pickedIdx = foundPos;
+    }
+
+    const item = queue[pickedIdx];
+    const displayIdx = pickedIdx + 1;
+    const total = queue.length;
+    this.cursorIdx = (pickedIdx + 1) % total;
+
+    this.speakingNow = true;
+    this.applySpotlight(item, displayIdx, total);
+    this.updateBarUI(item, displayIdx, total);
+    BackgroundAudioKeeper.updateMediaSession(item, displayIdx, total);
+
+    const mode = appState.soundMode;
+    if (mode === 'VIBRATE_ONLY') {
+      AlertEngine.vibrateUrgent();
+    } else if (mode === 'SIREN') {
+      AlertEngine.vibrateUrgent();
+      await AlertEngine.playSiren();
+    } else if (mode === 'PHONE') {
+      AlertEngine.vibrateUrgent();
+      await AlertEngine.playPhoneRing();
+    } else {
+      // VOICE_BELL: Chuông báo + Giọng nữ Tiếng Việt đọc chậm rãi từng lệnh
+      if (isFreshAlert || displayIdx === 1) {
+        AlertEngine.vibrateUrgent();
+        await AlertEngine.playPhoneRing();
+      } else {
+        await AlertEngine.playSoftBell();
+      }
+      if (!this.running || token !== this.runToken) return;
+      const script = AlertEngine.buildVoiceScript(item, displayIdx, total);
+      await AlertEngine.speakVietnamese(script, { silentWarn: true });
+    }
+
+    if (!this.running || token !== this.runToken) return;
+    this.speakingNow = false;
+    this.updateBarUI(null, 0, total);
+
+    // Nghỉ chậm rãi giữa các lệnh để lái xe dễ tiếp nhận (3.2s giữa 2 lệnh, 5s sau khi hết 1 vòng)
+    const endOfCycle = (displayIdx >= total);
+    const delayMs = appState.voiceSpeed === 'SLOW'
+      ? (endOfCycle ? 5200 : 3200)
+      : (endOfCycle ? 3600 : 2000);
+    this.gapTimer = setTimeout(() => this.step(token, false), delayMs);
+  }
+};
+
+function toggleCircularLoopPlay() {
+  AlertEngine.unlockMedia();
+  if (CircularAnnouncer.running && !CircularAnnouncer.pausedByUser) {
+    CircularAnnouncer.pauseByUser();
+  } else {
+    CircularAnnouncer.resume();
+  }
+}
+
+function toggleAutoScrollMode() {
+  appState.autoScrollEnabled = !appState.autoScrollEnabled;
+  localStorage.setItem('tv_field_autoscroll', appState.autoScrollEnabled ? '1' : '0');
+  appState.userScrollPausedUntil = 0;
+  CircularAnnouncer.updateBarUI(
+    buildMergedPool().find(x => x.cntr === appState.speakingCntr) || null,
+    appState.speakingIndex,
+    appState.speakingTotal
+  );
+  showToast(appState.autoScrollEnabled ? '🔄 Đã BẬT tự cuộn màn hình tuần hoàn' : '✋ Đã TẮT tự cuộn màn hình');
+}
+
+function onVoiceSpeedChange(val) {
+  appState.voiceSpeed = val === 'NORMAL' ? 'NORMAL' : 'SLOW';
+  localStorage.setItem('tv_field_voice_speed', appState.voiceSpeed);
+  showToast(appState.voiceSpeed === 'SLOW' ? '🐢 Chế độ đọc chậm rãi, rõ từng vị trí' : '⚡ Chế độ đọc tốc độ vừa');
+}
+
 async function toggleAlertsArmed() {
   appState.alertsArmed = !appState.alertsArmed;
   const btn = document.getElementById('btnArmAlerts');
@@ -1102,9 +2293,9 @@ async function toggleAlertsArmed() {
   const hint = document.getElementById('alertStatusHint');
 
   if (appState.alertsArmed) {
-    AlertEngine.ensureAudioCtx();
-    AlertEngine.playTone(880, 0, 0.12, 'sine', 0.3);
-    AlertEngine.playTone(1320, 0.13, 0.16, 'sine', 0.35);
+    AlertEngine.unlockMedia();
+    BackgroundAudioKeeper.start();
+    AlertEngine.playConfirmChime();
     AlertEngine.vibrateUrgent();
     AlertEngine.requestWakeLock();
 
@@ -1113,22 +2304,25 @@ async function toggleAlertsArmed() {
       if (Notification.permission === 'default') {
         try {
           const perm = await Notification.requestPermission();
-          notifTxt = perm === 'granted' ? ' · Đã bật Thông báo đẩy' : ' · (Chưa cấp quyền thông báo)';
+          notifTxt = perm === 'granted' ? ' · Đã bật Thông báo đẩy' : '';
         } catch (e) {}
       } else if (Notification.permission === 'granted') {
         notifTxt = ' · Đã bật Thông báo đẩy';
       }
     }
-    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 CHUÔNG ĐANG BẬT'; }
+    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 ĐANG BẬT CHUÔNG & NGẦM'; }
     if (card) card.classList.add('armed');
-    if (hint) hint.innerHTML = `✅ <b>Đang trực nhận lệnh tự động</b>${notifTxt}. Giữ trang này mở trên điện thoại để chuông reo ngay khi điều độ ấn gọi.`;
-    showToast('🔔 Đã bật chuông báo & thông báo lệnh!');
+    if (hint) hint.innerHTML = `✅ <b>Đang trực ngầm (tắt màn hình vẫn đọc to)</b>${notifTxt}. Máy sẽ tự đổ chuông, đọc chậm rãi từng lệnh giọng nữ &amp; cuộn tuần hoàn.`;
+    CircularAnnouncer.start(true);
+    showToast('🔔 Đã bật chuông, giọng nữ đọc tuần hoàn & chạy ngầm!');
   } else {
-    if (btn) { btn.classList.remove('armed'); btn.textContent = '🔔 BẬT CHUÔNG & THÔNG BÁO'; }
+    CircularAnnouncer.stop(true);
+    BackgroundAudioKeeper.stop();
+    if (btn) { btn.classList.remove('armed'); btn.textContent = '🔔 BẬT CHUÔNG & PHÁT NGẦM'; }
     if (card) { card.classList.remove('armed'); card.classList.remove('ringing'); }
-    if (hint) hint.innerHTML = 'Bấm <b>BẬT CHUÔNG</b> 1 lần để điện thoại reo, rung, đọc lệnh &amp; giữ sáng màn hình khi điều độ ấn gọi.';
+    if (hint) hint.innerHTML = 'Bấm <b>BẬT CHUÔNG & PHÁT NGẦM</b> 1 lần đầu ca: khi điều độ gọi lệnh, máy sẽ <b>đổ chuông, đọc chậm rãi lần lượt từng lệnh (giọng nữ) &amp; tự cuộn tuần hoàn</b>, vẫn đọc to ngay cả khi tắt màn hình.';
     if (appState.wakeLock) { try { appState.wakeLock.release(); } catch (e) {} }
-    showToast('🔕 Đã tắt chuông tự động');
+    showToast('🔕 Đã tắt chuông & phát ngầm');
   }
 }
 
@@ -1139,11 +2333,13 @@ function onSoundModeChange(val) {
 }
 
 function testAlertNow() {
+  AlertEngine.unlockMedia();
   if (!appState.alertsArmed) {
     appState.alertsArmed = true;
+    BackgroundAudioKeeper.start();
     const btn = document.getElementById('btnArmAlerts');
     const card = document.getElementById('alertCtrlCard');
-    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 CHUÔNG ĐANG BẬT'; }
+    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 ĐANG BẬT CHUÔNG & NGẦM'; }
     if (card) card.classList.add('armed');
   }
   const sample = getFilteredItems(buildMergedPool()).find(x => x.isCalled && !x.isLoaded) || {
@@ -1163,11 +2359,11 @@ function testAlertNow() {
 function silenceCurrentAlarm() {
   const urgentSig = getUrgentSignature(getFilteredItems(buildMergedPool()));
   appState.alarmSilencedUntilSig = urgentSig;
-  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  CircularAnnouncer.stop(true);
   const btn = document.getElementById('btnSilenceAlarm');
   if (btn) btn.style.display = 'none';
   document.getElementById('alertCtrlCard')?.classList.remove('ringing');
-  showToast('🔇 Đã tắt tiếng chuông tạm thời (vẫn nhấp nháy chờ xác nhận)');
+  showToast('🔇 Đã tạm dừng đọc & tắt chuông (vẫn nhấp nháy trên màn hình)');
 }
 
 // =========================================================================
@@ -1419,20 +2615,23 @@ async function syncDispatchLogs(isInitial = false) {
     (data || []).forEach(r => {
       const cNo = normCntr(r.container_no);
       if (!cNo) return;
-      const act = String(r.action_type || 'CALLED').toUpperCase();
+      const actRaw = String(r.action_type || 'CALLED').trim().toUpperCase();
+      const actMeta = parseActionMeta(actRaw);
       const rec = {
         id: r.id,
         container_no: cNo,
-        action_type: act,
+        action_type: actRaw,
+        action_code: actMeta.code,
+        claimed_truck: actMeta.truckNo,
         crane_id: String(r.crane_id || '').trim().toUpperCase(),
         target_slot: String(r.target_slot || '').trim(),
         created_at: r.created_at || new Date().toISOString()
       };
       nextMap.set(cNo, rec);
 
-      const sig = `${act}|${rec.created_at}|${rec.crane_id}`;
+      const sig = `${actRaw}|${rec.created_at}|${rec.crane_id}`;
       const prevSig = appState.knownDispatchSig.get(cNo);
-      if (appState.hasLoadedFirstLogs && !isInitial && act === 'CALLED' && prevSig !== sig) {
+      if (appState.hasLoadedFirstLogs && !isInitial && actMeta.code === 'CALLED' && prevSig !== sig) {
         newlyCalledCntrs.push(cNo);
       }
       appState.knownDispatchSig.set(cNo, sig);
@@ -1453,7 +2652,7 @@ async function syncDispatchLogs(isInitial = false) {
     appState.dispatchMap = nextMap;
     appState.hasLoadedFirstLogs = true;
     appState.lastSyncAt = new Date().toLocaleTimeString('vi-VN');
-    setLiveStatus(`LIVE · ${appState.vesselName} (${appState.berth}) · ${appState.lastSyncAt}`, false);
+    setLiveStatus(`TRỰC TIẾP · ${appState.vesselName} (${appState.berth}) · ${appState.lastSyncAt}`, false);
 
     if (changed || isInitial) {
       renderAll();
@@ -1467,7 +2666,11 @@ async function syncDispatchLogs(isInitial = false) {
         ? visibleNew
         : pool.filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded);
       if (alertTargets.length) {
-        AlertEngine.triggerForItems(alertTargets, false);
+        AlertEngine.vibrateUrgent();
+        AlertEngine.pushBrowserNotification(alertTargets);
+        if (appState.alertsArmed) {
+          CircularAnnouncer.notifyNewCalls(alertTargets.map(x => x.cntr));
+        }
       }
     }
   } catch (e) {
@@ -1691,7 +2894,9 @@ function buildMergedPool() {
     const areaLabel = cur.yardBlock ? `Block ${cur.yardBlock}` : 'Chưa rõ vị trí bãi TV';
     const isLoaded = cur.jobStatus === 'C';
     const isCalled = Boolean(log);
-    const callAction = log ? log.action_type : '';
+    const actMeta = log ? parseActionMeta(log.action_type) : { code: '', truckNo: '', raw: '' };
+    const callAction = actMeta.code;
+    const claimedTruck = actMeta.truckNo;
     const isUrgentHot = isCalled && !isLoaded && callAction === 'CALLED';
     const calledTs = log && log.created_at ? (Date.parse(log.created_at) || 0) : 0;
 
@@ -1709,6 +2914,7 @@ function buildMergedPool() {
       isLoaded,
       isCalled,
       callAction,
+      claimedTruck,
       isUrgentHot,
       calledAt: log ? log.created_at : '',
       calledTs
@@ -1724,7 +2930,7 @@ function getFilteredItems(pool) {
     if (appState.selectedBlocks.size > 0 && !appState.selectedBlocks.has(it.areaKey)) return false;
     if (appState.selectedCrane !== 'ALL' && it.craneDisplay !== appState.selectedCrane) return false;
     if (q) {
-      const hay = `${it.cntr} ${it.yardPos} ${it.yardBlock} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
+      const hay = `${it.cntr} ${it.yardPos} ${it.yardBlock} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.claimedTruck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1738,20 +2944,235 @@ function getUrgentSignature(items) {
 // =========================================================================
 // XÁC NHẬN LỆNH TỪ LÁI GIÀN / LÁI XE (ĐỒNG BỘ TRỰC TIẾP LÊN DISPATCH_LOGS)
 // =========================================================================
-async function updateCommandProgress(cntr, nextAction, toastMsg) {
+async function updateCommandProgress(cntr, nextActionRaw, toastMsg) {
+  const cleanAct = String(nextActionRaw || 'CALLED').trim().toUpperCase();
+  const meta = parseActionMeta(cleanAct);
   const log = appState.dispatchMap.get(cntr);
   if (log) {
-    log.action_type = nextAction;
-    appState.knownDispatchSig.set(cntr, `${nextAction}|${log.created_at}|${log.crane_id}`);
+    log.action_type = cleanAct;
+    log.action_code = meta.code;
+    log.claimed_truck = meta.truckNo;
+    appState.knownDispatchSig.set(cntr, `${cleanAct}|${log.created_at}|${log.crane_id}`);
   }
   renderAll();
-  showToast(toastMsg);
+  if (toastMsg) showToast(toastMsg);
   try {
     await sb.from('dispatch_logs')
-      .update({ action_type: nextAction })
+      .update({ action_type: cleanAct })
       .eq('session_id', appState.sessionId)
       .eq('container_no', cntr);
-  } catch (e) {}
+  } catch (e) {
+    showToast('⚠️ Lỗi lưu Cloud, đang đồng bộ lại...');
+    syncDispatchLogs(false);
+  }
+}
+
+function openTruckClaimModal(cntr) {
+  AlertEngine.unlockMedia();
+  const it = buildMergedPool().find(x => x.cntr === cntr);
+  if (!it) return;
+  if (it.callAction === 'TRUCK_PICKING' && it.claimedTruck) {
+    showToast(`⚠️ Cont ${cntr} đã có xe ${it.claimedTruck} nhận vào lấy!`);
+    return;
+  }
+  appState.pendingClaimCntr = cntr;
+  const infoEl = document.getElementById('claimModalInfo');
+  if (infoEl) {
+    infoEl.innerHTML = `
+      <div style="font-weight:900;font-size:15.5px;margin-bottom:3px;">📦 ${it.cntr} <span style="font-size:12px;color:var(--muted);">(${it.size} · ${it.pod}${it.weight > 0 ? ' · ' + it.weight.toFixed(1) + 'T' : ''})</span></div>
+      <div>📍 Lấy tại giàn: <b style="color:var(--green);">${it.yardPos || '---'}</b> (${it.areaLabel})</div>
+      <div>🏗️ Giao ra máng: <b style="color:var(--cyan);">${it.craneDisplay}</b> · Cầu ${appState.berth} (${it.holdLabel}${it.bay ? ' · Bay ' + it.bay : ''})</div>
+    `;
+  }
+  const inp = document.getElementById('inpClaimTruckNo');
+  const errEl = document.getElementById('claimModalErr');
+  const quickRow = document.getElementById('claimQuickPlateRow');
+  if (inp) {
+    inp.value = '';
+    inp.classList.remove('err');
+  }
+  if (errEl) errEl.textContent = '';
+  if (quickRow) {
+    if (appState.myTruckNo) {
+      quickRow.style.display = 'flex';
+      quickRow.innerHTML = `<span>Số xe gần nhất của bạn:</span>
+        <button type="button" class="sm primary" onclick="fillQuickTruckNo('${appState.myTruckNo.replace(/'/g, "\'")}')">🚛 Điền ${appState.myTruckNo}</button>`;
+    } else {
+      quickRow.style.display = 'none';
+      quickRow.innerHTML = '';
+    }
+  }
+  document.getElementById('truckClaimModal')?.classList.add('open');
+  setTimeout(() => inp?.focus(), 60);
+}
+
+function closeTruckClaimModal() {
+  appState.pendingClaimCntr = '';
+  document.getElementById('truckClaimModal')?.classList.remove('open');
+}
+
+function onClaimTruckInput(el) {
+  if (!el) return;
+  el.classList.remove('err');
+  const errEl = document.getElementById('claimModalErr');
+  if (errEl) errEl.textContent = '';
+}
+
+function fillQuickTruckNo(plate) {
+  const inp = document.getElementById('inpClaimTruckNo');
+  if (!inp) return;
+  inp.value = plate;
+  inp.classList.remove('err');
+  const errEl = document.getElementById('claimModalErr');
+  if (errEl) errEl.textContent = '';
+  inp.focus();
+}
+
+async function confirmTruckClaim() {
+  const cntr = appState.pendingClaimCntr;
+  const inp = document.getElementById('inpClaimTruckNo');
+  const errEl = document.getElementById('claimModalErr');
+  const btn = document.getElementById('btnConfirmTruckClaim');
+  if (!cntr || !inp) return;
+
+  const cleanTruck = sanitizeTruckNo(inp.value);
+  const alphaNumLen = cleanTruck.replace(/[^A-Z0-9]/g, '').length;
+  if (!cleanTruck || alphaNumLen < 2) {
+    inp.classList.add('err');
+    if (errEl) errEl.textContent = '⚠️ Bắt buộc phải gõ số xe (tối thiểu 2 ký tự, VD: TV08 hoặc 15C-12345)!';
+    inp.focus();
+    return;
+  }
+
+  // Mở khóa loa & phần tử phát giọng đọc NGAY trong thao tác bấm nút (trước khi await Supabase)
+  AlertEngine.unlockMedia();
+
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang giữ lệnh...'; }
+  const nextAct = `TRUCK_PICKING|${cleanTruck}`;
+
+  try {
+    // Cập nhật có điều kiện trên Supabase để chống 2 xe nhận trùng cùng 1 container
+    const { data, error } = await sb.from('dispatch_logs')
+      .update({ action_type: nextAct })
+      .eq('session_id', appState.sessionId)
+      .eq('container_no', cntr)
+      .in('action_type', ['CALLED', 'RTG_ACK'])
+      .select('container_no, action_type');
+
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      await syncDispatchLogs(false);
+      const latestLog = appState.dispatchMap.get(cntr);
+      const takenBy = latestLog ? parseActionMeta(latestLog.action_type).truckNo : '';
+      if (errEl) {
+        errEl.textContent = takenBy
+          ? `⚠️ Rất tiếc! Cont này vừa có xe ${takenBy} nhận vào lấy trước rồi.`
+          : '⚠️ Lệnh này vừa thay đổi hoặc điều độ đã hủy gọi.';
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
+      return;
+    }
+
+    appState.myTruckNo = cleanTruck;
+    localStorage.setItem('tv_field_my_truck', cleanTruck);
+
+    const log = appState.dispatchMap.get(cntr);
+    if (log) {
+      log.action_type = nextAct;
+      log.action_code = 'TRUCK_PICKING';
+      log.claimed_truck = cleanTruck;
+      appState.knownDispatchSig.set(cntr, `${nextAct}|${log.created_at}|${log.crane_id}`);
+    }
+    const wasLoopRunning = CircularAnnouncer.running && !CircularAnnouncer.pausedByUser;
+    CircularAnnouncer.stop(false);
+    closeTruckClaimModal();
+    renderAll();
+    showToast(`🚛 Xe ${cleanTruck} đã nhận lệnh ${cntr} — Đang đọc chỉ dẫn vào bãi lấy!`);
+
+    // Đọc lại 1 lần bằng giọng nữ Tiếng Việt chậm rãi: vào bãi nào lấy cont nào, mang ra máng nào
+    if (appState.soundMode !== 'VIBRATE_ONLY') {
+      const claimedItem = buildMergedPool().find(x => x.cntr === cntr);
+      if (claimedItem) {
+        await AlertEngine.playConfirmChime();
+        await AlertEngine.speakVietnamese(AlertEngine.buildTruckConfirmedScript(claimedItem, cleanTruck));
+      }
+    }
+    // Sau khi đọc xong chỉ dẫn nhận lệnh, tiếp tục trực ngầm cho các lệnh còn lại nếu đang bật
+    if (wasLoopRunning && appState.alertsArmed && CircularAnnouncer.getQueue().length > 0) {
+      CircularAnnouncer.start(false);
+    } else {
+      CircularAnnouncer.updateBarUI();
+    }
+  } catch (e) {
+    if (errEl) errEl.textContent = '❌ Lỗi kết nối Cloud: ' + e.message;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
+  }
+}
+
+function openTruckCancelModal(cntr) {
+  const it = buildMergedPool().find(x => x.cntr === cntr);
+  if (!it) return;
+  appState.pendingCancelCntr = cntr;
+  const infoEl = document.getElementById('cancelModalInfo');
+  if (infoEl) {
+    const truckTxt = it.claimedTruck ? `Xe <b>${it.claimedTruck}</b>` : 'Xe đang nhận';
+    infoEl.innerHTML = `
+      <div style="font-weight:900;font-size:15px;margin-bottom:3px;">📦 ${it.cntr} (${it.size} · ${it.pod})</div>
+      <div>🚛 ${truckTxt} <b>không lấy container này nữa</b>?</div>
+      <div style="margin-top:3px;font-size:12px;color:var(--muted);">Vị trí bãi: <b>${it.yardPos || '---'}</b> · Máng: <b>${it.craneDisplay}</b></div>
+    `;
+  }
+  document.getElementById('truckCancelModal')?.classList.add('open');
+}
+
+function closeTruckCancelModal() {
+  appState.pendingCancelCntr = '';
+  document.getElementById('truckCancelModal')?.classList.remove('open');
+}
+
+async function confirmTruckCancel() {
+  const cntr = appState.pendingCancelCntr;
+  const btn = document.getElementById('btnConfirmTruckCancel');
+  if (!cntr) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang hủy...'; }
+  try {
+    const log = appState.dispatchMap.get(cntr);
+    const oldTruck = log ? parseActionMeta(log.action_type).truckNo : '';
+    if (log) {
+      log.action_type = 'CALLED';
+      log.action_code = 'CALLED';
+      log.claimed_truck = '';
+      // Cập nhật knownDispatchSig trước để máy vừa bấm hủy không tự hú còi lại
+      appState.knownDispatchSig.set(cntr, `CALLED|${log.created_at}|${log.crane_id}`);
+    }
+    const { error } = await sb.from('dispatch_logs')
+      .update({ action_type: 'CALLED' })
+      .eq('session_id', appState.sessionId)
+      .eq('container_no', cntr);
+    if (error) throw error;
+
+    closeTruckCancelModal();
+    renderAll();
+    showToast(`↩️ Đã hủy nhận${oldTruck ? ' (xe ' + oldTruck + ')' : ''} — Mở lại lệnh cho xe khác lấy!`);
+  } catch (e) {
+    showToast('❌ Lỗi hủy lệnh: ' + e.message);
+    syncDispatchLogs(false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✕ Xác nhận Hủy lấy'; }
+  }
+}
+
+function onUrgentBannerPrimaryAction() {
+  if (appState.role === 'TRUCK') {
+    const pool = buildMergedPool();
+    const hot = getFilteredItems(pool).filter(x => x.isUrgentHot).sort((a, b) => b.calledTs - a.calledTs);
+    const top = hot[0] || pool.find(x => x.isUrgentHot);
+    if (top) openTruckClaimModal(top.cntr);
+    return;
+  }
+  ackAllVisibleUrgent();
 }
 
 async function ackAllVisibleUrgent() {
@@ -1760,27 +3181,30 @@ async function ackAllVisibleUrgent() {
   const targets = visibleHot.length ? visibleHot : pool.filter(x => x.isUrgentHot);
   if (!targets.length) return;
 
-  const nextAct = appState.role === 'TRUCK' ? 'TRUCK_PICKING' : 'RTG_ACK';
   const cntrs = targets.map(x => x.cntr);
   cntrs.forEach(cNo => {
     const log = appState.dispatchMap.get(cNo);
     if (log) {
-      log.action_type = nextAct;
-      appState.knownDispatchSig.set(cNo, `${nextAct}|${log.created_at}|${log.crane_id}`);
+      log.action_type = 'RTG_ACK';
+      log.action_code = 'RTG_ACK';
+      log.claimed_truck = '';
+      appState.knownDispatchSig.set(cNo, `RTG_ACK|${log.created_at}|${log.crane_id}`);
     }
   });
-  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  AlertEngine.stopSpeaking();
   renderAll();
-  showToast(`✅ Đã xác nhận ${cntrs.length} lệnh gọi gấp!`);
+  showToast(`✅ Lái giàn đã xác nhận ${cntrs.length} lệnh gọi gấp!`);
   try {
     await sb.from('dispatch_logs')
-      .update({ action_type: nextAct })
+      .update({ action_type: 'RTG_ACK' })
       .eq('session_id', appState.sessionId)
-      .in('container_no', cntrs);
+      .in('container_no', cntrs)
+      .eq('action_type', 'CALLED');
   } catch (e) {}
 }
 
 function readTopUrgentAloud() {
+  AlertEngine.unlockMedia();
   const pool = buildMergedPool();
   const list = getFilteredItems(pool).filter(x => x.isUrgentHot);
   const top = list[0] || pool.find(x => x.isUrgentHot);
@@ -1788,8 +3212,14 @@ function readTopUrgentAloud() {
 }
 
 function speakSingleItem(cntr) {
+  AlertEngine.unlockMedia();
   const it = buildMergedPool().find(x => x.cntr === cntr);
-  if (it) AlertEngine.speakVietnamese(AlertEngine.buildVoiceScript(it));
+  if (!it) return;
+  if (it.claimedTruck && (it.callAction === 'TRUCK_PICKING' || it.callAction === 'TRUCK_ON_WAY')) {
+    AlertEngine.speakVietnamese(AlertEngine.buildTruckConfirmedScript(it, it.claimedTruck));
+  } else {
+    AlertEngine.speakVietnamese(AlertEngine.buildVoiceScript(it));
+  }
 }
 
 function copySingleItem(cntr) {
@@ -1964,8 +3394,14 @@ function renderUrgentBanner(filtered, allPool) {
 
   const top = showList[0];
   if (titleEl) titleEl.textContent = appState.role === 'TRUCK'
-    ? '🚨 ĐIỀU ĐỘ ĐANG GỌI XE GẤP — VÀO LẤY NGAY!'
+    ? '🚨 ĐIỀU ĐỘ ĐANG GỌI XE GẤP — NHẬP SỐ XE VÀO LẤY NGAY!'
     : '🚨 ĐIỀU ĐỘ ĐANG GỌI CONT GẤP — GẮP LÊN XE NGAY!';
+  const primaryActBtn = document.getElementById('btnBannerPrimaryAct');
+  if (primaryActBtn) {
+    primaryActBtn.textContent = appState.role === 'TRUCK'
+      ? `🚛 Nhận lấy ${top.cntr.slice(-4)} (Gõ số xe)`
+      : '✅ Đã nhận hết lệnh mới';
+  }
   if (cntEl) cntEl.textContent = `${showList.length} lệnh cần gấp${hotAll.length > showList.length ? ` (Tổng tàu: ${hotAll.length})` : ''}`;
 
   const previewRows = showList.slice(0, 3).map(it => {
@@ -2007,21 +3443,38 @@ function renderJobCardHtml(it) {
             ? 'state-onway'
             : (it.isCalled ? 'state-ack' : '')));
 
+  const plateLabel = it.claimedTruck || '';
+  const isMyTruck = Boolean(plateLabel && appState.myTruckNo && plateLabel === appState.myTruckNo);
+
   let statusPill = '';
   if (it.isLoaded) {
     statusPill = `<span class="status-pill done">✅ Đã xếp lên tàu (C)</span>`;
   } else if (it.isUrgentHot) {
     statusPill = `<span class="status-pill hot">🔥 ĐANG GỌI GẤP · ${fmtRelativeTime(it.calledAt) || 'Mới gọi'}</span>`;
   } else if (it.callAction === 'TRUCK_ON_WAY') {
-    statusPill = `<span class="status-pill onway">🚛 Đã lên xe · Đang ra máng ${it.craneDisplay}</span>`;
+    statusPill = `<span class="status-pill onway">🚛 ${plateLabel ? 'Xe ' + plateLabel + ' đã lên hàng' : 'Đã lên xe'} · Ra máng ${it.craneDisplay}</span>`;
   } else if (it.callAction === 'RTG_ACK') {
-    statusPill = `<span class="status-pill ack">🏗️ Lái giàn đã nhận · Đang gắp</span>`;
+    statusPill = `<span class="status-pill ack">🏗️ Lái giàn đã nhận · Chờ xe vào lấy</span>`;
   } else if (it.callAction === 'TRUCK_PICKING') {
-    statusPill = `<span class="status-pill ack">🚛 Lái xe đang vào bãi lấy</span>`;
+    statusPill = `<span class="status-pill ack">🚛 Xe ${plateLabel || '—'} đang vào bãi lấy</span>`;
   } else if (it.jobStatus === 'B') {
-    statusPill = `<span class="status-pill ready">📋 Sẵn sàng (Job B · Chưa gọi)</span>`;
+    statusPill = `<span class="status-pill ready">📋 Sẵn sàng (Lệnh B · Chưa gọi)</span>`;
   } else {
     statusPill = `<span class="status-pill holda">⏸️ Trạng thái ${it.jobStatus}</span>`;
+  }
+
+  let truckClaimBannerHtml = '';
+  if (!it.isLoaded && (it.callAction === 'TRUCK_PICKING' || it.callAction === 'TRUCK_ON_WAY') && plateLabel) {
+    const isOnWay = it.callAction === 'TRUCK_ON_WAY';
+    truckClaimBannerHtml = `
+      <div class="truck-claim-banner ${isOnWay ? 'onway' : 'picking'}">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <span>${isOnWay ? '🏁 ĐÃ CẨU LÊN XE:' : '🚛 XE ĐANG VÀO GIÀN LẤY:'}</span>
+          <span class="plate-tag">${plateLabel}</span>
+          ${isMyTruck ? '<span class="my-truck-tag">★ Xe của bạn</span>' : ''}
+        </div>
+        <span style="font-size:11.5px;opacity:0.9;">${isOnWay ? 'Đang chạy ra máng ' + it.craneDisplay : 'Giàn chuẩn bị gắp lên xe ' + plateLabel}</span>
+      </div>`;
   }
 
   const pref = it.cntr.slice(0, Math.max(0, it.cntr.length - 4));
@@ -2031,33 +3484,51 @@ function renderJobCardHtml(it) {
 
   const yardTitle = isTruck ? '1. VÀO LẤY TẠI BÃI TÂN VŨ' : '1. VỊ TRÍ LẤY CONT TẠI BÃI TV';
   const yardMain = it.yardPos || '---';
-  const yardSub = `${it.areaLabel}${it.yardPosUpdated ? ' · 🔄 Vị trí đảo chuyển mới' : ''}${it.truck ? ` · Xe kéo: ${it.truck}` : ''}`;
+  const yardSub = `${it.areaLabel}${it.yardPosUpdated ? ' · 🔄 Vị trí đảo chuyển mới' : ''}${it.truck && it.truck !== plateLabel ? ` · Xe OM: ${it.truck}` : ''}`;
 
   const shipTitle = isTruck ? '2. CHẠY RA MÁNG / XẾP TÀU' : '2. GIAO RA MÁNG / VỊ TRÍ TÀU';
   const shipMain = `${it.craneDisplay} · Cầu ${appState.berth}`;
   const shipSub = `${it.holdLabel}${it.bay ? ' · Bay ' + it.bay : ''}${it.posStr ? ' · Vị trí ' + it.posStr : ''}${zoneTxt ? ' (' + zoneTxt + ')' : ''}`;
 
+  const nextOnWayAct = plateLabel ? `TRUCK_ON_WAY|${plateLabel}` : 'TRUCK_ON_WAY';
+
   let actionsHtml = '';
   if (!it.isLoaded && it.isCalled) {
     if (isTruck) {
-      actionsHtml = `
-        ${it.callAction !== 'TRUCK_PICKING' && it.callAction !== 'TRUCK_ON_WAY'
-          ? `<button class="primary btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_PICKING', '🚛 Đã báo: Đang vào bãi lấy ${it.cntr}')">🚛 Đang vào bãi lấy</button>` : ''}
-        ${it.callAction !== 'TRUCK_ON_WAY'
-          ? `<button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_ON_WAY', '🏁 Đã nhận cont ${it.cntr} · Đang ra máng ${it.craneDisplay}')">🏁 Đã lên xe → Ra máng ${it.craneDisplay}</button>` : ''}
-      `;
+      if (it.callAction === 'CALLED' || it.callAction === 'RTG_ACK') {
+        actionsHtml = `
+          <button class="primary btn-main" onclick="openTruckClaimModal('${it.cntr}')">🚛 Nhận lệnh vào lấy (Gõ số xe)</button>
+        `;
+      } else if (it.callAction === 'TRUCK_PICKING') {
+        actionsHtml = `
+          <button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra máng ${it.craneDisplay}')">🏁 Đã lên xe ${plateLabel} → Ra máng ${it.craneDisplay}</button>
+          <button class="danger" onclick="openTruckCancelModal('${it.cntr}')" title="Không lấy nữa — gỡ số xe để xe khác vào lấy">✕ Hủy lấy</button>
+        `;
+      } else if (it.callAction === 'TRUCK_ON_WAY') {
+        actionsHtml = `
+          <button class="danger sm" onclick="openTruckCancelModal('${it.cntr}')" title="Hủy nhận nếu không lấy cont này nữa">✕ Hủy nhận (Không lấy nữa)</button>
+        `;
+      }
     } else {
+      // Lái Giàn (RTG)
       actionsHtml = `
         ${it.callAction === 'CALLED'
           ? `<button class="primary btn-main" onclick="updateCommandProgress('${it.cntr}', 'RTG_ACK', '✅ Lái giàn đã nhận lệnh gắp ${it.cntr}')">✅ Nhận lệnh / Đang gắp</button>` : ''}
         ${it.callAction !== 'TRUCK_ON_WAY'
-          ? `<button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_ON_WAY', '🚛 Đã cẩu ${it.cntr} lên xe ra máng ${it.craneDisplay}')">🚛 Đã cẩu lên xe</button>` : ''}
+          ? `<button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🚛 Đã cẩu ${it.cntr} lên xe${plateLabel ? ' ' + plateLabel : ''} ra máng ${it.craneDisplay}')">🚛 Đã cẩu lên xe${plateLabel ? ' ' + plateLabel : ''}</button>` : ''}
+        ${it.callAction === 'TRUCK_PICKING' && plateLabel
+          ? `<button class="danger sm" onclick="openTruckCancelModal('${it.cntr}')" title="Gỡ xe ${plateLabel} nếu xe hủy không vào lấy">✕ Hủy xe ${plateLabel}</button>` : ''}
       `;
     }
   }
 
+  const isFocusedSpeak = Boolean(appState.speakingCntr && appState.speakingCntr === it.cntr);
+  const speakRibbonHtml = isFocusedSpeak
+    ? `<div class="speaking-now-ribbon"><span>🔊 ĐANG ĐỌC LỆNH ${appState.speakingIndex}/${appState.speakingTotal}</span><span>${it.yardPos || 'Bãi TV'} ➜ ${it.craneDisplay}</span></div>`
+    : '';
   return `
-    <article class="job-card ${cardStateCls}">
+    <article class="job-card ${cardStateCls} ${isFocusedSpeak ? 'is-speaking-focus' : ''}" data-cntr="${it.cntr}">
+      ${speakRibbonHtml}
       <div class="job-head">
         ${statusPill}
         <span class="crane-badge-big">🏗️ ${it.craneDisplay}</span>
@@ -2073,6 +3544,7 @@ function renderJobCardHtml(it) {
         </div>
       </div>
 
+      ${truckClaimBannerHtml}
       <div class="route-grid">
         <div class="route-box yard-box">
           <div class="route-lbl">${yardTitle}</div>
@@ -2090,7 +3562,7 @@ function renderJobCardHtml(it) {
       <div class="job-actions">
         ${actionsHtml}
         <button class="sm" onclick="speakSingleItem('${it.cntr}')" title="Đọc to lệnh bằng tiếng Việt">🗣️ Đọc</button>
-        <button class="sm" onclick="copySingleItem('${it.cntr}')" title="Sao chép lệnh">📋 Copy</button>
+        <button class="sm" onclick="copySingleItem('${it.cntr}')" title="Sao chép lệnh">📋 Sao chép</button>
         <span class="job-time-note">${it.isCalled ? `Gọi lúc ${fmtClock(it.calledAt)}` : (it.isLoaded ? 'Hoàn thành xếp tàu' : 'Chờ điều độ ấn gọi')}</span>
       </div>
     </article>`;
@@ -2119,11 +3591,14 @@ function renderJobs() {
 
   let targetList = [];
   if (appState.viewTab === 'CALLED') {
-    targetList = calledList.sort((a, b) =>
-      (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
-      (b.calledTs - a.calledTs) ||
-      a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
-    );
+    targetList = calledList.sort((a, b) => {
+      const aMine = Boolean(appState.role === 'TRUCK' && appState.myTruckNo && a.claimedTruck === appState.myTruckNo && a.callAction === 'TRUCK_PICKING');
+      const bMine = Boolean(appState.role === 'TRUCK' && appState.myTruckNo && b.claimedTruck === appState.myTruckNo && b.callAction === 'TRUCK_PICKING');
+      if (aMine !== bMine) return Number(bMine) - Number(aMine);
+      return (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
+        (b.calledTs - a.calledTs) ||
+        a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true });
+    });
   } else if (appState.viewTab === 'READY') {
     targetList = readyList.sort((a, b) =>
       (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
@@ -2155,6 +3630,11 @@ function renderJobs() {
   if (bottomInfo) {
     bottomInfo.innerHTML = `🚢 <b>${appState.vesselName || '—'}</b> · Nội bộ TV · Gọi chờ: <b>${calledList.length}</b> · ${appState.lastSyncAt || '--:--'}`;
   }
+  CircularAnnouncer.updateBarUI(
+    targetList.find(x => x.cntr === appState.speakingCntr) || null,
+    appState.speakingIndex,
+    appState.speakingTotal
+  );
 }
 
 function renderAll() {
@@ -2179,15 +3659,30 @@ setInterval(() => {
   if (appState.sessionId) syncSessionFiles(false);
 }, APP_CONFIG.POLL_FILES_MS);
 
+// Nhịp kiểm tra 1 giây: cập nhật đồng hồ tạm dừng cuộn & tự đánh thức vòng đọc nếu có lệnh chờ mà chưa dừng tay
 setInterval(() => {
-  if (!appState.alertsArmed || !appState.sessionId) return;
-  const filtered = getFilteredItems(buildMergedPool());
-  const hot = filtered.filter(x => x.isUrgentHot);
-  if (!hot.length) return;
-  const sig = getUrgentSignature(filtered);
-  if (appState.alarmSilencedUntilSig === sig) return;
-  AlertEngine.triggerForItems(hot, true);
-}, APP_CONFIG.REPEAT_BELL_MS);
+  if (appState.userScrollPausedUntil > 0) {
+    CircularAnnouncer.updateBarUI(
+      buildMergedPool().find(x => x.cntr === appState.speakingCntr) || null,
+      appState.speakingIndex,
+      appState.speakingTotal
+    );
+    if (Date.now() >= appState.userScrollPausedUntil) appState.userScrollPausedUntil = 0;
+  }
+  if (appState.alertsArmed && appState.sessionId && !CircularAnnouncer.running && !CircularAnnouncer.pausedByUser) {
+    if (CircularAnnouncer.getQueue().length > 0) {
+      CircularAnnouncer.start(false);
+    }
+  }
+}, 1500);
+
+// Khi lái xe chạm tay cuộn màn hình để tự chọn lệnh -> tạm dừng tự cuộn 10 giây để không giật màn hình
+const _pauseAutoScrollBriefly = () => {
+  if (!appState.autoScrollEnabled) return;
+  appState.userScrollPausedUntil = Date.now() + 10000;
+};
+window.addEventListener('touchmove', _pauseAutoScrollBriefly, { passive: true });
+window.addEventListener('wheel', _pauseAutoScrollBriefly, { passive: true });
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
@@ -2196,12 +3691,25 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const _firstGestureUnlock = () => {
+  AlertEngine.unlockMedia();
+  document.removeEventListener('pointerdown', _firstGestureUnlock);
+  document.removeEventListener('touchstart', _firstGestureUnlock);
+};
+document.addEventListener('pointerdown', _firstGestureUnlock, { passive: true });
+document.addEventListener('touchstart', _firstGestureUnlock, { passive: true });
+
 window.addEventListener('DOMContentLoaded', () => {
+  AlertEngine.initVoices();
   initTheme();
   loadFilterPrefs();
+  WavBank.init();
   const sSel = document.getElementById('soundModeSelect');
   if (sSel) sSel.value = appState.soundMode;
+  const spSel = document.getElementById('voiceSpeedSelect');
+  if (spSel) spSel.value = appState.voiceSpeed;
   setRole(appState.role);
+  CircularAnnouncer.updateBarUI();
   loadVesselSessionsList();
 });
 </script>
