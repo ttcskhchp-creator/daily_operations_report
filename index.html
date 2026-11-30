@@ -3320,7 +3320,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
         <!-- 3. TÓM TẮT GỌN: ĐỀ XUẤT GỌI THEO THIẾT BỊ (3 CẨU/TRANG · MỖI CẨU 2 CONT ƯU TIÊN NHẤT · BẤM XEM HẾT) -->
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:12px;color:var(--navy);">🏗️ Đề xuất Gọi nhanh theo Thiết bị (Ưu tiên #1–#2 · Bấm để soi chi tiết từng cẩu)</strong>
+          <strong style="font-size:12px;color:var(--ink);">🏗️ Đề xuất Gọi nhanh theo Thiết bị (Ưu tiên #1–#2 · Bấm để soi chi tiết từng cẩu)</strong>
           <button type="button" class="detail-jump-link" onclick="switchTab('tab-details', 'dispatch_detail')">📂 Xem bảng Gọi hàng đầy đủ tại Tab Chi tiết →</button>
         </div>
         <div id="craneDispatchColumns"></div>
@@ -11178,7 +11178,11 @@ function openCriticalHoldsIn3D() {
   state.hold3d.multiLayout = state.hold3d.selectedHolds.length <= 4 ? 'SIDE_BY_SIDE' : 'ALONG_SHIP';
   state.hold3d.bayFilter = 'ALL';
   state.hold3d.selectedBlockId = null;
-  document.getElementById('hold3DModal')?.classList.add('open');
+  const h3El = document.getElementById('hold3DModal');
+  if (h3El) {
+    h3El.classList.add('open');
+    ModalStackManager.bringToFront(h3El);
+  }
   setTimeout(() => {
     renderHold3DViews();
     if (hold3dControllers.modal) hold3dControllers.modal.draw();
@@ -11477,8 +11481,46 @@ function toggleTheme() {
   }
 }
 
+const ModalStackManager = {
+  topZ: 1010,
+  bringToFront(elOrId) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if (!el || el.id === 'adminPinModal') return;
+    this.topZ = Math.min(1600, this.topZ + 2);
+    el.style.zIndex = String(this.topZ);
+  },
+  resetIfNoneOpen() {
+    const anyOpen = document.querySelector('.modal-shade.open');
+    if (!anyOpen) this.topZ = 1010;
+  },
+  initObserver() {
+    if (this._inited || typeof MutationObserver === 'undefined') return;
+    this._inited = true;
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        const el = m.target;
+        if (!el || !el.classList || !el.classList.contains('modal-shade')) continue;
+        if (el.classList.contains('open')) {
+          this.bringToFront(el);
+        } else {
+          el.style.zIndex = '';
+          this.resetIfNoneOpen();
+        }
+      }
+    });
+    document.querySelectorAll('.modal-shade').forEach(el => {
+      obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+};
+
 function closeModal(id) {
-  document.getElementById(id)?.classList.remove('open');
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.remove('open');
+    el.style.zIndex = '';
+  }
+  ModalStackManager.resetIfNoneOpen();
   if (typeof ScreenStateManager !== 'undefined' && (id === 'hold3DModal' || id === 'bayModal' || id === 'historyInboxModal')) {
     ScreenStateManager.save(true);
   }
@@ -14672,7 +14714,12 @@ function openBayPopup(bay) {
       </div>
     </div>`;
 
-  document.getElementById('bayModal').classList.add('open');
+  const bmEl = document.getElementById('bayModal');
+  if (bmEl) {
+    TableSortEngine.enhanceTables(bmEl);
+    bmEl.classList.add('open');
+    ModalStackManager.bringToFront(bmEl);
+  }
   ScreenStateManager.save(true);
 }
 
@@ -17279,7 +17326,7 @@ function renderBayDemandSummaryModal() {
             <div>
               <div style="font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;">Loại hàng &amp; Cảng (POD)</div>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
-                <b style="font-size:12.5px;color:var(--navy);">${g.typeTag}</b>
+                <b style="font-size:12.5px;color:var(--ink);">${g.typeTag}</b>
                 ${g.isoText ? `<span style="font-size:10.5px;color:var(--muted);">(${g.isoText})</span>` : ''}
                 <span class="badge green">🌐 ${g.pod}</span>
                 <span class="badge">${g.items.length} cont (${g.readyBCount} B)</span>
@@ -17327,7 +17374,7 @@ function renderBayDemandSummaryModal() {
       <div class="bay-demand-card ${b.underDeckOffDockCount > 0 ? 'has-under-offdock' : ''}">
         <div class="bay-demand-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong style="font-size:13.5px;color:var(--navy);">🚢 ${bayTitle}</strong>
+            <strong style="font-size:13.5px;color:var(--ink);">🚢 ${bayTitle}</strong>
             <span class="badge purple">${b.holdLabel}</span>
             <span class="badge">${b.craneText}</span>
             <span class="badge green">Cần ${b.items.length} cont (${b.readyBCount} B${b.holdACount ? ` · ${b.holdACount} A` : ''})</span>
@@ -17341,6 +17388,7 @@ function renderBayDemandSummaryModal() {
         <div class="bay-demand-body">${groupsHtml}</div>
       </div>`;
   }).join('');
+  TableSortEngine.enhanceTables(bodyEl);
 }
 
 function copyBayDemandSummaryText() {
@@ -22162,7 +22210,9 @@ window.addEventListener('resize', () => {
   }
 });
 
+ModalStackManager.initObserver();
 window.addEventListener('DOMContentLoaded', () => {
+  ModalStackManager.initObserver();
   ViewModeManager.init();
   ScreenStateManager.restoreEarlyLayout();
   ScreenStateManager.bindPersistenceEvents();
