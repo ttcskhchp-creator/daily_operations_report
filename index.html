@@ -1306,6 +1306,39 @@ pre.schema-box {
   border-color: var(--amber);
   background: rgba(217, 119, 6, 0.05);
 }
+.stability-box.alert-info {
+  border-color: var(--cyan);
+  background: rgba(2, 132, 199, 0.04);
+}
+.inline-draft-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+.inline-draft-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.inline-draft-form input[type="number"] {
+  width: 68px;
+  min-height: 27px;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  border-color: var(--cyan);
+}
+#adminPinModal {
+  z-index: 1650 !important;
+}
 .stab-metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
@@ -2502,6 +2535,226 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   color:#5b6470;background:#e3e6ea;padding:1px 8px;border-radius:999px;z-index:2;}
 .is-dead:hover{opacity:.85;filter:grayscale(.4);}
 
+/* ==================== 3-CARD ALERT CAROUSEL & 30-MIN AUTO RE-AUDIT ==================== */
+.cockpit-card.c-alert.alert-all-clear {
+  border-color: var(--green) !important;
+  --cat: var(--green);
+}
+.alert-carousel-viewport {
+  position: relative;
+  overflow: hidden;
+}
+.alert-carousel-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.alert-carousel-slide.anim-next {
+  animation: alertSlideNext 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.alert-carousel-slide.anim-prev {
+  animation: alertSlidePrev 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes alertSlideNext {
+  from { opacity: 0.25; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes alertSlidePrev {
+  from { opacity: 0.25; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.alert-rot-progress {
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.alert-rot-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--amber));
+  animation: alertRotBar 7s linear infinite;
+}
+.alert-rot-progress.paused .alert-rot-progress-fill {
+  animation-play-state: paused;
+}
+@keyframes alertRotBar {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.alert-carousel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 10.5px;
+}
+.alert-carousel-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.alert-carousel-nav button {
+  min-height: 23px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  border-radius: 6px;
+}
+.alert-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 3px;
+}
+.alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+.alert-dot.active {
+  background: var(--cyan);
+  transform: scale(1.25);
+}
+.alert-audit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ==================== BAY DEMAND SUMMARY POPUP ==================== */
+.bay-demand-modal-card {
+  width: min(1080px, 98vw) !important;
+  max-height: 92vh !important;
+  padding: 14px !important;
+}
+.bay-demand-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.bay-demand-filters select,
+.bay-demand-filters input {
+  min-height: 30px;
+  font-size: 11.5px;
+  padding: 3px 8px;
+}
+.bay-demand-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.bay-demand-kpi {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--cyan);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 11px;
+}
+.bay-demand-kpi strong {
+  display: block;
+  font-size: 14px;
+  color: var(--navy);
+  margin-top: 1px;
+}
+:root[data-theme="dark"] .bay-demand-kpi strong {
+  color: #e4edf7;
+}
+.bay-demand-card {
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  border-radius: 10px;
+  background: var(--card);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.bay-demand-card.has-under-offdock {
+  border-left-color: var(--amber);
+}
+.bay-demand-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  background: var(--tint);
+  border-bottom: 1px solid var(--line);
+}
+.bay-demand-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bay-demand-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  font-size: 11.5px;
+}
+.bay-demand-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.9fr 1.45fr auto;
+  gap: 8px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .bay-demand-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+.bay-yard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 750;
+  border: 1px solid var(--line);
+  background: var(--card);
+  margin: 2px 3px 2px 0;
+  white-space: normal;
+}
+.bay-yard-pill.tv {
+  border-color: rgba(5, 150, 105, 0.45);
+  background: rgba(5, 150, 105, 0.08);
+  color: var(--green);
+}
+.bay-yard-pill.offdock {
+  border-color: rgba(217, 119, 6, 0.5);
+  background: rgba(217, 119, 6, 0.10);
+  color: var(--amber);
+}
+.bay-yard-pill.urgent {
+  border-color: var(--red);
+  background: rgba(220, 38, 38, 0.10);
+  color: var(--red);
+}
+
 </style>
 </head>
 <body>
@@ -2668,6 +2921,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ dài &amp; thẻ cảnh báo">▲ Thu gọn thẻ</button>
+        <button class="sm warning" onclick="openBayDemandSummaryModal()" title="Tổng hợp từng Bay trên tàu đang cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí gọi">📋 Tổng hợp Bay cần hàng</button>
         <button class="sm primary" onclick="switchTab('tab-details', 'callable')">🔎 Lọc Cont POD/Tấn</button>
         <button class="sm" onclick="switchTab('tab-setup', 'upload')">⚙️ Cài đặt / Nạp file</button>
       </div>
@@ -2719,6 +2973,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <span>🎯 Chỗ nào CẦN HÀNG GÌ NHẤT <button type="button" class="help-q-btn" onclick="openHelpPopup('dispatch')" title="Cơ chế ưu tiên ASC & gọi hàng">?</button></span>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
             <span class="badge amber" id="ckNeedCount">Ưu tiên</span>
+            <button type="button" class="sm" style="min-height:24px;padding:2px 7px;font-size:10.5px;" onclick="openBayDemandSummaryModal()" title="Mở Popup Tổng hợp Bay cần loại gì, cảng nào, tấn &amp; vị trí bãi đề xuất">📋 Theo Bay</button>
             <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-need" onclick="togglePanelCollapse('ckCard-need', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
           </div>
         </div>
@@ -2750,7 +3005,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <!-- THẺ DÀI NGANG TOÀN MÀN HÌNH: MÔ PHỎNG HÌNH CON TÀU, HƯỚNG CẬP MẠN & TIẾN ĐỘ THIẾT BỊ DỌC RAY CẦU TÀU -->
     <div class="panel" data-cat="cargo" id="panel-smart-dispatch">
       <div class="panel-head">
-        <h3>🎯 Khuyến nghị Gọi hàng Thông minh theo Thiết bị</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>🎯 Khuyến nghị Gọi hàng Thông minh theo Thiết bị</h3>
+          <button type="button" class="sm warning" onclick="openBayDemandSummaryModal()" title="Xem bảng tổng hợp theo từng Bay: cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí">📋 Tổng hợp Bay cần hàng</button>
+        </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
           <select id="podStrategy" onchange="renderDispatchRecommendations()">
             <option value="FEWEST_FIRST">POD: Ưu tiên cảng ít trước</option>
@@ -3137,10 +3395,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <label class="hold3d-check" title="Tách riêng các Bay 20'/40' dọc trục để quan sát không bị che khuất">
             <input type="checkbox" id="inline3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
           </label>
-          <label class="hold3d-check" title="Mặc định tắt để tránh suy đoán ROB lung tung (vẫn luôn hiện ROB thật có trên tàu). Tích bật nếu muốn ước lượng khối đỡ tầng dưới cont đang nằm thật trên tàu.">
+          <label class="hold3d-check" title="Tự động suy đoán ROB dựa trên hàng nhập lúc đến & các vị trí sẽ xuất (không cản trở dỡ hay mở nắp hầm dưới nó)">
             <input type="checkbox" id="inline3dShowRob" onchange="onHold3DControlChange('showRob', this.checked)"> Suy đoán ROB
           </label>
-          <label class="hold3d-check" id="inline3dExtRobWrap" title="Suy đoán thêm các khối xám đậm đối xứng trong phạm vi vỏ tàu">
+          <label class="hold3d-check" id="inline3dExtRobWrap" title="Suy đoán ROB đối xứng trái/phải theo kết cấu tàu (cho phép lệch nhẹ nhờ ballast · không cản trở dỡ & mở nắp hầm)">
             <input type="checkbox" id="inline3dExtRob" onchange="onHold3DControlChange('extendedRob', this.checked)"> ROB đối xứng
           </label>
           <label class="hold3d-check" title="Hiển thị thêm container nhập đã dỡ (C)">
@@ -3638,10 +3896,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <label class="hold3d-check">
         <input type="checkbox" id="modal3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
       </label>
-      <label class="hold3d-check" title="Mặc định tắt để tránh suy đoán ROB lung tung (vẫn luôn hiện ROB thật có trên tàu). Tích bật nếu muốn ước lượng khối đỡ tầng dưới cont đang nằm thật trên tàu.">
+      <label class="hold3d-check" title="Tự động suy đoán ROB dựa trên hàng nhập lúc đến & các vị trí sẽ xuất (không cản trở dỡ hay mở nắp hầm dưới nó)">
         <input type="checkbox" id="modal3dShowRob" onchange="onHold3DControlChange('showRob', this.checked)"> Suy đoán ROB
       </label>
-      <label class="hold3d-check" id="modal3dExtRobWrap" title="Suy đoán thêm các khối xám đậm đối xứng trong phạm vi vỏ tàu">
+      <label class="hold3d-check" id="modal3dExtRobWrap" title="Suy đoán ROB đối xứng trái/phải theo kết cấu tàu (cho phép lệch nhẹ nhờ ballast · không cản trở dỡ & mở nắp hầm)">
         <input type="checkbox" id="modal3dExtRob" onchange="onHold3DControlChange('extendedRob', this.checked)"> ROB đối xứng
       </label>
       <label class="hold3d-check">
@@ -3688,6 +3946,49 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <div id="exceptionModalBody"></div>
   </div>
 </div>
+
+<!-- MODAL 1C: TỔNG HỢP BAY TRÊN TÀU ĐANG CẦN LOẠI GÌ, CẢNG NÀO, BAO NHIÊU TẤN & ĐỀ XUẤT BÃI / VỊ TRÍ -->
+<div class="modal-shade" id="bayDemandSummaryModal" onclick="if(event.target===this) closeModal('bayDemandSummaryModal')">
+  <div class="modal-card bay-demand-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--line);padding-bottom:8px;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0;">📋 Tổng hợp Bay trên tàu cần hàng (Loại · Cảng POD · Tấn · Đề xuất Bãi &amp; Vị trí)</h3>
+        <div id="bayDemandSubtitle" style="font-size:11px;color:var(--muted);margin-top:2px;">Tổng hợp toàn bộ hàng Xuất còn lại theo từng Bay, tự tính vị trí mới (nếu bị chiếm/đóng hầm) và đề xuất bãi/vị trí gọi tối ưu.</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="sm primary" onclick="copyBayDemandSummaryText()" title="Sao chép tóm tắt theo Bay để gửi Zalo / đọc VHF">📋 Copy tóm tắt</button>
+        <button type="button" class="sm" onclick="renderBayDemandSummaryModal()">🔄 Làm mới</button>
+        <button type="button" class="sm" onclick="closeModal('bayDemandSummaryModal')">✕ Đóng</button>
+      </div>
+    </div>
+
+    <div class="bay-demand-filters">
+      <select id="bayDemScope" onchange="renderBayDemandSummaryModal()">
+        <option value="REMAIN_BA">📦 Tất cả chưa xếp (B + A)</option>
+        <option value="READY_B">✅ Chỉ sẵn sàng gọi (B)</option>
+        <option value="ALL_UNLOADED">🌐 Gồm cả chưa bắn Job</option>
+      </select>
+      <select id="bayDemCrane" onchange="renderBayDemandSummaryModal()">
+        <option value="ALL">🏗️ Tất cả Cẩu / Hầm</option>
+      </select>
+      <select id="bayDemZone" onchange="renderBayDemandSummaryModal()">
+        <option value="ALL">🚢 Cả Dưới hầm &amp; Boong</option>
+        <option value="HOLD">⬇️ Chỉ Dưới hầm</option>
+        <option value="DECK">⬆️ Chỉ Trên boong</option>
+      </select>
+      <select id="bayDemYard" onchange="renderBayDemandSummaryModal()">
+        <option value="ALL">📍 Cả TV &amp; Bãi ngoài</option>
+        <option value="TV">Nội bộ Tân Vũ (TV)</option>
+        <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
+      </select>
+      <input id="bayDemSearch" placeholder="Tìm nhanh Bay, POD, Loại, Block bãi..." oninput="renderBayDemandSummaryModal()" style="flex:1;min-width:160px;">
+    </div>
+
+    <div class="bay-demand-kpi-strip" id="bayDemandKpiStrip"></div>
+    <div id="bayDemandBody" style="max-height:62vh;overflow-y:auto;padding-right:2px;"></div>
+  </div>
+</div>
+
 
 <!-- MODAL 2: CHUẨN JSON BOT OM -->
 <div class="modal-shade" id="botSchemaModal" onclick="if(event.target===this) closeModal('botSchemaModal')">
@@ -4260,6 +4561,7 @@ const state = {
     cycleCount: 0,
     lastPromptBatchSig: ''
   },
+  draftCalibration: null, // { obsDraftF, obsDraftA, baseExpCnt, baseImpCnt, baseExpW, baseImpW, baseTrimMomentTm, updatedAt }
   setupCompleted: false,
   dismissedRecs: new Set(),
   shiftHistory: { recommendations: [], actions: [], notes: [] },
@@ -4272,8 +4574,8 @@ const state = {
     colorMode: 'POD', // 'POD' | 'WEIGHT'
     zoneFilter: 'ALL', // 'ALL' | 'HOLD' | 'DECK'
     separateBays: false,
-    showRob: false,
-    extendedRob: false,
+    showRob: true,
+    extendedRob: true,
     showDischargedImp: false,
     hideFloatingLabels: false,
     selectedBlockId: null
@@ -4331,7 +4633,7 @@ const AdminPinGuard = {
       }
     } else {
       // Đóng mọi modal đang mở (kể cả Bot OM) khi hết phiên 60 phút
-      ['bayModal','hold3DModal','botSchemaModal','botControlModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
+      ['bayModal','hold3DModal','bayDemandSummaryModal','botSchemaModal','botControlModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
       document.body.classList.add('app-locked-blur');
       gate.classList.add('open');
       if (reasonText) {
@@ -4383,6 +4685,14 @@ const AdminPinGuard = {
     if (this.isUnlocked()) return true;
     this.enforceGateUI(`⏰ Phiên 60 phút đã hết hạn. Vui lòng nhập lại mã PIN để ${actionName}.`);
     return false;
+  },
+
+  async requireFreshPin(actionName = 'thao tác quan trọng') {
+    if (!this.isUnlocked()) {
+      this.enforceGateUI(`⏰ Phiên 60 phút đã hết hạn. Vui lòng nhập lại mã PIN để ${actionName}.`);
+      return false;
+    }
+    return await openAdminPinModal(actionName, false);
   }
 };
 
@@ -4508,6 +4818,7 @@ const CloudRepo = {
         hold_max_tier: parseInt(document.getElementById('cfgHoldMaxTier')?.value, 10) || 12,
         vesselAttitude: state.vesselAttitude || { heel: 'EVEN', trim: 'EVEN' },
         balanceRecovery: state.balanceRecovery || null,
+        draftCalibration: state.draftCalibration || null,
         draft_f: parseFloat(document.getElementById('cfgDraftF')?.value) || 7.8,
         draft_a: parseFloat(document.getElementById('cfgDraftA')?.value) || 8.2,
         max_draft: parseFloat(document.getElementById('cfgMaxDraft')?.value) || 9.2,
@@ -4674,6 +4985,13 @@ const CloudRepo = {
     state.isCustomHoldConfig = false;
     state.selectedBays = new Set();
     state.calledContainers.clear();
+    if (typeof AlertCarouselEngine !== 'undefined') {
+      AlertCarouselEngine.pageIdx = 0;
+      AlertCarouselEngine.allIssueKeys = new Set();
+      AlertCarouselEngine.lastPrunedCount = 0;
+      AlertCarouselEngine.lastAuditAt = Date.now();
+      AlertCarouselEngine.nextAuditAt = Date.now() + AlertCarouselEngine.RECHECK_MS;
+    }
 
     if (!state.sessionId) {
       ['sbp','final','reserved','jobs','edi','yardpos'].forEach(k => setCardStatus(k, 'Chưa chọn tàu', false));
@@ -4709,6 +5027,8 @@ const CloudRepo = {
           ? { heel: s.stats_summary.vesselAttitude.heel || 'EVEN', trim: s.stats_summary.vesselAttitude.trim || 'EVEN' }
           : { heel: 'EVEN', trim: 'EVEN' };
         state.balanceRecovery = BalanceRecoveryEngine.normalizeState(s.stats_summary?.balanceRecovery);
+        state.draftCalibration = (s.stats_summary?.draftCalibration && typeof s.stats_summary.draftCalibration === 'object')
+          ? s.stats_summary.draftCalibration : null;
         if (s.stats_summary?.draft_f && document.getElementById('cfgDraftF')) document.getElementById('cfgDraftF').value = s.stats_summary.draft_f;
         if (s.stats_summary?.draft_a && document.getElementById('cfgDraftA')) document.getElementById('cfgDraftA').value = s.stats_summary.draft_a;
         if (s.stats_summary?.max_draft && document.getElementById('cfgMaxDraft')) document.getElementById('cfgMaxDraft').value = s.stats_summary.max_draft;
@@ -4738,6 +5058,7 @@ const CloudRepo = {
         document.getElementById('cfgVoyage').value = parsedFromSid.voyage || '';
         state.vesselAttitude = { heel: 'EVEN', trim: 'EVEN' };
         state.balanceRecovery = BalanceRecoveryEngine.emptyState();
+        state.draftCalibration = null;
         state.setupCompleted = false;
         state.etdAt = '';
         state.etdSource = 'AUTO';
@@ -5494,9 +5815,13 @@ const UnifiedPoolBuilder = {
 
     const list = Array.from(map.values());
     list.forEach(item => {
+      item.origPlannedPos = item.plannedPos || '';
       item.instFlags = DataAdapters.parseInstructionFlags(item.inst);
       item.etaMins = OffDockTrafficEngine.estimateTransitMins(item.transferPort, item.isOffDock);
     });
+    if (typeof AscSlotReconciler !== 'undefined' && list.length > 0) {
+      AscSlotReconciler.reconcile(st, list, deckTierMin);
+    }
     return list;
   },
 
@@ -5506,6 +5831,546 @@ const UnifiedPoolBuilder = {
     return (pool || []).filter(x => x.inFinal && !allJobCntrs.has(this.normCntr(x.cntr)));
   }
 };
+
+const AscSlotReconciler = {
+  getBayBlockMeta(bayStr, holdConfig) {
+    const bNum = parseInt(bayStr, 10);
+    if (isNaN(bNum) || bNum <= 0) return { kind: '40', blkKey: String(bayStr || ''), foreBay: '', aftBay: '', evenBay: String(bayStr || ''), holdNo: 1 };
+    const pad2 = n => String(n).padStart(2, '0');
+    let holdNo = 1;
+    let holdBays = [];
+    for (const h of (holdConfig || [])) {
+      if ((h.bays || []).includes(pad2(bNum))) {
+        holdNo = h.hold;
+        holdBays = h.bays || [];
+        break;
+      }
+    }
+    const nums = holdBays.map(b => parseInt(b, 10)).filter(n => !isNaN(n)).sort((a, b) => a - b);
+    const numSet = new Set(nums);
+    if (bNum % 2 === 0) {
+      return { kind: '40', blkKey: pad2(bNum), foreBay: pad2(bNum - 1), aftBay: pad2(bNum + 1), evenBay: pad2(bNum), holdNo };
+    }
+    const prevEven = bNum - 1;
+    const nextEven = bNum + 1;
+    if (numSet.has(nextEven) && !numSet.has(prevEven)) {
+      return { kind: '20F', blkKey: pad2(nextEven), foreBay: pad2(bNum), aftBay: pad2(bNum + 2), evenBay: pad2(nextEven), holdNo };
+    }
+    if (numSet.has(prevEven) && !numSet.has(nextEven)) {
+      return { kind: '20A', blkKey: pad2(prevEven), foreBay: pad2(bNum - 2), aftBay: pad2(bNum), evenBay: pad2(prevEven), holdNo };
+    }
+    if (bNum % 4 === 1) {
+      return { kind: '20F', blkKey: pad2(bNum + 1), foreBay: pad2(bNum), aftBay: pad2(bNum + 2), evenBay: pad2(bNum + 1), holdNo };
+    }
+    return { kind: '20A', blkKey: pad2(bNum - 1), foreBay: pad2(bNum - 2), aftBay: pad2(bNum), evenBay: pad2(bNum - 1), holdNo };
+  },
+
+  reconcile(st, list, deckTierMin = 80) {
+    const effDeckMin = Math.max(60, parseInt(deckTierMin, 10) || 80);
+    const cfgHoldMax = Math.max(2, parseInt(document.getElementById('cfgHoldMaxTier')?.value, 10) || 12);
+    const maxHoldTierAllowed = Math.max(16, cfgHoldMax);
+    const maxRowAllowed = DataAdapters.getMaxPlausibleRow(document.getElementById('cfgBeam')?.value || 27.6);
+    const holdConfig = st.holdConfig || [];
+    const pad2 = n => String(n).padStart(2, '0');
+    const slotKey = (bay, row, tier) => `${bay}_${row}_${tier}`;
+
+    // Nếu chưa có cont nào được xếp thực tế (C) và không có hàng nhập, không cần gán lại vị trí
+    const loadedExports = list.filter(c => c.jobStatus === 'C' && c.actualPos);
+    if (loadedExports.length === 0) return;
+
+    // 1. Đo bề rộng dưới hầm từng Bay-Block & tầng boong đáy từng Hầm từ dữ liệu thật
+    const maxHoldRowByBlk = {};
+    const holdDeckMinByHold = {};
+    const holdMaxTierByHold = {};
+    const knownRowsByBayZone = {}; // `${bay}_${D|H}` -> Set(rowStr)
+    const maxDeckTierByBay = {};
+    const bayPodCounts = {};       // `${bay}_${D|H}` -> { POD: count }
+    const reeferBays = new Set();
+    const reeferSlots = new Set();
+
+    const recordKnownGeometry = (p, pod, isRf) => {
+      if (!p || !DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) return;
+      const meta = this.getBayBlockMeta(p.bay, holdConfig);
+      const isDeck = p.tierNum >= effDeckMin;
+      const zone = isDeck ? 'D' : 'H';
+      const bzKey = `${p.bay}_${zone}`;
+      if (!knownRowsByBayZone[bzKey]) knownRowsByBayZone[bzKey] = new Set();
+      knownRowsByBayZone[bzKey].add(p.row);
+      if (isDeck) {
+        if (holdDeckMinByHold[meta.holdNo] === undefined || p.tierNum < holdDeckMinByHold[meta.holdNo]) {
+          holdDeckMinByHold[meta.holdNo] = p.tierNum;
+        }
+        if (maxDeckTierByBay[p.bay] === undefined || p.tierNum > maxDeckTierByBay[p.bay]) {
+          maxDeckTierByBay[p.bay] = p.tierNum;
+        }
+      } else {
+        const rn = parseInt(p.row, 10);
+        if (rn > (maxHoldRowByBlk[meta.blkKey] || 0)) maxHoldRowByBlk[meta.blkKey] = rn;
+        if (holdMaxTierByHold[meta.holdNo] === undefined || p.tierNum > holdMaxTierByHold[meta.holdNo]) {
+          holdMaxTierByHold[meta.holdNo] = p.tierNum;
+        }
+      }
+      if (pod) {
+        if (!bayPodCounts[bzKey]) bayPodCounts[bzKey] = {};
+        bayPodCounts[bzKey][pod] = (bayPodCounts[bzKey][pod] || 0) + 1;
+      }
+      if (isRf) {
+        reeferBays.add(p.bay);
+        reeferSlots.add(slotKey(p.bay, p.row, p.tier));
+      }
+    };
+
+    const isItemReefer = (c) => Boolean(c.instFlags?.isReefer || /R/.test(String(c.iso || '').toUpperCase()) || /RF|HR|RE/i.test(String(c.size || '')));
+    const isItemOog = (c) => Boolean(c.instFlags?.isOog || /U|P/.test(String(c.iso || '').toUpperCase()) || /OT|FR|OOG/i.test(String(c.size || '')));
+    const isItem20 = (c) => String(c.size || c.iso || '').trim().startsWith('2');
+
+    list.forEach(c => {
+      const rf = isItemReefer(c);
+      if (c.actualPos) recordKnownGeometry(DataAdapters.parsePos6(c.actualPos, effDeckMin), c.pod, rf);
+      if (c.origPlannedPos) recordKnownGeometry(DataAdapters.parsePos6(c.origPlannedPos, effDeckMin), c.pod, rf);
+    });
+    (st.preStowagePlan || []).forEach(ps => {
+      const rf = /RF|RD/i.test(ps.inst || '') || /R/.test(String(ps.iso || '').toUpperCase());
+      recordKnownGeometry(DataAdapters.parsePos6(ps.pos, effDeckMin), ps.pod, rf);
+    });
+    (st.sbpImport || []).forEach(s => {
+      recordKnownGeometry(DataAdapters.parsePos6(s.pos, effDeckMin), '', false);
+    });
+
+    const getHatchPanel = (blkKey, rowStr) => {
+      const maxR = maxHoldRowByBlk[blkKey] || 0;
+      if (maxR < 8) return 'ALL';
+      const rn = parseInt(rowStr, 10);
+      if (rn === 0 || rn === 1 || rn === 2) return 'CENTER';
+      return (rn % 2 === 0) ? 'PORT' : 'STBD';
+    };
+
+    // 2. Đánh dấu toàn bộ vị trí ĐÃ BỊ CHIẾM thực tế trên tàu (Xuất đã xếp C + Nhập chưa dỡ) & Nắp hầm ĐÃ ĐÓNG
+    const occupiedMap = new Map(); // slotKey -> { cntr, kind, weight, pod, size }
+    const loadedOnDeckByBlkPanel = new Map(); // `${blkKey}_${panel}` -> count
+    const loadedOnDeckByBlk = new Map();      // blkKey -> count
+    const loadedOnDeckByHold = new Map();     // holdNo -> count
+    const loadedCountByHold = new Map();
+    const totalCountByHold = new Map();
+    const impRemainUnderDeckByBlk = new Map();
+
+    const markPhysicalOccupied = (p, info) => {
+      const meta = this.getBayBlockMeta(p.bay, holdConfig);
+      occupiedMap.set(slotKey(p.bay, p.row, p.tier), info);
+      // Khóa chéo 20ft <-> 40ft cùng hàng/tầng để không bao giờ xếp đè 20' lên 40' hoặc ngược lại
+      if (meta.kind === '40') {
+        if (meta.foreBay) occupiedMap.set(slotKey(meta.foreBay, p.row, p.tier), info);
+        if (meta.aftBay) occupiedMap.set(slotKey(meta.aftBay, p.row, p.tier), info);
+      } else if (meta.evenBay) {
+        occupiedMap.set(slotKey(meta.evenBay, p.row, p.tier), info);
+      }
+    };
+
+    loadedExports.forEach(c => {
+      const p = DataAdapters.parsePos6(c.actualPos, effDeckMin);
+      if (!p || !DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) return;
+      const meta = this.getBayBlockMeta(p.bay, holdConfig);
+      markPhysicalOccupied(p, { cntr: c.cntr, kind: 'LOADED_EXPORT', weight: Number(c.weight) || 14, pod: c.pod, size: c.size });
+      loadedCountByHold.set(meta.holdNo, (loadedCountByHold.get(meta.holdNo) || 0) + 1);
+      if (p.tierNum >= effDeckMin) {
+        const panel = getHatchPanel(meta.blkKey, p.row);
+        const bpKey = `${meta.blkKey}_${panel}`;
+        loadedOnDeckByBlkPanel.set(bpKey, (loadedOnDeckByBlkPanel.get(bpKey) || 0) + 1);
+        loadedOnDeckByBlk.set(meta.blkKey, (loadedOnDeckByBlk.get(meta.blkKey) || 0) + 1);
+        loadedOnDeckByHold.set(meta.holdNo, (loadedOnDeckByHold.get(meta.holdNo) || 0) + 1);
+      }
+    });
+
+    list.forEach(c => {
+      const p = DataAdapters.parsePos6(c.actualPos || c.origPlannedPos, effDeckMin);
+      if (!p) return;
+      const meta = this.getBayBlockMeta(p.bay, holdConfig);
+      totalCountByHold.set(meta.holdNo, (totalCountByHold.get(meta.holdNo) || 0) + 1);
+    });
+
+    // Hàng nhập chưa dỡ (status !== 'C')
+    const impJobStatus = new Map();
+    (st.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '')).forEach(j => {
+      const k = UnifiedPoolBuilder.normCntr(j.cntr);
+      if (k) impJobStatus.set(k, { status: j.status, pos: j.pos });
+    });
+    const activeImpList = [];
+    const seenImp = new Set();
+    (st.sbpImport || []).forEach(s => {
+      const k = UnifiedPoolBuilder.normCntr(s.cntr);
+      if (!k || seenImp.has(k)) return;
+      seenImp.add(k);
+      const jInfo = impJobStatus.get(k);
+      if (jInfo && jInfo.status === 'C') return;
+      const p = DataAdapters.parsePos6(jInfo?.pos || s.pos, effDeckMin);
+      if (p && DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) {
+        activeImpList.push({ cntr: s.cntr, p, weight: Number(s.weight) || 14 });
+      }
+    });
+    impJobStatus.forEach((jInfo, k) => {
+      if (seenImp.has(k) || jInfo.status === 'C') return;
+      const p = DataAdapters.parsePos6(jInfo.pos, effDeckMin);
+      if (p && DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) {
+        activeImpList.push({ cntr: k, p, weight: 14 });
+      }
+    });
+    activeImpList.forEach(imp => {
+      markPhysicalOccupied(imp.p, { cntr: imp.cntr, kind: 'IMPORT', weight: imp.weight, pod: 'IMPORT' });
+      if (imp.p.tierNum < effDeckMin) {
+        const meta = this.getBayBlockMeta(imp.p.bay, holdConfig);
+        impRemainUnderDeckByBlk.set(meta.blkKey, (impRemainUnderDeckByBlk.get(meta.blkKey) || 0) + 1);
+      }
+    });
+
+    // Kiểm tra 1 vị trí dưới hầm có bị KHÓA BỞI NẮP HẦM ĐÃ ĐÓNG hay không:
+    // - Tấm nắp hầm (panel) đó đã có hàng Xuất xếp lên boong (C) -> nắp hầm đã đóng chặt!
+    // - Hoặc cả cụm hầm (blkKey) đã xếp >= 3 cont Xuất trên boong và đã sạch hàng nhập dưới hầm -> nắp hầm đã đóng!
+    const isUnderDeckSealedByClosedHatch = (p) => {
+      if (!p || p.tierNum >= effDeckMin) return false;
+      const meta = this.getBayBlockMeta(p.bay, holdConfig);
+      const panel = getHatchPanel(meta.blkKey, p.row);
+      if ((loadedOnDeckByBlkPanel.get(`${meta.blkKey}_${panel}`) || 0) > 0) return true;
+      const impRem = impRemainUnderDeckByBlk.get(meta.blkKey) || 0;
+      if (impRem === 0 && (loadedOnDeckByBlk.get(meta.blkKey) || 0) >= 3) return true;
+      const hTot = totalCountByHold.get(meta.holdNo) || 0;
+      const hDone = loadedCountByHold.get(meta.holdNo) || 0;
+      if (impRem === 0 && (loadedOnDeckByHold.get(meta.holdNo) || 0) >= 4 && hTot > 0 && (hDone / hTot) >= 0.88) return true;
+      return false;
+    };
+
+    // Lưu trạng thái đóng nắp hầm từng Hầm để HatchContinuityEngine & OffDockFleetAndQcEngine dùng đồng bộ
+    const closedHoldSet = new Set();
+    (holdConfig || []).forEach(h => {
+      const blks = Array.from(new Set((h.bays || []).map(b => this.getBayBlockMeta(b, holdConfig).blkKey)));
+      const anyImpUnder = blks.some(bk => (impRemainUnderDeckByBlk.get(bk) || 0) > 0);
+      const onDeckLoaded = loadedOnDeckByHold.get(h.hold) || 0;
+      const hTot = totalCountByHold.get(h.hold) || 0;
+      const hDone = loadedCountByHold.get(h.hold) || 0;
+      if (!anyImpUnder && onDeckLoaded >= 2 && (onDeckLoaded >= 4 || (hTot > 0 && hDone / hTot >= 0.85))) {
+        closedHoldSet.add(h.hold);
+      }
+    });
+    st._closedHatchHoldSet = closedHoldSet;
+
+    // 3. Phân loại các cont Xuất còn lại (A/B/NO_JOB): giữ nguyên vị trí hợp lệ vs cần gán vị trí MỚI
+    const remainingExports = list.filter(c => c.jobStatus !== 'C');
+    const keptValidSlots = new Set();
+    const needsReassign = [];
+
+    remainingExports.forEach(c => {
+      const p = c.origPlannedPos ? DataAdapters.parsePos6(c.origPlannedPos, effDeckMin) : null;
+      if (!p || !DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) {
+        if ((st.preStowagePlan || []).length > 0) {
+          needsReassign.push({ item: c, reasonCode: 'NO_POS', occupiedBy: '', origP: null });
+        }
+        return;
+      }
+      const sk = slotKey(p.bay, p.row, p.tier);
+      const occ = occupiedMap.get(sk);
+      if (occ && occ.cntr !== c.cntr) {
+        needsReassign.push({ item: c, reasonCode: 'OCCUPIED', occupiedBy: occ.cntr, origP: p });
+        return;
+      }
+      if (isUnderDeckSealedByClosedHatch(p)) {
+        needsReassign.push({ item: c, reasonCode: 'HATCH_CLOSED', occupiedBy: '', origP: p });
+        return;
+      }
+      // Nếu 2 cont còn lại trùng nhau cùng plannedPos -> cont sau phải tìm vị trí mới
+      if (keptValidSlots.has(sk)) {
+        needsReassign.push({ item: c, reasonCode: 'DUP_PLAN', occupiedBy: '', origP: p });
+        return;
+      }
+      keptValidSlots.add(sk);
+    });
+
+    if (needsReassign.length === 0) return;
+
+    // 4. Xây dựng bể các vị trí trống khả dụng:
+    //    Ưu tiên 1: Các vị trí ASC dự kiến đang bị bỏ trống (do cont ban đầu đã được xếp sang vị trí khác!)
+    //    Ưu tiên 2: Các vị trí trống hợp lệ trên đỉnh chồng Boong (hoặc Hầm còn mở) để bảo đảm không cont nào bị treo
+    const candidateMap = new Map(); // slotKey -> candidateObj
+    const addCandidate = (p, metaInfo) => {
+      if (!p || !DataAdapters.isValidVesselPos(p, maxHoldTierAllowed, effDeckMin, maxRowAllowed)) return;
+      const sk = slotKey(p.bay, p.row, p.tier);
+      if (occupiedMap.has(sk) || keptValidSlots.has(sk) || candidateMap.has(sk)) return;
+      if (isUnderDeckSealedByClosedHatch(p)) return;
+      // Kiểm tra chéo 20'/40' với keptValidSlots
+      const bMeta = this.getBayBlockMeta(p.bay, holdConfig);
+      if (bMeta.kind === '40') {
+        if (keptValidSlots.has(slotKey(bMeta.foreBay, p.row, p.tier)) || keptValidSlots.has(slotKey(bMeta.aftBay, p.row, p.tier))) return;
+      } else if (keptValidSlots.has(slotKey(bMeta.evenBay, p.row, p.tier))) return;
+
+      // Tìm trọng lượng cont tầng ngay bên dưới (để không xếp nặng đè nhẹ)
+      let belowWeight = 0;
+      const isDeck = p.tierNum >= effDeckMin;
+      const baseT = isDeck ? (holdDeckMinByHold[bMeta.holdNo] || effDeckMin) : 2;
+      if (p.tierNum > baseT) {
+        const belowOcc = occupiedMap.get(slotKey(p.bay, p.row, pad2(p.tierNum - 2)));
+        if (belowOcc) belowWeight = belowOcc.weight || 0;
+      }
+
+      candidateMap.set(sk, {
+        sk, p,
+        pos: p.raw, bay: p.bay, row: p.row, tier: p.tier,
+        bayNum: p.bayNum, rowNum: p.rowNum, tierNum: p.tierNum,
+        isDeck,
+        is20ft: p.bayNum % 2 === 1,
+        holdNo: bMeta.holdNo,
+        blkKey: bMeta.blkKey,
+        baseT,
+        belowWeight,
+        source: metaInfo.source,
+        origPod: metaInfo.origPod || '',
+        origWeight: metaInfo.origWeight || 0,
+        origInst: metaInfo.origInst || '',
+        origCntr: metaInfo.origCntr || '',
+        isReeferSlot: Boolean(metaInfo.isReeferSlot || reeferSlots.has(sk) || (isDeck && reeferBays.has(p.bay) && p.tierNum <= baseT + 4))
+      });
+    };
+
+    // 4A. Quét toàn bộ vị trí ASC gốc (từ preStowagePlan + origPlannedPos của các cont đã xếp C chỗ khác)
+    (st.preStowagePlan || []).forEach(ps => {
+      const p = DataAdapters.parsePos6(ps.pos, effDeckMin);
+      if (!p) return;
+      const isRf = /RF|RD/i.test(ps.inst || '') || /R/.test(String(ps.iso || '').toUpperCase());
+      addCandidate(p, {
+        source: 'VACANT_ASC',
+        origPod: ps.pod || '',
+        origWeight: Number(ps.weight) || 0,
+        origInst: ps.inst || '',
+        origCntr: ps.cntr || '',
+        isReeferSlot: isRf
+      });
+    });
+    loadedExports.forEach(c => {
+      if (c.origPlannedPos && c.origPlannedPos !== c.actualPos) {
+        const p = DataAdapters.parsePos6(c.origPlannedPos, effDeckMin);
+        if (p) {
+          addCandidate(p, {
+            source: 'VACANT_ASC',
+            origPod: c.pod || '',
+            origWeight: Number(c.weight) || 0,
+            origInst: c.inst || '',
+            origCntr: c.cntr || '',
+            isReeferSlot: isItemReefer(c)
+          });
+        }
+      }
+    });
+
+    // 4B. Bổ sung các vị trí trống hợp lệ trên đỉnh các chồng Boong hiện hữu (và Hầm còn mở) để dự phòng khi thiếu slot ASC trống
+    const buildDynamicOpenSlots = () => {
+      const allBaysKnown = new Set();
+      (holdConfig || []).forEach(h => (h.bays || []).forEach(b => allBaysKnown.add(b)));
+      Object.keys(knownRowsByBayZone).forEach(k => allBaysKnown.add(k.split('_')[0]));
+
+      allBaysKnown.forEach(bayStr => {
+        const bMeta = this.getBayBlockMeta(bayStr, holdConfig);
+        const deckRows = knownRowsByBayZone[`${bayStr}_D`];
+        if (deckRows && deckRows.size > 0) {
+          const baseDeckT = holdDeckMinByHold[bMeta.holdNo] || effDeckMin;
+          const capDeckT = Math.min(92, Math.max(baseDeckT + 4, (maxDeckTierByBay[bayStr] || (baseDeckT + 4)) + 2));
+          // POD chủ đạo của bay trên boong
+          const podMap = bayPodCounts[`${bayStr}_D`] || {};
+          const domPod = Object.entries(podMap).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+
+          deckRows.forEach(rowStr => {
+            // Tìm tầng trống thấp nhất có chân đỡ (từ baseDeckT trở lên)
+            let topOccPod = domPod;
+            let topOccWeight = 0;
+            for (let t = baseDeckT; t <= capDeckT; t += 2) {
+              const tStr = pad2(t);
+              const sk = slotKey(bayStr, rowStr, tStr);
+              const occ = occupiedMap.get(sk);
+              if (occ) {
+                if (occ.pod && occ.pod !== 'IMPORT') topOccPod = occ.pod;
+                topOccWeight = occ.weight || 0;
+                continue;
+              }
+              if (keptValidSlots.has(sk)) continue;
+              const p = DataAdapters.parsePos6(`${bayStr}${rowStr}${tStr}`, effDeckMin);
+              if (p) {
+                addCandidate(p, {
+                  source: 'DYNAMIC_OPEN',
+                  origPod: topOccPod,
+                  origWeight: topOccWeight > 0 ? Math.max(6, topOccWeight - 1) : 0,
+                  origInst: '',
+                  origCntr: '',
+                  isReeferSlot: reeferBays.has(bayStr) && t <= baseDeckT + 4
+                });
+              }
+              break; // Chỉ mở tầng ngay trên đỉnh chồng để không bị lơ lửng
+            }
+          });
+        }
+      });
+    };
+    buildDynamicOpenSlots();
+
+    // 5. Sắp xếp các cont cần gán vị trí mới theo độ ràng buộc giảm dần (chỉ dẫn đặc biệt trước, nặng trước)
+    const getConstraintPriority = (c) => {
+      let pr = 0;
+      if (isItemOog(c)) pr += 500;
+      if (isItemReefer(c)) pr += 400;
+      if (c.instFlags?.isDanger) pr += 350;
+      if (c.instFlags?.mustUnderDeck) pr += 300;
+      if (c.instFlags?.mustOnDeck) pr += 250;
+      if (c.instFlags?.forcedBay) pr += 200;
+      pr += Math.min(40, Number(c.weight) || 0);
+      return pr;
+    };
+    needsReassign.sort((a, b) => getConstraintPriority(b.item) - getConstraintPriority(a.item));
+
+    // 6. Ghép tối ưu từng cont vào vị trí trống phù hợp nhất (tuân thủ Kích cỡ 20'/40', Chỉ dẫn xếp dỡ, POD, Tấn, Hầm)
+    const takenSlotKeys = new Set();
+    const isSlotTakenOrBlocked = (cand) => {
+      if (takenSlotKeys.has(cand.sk)) return true;
+      const bMeta = this.getBayBlockMeta(cand.bay, holdConfig);
+      if (bMeta.kind === '40') {
+        if (takenSlotKeys.has(slotKey(bMeta.foreBay, cand.row, cand.tier)) || takenSlotKeys.has(slotKey(bMeta.aftBay, cand.row, cand.tier))) return true;
+      } else if (takenSlotKeys.has(slotKey(bMeta.evenBay, cand.row, cand.tier))) return true;
+      return false;
+    };
+
+    const hasSupportBelowNow = (cand) => {
+      if (cand.tierNum <= cand.baseT) return true;
+      const belowSk = slotKey(cand.bay, cand.row, pad2(cand.tierNum - 2));
+      return occupiedMap.has(belowSk) || keptValidSlots.has(belowSk) || takenSlotKeys.has(belowSk);
+    };
+
+    needsReassign.forEach(({ item: c, reasonCode, occupiedBy, origP }) => {
+      const need20 = isItem20(c);
+      const rf = isItemReefer(c);
+      const dg = Boolean(c.instFlags?.isDanger);
+      const oog = isItemOog(c);
+      const mustUD = Boolean(c.instFlags?.mustUnderDeck);
+      const mustOD = Boolean(c.instFlags?.mustOnDeck) || oog;
+      const preferTop = Boolean(c.instFlags?.preferTopLight);
+      const forcedBay = c.instFlags?.forcedBay || '';
+      const origHoldNo = origP ? this.getBayBlockMeta(origP.bay, holdConfig).holdNo : 0;
+      const origBay = origP ? origP.bay : '';
+      const w = Number(c.weight) || 14;
+
+      let bestCand = null;
+      let bestScore = -Infinity;
+
+      candidateMap.forEach(cand => {
+        if (isSlotTakenOrBlocked(cand)) return;
+        // Ràng buộc cứng 1: Kích cỡ 20ft (Bay lẻ) vs 40ft/45ft (Bay chẵn)
+        if (cand.is20ft !== need20) return;
+        // Ràng buộc cứng 2: Chỉ dẫn OD / OOG / OT bắt buộc trên Boong
+        if (mustOD && !cand.isDeck) return;
+        // Ràng buộc cứng 3: Phải có chân đỡ (hoặc sát sàn boong/đáy hầm) để không lơ lửng
+        if (!hasSupportBelowNow(cand)) return;
+
+        let sc = 0;
+        // Ưu tiên 1: Vị trí ASC bị bỏ trống (do cont khác đã xếp lấp vào vị trí của cont này)
+        sc += cand.source === 'VACANT_ASC' ? 320 : 120;
+
+        // Ưu tiên 2: Tuân thủ chỉ dẫn xếp dỡ (UD / OD / RF / DG / OOG / TOP / forcedBay)
+        if (mustUD) {
+          sc += cand.isDeck ? -1500 : 350;
+        }
+        if (mustOD && cand.isDeck) sc += 140;
+        if (forcedBay) {
+          sc += (cand.bay === forcedBay) ? 260 : -80;
+        }
+        if (rf) {
+          sc += cand.isReeferSlot ? 220 : (cand.isDeck && cand.tierNum <= cand.baseT + 4 ? 70 : -180);
+        }
+        if (dg) {
+          if (!mustUD && cand.isDeck) sc += 120;
+          if (/DG/i.test(cand.origInst)) sc += 150;
+        }
+        if (oog && cand.isDeck) {
+          const maxT = maxDeckTierByBay[cand.bay] || (cand.baseT + 4);
+          if (cand.tierNum >= maxT) sc += 140;
+        }
+
+        // Ưu tiên 3: Khớp cảng dỡ (POD) để tránh đảo chuyển tại cảng đích
+        if (cand.origPod) {
+          sc += (cand.origPod === c.pod) ? 280 : -220;
+        }
+
+        // Ưu tiên 4: Cùng Hầm / Cùng Bay / Gần Hầm cũ (giữ cân bằng cẩu)
+        if (origHoldNo > 0) {
+          if (cand.holdNo === origHoldNo) sc += 110;
+          else sc -= Math.min(90, Math.abs(cand.holdNo - origHoldNo) * 18);
+        }
+        if (origBay && cand.bay === origBay) sc += 65;
+
+        // Ưu tiên 5: Phù hợp trọng lượng (tấn to dưới, tấn nhẹ trên, gần trọng lượng thiết kế ASC)
+        if (cand.origWeight > 0) {
+          sc += Math.max(-70, 85 - Math.abs(w - cand.origWeight) * 12);
+        }
+        if (cand.belowWeight > 0 && w > cand.belowWeight + 3.0) {
+          sc -= 150; // Tránh xếp nặng đè nhẹ
+        }
+        const tierStep = Math.max(0, Math.round((cand.tierNum - cand.baseT) / 2));
+        if (cand.isDeck) {
+          if (preferTop || w <= 10.5) sc += tierStep * 14;
+          else if (w >= 18) sc -= tierStep * 28;
+          else sc -= tierStep * 10;
+        } else {
+          sc -= tierStep * 12;
+        }
+
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestCand = cand;
+        }
+      });
+
+      if (!bestCand) return;
+
+      takenSlotKeys.add(bestCand.sk);
+      // Mở thêm tầng kế tiếp trên đỉnh vị trí mới gán (cho trường hợp còn nhiều cont cần xếp chồng tiếp trên boong)
+      if (bestCand.isDeck && !oog) {
+        const nextT = bestCand.tierNum + 2;
+        const capT = Math.min(92, Math.max(bestCand.baseT + 4, (maxDeckTierByBay[bestCand.bay] || (bestCand.baseT + 4)) + 2));
+        if (nextT <= capT) {
+          const nextP = DataAdapters.parsePos6(`${bestCand.bay}${bestCand.row}${pad2(nextT)}`, effDeckMin);
+          if (nextP) {
+            addCandidate(nextP, {
+              source: 'DYNAMIC_OPEN',
+              origPod: c.pod,
+              origWeight: Math.max(6, w - 1),
+              origInst: '',
+              origCntr: '',
+              isReeferSlot: false
+            });
+          }
+        }
+      }
+
+      // Gán vị trí mới phù hợp vào container để toàn bộ UI (3D, 2D, Nắp hầm, Gọi hàng, Cẩu) dùng đồng bộ!
+      const prevPos = c.origPlannedPos || 'Chưa có';
+      c.plannedPos = bestCand.pos;
+      c.reassignedPos = true;
+      c.reassignedFromPos = prevPos;
+      c.reassignedSource = bestCand.source;
+      c.occupiedByCntr = occupiedBy || '';
+
+      const instNote = c.inst ? ` · Chỉ dẫn [${c.inst}]` : '';
+      const causeTxt = reasonCode === 'OCCUPIED'
+        ? `Vị trí ASC cũ ${prevPos} đã có cont ${occupiedBy} xếp thay`
+        : (reasonCode === 'HATCH_CLOSED'
+            ? `Nắp hầm chứa vị trí ASC cũ ${prevPos} đã đóng (đang xếp boong)`
+            : (reasonCode === 'DUP_PLAN' ? `Vị trí ${prevPos} bị trùng` : 'Chưa có vị trí ASC'));
+      const destTxt = bestCand.source === 'VACANT_ASC'
+        ? `vị trí ASC trống ${bestCand.pos}`
+        : `vị trí mới phù hợp ${bestCand.pos}`;
+      c.reassignedReason = `${causeTxt} → tự xếp sang ${destTxt} (H${pad2(bestCand.holdNo)} · ${bestCand.isDeck ? 'Boong' : 'Dưới hầm'} · ${c.size} · ${c.pod}${instNote})`;
+
+      if (mustUD && bestCand.isDeck) {
+        c.instConflictWarn = `⚠️ Cont có chỉ dẫn UD (Dưới hầm) nhưng hầm đã đóng nắp — tạm gợi ý Boong ${bestCand.pos}, cần xác nhận Shiplanner!`;
+      } else if (rf && !bestCand.isReeferSlot) {
+        c.instConflictWarn = `⚠️ Cont lạnh (RF) cần kiểm tra ổ cắm điện tại vị trí mới ${bestCand.pos}!`;
+      }
+    });
+  }
+};
+
 
 // =========================================================================
 // [PHẦN 3] CHIA HẦM ĐỘNG, MỚN NƯỚC-TRIỀU, ĐIỀU PHỐI & SỰ CỐ CẨU
@@ -5790,9 +6655,26 @@ const DraftAndTideEngine = {
     const arrivalDraftA = parseFloat(cfg.draft_a) || 8.2;
     const arrivalTrim = arrivalDraftA - arrivalDraftF;
 
-    // Phân bổ thay đổi mớn Mũi/Lái đúng theo vị trí LCF
-    const draftF = Math.max(3.0, arrivalDraftF + meanSinkM - trimDeltaM * geom.lcfFrac);
-    const draftA = Math.max(3.0, arrivalDraftA + meanSinkM + trimDeltaM * (1 - geom.lcfFrac));
+    // Nếu người dùng đã điền Mớn thực tế hiện tại -> neo trực tiếp theo mớn thực tế đo được & cộng/trừ tiếp phần phát sinh sau mốc đo!
+    const cal = (state.draftCalibration && Number.isFinite(Number(state.draftCalibration.obsDraftF)) && Number.isFinite(Number(state.draftCalibration.obsDraftA)))
+      ? state.draftCalibration : null;
+
+    let draftF, draftA, isCalibrated = false;
+    if (cal) {
+      isCalibrated = true;
+      const dExpCnt = loadedC.length - (Number(cal.baseExpCnt) || 0);
+      const dImpCnt = impDischC.length - (Number(cal.baseImpCnt) || 0);
+      const dNetCnt = dExpCnt - dImpCnt;
+      const dNetW = (expWeight - (Number(cal.baseExpW) || 0)) - (impDischW - (Number(cal.baseImpW) || 0));
+      const dSink = ((dNetCnt / contPer10cm) * 0.10) * 0.5 + (dNetW / (tpc * 100)) * 0.5;
+      const dTrimM = (trimMomentTm - (Number(cal.baseTrimMomentTm) || 0)) / (mtc * 100);
+      draftF = Math.max(2.0, Number(cal.obsDraftF) + dSink - dTrimM * geom.lcfFrac);
+      draftA = Math.max(2.0, Number(cal.obsDraftA) + dSink + dTrimM * (1 - geom.lcfFrac));
+    } else {
+      // Phân bổ thay đổi mớn Mũi/Lái đúng theo vị trí LCF
+      draftF = Math.max(3.0, arrivalDraftF + meanSinkM - trimDeltaM * geom.lcfFrac);
+      draftA = Math.max(3.0, arrivalDraftA + meanSinkM + trimDeltaM * (1 - geom.lcfFrac));
+    }
     const maxCurDraft = Math.max(draftF, draftA);
     const trimVal = draftA - draftF;
 
@@ -5816,7 +6698,9 @@ const DraftAndTideEngine = {
         : `⚠️ Sắp chạm Tmax (còn ~${remCont} cont).`;
     }
     return {
-      draftF, draftA, arrivalDraftF, arrivalDraftA, arrivalTrim,
+      draftF, draftA, arrivalDraftF, arrivalDraftA, arrivalTrim, isCalibrated,
+      liveExpCnt: loadedC.length, liveImpCnt: impDischC.length,
+      liveExpW: +expWeight.toFixed(1), liveImpW: +impDischW.toFixed(1),
       trimVal, trimDeltaM, trimMomentTm: +trimMomentTm.toFixed(1),
       meanSinkM, mtc: +mtc.toFixed(1), tpc: +tpc.toFixed(1),
       geom, maxCurDraft, remCont, level, alertText,
@@ -6027,21 +6911,25 @@ const VesselStabilityEngine = {
     }).filter(h => Math.abs(h.diffCnt) >= 5 || Math.abs(h.diffW) >= 75)
       .sort((a, b) => Math.abs(b.diffW) - Math.abs(a.diffW));
 
+    // Giới hạn nghiêng cho phép khi tàu đỗ bến làm hàng (cẩu bờ QC/TK): <= 3.0°
+    const BERTH_HEEL_LIMIT_DEG = 3.0;
+    const withinBerthHeelLimit = estHeelDeg <= BERTH_HEEL_LIMIT_DEG;
+
     let lateralLevel = 'OK';
     let heavySide = 'EVEN';
     if (hasWorked) {
-      if (absDiffCount >= 10 || absDiffWeight >= 160 || estHeelDeg >= 2.0) {
+      if (estHeelDeg > BERTH_HEEL_LIMIT_DEG) {
         lateralLevel = 'URGENT';
         heavySide = netMomentTm >= 0 ? 'PORT' : 'STARBOARD';
-      } else if (absDiffCount >= 6 || absDiffWeight >= 90 || estHeelDeg >= 1.2 || skewedHolds.length > 0) {
-        lateralLevel = 'WARN';
-        if (absDiffCount >= 4 || absDiffWeight >= 60) heavySide = netMomentTm >= 0 ? 'PORT' : 'STARBOARD';
+      } else if (absDiffCount >= 4 || absDiffWeight >= 60 || estHeelDeg >= 0.4 || skewedHolds.length > 0) {
+        // Nằm trong giới hạn cho phép tàu nghiêng khi đỗ bến (<= 3.0°) -> CHỈ THÔNG BÁO THAM KHẢO (tàu có thể tự cân ballast)
+        lateralLevel = 'INFO';
+        if (absDiffCount >= 2 || absDiffWeight >= 25) heavySide = netMomentTm >= 0 ? 'PORT' : 'STARBOARD';
         else if (skewedHolds.length) heavySide = skewedHolds[0].side;
       }
     }
 
     // 4. Mũi / Lái RÒNG có tính BUỒNG LÁI PHÍA LÁI (cánh tay đòn từ tâm xoay dọc LCF):
-    //    netLongMomentTm = expLoaded.longM - impDisch.longM (< 0: Chúi Mũi / nặng Mũi; > 0: Chìm Lái / Vếch Mũi)
     const bowCount = expLoaded.bowCnt + impRem.bowCnt;
     const sternCount = expLoaded.sternCnt + impRem.sternCnt;
     const midCount = expLoaded.midCnt + impRem.midCnt;
@@ -6051,18 +6939,17 @@ const VesselStabilityEngine = {
     const netLongMomentTm = +(expLoaded.longM - impDisch.longM).toFixed(1);
     const trimDeltaM = draft.trimDeltaM || 0; // mét (+: chìm lái / vếch mũi; -: chúi mũi)
     const refArmM = Math.max(20, L * 0.30);
-    // Trọng lượng chênh quy đổi theo mô-men dọc có tính buồng lái (dương = nặng Mũi, âm = nặng Lái)
     const diffLongWeight = +(-netLongMomentTm / refArmM).toFixed(1);
     const diffLongCount = Math.round(diffLongWeight / 16);
 
     let longLevel = 'OK';
     let heavyEnd = 'EVEN';
     if (hasWorked) {
-      if (Math.abs(trimDeltaM) >= 0.60 || Math.abs(diffLongWeight) >= 320 || draft.bowHeavy || draft.sternHeavy) {
+      if (draft.level === 'DANGER' || Math.abs(trimDeltaM) >= 1.50) {
         longLevel = 'URGENT';
         heavyEnd = (netLongMomentTm < 0 || draft.bowHeavy) ? 'BOW' : 'STERN';
-      } else if (Math.abs(trimDeltaM) >= 0.35 || Math.abs(diffLongWeight) >= 190) {
-        longLevel = 'WARN';
+      } else if (Math.abs(trimDeltaM) >= 0.25 || Math.abs(diffLongWeight) >= 150) {
+        longLevel = 'INFO';
         heavyEnd = netLongMomentTm < 0 ? 'BOW' : 'STERN';
       }
     }
@@ -6082,24 +6969,23 @@ const VesselStabilityEngine = {
     const heavySideShort = heavySide === 'PORT' ? 'Trái (Row chẵn)' : 'Phải (Row lẻ)';
     const lightSideShort = heavySide === 'PORT' ? 'Phải (Row lẻ)' : 'Trái (Row chẵn)';
     const skewHoldTxt = skewedHolds.length
-      ? ` · Hầm lệch mạnh: ${skewedHolds.slice(0, 2).map(h => `H${String(h.holdNo).padStart(2,'0')} (nặng ${h.side === 'PORT' ? 'Trái' : 'Phải'} +${Math.abs(h.diffCnt)} cont)`).join(', ')}`
+      ? ` · Hầm lệch: ${skewedHolds.slice(0, 2).map(h => `H${String(h.holdNo).padStart(2,'0')} (nặng ${h.side === 'PORT' ? 'Trái' : 'Phải'} +${Math.abs(h.diffCnt)} cont)`).join(', ')}`
       : '';
+
+    const fullBreakdownSummary =
+      `Trên tàu — Trái/Phải: ${onBoardPortCount} (${onBoardPortWeight.toFixed(0)}T) / ${onBoardStbdCount} (${onBoardStbdWeight.toFixed(0)}T) · Trước/Sau: ${bowCount} (${bowWeight.toFixed(0)}T) / ${sternCount} (${sternWeight.toFixed(0)}T) | ` +
+      `Đã dỡ — Trái/Phải: ${impDisch.portCnt} (${impDisch.portW.toFixed(0)}T) / ${impDisch.stbdCnt} (${impDisch.stbdW.toFixed(0)}T) · Trước/Sau: ${impDisch.bowCnt} (${impDisch.bowW.toFixed(0)}T) / ${impDisch.sternCnt} (${impDisch.sternW.toFixed(0)}T) | ` +
+      `Đã xếp — Trái/Phải: ${expLoaded.portCnt} (${expLoaded.portW.toFixed(0)}T) / ${expLoaded.stbdCnt} (${expLoaded.stbdW.toFixed(0)}T) · Trước/Sau: ${expLoaded.bowCnt} (${expLoaded.bowW.toFixed(0)}T) / ${expLoaded.sternCnt} (${expLoaded.sternW.toFixed(0)}T).`;
 
     let lateralAlertTitle = '';
     let lateralAlertDetail = '';
     if (lateralLevel !== 'OK' && heavySide !== 'EVEN') {
-      if (opCause === 'DISCHARGE_ONLY' || opCause === 'MAINLY_DISCHARGE') {
-        lateralAlertTitle = `⚠️ Dỡ lệch ${lightSideShort} quá nhiều → Nặng ${sideLabel} (+${absDiffCount} cont / +${absDiffWeight.toFixed(0)}T · nghiêng ước tính ~${estHeelDeg}°) → Kiểm tra độ nghiêng & dỡ bù bên ${heavySideShort}!`;
-      } else if (opCause === 'LOAD_ONLY' || opCause === 'MAINLY_LOAD') {
-        lateralAlertTitle = `⚠️ Xếp lệch ${sideLabel} quá nhiều (+${absDiffCount} cont / +${absDiffWeight.toFixed(0)}T · nghiêng ước tính ~${estHeelDeg}°) → Kiểm tra độ nghiêng & mớn!`;
+      if (lateralLevel === 'URGENT') {
+        lateralAlertTitle = `🚨 VƯỢT GIỚI HẠN NGHIÊNG ĐỖ BẾN (>${BERTH_HEEL_LIMIT_DEG}°): Nặng ${sideLabel} (+${absDiffCount} cont / +${absDiffWeight.toFixed(0)}T · ước tính ~${estHeelDeg}°) → Kiểm tra ngay độ nghiêng & mớn!`;
       } else {
-        lateralAlertTitle = `⚠️ Lệch nặng ${sideLabel} do Dỡ & Xếp không đều (+${absDiffCount} cont / +${absDiffWeight.toFixed(0)}T · nghiêng ước tính ~${estHeelDeg}°) → Kiểm tra độ nghiêng & mớn!`;
+        lateralAlertTitle = `ℹ️ Tham khảo (trong giới hạn nghiêng đỗ bến ≤${BERTH_HEEL_LIMIT_DEG}°): Lệch ${sideLabel} +${absDiffCount} cont (+${absDiffWeight.toFixed(0)}T · nghiêng ước tính ~${estHeelDeg}° · tàu có thể tự bơm ballast cân bằng)`;
       }
-      lateralAlertDetail =
-        `Mốc tàu đến: Cân bằng (0°). Biến thiên sau khi làm hàng — ` +
-        `Nhập đã dỡ Trái/Phải: ${impDisch.portCnt} (${impDisch.portW.toFixed(0)}T) vs ${impDisch.stbdCnt} (${impDisch.stbdW.toFixed(0)}T) · ` +
-        `Xuất đã xếp Trái/Phải: ${expLoaded.portCnt} (${expLoaded.portW.toFixed(0)}T) vs ${expLoaded.stbdCnt} (${expLoaded.stbdW.toFixed(0)}T)${skewHoldTxt}. ` +
-        `Khuyến nghị: ${impRem.portCnt + impRem.stbdCnt > 0 ? `Ưu tiên DỠ BỚT hàng Nhập bên ${heavySideShort}` : ''}${(impRem.portCnt + impRem.stbdCnt > 0 && hasExpLoaded) ? ' hoặc ' : ''}${hasExpLoaded || (impRem.portCnt + impRem.stbdCnt === 0) ? `XẾP BÙ hàng Xuất bên ${lightSideLabel}` : ''}.`;
+      lateralAlertDetail = `${fullBreakdownSummary}${skewHoldTxt}`;
     }
 
     let longAlertTitle = '';
@@ -6107,11 +6993,9 @@ const VesselStabilityEngine = {
     if (longLevel !== 'OK' && heavyEnd !== 'EVEN') {
       const endLbl = heavyEnd === 'BOW' ? 'Mũi (Chúi mũi)' : 'Lái (Vếch mũi / Chìm lái)';
       const deltaCm = Math.round(trimDeltaM * 100);
-      const causeVerb = (opCause === 'DISCHARGE_ONLY' || opCause === 'MAINLY_DISCHARGE')
-        ? `Dỡ lệch dọc → Đẩy nặng ${endLbl}`
-        : ((opCause === 'LOAD_ONLY' || opCause === 'MAINLY_LOAD') ? `Xếp lệch dọc → Đẩy nặng ${endLbl}` : `Dỡ/Xếp lệch dọc → Nặng ${endLbl}`);
-      longAlertTitle = `⚠️ ${causeVerb} (ΔTrim ${deltaCm >= 0 ? '+' : ''}${deltaCm}cm so với lúc đến · Mớn F:${draft.draftF.toFixed(2)}m / A:${draft.draftA.toFixed(2)}m · đã tính buồng lái phía lái) → Kiểm tra mớn!`;
-      longAlertDetail = `Cấu trúc: ${geom.label} (LCF ${(geom.lcfFrac * 100).toFixed(0)}%L). Nhập đã dỡ Trước/Sau LCF: ${impDisch.bowCnt}/${impDisch.sternCnt} · Xuất đã xếp Trước/Sau LCF: ${expLoaded.bowCnt}/${expLoaded.sternCnt} · Mô-men dọc ròng: ${netLongMomentTm >= 0 ? '+' : ''}${netLongMomentTm.toFixed(0)} t·m.`;
+      const prefixIco = longLevel === 'URGENT' ? '🚨' : 'ℹ️ Tham khảo:';
+      longAlertTitle = `${prefixIco} Chênh dọc về ${endLbl} (ΔTrim ${deltaCm >= 0 ? '+' : ''}${deltaCm}cm · Mớn F:${draft.draftF.toFixed(2)}m / A:${draft.draftA.toFixed(2)}m${draft.isCalibrated ? ' · theo mớn thực tế' : ''})`;
+      longAlertDetail = `${geom.label} (LCF ${(geom.lcfFrac * 100).toFixed(0)}%L). ${fullBreakdownSummary}`;
     }
 
     return {
@@ -6147,13 +7031,20 @@ const VesselStabilityEngine = {
       skewedHolds, lateralAlertTitle, lateralAlertDetail,
       bowCount, sternCount, midCount,
       bowWeight, sternWeight,
+      berthHeelLimitDeg: BERTH_HEEL_LIMIT_DEG,
+      withinBerthHeelLimit,
       impDischBowCount: impDisch.bowCnt,
       impDischSternCount: impDisch.sternCnt,
+      impDischBowWeight: +impDisch.bowW.toFixed(1),
+      impDischSternWeight: +impDisch.sternW.toFixed(1),
       expBowCount: expLoaded.bowCnt,
       expSternCount: expLoaded.sternCnt,
+      expBowWeight: +expLoaded.bowW.toFixed(1),
+      expSternWeight: +expLoaded.sternW.toFixed(1),
       netLongMomentTm, trimDeltaM,
       diffLongCount, diffLongWeight,
       longLevel, heavyEnd, longAlertTitle, longAlertDetail,
+      fullBreakdownSummary,
       draft
     };
   }
@@ -6791,10 +7682,16 @@ const DispatchEngine = {
     const holdConfig = st.holdConfig || [];
     const actualOccupied = new Set(pool.filter(c => c.jobStatus === 'C' && c.actualPos).map(c => c.actualPos));
     const readyBAll = pool.filter(c => c.jobStatus === 'B' && !c.instFlags?.isStandby);
-    const missingSlots = pool.filter(c =>
-      c.plannedPos && !actualOccupied.has(c.plannedPos) &&
-      (c.jobStatus === 'A' || (c.jobStatus === 'C' && c.actualPos && c.actualPos !== c.plannedPos))
-    );
+    const missingSlots = pool.filter(c => {
+      const targetPos = c.jobStatus === 'C' ? (c.origPlannedPos || c.plannedPos) : c.plannedPos;
+      if (!targetPos || actualOccupied.has(targetPos)) return false;
+      const p = DataAdapters.parsePos6(targetPos, deckTierMin);
+      if (p && p.tierNum < deckTierMin && st._closedHatchHoldSet) {
+        const hNo = HoldLayoutEngine.getHoldByBay(p.bay, holdConfig);
+        if (st._closedHatchHoldSet.has(hNo)) return false;
+      }
+      return c.jobStatus === 'A' || (c.jobStatus === 'C' && c.actualPos && c.actualPos !== targetPos);
+    });
 
     return holdConfig.map(h => {
       const holdMissing = missingSlots.filter(m => {
@@ -7545,19 +8442,28 @@ const HatchContinuityEngine = {
 
       const underDeckAll = expInHold.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
-        return p && p.tierNum <= holdMaxTier && p.tierNum < effDeckMin;
+        return p && p.tierNum < effDeckMin;
       });
       const underDeckRemain = underDeckAll.filter(c => c.jobStatus !== 'C');
       const underDeckOffDock = underDeckRemain.filter(c => c.isOffDock);
       const underDeckTV = underDeckRemain.filter(c => !c.isOffDock);
-      const onDeckRemain = expInHold.filter(c => {
+      const onDeckAll = expInHold.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, effDeckMin);
-        return p && p.tierNum >= effDeckMin && c.jobStatus !== 'C';
+        return p && p.tierNum >= effDeckMin;
       });
+      const onDeckLoadedCount = onDeckAll.filter(c => c.jobStatus === 'C').length;
+      const onDeckRemain = onDeckAll.filter(c => c.jobStatus !== 'C');
+      const onDeckTV = onDeckRemain.filter(c => !c.isOffDock);
       const offDockAllRemain = expInHold.filter(c => c.isOffDock && c.jobStatus !== 'C');
 
-      // Cảnh báo: (1) Hầm còn cont bãi ngoài cần làm đầy dưới hầm, HOẶC (2) Hầm sắp hết hàng dưới hầm (<= 8 cont) chuẩn bị đóng nắp hầm để xếp lên boong
-      const nearCloseHatch = underDeckAll.length > 0 && underDeckRemain.length > 0 && underDeckRemain.length <= 8 && onDeckRemain.length > 0;
+      // Kiểm tra nắp hầm đã ĐÓNG THỰC TẾ chưa (không còn hàng dưới hầm, hoặc đã đóng và đang xếp hàng loạt lên Boong)
+      const isHatchAlreadyClosed = underDeckRemain.length === 0
+        || (st._closedHatchHoldSet && st._closedHatchHoldSet.has(h.hold));
+      const isOnDeckOnly = isHatchAlreadyClosed;
+
+      // Cảnh báo: (1) Hầm còn cont bãi ngoài dưới hầm (nắp hầm CHƯA đóng), (2) Hầm sắp khép nắp hầm (nắp CHƯA đóng, dưới hầm còn <= 8 cont),
+      // hoặc (3) Nắp hầm đã đóng nhưng còn cont bãi ngoài trên Boong cần gọi nốt (chỉ báo gọi hàng trên Boong, KHÔNG báo nắp hầm!)
+      const nearCloseHatch = !isHatchAlreadyClosed && underDeckAll.length > 0 && underDeckRemain.length > 0 && underDeckRemain.length <= 8 && onDeckRemain.length > 0;
       if (underDeckOffDock.length === 0 && offDockAllRemain.length === 0 && !nearCloseHatch) return;
 
       const ownerCrane = activeCranes.find(c => (c.holds || []).includes(h.hold));
@@ -7565,8 +8471,8 @@ const HatchContinuityEngine = {
       const cm = ownerCrane ? metricsMap[ownerCrane.id] : null;
       const craneRate = (cm && cm.avgRate > 0) ? cm.avgRate : (ownerCrane ? (ownerCrane.rate || 24) : 24);
 
-      const targetOffDockList = underDeckOffDock.length > 0 ? underDeckOffDock : offDockAllRemain;
-      const isHatchCoverBlocking = underDeckOffDock.length > 0 && (onDeckRemain.length > 0 || underDeckRemain.length <= 20);
+      const targetOffDockList = (!isHatchAlreadyClosed && underDeckOffDock.length > 0) ? underDeckOffDock : offDockAllRemain;
+      const isHatchCoverBlocking = !isHatchAlreadyClosed && underDeckOffDock.length > 0 && (onDeckRemain.length > 0 || underDeckRemain.length <= 20);
 
       // Nhóm theo từng bãi ngoài & tính lead time lớn nhất
       const yardBreakdown = {};
@@ -7582,14 +8488,22 @@ const HatchContinuityEngine = {
         yardBreakdown[y].items.push(c);
       });
 
-      // Số cont làm đệm trước khi cẩu chạm tới cont bãi ngoài khép hầm = Nhập còn + TV dưới hầm
-      const cushionMoves = (imp.remain || 0) + underDeckTV.length;
+      // Số cont làm đệm: nếu đã đóng nắp hầm lên Boong thì tính đệm theo TV trên Boong (+ Nhập còn)
+      const cushionMoves = isOnDeckOnly
+        ? ((imp.remain || 0) + onDeckTV.length)
+        : ((imp.remain || 0) + underDeckTV.length);
       const timeToNeedMins = Math.round((cushionMoves / Math.max(8, craneRate)) * 60);
       const bufferMins = timeToNeedMins - maxLeadMins;
 
       let severity = 'SAFE';
       let actionLabel = `Còn đệm ~${bufferMins}p (làm ${cushionMoves} cont trước khi cần bãi ngoài)`;
-      if (nearCloseHatch && underDeckOffDock.length === 0) {
+      if (isOnDeckOnly) {
+        // Nắp hầm đã đóng (đang xếp Boong): TUYỆT ĐỐI KHÔNG báo chờ đóng nắp hầm!
+        severity = bufferMins <= 5 ? 'WARN' : 'SAFE';
+        actionLabel = bufferMins <= 5
+          ? `📦 Nắp hầm đã đóng · Gọi sớm ${targetOffDockList.length} cont bãi ngoài (~${maxLeadMins}p) để xếp nốt trên Boong (tránh cẩu chờ ở cuối tàu).`
+          : `✅ Nắp hầm đã đóng · Còn ${targetOffDockList.length} cont bãi ngoài trên Boong (đệm ~${bufferMins}p).`;
+      } else if (nearCloseHatch && underDeckOffDock.length === 0) {
         severity = 'WARN';
         actionLabel = `🔒 SẮP ĐÓNG NẮP HẦM! Dưới hầm (≤ Tier ${String(holdMaxTier).padStart(2,'0')}) chỉ còn ${underDeckRemain.length} cont (đều ở TV) · chuẩn bị đóng nắp để xếp ${onDeckRemain.length} cont trên Boong (≥ Tier ${effDeckMin}).`;
       } else if (bufferMins <= 5) {
@@ -7616,6 +8530,8 @@ const HatchContinuityEngine = {
         craneId,
         craneRate,
         isHatchCoverBlocking,
+        isOnDeckOnly,
+        onDeckLoadedCount,
         underDeckRemainCount: underDeckRemain.length,
         underDeckOffDockCount: underDeckOffDock.length,
         underDeckTVCount: underDeckTV.length,
@@ -7711,21 +8627,23 @@ const OffDockFleetAndQcEngine = {
       });
       const underDeckAll = expInH.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMin);
-        return p && p.tierNum <= holdMaxTier && p.tierNum < deckTierMin;
+        return p && p.tierNum < deckTierMin;
       });
       const underDeckRem = underDeckAll.filter(c => c.jobStatus !== 'C');
       const onDeckAll = expInH.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMin);
         return p && p.tierNum >= deckTierMin;
       });
+      const onDeckLoaded = onDeckAll.filter(c => c.jobStatus === 'C');
       const onDeckRem = onDeckAll.filter(c => c.jobStatus !== 'C');
+      const isHoldHatchClosed = (underDeckRem.length === 0) || (st._closedHatchHoldSet && st._closedHatchHoldSet.has(h.hold));
 
       totalUnderDeckAll += underDeckAll.length;
-      totalUnderDeckRem += underDeckRem.length;
+      totalUnderDeckRem += isHoldHatchClosed ? 0 : underDeckRem.length;
       totalOnDeckAll += onDeckAll.length;
       totalOnDeckRem += onDeckRem.length;
 
-      if (underDeckAll.length > 0 && underDeckRem.length === 0) {
+      if ((underDeckAll.length > 0 || onDeckLoaded.length > 0) && isHoldHatchClosed) {
         closedHolds.push({
           hold: h.hold,
           label: h.label,
@@ -8751,6 +9669,7 @@ const ScreenStateManager = {
         separateBays: Boolean(state.hold3d.separateBays),
         showRob: Boolean(state.hold3d.showRob),
         extendedRob: Boolean(state.hold3d.extendedRob),
+        robSchemaV2: true,
         showDischargedImp: Boolean(state.hold3d.showDischargedImp),
         hideFloatingLabels: Boolean(state.hold3d.hideFloatingLabels),
         multiLayout: state.hold3d.multiLayout || 'SIDE_BY_SIDE'
@@ -8837,7 +9756,12 @@ const ScreenStateManager = {
 
     // 3B. Khôi phục chế độ hiển thị 3D (Hỗn hợp / Chỉ Nhập / Chỉ Xuất, Ẩn thẻ, Màu...)
     if (saved.hold3dPrefs && typeof saved.hold3dPrefs === 'object') {
-      Object.assign(state.hold3d, saved.hold3dPrefs);
+      const prefs = { ...saved.hold3dPrefs };
+      if (!prefs.robSchemaV2) {
+        prefs.showRob = true;
+        prefs.extendedRob = true;
+      }
+      Object.assign(state.hold3d, prefs);
       try { renderHold3DViews(); } catch (e) {}
     }
 
@@ -10419,14 +11343,17 @@ function renderDispatchRecommendations() {
                 <span>${item.cntr}</span>
                 <span class="badge">${item.size}</span>
                 <span class="badge green">${item.pod}</span>
-                ${item.inAsc && item.plannedPos ? `<span class="badge" title="Ưu tiên xếp đúng sơ đồ ASC hãng tàu gửi">📋 ASC</span>` : ''}
-                ${item.inst ? `<span class="badge purple">${item.inst}</span>` : ''}
+                ${item.reassignedPos
+                  ? `<span class="badge purple" title="${(item.reassignedReason || '').replace(/"/g, '&quot;')}">🔁 Vị trí mới (từ ${item.reassignedFromPos})</span>`
+                  : (item.inAsc && item.plannedPos ? `<span class="badge" title="Ưu tiên xếp đúng sơ đồ ASC hãng tàu gửi">📋 ASC</span>` : '')}
+                ${item.inst ? `<span class="badge amber">${item.inst}</span>` : ''}
+                ${item.instConflictWarn ? `<span class="badge red">${item.instConflictWarn}</span>` : ''}
                 ${(item.reasons || []).filter(r => r.startsWith('⚖️')).map(r => `<span class="badge red">${r}</span>`).join('')}
                 ${(item.reasons || []).some(r => r.includes('Giữ đóng hầm')) ? `<span class="badge green">🔒 Giữ đóng hầm TV</span>` : ''}
                 ${!item.bottomOk ? `<span class="badge red">Chờ tầng dưới</span>` : ''}
               </div>
               <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
-                Tàu: <b>${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'}) · <b>${item.weight.toFixed(1)}T</b> ·
+                Tàu: <b style="color:${item.reassignedPos ? 'var(--purple)' : 'inherit'};">${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'})${item.reassignedPos ? ` <span style="font-size:9.5px;text-decoration:line-through;opacity:0.75;">${item.reassignedFromPos}</span>` : ''} · <b>${item.weight.toFixed(1)}T</b> ·
                 ${item.isOffDock ? `<b style="color:var(--amber)">🚛 ${item.transferPort} (Gọi sớm)</b>` : `TV (${item.yardPos}${item.yardPosUpdated ? ' 🔄' : ''})`}
               </div>
             </div>
@@ -11599,12 +12526,42 @@ function renderHatchCoverWatch(pool) {
     }
   }
 
+  const reassignedCount = (pool || []).filter(c => c.jobStatus !== 'C' && c.reassignedPos).length;
+  const reassignNoteHtml = reassignedCount > 0
+    ? `<div style="font-size:11px;color:var(--cyan);margin-top:4px;font-weight:700;">🔁 Đã tự động tính &amp; gán vị trí mới phù hợp cho <b>${reassignedCount}</b> cont còn lại (do vị trí ASC cũ đã có cont khác xếp thay hoặc nắp hầm đã đóng · tuân thủ kích cỡ, POD &amp; chỉ dẫn xếp dỡ).</div>`
+    : '';
+
   if (allUnderDeckDone) {
     const fl = window._latestFleetInfo;
+    window._hatchAlertMap = {};
+    alerts.forEach(a => { window._hatchAlertMap[a.hold] = a; });
+    const deckOffAlerts = alerts.filter(a => a.urgentCntrs && a.urgentCntrs.length > 0);
+    const deckOffHtml = deckOffAlerts.map(a => {
+      const payload = encodeURIComponent(JSON.stringify(a.urgentCntrs.slice(0, 12)));
+      const yardsHtml = a.yards.map(y => {
+        const sp = summarizeContainerSpecs(y.items || []);
+        const safeYard = String(y.code || '').replace(/'/g, "\'");
+        return `<div style="padding:4px 7px;border-radius:6px;border:1px solid rgba(2,132,199,0.35);background:rgba(2,132,199,0.07);font-size:10.5px;cursor:pointer;" onclick="openHatchWatchDetailPopup(${a.hold}, '${safeYard}')">
+          <b style="color:var(--cyan);">${y.code}: ${y.count} cont trên Boong</b> (~${y.leadMins}p) · ISO: <b>${sp.isoText}</b> · POD: <b>${sp.podText}</b> · TL: <b>${sp.weightText}</b> 🔍
+        </div>`;
+      }).join('');
+      return `<div class="hatch-watch-card" style="border-left-color:var(--cyan);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <strong style="cursor:pointer;color:var(--cyan);" onclick="openHatchWatchDetailPopup(${a.hold}, 'ALL')">${a.label} (Bay ${a.baysText || '—'}) · ${a.craneId} 🔍</strong>
+          <span class="badge green">✅ Đã đóng nắp · Boong</span>
+        </div>
+        <div style="margin-top:5px;display:flex;flex-direction:column;gap:4px;">${yardsHtml}</div>
+        <div style="margin-top:6px;display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap;">
+          <button class="sm" onclick="openHatchWatchDetailPopup(${a.hold}, 'ALL')">📋 Chi tiết số cont</button>
+          <button class="sm primary" onclick="callBatchHatchContainers(${a.hold}, '${a.craneId}', '${payload}')">📞 Gọi nốt ${a.urgentCntrs.length} cont bãi ngoài</button>
+        </div>
+      </div>`;
+    }).join('');
     grid.innerHTML = `<div class="hatch-watch-card" style="border-left-color:var(--green);background:rgba(5,150,105,0.08);">
-      <strong style="color:var(--green);">✅ TẤT CẢ CÁC VỊ TRÍ NẮP HẦM ĐÃ XẾP HẾT — TẤT CẢ NẮP HẦM ĐÃ ĐƯỢC ĐÓNG VÀ ĐANG XẾP TRÊN MẶT BOONG!</strong>
-      <div style="font-size:11px;color:var(--muted);margin-top:3px;">Đã hoàn thành ${fl.totalUnderDeckAll}/${fl.totalUnderDeckAll} vị trí dưới hầm · Trên mặt boong còn <b>${fl.totalOnDeckRem}/${fl.totalOnDeckAll}</b> container.</div>
-    </div>`;
+      <strong style="color:var(--green);">✅ TẤT CẢ CÁC NẮP HẦM ĐÃ ĐƯỢC ĐÓNG — ĐANG XẾP NỐT TRÊN MẶT BOONG!</strong>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px;">Không còn cảnh báo khép nắp hầm · Trên mặt boong còn <b>${fl.totalOnDeckRem}/${fl.totalOnDeckAll}</b> container.</div>
+      ${reassignNoteHtml}
+    </div>${deckOffHtml}`;
     return;
   }
   if (!alerts.length) {
@@ -11630,7 +12587,7 @@ function renderHatchCoverWatch(pool) {
       <div class="hatch-watch-card ${cls}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
           <strong style="cursor:pointer;color:var(--cyan);" onclick="openHatchWatchDetailPopup(${a.hold}, 'ALL')">${a.label} (Bay ${a.baysText || "—"}) · ${a.craneId} (${a.craneRate} mv/h) 🔍</strong>
-          <span class="badge ${a.isHatchCoverBlocking ? 'purple' : ''}">${a.isHatchCoverBlocking ? '🔒 Khép nắp hầm' : 'Bãi ngoài'}</span>
+          <span class="badge ${a.isHatchCoverBlocking ? 'purple' : (a.isOnDeckOnly ? 'green' : '')}">${a.isHatchCoverBlocking ? '🔒 Khép nắp hầm' : (a.isOnDeckOnly ? '✅ Đã đóng nắp · Boong' : 'Bãi ngoài')}</span>
         </div>
         <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
           Dưới hầm còn: <b>${a.underDeckRemainCount}</b> (<b>${a.underDeckOffDockCount}</b> bãi ngoài, ${a.underDeckTVCount} TV) · Boong chờ: <b>${a.onDeckRemainCount}</b> · Đệm: <b>${a.timeToNeedMins}p</b>
@@ -12237,7 +13194,7 @@ function openPriorityCallDetailPopup(title, items, craneId, reopenCb) {
               <td><span class="badge">${x.pod || '—'}</span></td>
               <td><b>${(Number(x.weight) || 0).toFixed(2)}</b></td>
               <td>${x.isOffDock ? `<span class="badge amber">${x.transferPort} (~${x.etaMins}p)</span>` : `<span class="badge green">TV</span> <b>${x.yardPos || '---'}</b>${x.yardPosUpdated ? ' 🔄' : ''}`}</td>
-              <td><b>${x.actualPos || x.plannedPos || '---'}</b></td>
+              <td><b>${x.actualPos || x.plannedPos || '---'}</b>${x.reassignedPos ? ` <span class="badge purple" title="${(x.reassignedReason || '').replace(/"/g, '&quot;')}">🔁 mới (từ ${x.reassignedFromPos})</span>` : ''}${x.inst ? ` <span class="badge amber">${x.inst}</span>` : ''}</td>
               <td><span class="badge ${x.jobStatus === 'B' ? '' : (x.jobStatus === 'C' ? 'green' : 'amber')}">${x.jobStatus}</span></td>
               <td>
                 ${x.jobStatus === 'B' ? `<button class="primary sm" onclick="markContainerCalled('${x.cntr}','${String(craneId || 'PRIO').replace(/'/g, "\\'")}','${x.plannedPos || ''}');if(window._priorityPopupReopen) window._priorityPopupReopen();">${state.calledContainers.has(x.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button>` : '—'}
@@ -12845,6 +13802,698 @@ function renderHistoryInboxModal() {
   }
 }
 
+
+// ==================== [PHẦN 4.1B] XÉT LẠI CẢNH BÁO MỖI 30 PHÚT & TRƯỢT QUAY VÒNG 3 THẺ/LẦN ====================
+const AlertCarouselEngine = {
+  PAGE_SIZE: 3,
+  ROTATE_MS: 7000,
+  RECHECK_MS: 30 * 60 * 1000, // 30 phút xét lại điều kiện cảnh báo 1 lần
+  items: [],
+  allIssueKeys: new Set(),
+  dismissedAlertCnt: 0,
+  pageIdx: 0,
+  showAll: false,
+  paused: false,
+  hoverPaused: false,
+  lastDirection: 'next',
+  lastAuditAt: Date.now(),
+  nextAuditAt: Date.now() + 30 * 60 * 1000,
+  lastPrunedCount: 0,
+  _rotTimer: null,
+  _hoverBound: false,
+
+  getRemainingAuditMins() {
+    return Math.max(0, Math.ceil((this.nextAuditAt - Date.now()) / 60000));
+  },
+
+  bindHoverOnce() {
+    if (this._hoverBound) return;
+    const host = document.getElementById('ckAlertList');
+    if (!host) return;
+    this._hoverBound = true;
+    host.addEventListener('mouseenter', () => { this.hoverPaused = true; this.syncProgressClass(); });
+    host.addEventListener('mouseleave', () => { this.hoverPaused = false; this.syncProgressClass(); });
+    host.addEventListener('touchstart', () => { this.hoverPaused = true; this.syncProgressClass(); }, { passive: true });
+    host.addEventListener('touchend', () => {
+      setTimeout(() => { this.hoverPaused = false; this.syncProgressClass(); }, 1200);
+    }, { passive: true });
+  },
+
+  syncProgressClass() {
+    const bar = document.getElementById('alertRotProgressBar');
+    if (!bar) return;
+    bar.classList.toggle('paused', this.paused || this.hoverPaused);
+  },
+
+  ensureRotateTimer() {
+    if (this._rotTimer) return;
+    this._rotTimer = setInterval(() => {
+      if (this.showAll || this.paused || this.hoverPaused) return;
+      if (document.hidden) return;
+      if (document.getElementById('ckCard-alert')?.classList.contains('is-collapsed')) return;
+      const totalPages = Math.ceil(this.items.length / this.PAGE_SIZE);
+      if (totalPages <= 1) return;
+      this.lastDirection = 'next';
+      this.pageIdx = (this.pageIdx + 1) % totalPages;
+      this.renderCurrentSlide(true);
+    }, this.ROTATE_MS);
+  },
+
+  // Xóa sạch các khóa cảnh báo đã qua điều kiện (hết hiệu lực) khỏi danh sách bỏ qua & Hộp thư để không gây chướng
+  pruneResolvedAlerts(activeKeysSet) {
+    let pruned = 0;
+    if (state.dismissedRecs && state.dismissedRecs.size > 0) {
+      Array.from(state.dismissedRecs).forEach(k => {
+        if (k.startsWith('AL_') && !activeKeysSet.has(k)) {
+          state.dismissedRecs.delete(k);
+          pruned++;
+        }
+      });
+      if (pruned > 0) saveDismissedRecs();
+    }
+    // Đánh dấu đã hết điều kiện cho các thư cảnh báo cũ trong ShiftHistoryManager (giữ lịch sử nhưng bỏ chấm chưa đọc)
+    if (state.shiftHistory && Array.isArray(state.shiftHistory.recommendations)) {
+      const activeTitles = new Set(this.items.map(it => it.title));
+      state.shiftHistory.recommendations.forEach(rec => {
+        if (!rec.read && rec.title && !activeTitles.has(rec.title)) {
+          const ageMs = Date.now() - (Date.parse(rec.time) || 0);
+          if (ageMs >= this.RECHECK_MS) {
+            rec.read = true;
+            rec.resolved = true;
+            pruned++;
+          }
+        }
+      });
+    }
+    return pruned;
+  },
+
+  async runPeriodic30MinAudit(manualClick = false) {
+    if (!AdminPinGuard.isUnlocked() || !state.sessionId) return;
+    const prevKeySet = new Set(this.allIssueKeys);
+    this.lastAuditAt = Date.now();
+    this.nextAuditAt = Date.now() + this.RECHECK_MS;
+
+    try {
+      // Kéo dữ liệu mới nhất từ Cloud + cập nhật thủy triều để xét lại chính xác từng điều kiện cảnh báo
+      await CloudRepo.pollLatestJobsOnly(true);
+      try {
+        const tide = await CloudRepo.fetchTodayTide();
+        if (tide) state.todayTide = tide;
+      } catch (e) {}
+    } catch (e) {}
+
+    // Tái tính toàn bộ điều kiện cảnh báo (Nắp hầm, Triều kiệt, Cân bằng tàu, ETD, Năng suất cẩu...)
+    const cfg = getLiveVesselCfg();
+    HoldLayoutEngine.syncHoldsForState(state, cfg.length_m, false);
+    const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+    ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
+    recalcDraftLive();
+    renderHorizontalShipRailCard();
+    renderHatchCoverWatch(pool);
+    renderOpsCockpitAndTicker(pool);
+
+    // Tính số cảnh báo vừa tự ẩn vì đã qua điều kiện
+    let autoCleared = 0;
+    prevKeySet.forEach(k => { if (!this.allIssueKeys.has(k)) autoCleared++; });
+    autoCleared += this.pruneResolvedAlerts(this.allIssueKeys);
+    this.lastPrunedCount = autoCleared;
+
+    if (manualClick || autoCleared > 0) {
+      this.renderCurrentSlide(false);
+    }
+  },
+
+  update(sortedVisible, allActiveIssues, dismissedAlertCnt) {
+    const nextKeys = new Set((allActiveIssues || []).map(it => 'AL_' + (it.id || it.title)));
+    // Nếu có cảnh báo vừa hết điều kiện (vượt qua sự cố / hết giờ triều kiệt / đã đóng nắp hầm...), tự động dọn luôn
+    const prevActiveCnt = this.allIssueKeys.size;
+    if (prevActiveCnt > 0) {
+      let clearedNow = 0;
+      this.allIssueKeys.forEach(k => { if (!nextKeys.has(k)) clearedNow++; });
+      if (clearedNow > 0) {
+        this.pruneResolvedAlerts(nextKeys);
+        this.lastPrunedCount = clearedNow;
+      }
+    }
+    this.allIssueKeys = nextKeys;
+    this.items = Array.isArray(sortedVisible) ? sortedVisible : [];
+    this.dismissedAlertCnt = dismissedAlertCnt || 0;
+
+    const totalPages = Math.max(1, Math.ceil(this.items.length / this.PAGE_SIZE));
+    if (this.pageIdx >= totalPages) this.pageIdx = 0;
+
+    this.bindHoverOnce();
+    this.ensureRotateTimer();
+    this.renderCurrentSlide(false);
+  },
+
+  step(delta) {
+    const totalPages = Math.max(1, Math.ceil(this.items.length / this.PAGE_SIZE));
+    if (totalPages <= 1) return;
+    this.lastDirection = delta >= 0 ? 'next' : 'prev';
+    this.pageIdx = (this.pageIdx + delta + totalPages) % totalPages;
+    this.renderCurrentSlide(true);
+  },
+
+  goTo(idx) {
+    const totalPages = Math.max(1, Math.ceil(this.items.length / this.PAGE_SIZE));
+    if (idx < 0 || idx >= totalPages) return;
+    this.lastDirection = idx >= this.pageIdx ? 'next' : 'prev';
+    this.pageIdx = idx;
+    this.renderCurrentSlide(true);
+  },
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.renderCurrentSlide(false);
+  },
+
+  toggleShowAll() {
+    this.showAll = !this.showAll;
+    this.renderCurrentSlide(false);
+  },
+
+  renderCardItem(it) {
+    const recKey = 'AL_' + (it.id || it.title);
+    const safeKey = encodeURIComponent(recKey);
+    return `<div class="swipe-wrap">
+      <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
+      <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action}">
+        <span style="flex:1;">
+          <b>${it.title}</b>
+          ${it.linkLabel ? `<br><span class="alert-action-link">${it.linkLabel}</span>` : ''}
+        </span>
+        <button type="button" class="dismiss-x-btn" title="Bỏ qua khuyến nghị này (hoặc gạt ngang)" onclick="event.stopPropagation();dismissRecommendation('${safeKey}')">✕</button>
+      </div>
+    </div>`;
+  },
+
+  renderCurrentSlide(animate = false) {
+    const ckAlertList = document.getElementById('ckAlertList');
+    if (!ckAlertList) return;
+
+    const total = this.items.length;
+    const totalPages = Math.max(1, Math.ceil(total / this.PAGE_SIZE));
+    if (this.pageIdx >= totalPages) this.pageIdx = 0;
+
+    const remMins = this.getRemainingAuditMins();
+    const lastTimeStr = new Date(this.lastAuditAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const prunedBadge = this.lastPrunedCount > 0
+      ? `<span style="color:var(--green);font-weight:750;">✓ Tự ẩn ${this.lastPrunedCount} mục hết ĐK</span>`
+      : '';
+
+    const auditFootHtml = `
+      <div class="alert-audit-foot">
+        <span>⏱️ Tự xét lại ĐK mỗi 30p (vừa xét ${lastTimeStr} · lần tới ${remMins}p) ${prunedBadge}</span>
+        <div style="display:inline-flex;gap:4px;align-items:center;">
+          ${this.dismissedAlertCnt > 0 ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="restoreDismissedRecs('AL_')">↺ Hiện ${this.dismissedAlertCnt} đã ẩn</button>` : ''}
+          <button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="AlertCarouselEngine.runPeriodic30MinAudit(true)" title="Xét lại ngay tất cả điều kiện cảnh báo và tự ẩn các cảnh báo đã hết hiệu lực">🔄 Xét lại ngay</button>
+        </div>
+      </div>`;
+
+    if (total === 0) {
+      ckAlertList.innerHTML = `<div class="cockpit-row ok"><span>✅ Không có cảnh báo cần xử lý — các điều kiện đã qua sẽ tự động ẩn sau mỗi chu kỳ 30p</span></div>${auditFootHtml}`;
+      return;
+    }
+
+    if (this.showAll || total <= this.PAGE_SIZE) {
+      const cardsHtml = this.items.map(it => this.renderCardItem(it)).join('');
+      const collapseBackBtn = total > this.PAGE_SIZE
+        ? `<div class="alert-carousel-bar">
+            <span style="color:var(--muted);font-weight:700;">Đang hiện tất cả ${total} cảnh báo</span>
+            <button type="button" class="sm primary" style="min-height:23px;padding:1px 8px;font-size:10.5px;" onclick="AlertCarouselEngine.toggleShowAll()">🎠 Trượt quay vòng 3 thẻ/lần</button>
+          </div>`
+        : '';
+      ckAlertList.innerHTML = `<div class="alert-carousel-slide">${cardsHtml}</div>${collapseBackBtn}${auditFootHtml}`;
+      return;
+    }
+
+    const start = this.pageIdx * this.PAGE_SIZE;
+    const end = Math.min(total, start + this.PAGE_SIZE);
+    const slice = this.items.slice(start, end);
+    const animCls = animate ? (this.lastDirection === 'prev' ? 'anim-prev' : 'anim-next') : '';
+    const dotsHtml = Array.from({ length: totalPages }, (_, idx) =>
+      `<span class="alert-dot ${idx === this.pageIdx ? 'active' : ''}" onclick="AlertCarouselEngine.goTo(${idx})" title="Nhóm ${idx + 1}/${totalPages}"></span>`
+    ).join('');
+
+    ckAlertList.innerHTML = `
+      <div class="alert-carousel-viewport">
+        <div class="alert-carousel-slide ${animCls}">
+          ${slice.map(it => this.renderCardItem(it)).join('')}
+        </div>
+        <div class="alert-rot-progress ${(this.paused || this.hoverPaused) ? 'paused' : ''}" id="alertRotProgressBar">
+          <div class="alert-rot-progress-fill"></div>
+        </div>
+      </div>
+      <div class="alert-carousel-bar">
+        <div class="alert-carousel-nav">
+          <button type="button" onclick="AlertCarouselEngine.step(-1)" title="3 thẻ trước">◀</button>
+          <div class="alert-dots">${dotsHtml}</div>
+          <button type="button" onclick="AlertCarouselEngine.step(1)" title="3 thẻ tiếp theo">▶</button>
+          <span style="color:var(--muted);font-weight:750;margin-left:2px;">${start + 1}–${end}/${total}</span>
+        </div>
+        <div class="alert-carousel-nav">
+          <button type="button" onclick="AlertCarouselEngine.togglePause()" title="${this.paused ? 'Tiếp tục trượt quay vòng' : 'Tạm dừng trượt'}">${this.paused ? '▶ Chạy' : '⏸ Dừng'}</button>
+          <button type="button" onclick="AlertCarouselEngine.toggleShowAll()" title="Mở xem tất cả cảnh báo cùng lúc">📋 Xem hết (${total})</button>
+        </div>
+      </div>
+      ${auditFootHtml}`;
+  }
+};
+
+// ==================== [PHẦN 4.1C] TỔNG HỢP NHU CẦU HÀNG THEO TỪNG BAY TRÊN TÀU (POPUP) ====================
+const BayDemandSummaryEngine = {
+  build(st, pool, opts = {}) {
+    const cfg = getLiveVesselCfg();
+    const deckTierMin = cfg.deck_tier_min || 80;
+    const scope = opts.scope || 'REMAIN_BA';
+    const craneFilter = opts.craneFilter || 'ALL';
+    const zoneFilter = opts.zoneFilter || 'ALL';
+    const yardFilter = opts.yardFilter || 'ALL';
+    const searchQ = String(opts.search || '').trim().toUpperCase();
+
+    const holdConfig = st.holdConfig || [];
+    const activeCranes = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active));
+    const craneByHold = {};
+    activeCranes.forEach(c => {
+      (c.holds || []).forEach(hNo => {
+        if (!craneByHold[hNo]) craneByHold[hNo] = [];
+        craneByHold[hNo].push(c.id);
+      });
+    });
+
+    // Chọn phạm vi container chưa xếp
+    let candidates = (pool || []).filter(c => {
+      if (c.jobStatus === 'C') return false;
+      if (scope === 'READY_B') return c.jobStatus === 'B';
+      if (scope === 'REMAIN_BA') return c.jobStatus === 'B' || c.jobStatus === 'A';
+      return true; // ALL_UNLOADED (gồm cả NO_JOB)
+    });
+
+    const bayMap = new Map();
+    const ensureBay = (bayKey, holdNo) => {
+      if (!bayMap.has(bayKey)) {
+        const craneIds = holdNo > 0 ? (craneByHold[holdNo] || []) : [];
+        bayMap.set(bayKey, {
+          bay: bayKey,
+          bayNum: /^\d+$/.test(bayKey) ? parseInt(bayKey, 10) : 999,
+          holdNo,
+          holdLabel: holdNo > 0 ? `HOLD ${String(holdNo).padStart(2, '0')}` : 'Chưa gán hầm',
+          cranes: craneIds,
+          craneText: craneIds.length ? craneIds.join(', ') : 'Chưa gán cẩu',
+          items: [],
+          readyBCount: 0,
+          holdACount: 0,
+          noJobCount: 0,
+          underDeckCount: 0,
+          onDeckCount: 0,
+          tvCount: 0,
+          offDockCount: 0,
+          underDeckOffDockCount: 0,
+          totalWeight: 0,
+          groupsMap: new Map()
+        });
+      }
+      return bayMap.get(bayKey);
+    };
+
+    candidates.forEach(c => {
+      const p = DataAdapters.parsePos6(c.plannedPos, deckTierMin);
+      const bayKey = p ? p.bay : 'CHUA_CO_BAY';
+      const holdNo = p ? HoldLayoutEngine.getHoldByBay(p.bay, holdConfig) : 0;
+      const isDeck = p ? p.isDeck : false;
+      const isUnder = p ? !p.isDeck : false;
+      const craneIds = holdNo > 0 ? (craneByHold[holdNo] || []) : [];
+
+      if (craneFilter !== 'ALL') {
+        if (craneFilter.startsWith('HOLD_')) {
+          if (holdNo !== parseInt(craneFilter.replace('HOLD_', ''), 10)) return;
+        } else if (!craneIds.includes(craneFilter)) {
+          return;
+        }
+      }
+      if (zoneFilter === 'HOLD' && !isUnder) return;
+      if (zoneFilter === 'DECK' && !isDeck) return;
+      if (yardFilter === 'TV' && c.isOffDock) return;
+      if (yardFilter === 'OFF_DOCK' && !c.isOffDock) return;
+
+      const sizeLbl = String(c.size || '40HC').trim().toUpperCase();
+      const isoLbl = String(c.iso || '').trim().toUpperCase();
+      const podLbl = String(c.pod || 'CHƯA RÕ').trim().toUpperCase();
+      const specTypes = classifyCargoTypes(c).filter(t => t !== 'GP');
+      const yardArea = c.isOffDock ? (c.transferPort || 'BÃI NGOÀI') : (`TV ${c.yardBlock || ''}`).trim();
+
+      if (searchQ) {
+        const hay = `${bayKey} BAY ${bayKey} H${holdNo} ${craneIds.join(' ')} ${podLbl} ${sizeLbl} ${isoLbl} ${specTypes.join(' ')} ${c.inst || ''} ${yardArea} ${c.yardPos || ''} ${c.cntr}`.toUpperCase();
+        if (!hay.includes(searchQ)) return;
+      }
+
+      const bObj = ensureBay(bayKey, holdNo);
+      const bottomOk = DispatchEngine.isBottomTierSatisfied(c, pool, deckTierMin);
+      const w = Number(c.weight) || 0;
+      const enriched = { ...c, _p: p, _isDeck: isDeck, _isUnder: isUnder, _bottomOk: bottomOk, _specTypes: specTypes };
+
+      bObj.items.push(enriched);
+      if (c.jobStatus === 'B') bObj.readyBCount++;
+      else if (c.jobStatus === 'A') bObj.holdACount++;
+      else bObj.noJobCount++;
+      if (isUnder) bObj.underDeckCount++;
+      else if (isDeck) bObj.onDeckCount++;
+      if (c.isOffDock) {
+        bObj.offDockCount++;
+        if (isUnder) bObj.underDeckOffDockCount++;
+      } else {
+        bObj.tvCount++;
+      }
+      bObj.totalWeight += w;
+
+      // Nhóm theo: (Loại cont / Đặc biệt, Cảng POD)
+      const typeTag = specTypes.length ? `${sizeLbl} [${specTypes.join('/')}]` : sizeLbl;
+      const gKey = `${typeTag}__${podLbl}`;
+      if (!bObj.groupsMap.has(gKey)) {
+        bObj.groupsMap.set(gKey, {
+          key: gKey,
+          size: sizeLbl,
+          isoSet: new Set(),
+          specTypes,
+          typeTag,
+          pod: podLbl,
+          instSet: new Set(),
+          items: [],
+          readyBCount: 0,
+          underCount: 0,
+          deckCount: 0,
+          minW: Infinity,
+          maxW: -Infinity,
+          sumW: 0,
+          countWithW: 0,
+          weightBandCounts: {}
+        });
+      }
+      const g = bObj.groupsMap.get(gKey);
+      g.items.push(enriched);
+      if (isoLbl) g.isoSet.add(isoLbl);
+      if (c.inst) g.instSet.add(c.inst);
+      if (c.jobStatus === 'B') g.readyBCount++;
+      if (isUnder) g.underCount++;
+      else if (isDeck) g.deckCount++;
+      if (w > 0) {
+        if (w < g.minW) g.minW = w;
+        if (w > g.maxW) g.maxW = w;
+        g.sumW += w;
+        g.countWithW++;
+        const wb = WEIGHT_BANDS.find(b => b.match(w));
+        if (wb) g.weightBandCounts[wb.label] = (g.weightBandCounts[wb.label] || 0) + 1;
+      }
+    });
+
+    // Xây dựng đề xuất Bãi & Vị trí cụ thể cho từng nhóm nhu cầu trong mỗi Bay
+    const bays = Array.from(bayMap.values())
+      .sort((a, b) => a.bayNum - b.bayNum)
+      .map(bObj => {
+        const groups = Array.from(bObj.groupsMap.values()).map(g => {
+          // Sắp xếp container trong nhóm theo thứ tự ưu tiên gọi:
+          // 1. Sẵn sàng B + Đã có chân đỡ tầng dưới
+          // 2. Nếu có hàng bãi ngoài dưới hầm (chặn đóng nắp) -> ưu tiên gọi sớm; ngược lại ưu tiên TV gần cầu
+          // 3. Đúng thứ tự tầng tàu thấp -> cao & vị trí bãi gọn
+          g.items.sort((a, b) => {
+            const aReady = a.jobStatus === 'B' ? 1 : 0;
+            const bReady = b.jobStatus === 'B' ? 1 : 0;
+            if (aReady !== bReady) return bReady - aReady;
+            if (a._bottomOk !== b._bottomOk) return a._bottomOk ? -1 : 1;
+            const aUrgOff = a.isOffDock && a._isUnder ? 1 : 0;
+            const bUrgOff = b.isOffDock && b._isUnder ? 1 : 0;
+            if (aUrgOff !== bUrgOff) return bUrgOff - aUrgOff;
+            if (a.isOffDock !== b.isOffDock) return a.isOffDock ? 1 : -1; // Ưu tiên TV
+            return compareYardPos(a, b);
+          });
+
+          // Gom đề xuất theo Bãi / Block Tân Vũ
+          const yardProposalsMap = new Map();
+          g.items.forEach(it => {
+            const isOff = Boolean(it.isOffDock);
+            const blk = it.yardBlock || (it.yardPos && it.yardPos !== '---' ? String(it.yardPos).split('-')[0].trim().toUpperCase() : 'CHƯA RÕ');
+            const yKey = isOff ? `OFF_${it.transferPort || 'KHÁC'}` : `TV_${blk}`;
+            if (!yardProposalsMap.has(yKey)) {
+              yardProposalsMap.set(yKey, {
+                key: yKey,
+                isOffDock: isOff,
+                code: isOff ? (it.transferPort || 'KHÁC') : blk,
+                label: isOff ? `Bãi ngoài ${it.transferPort || 'KHÁC'}` : `TV Block ${blk}`,
+                etaMins: it.etaMins || OffDockTrafficEngine.estimateTransitMins(it.transferPort, isOff),
+                hasUnderDeck: false,
+                count: 0,
+                readyBCount: 0,
+                positions: []
+              });
+            }
+            const yp = yardProposalsMap.get(yKey);
+            yp.count++;
+            if (it.jobStatus === 'B') yp.readyBCount++;
+            if (it._isUnder) yp.hasUnderDeck = true;
+            if (it.yardPos && it.yardPos !== '---' && !yp.positions.includes(it.yardPos)) {
+              yp.positions.push(it.yardPos);
+            }
+          });
+
+          const yardProposals = Array.from(yardProposalsMap.values()).sort((a, b) => {
+            const aUrg = (a.isOffDock && a.hasUnderDeck) ? 1 : 0;
+            const bUrg = (b.isOffDock && b.hasUnderDeck) ? 1 : 0;
+            if (aUrg !== bUrg) return bUrg - aUrg;
+            if (a.isOffDock !== b.isOffDock) return a.isOffDock ? 1 : -1; // TV trước
+            return b.readyBCount - a.readyBCount || b.count - a.count;
+          });
+
+          const weightRangeText = g.countWithW === 0
+            ? 'Chưa có TL'
+            : (Math.abs(g.maxW - g.minW) < 0.05 ? `${g.minW.toFixed(1)}T` : `${g.minW.toFixed(1)} – ${g.maxW.toFixed(1)}T`);
+          const avgW = g.countWithW > 0 ? (g.sumW / g.countWithW) : 0;
+
+          return {
+            ...g,
+            isoText: Array.from(g.isoSet).slice(0, 3).join('/'),
+            instText: Array.from(g.instSet).slice(0, 2).join(' · '),
+            weightRangeText,
+            avgW,
+            yardProposals
+          };
+        }).sort((a, b) => b.readyBCount - a.readyBCount || b.items.length - a.items.length);
+
+        return { ...bObj, groups };
+      });
+
+    const summary = {
+      bayCount: bays.length,
+      totalCont: bays.reduce((s, b) => s + b.items.length, 0),
+      readyBCount: bays.reduce((s, b) => s + b.readyBCount, 0),
+      holdACount: bays.reduce((s, b) => s + b.holdACount, 0),
+      tvCount: bays.reduce((s, b) => s + b.tvCount, 0),
+      offDockCount: bays.reduce((s, b) => s + b.offDockCount, 0),
+      totalWeight: bays.reduce((s, b) => s + b.totalWeight, 0)
+    };
+    return { bays, summary, activeCranes };
+  }
+};
+
+function openBayDemandSummaryModal(preCraneFilter = '') {
+  const modal = document.getElementById('bayDemandSummaryModal');
+  if (!modal) return;
+  const craneSel = document.getElementById('bayDemCrane');
+  if (craneSel) {
+    const prevVal = preCraneFilter || craneSel.value || 'ALL';
+    const activeCranes = CraneRailOrder.sortCranesOnRail((state.cranes || []).filter(c => c.active));
+    const holds = state.holdConfig || [];
+    craneSel.innerHTML = `<option value="ALL">🏗️ Tất cả Cẩu / Hầm</option>`
+      + activeCranes.map(c => `<option value="${c.id}">🏗️ ${c.id} (Hầm ${(c.holds || []).join(',') || '—'})</option>`).join('')
+      + holds.map(h => `<option value="HOLD_${h.hold}">📦 ${h.label} (Bay ${(h.bays || []).join(',')})</option>`).join('');
+    if (Array.from(craneSel.options).some(o => o.value === prevVal)) craneSel.value = prevVal;
+  }
+  renderBayDemandSummaryModal();
+  modal.classList.add('open');
+}
+
+function renderBayDemandSummaryModal() {
+  const kpiEl = document.getElementById('bayDemandKpiStrip');
+  const bodyEl = document.getElementById('bayDemandBody');
+  const subEl = document.getElementById('bayDemandSubtitle');
+  if (!bodyEl) return;
+
+  const cfg = getLiveVesselCfg();
+  const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+  const opts = {
+    scope: document.getElementById('bayDemScope')?.value || 'REMAIN_BA',
+    craneFilter: document.getElementById('bayDemCrane')?.value || 'ALL',
+    zoneFilter: document.getElementById('bayDemZone')?.value || 'ALL',
+    yardFilter: document.getElementById('bayDemYard')?.value || 'ALL',
+    search: document.getElementById('bayDemSearch')?.value || ''
+  };
+  const data = BayDemandSummaryEngine.build(state, pool, opts);
+  window._latestBayDemandData = data;
+
+  const vName = (document.getElementById('cfgVesselName')?.value || state.sessionId || 'Tàu hiện tại').trim();
+  if (subEl) {
+    subEl.innerHTML = `Tàu <b>${vName}</b> · Cập nhật lúc <b>${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</b> · Tự đồng bộ vị trí mới (nếu bị chiếm/đóng nắp hầm) &amp; chỉ dẫn xếp dỡ.`;
+  }
+
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <div class="bay-demand-kpi"><span>Số Bay còn cần hàng</span><strong>${data.summary.bayCount} Bay</strong></div>
+      <div class="bay-demand-kpi" style="border-left-color:var(--green);"><span>Tổng Cont cần gọi</span><strong>${data.summary.totalCont} cont <span style="font-size:11px;font-weight:700;color:var(--green);">(${data.summary.readyBCount} B / ${data.summary.holdACount} A)</span></strong></div>
+      <div class="bay-demand-kpi" style="border-left-color:var(--amber);"><span>Phân bổ Bãi</span><strong>TV: ${data.summary.tvCount} · Ngoài: ${data.summary.offDockCount}</strong></div>
+      <div class="bay-demand-kpi" style="border-left-color:var(--purple);"><span>Tổng trọng lượng còn</span><strong>${data.summary.totalWeight.toFixed(1)} Tấn</strong></div>
+    `;
+  }
+
+  if (!data.bays.length) {
+    bodyEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--green);font-weight:800;background:rgba(5,150,105,0.08);border:1px solid var(--green);border-radius:10px;">
+      ✅ Không còn Bay nào cần gọi thêm hàng theo bộ lọc hiện tại!
+    </div>`;
+    return;
+  }
+
+  bodyEl.innerHTML = data.bays.map(b => {
+    const bayReadyPayload = encodeURIComponent(JSON.stringify(
+      b.items.filter(x => x.jobStatus === 'B').slice(0, 20).map(x => ({ cntr: x.cntr, pos: x.plannedPos || '', yard: x.transferPort || 'TV' }))
+    ));
+    const safeCrane = String((b.cranes && b.cranes[0]) || ('BAY_' + b.bay)).replace(/'/g, "\'");
+    const bayTitle = b.bay === 'CHUA_CO_BAY' ? 'CHƯA CÓ BAY (.ASC)' : `BAY ${b.bay}`;
+
+    const groupsHtml = b.groups.map(g => {
+      const grpReady = g.items.filter(x => x.jobStatus === 'B');
+      const grpPayload = encodeURIComponent(JSON.stringify(
+        grpReady.slice(0, 15).map(x => ({ cntr: x.cntr, pos: x.plannedPos || '', yard: x.transferPort || 'TV' }))
+      ));
+      const wbChips = Object.entries(g.weightBandCounts)
+        .map(([lbl, cnt]) => `<span class="badge" style="font-size:9.5px;padding:1px 5px;">${lbl}: ${cnt}</span>`).join(' ');
+
+      const yardPillsHtml = g.yardProposals.map(yp => {
+        const cls = yp.isOffDock ? (yp.hasUnderDeck ? 'urgent' : 'offdock') : 'tv';
+        const posPreview = yp.positions.length
+          ? ` → <b>${yp.positions.slice(0, 3).join(', ')}</b>${yp.positions.length > 3 ? ` (+${yp.positions.length - 3})` : ''}`
+          : '';
+        const etaTxt = yp.isOffDock ? ` · ~${yp.etaMins}p${yp.hasUnderDeck ? ' 🚨 khép hầm' : ''}` : '';
+        return `<span class="bay-yard-pill ${cls}">
+          ${yp.isOffDock ? '🚛' : '📍'} ${yp.label} (${yp.count} cont${yp.readyBCount ? `/${yp.readyBCount}B` : ''}${etaTxt})${posPreview}
+        </span>`;
+      }).join('');
+
+      const rowsHtml = g.items.map(it => `
+        <tr>
+          <td><b>${it.cntr}</b>${it.inst ? ` <span class="badge amber">${it.inst}</span>` : ''}</td>
+          <td><b>${(Number(it.weight) || 0).toFixed(1)}T</b></td>
+          <td>${it.isOffDock
+            ? `<span class="badge amber">🚛 ${it.transferPort} (~${it.etaMins}p)</span>`
+            : `<span class="badge green">TV</span> <b>${it.yardPos || '---'}</b>${it.yardPosUpdated ? ' 🔄' : ''}`}</td>
+          <td><b>${it.plannedPos || '---'}</b>${it.reassignedPos ? ` <span class="badge purple" title="${(it.reassignedReason || '').replace(/"/g, '&quot;')}">🔁 mới (từ ${it.reassignedFromPos})</span>` : ''} <span style="font-size:10px;color:var(--muted);">(${it._isDeck ? 'Boong' : 'Hầm'})</span></td>
+          <td><span class="badge ${it.jobStatus === 'B' ? 'green' : 'amber'}">${it.jobStatus}</span></td>
+          <td>${it.jobStatus === 'B'
+            ? `<button type="button" class="primary sm" style="min-height:22px;padding:1px 7px;" onclick="markContainerCalled('${it.cntr}','${safeCrane}','${it.plannedPos || ''}');renderBayDemandSummaryModal();">${state.calledContainers.has(it.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button>`
+            : '—'}</td>
+        </tr>`).join('');
+
+      return `
+        <div class="bay-demand-group">
+          <div class="bay-demand-grid">
+            <div>
+              <div style="font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;">Loại hàng &amp; Cảng (POD)</div>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+                <b style="font-size:12.5px;color:var(--navy);">${g.typeTag}</b>
+                ${g.isoText ? `<span style="font-size:10.5px;color:var(--muted);">(${g.isoText})</span>` : ''}
+                <span class="badge green">🌐 ${g.pod}</span>
+                <span class="badge">${g.items.length} cont (${g.readyBCount} B)</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
+                ${g.underCount ? `⬇️ Dưới hầm: <b>${g.underCount}</b>` : ''}${g.underCount && g.deckCount ? ' · ' : ''}${g.deckCount ? `⬆️ Boong: <b>${g.deckCount}</b>` : ''}
+                ${g.instText ? ` · <span class="badge amber">${g.instText}</span>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;">Trọng lượng (Tấn)</div>
+              <div style="margin-top:2px;">
+                <b style="color:var(--cyan);font-size:12.5px;">${g.weightRangeText}</b>
+                <span style="font-size:10.5px;color:var(--muted);">${g.avgW > 0 ? `(TB ${g.avgW.toFixed(1)}T · Tổng ${g.sumW.toFixed(0)}T)` : ''}</span>
+              </div>
+              ${wbChips ? `<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px;">${wbChips}</div>` : ''}
+            </div>
+
+            <div>
+              <div style="font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;">Đề xuất Bãi &amp; Vị trí lấy hàng</div>
+              <div style="margin-top:2px;">${yardPillsHtml || '<span style="color:var(--muted);">Chưa rõ vị trí bãi</span>'}</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+              ${grpReady.length
+                ? `<button type="button" class="success sm" onclick="callBatchHatchContainers(${b.holdNo}, '${safeCrane}', '${grpPayload}');renderBayDemandSummaryModal();">📞 Gọi ${grpReady.length} cont (B)</button>`
+                : `<span class="badge amber">Chưa mở B</span>`}
+            </div>
+          </div>
+
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer;font-size:11px;font-weight:800;color:var(--cyan);">🔍 Xem chi tiết ${g.items.length} số container, vị trí bãi &amp; vị trí tàu</summary>
+            <div class="table-wrap" style="max-height:190px;margin-top:5px;">
+              <table>
+                <thead><tr><th>Số Container</th><th>TL</th><th>Bãi / Vị trí đề xuất</th><th>Vị trí tàu</th><th>TT</th><th>Gọi</th></tr></thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </details>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="bay-demand-card ${b.underDeckOffDockCount > 0 ? 'has-under-offdock' : ''}">
+        <div class="bay-demand-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;color:var(--navy);">🚢 ${bayTitle}</strong>
+            <span class="badge purple">${b.holdLabel}</span>
+            <span class="badge">${b.craneText}</span>
+            <span class="badge green">Cần ${b.items.length} cont (${b.readyBCount} B${b.holdACount ? ` · ${b.holdACount} A` : ''})</span>
+            <span style="font-size:11px;color:var(--muted);">Hầm: <b>${b.underDeckCount}</b> · Boong: <b>${b.onDeckCount}</b> · Tổng <b>${b.totalWeight.toFixed(0)}T</b></span>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            ${b.bay !== 'CHUA_CO_BAY' ? `<button type="button" class="sm" onclick="openBayPopup('${b.bay}')">📐 Sơ đồ Bay ${b.bay}</button>` : ''}
+            ${b.readyBCount > 0 ? `<button type="button" class="sm primary" onclick="callBatchHatchContainers(${b.holdNo}, '${safeCrane}', '${bayReadyPayload}');renderBayDemandSummaryModal();">📞 Gọi hết ${b.readyBCount}B</button>` : ''}
+          </div>
+        </div>
+        <div class="bay-demand-body">${groupsHtml}</div>
+      </div>`;
+  }).join('');
+}
+
+function copyBayDemandSummaryText() {
+  const data = window._latestBayDemandData;
+  if (!data || !data.bays || !data.bays.length) {
+    alert('Không có dữ liệu Bay cần hàng để sao chép.');
+    return;
+  }
+  const vName = (document.getElementById('cfgVesselName')?.value || state.sessionId || '').trim();
+  const lines = [
+    `📋 TỔNG HỢP BAY CẦN HÀNG — TÀU ${vName} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`,
+    `Tổng: ${data.summary.bayCount} Bay · ${data.summary.totalCont} cont (${data.summary.readyBCount}B/${data.summary.holdACount}A) · TV ${data.summary.tvCount} / Bãi ngoài ${data.summary.offDockCount} · ${data.summary.totalWeight.toFixed(0)}T`,
+    ''
+  ];
+  data.bays.forEach(b => {
+    const bayLbl = b.bay === 'CHUA_CO_BAY' ? 'CHƯA CÓ BAY' : `BAY ${b.bay}`;
+    lines.push(`▶ ${bayLbl} (${b.holdLabel} · ${b.craneText}) — Cần ${b.items.length} cont (${b.readyBCount}B · Hầm:${b.underDeckCount}/Boong:${b.onDeckCount} · ${b.totalWeight.toFixed(0)}T):`);
+    b.groups.forEach(g => {
+      const yds = g.yardProposals.map(yp => {
+        const ps = yp.positions.length ? ` [${yp.positions.slice(0, 3).join(', ')}${yp.positions.length > 3 ? '...' : ''}]` : '';
+        return `${yp.label}(${yp.count})${ps}`;
+      }).join(' | ');
+      lines.push(`   • ${g.items.length}x ${g.typeTag} | POD: ${g.pod} | TL: ${g.weightRangeText} | Đề xuất: ${yds}`);
+    });
+  });
+  const text = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => alert('✓ Đã sao chép bảng tổng hợp Bay cần hàng! Dán trực tiếp vào Zalo/nhóm ca được ngay.'))
+      .catch(() => prompt('Copy nội dung bên dưới:', text));
+  } else {
+    prompt('Copy nội dung bên dưới:', text);
+  }
+}
+
 function renderOpsCockpitAndTicker(pool) {
   const cfg = getLiveVesselCfg();
   const shift = document.getElementById('shiftFilter')?.value || 'ALL';
@@ -12881,11 +14530,11 @@ function renderOpsCockpitAndTicker(pool) {
     });
   }
 
-  // Cảnh báo xếp 1 bên quá nhiều (Lệch Mạn / Dồn Mũi-Lái) -> Kiểm tra lại độ nghiêng & mớn
+  // Thông báo độ nghiêng & cân bằng mạn/dọc (chỉ cảnh báo đỏ khi vượt giới hạn đỗ bến > 3.0°; trong giới hạn chỉ thông báo tham khảo)
   if (stab.lateralLevel !== 'OK' && stab.lateralAlertTitle) {
     issues.push({
       id: `STAB_LAT_${stab.heavySide}_${Math.floor(stab.absDiffCount / 3)}`,
-      severity: stab.lateralLevel === 'URGENT' ? 'urgent' : 'warn',
+      severity: stab.lateralLevel === 'URGENT' ? 'urgent' : (stab.lateralLevel === 'WARN' ? 'warn' : 'info'),
       title: stab.lateralAlertTitle,
       detail: stab.lateralAlertDetail,
       action: "expandAndScrollTo('vesselStabilityPanel')"
@@ -12894,7 +14543,7 @@ function renderOpsCockpitAndTicker(pool) {
   if (stab.longLevel !== 'OK' && stab.longAlertTitle) {
     issues.push({
       id: `STAB_LONG_${stab.heavyEnd}_${Math.floor(Math.abs(stab.diffLongCount) / 4)}`,
-      severity: stab.longLevel === 'URGENT' ? 'urgent' : 'warn',
+      severity: stab.longLevel === 'URGENT' ? 'urgent' : (stab.longLevel === 'WARN' ? 'warn' : 'info'),
       title: stab.longAlertTitle,
       detail: stab.longAlertDetail,
       action: "expandAndScrollTo('vesselStabilityPanel')"
@@ -12962,10 +14611,15 @@ function renderOpsCockpitAndTicker(pool) {
     issues.push({ severity: 'urgent', title: `Chéo ray cẩu: ${cf.message}`, detail: 'Bấm "Tự chia Hầm đúng ray" để chỉnh lại thứ tự vật lý.', action: "expandAndScrollTo('panel-ship-rail')" });
   });
   hatchAlerts.filter(a => a.severity === 'URGENT' || a.severity === 'WARN').forEach(a => {
-    const bayStr = a.baysText ? `Bay ${a.baysText}` : 'dưới hầm';
-    const hTitle = a.underDeckOffDockCount > 0
-      ? `${a.label} (${a.craneId}) sắp đầy · cần xếp nốt ${a.underDeckOffDockCount} cont bãi ngoài ở ${bayStr} để đóng nắp hầm`
-      : `${a.label} (${a.craneId}) sắp đầy · còn ${a.underDeckRemainCount} cont TV ở ${bayStr} để đóng nắp hầm`;
+    const bayStr = a.baysText ? `Bay ${a.baysText}` : (a.isOnDeckOnly ? 'trên Boong' : 'dưới hầm');
+    let hTitle = '';
+    if (a.isOnDeckOnly) {
+      hTitle = `${a.label} (${a.craneId}) đã đóng nắp hầm · gọi nốt ${a.urgentCntrs.length} cont bãi ngoài xếp trên Boong (${bayStr})`;
+    } else if (a.underDeckOffDockCount > 0) {
+      hTitle = `${a.label} (${a.craneId}) sắp đầy · cần xếp nốt ${a.underDeckOffDockCount} cont bãi ngoài ở ${bayStr} để đóng nắp hầm`;
+    } else {
+      hTitle = `${a.label} (${a.craneId}) sắp đầy · còn ${a.underDeckRemainCount} cont TV ở ${bayStr} để đóng nắp hầm`;
+    }
     issues.push({ id: `HATCH_${a.hold}`, severity: a.severity === 'URGENT' ? 'urgent' : 'warn', title: hTitle, detail: a.actionLabel, action: "expandAndScrollTo('panel-smart-dispatch')" });
   });
   effEvals.filter(e => e.level !== 'OK').forEach(e => {
@@ -13036,28 +14690,13 @@ function renderOpsCockpitAndTicker(pool) {
     ckAlertCnt.textContent = visibleIssues.length ? `${visibleIssues.length} cần xử lý` : 'Ổn định';
     ckAlertCnt.className = `badge ${visibleIssues.some(i => i.severity === 'urgent') ? 'red' : (visibleIssues.length ? 'amber' : 'green')}`;
   }
-  const ckAlertList = document.getElementById('ckAlertList');
-  if (ckAlertList) {
-    const sevRank = { urgent: 0, warn: 1, info: 2, ok: 3 };
-    const sortedVisible = [...visibleIssues].sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
-    ckAlertList.innerHTML = (sortedVisible.length
-      ? sortedVisible.slice(0, 8).map(it => {
-          const recKey = 'AL_' + (it.id || it.title);
-          const safeKey = encodeURIComponent(recKey);
-          return `<div class="swipe-wrap">
-            <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
-            <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action}">
-              <span style="flex:1;">
-                <b>${it.title}</b>
-                ${it.linkLabel ? `<br><span class="alert-action-link">${it.linkLabel}</span>` : ''}
-              </span>
-              <button type="button" class="dismiss-x-btn" title="Bỏ qua khuyến nghị này (hoặc gạt ngang)" onclick="event.stopPropagation();dismissRecommendation('${safeKey}')">✕</button>
-            </div>
-          </div>`;
-        }).join('')
-      : '<div class="cockpit-row ok"><span>✅ Toàn bộ cẩu, hầm & cân bằng tàu đang ổn định</span></div>')
-      + (dismissedAlertCnt > 0 ? `<div style="text-align:right;margin-top:2px;"><button type="button" class="sm" onclick="restoreDismissedRecs('AL_')">↺ Hiện lại ${dismissedAlertCnt} mục đã bỏ qua</button></div>` : '');
+  const ckAlertCard = document.getElementById('ckCard-alert');
+  if (ckAlertCard) {
+    ckAlertCard.classList.toggle('alert-all-clear', visibleIssues.length === 0);
   }
+  const sevRank = { urgent: 0, warn: 1, info: 2, ok: 3 };
+  const sortedVisible = [...visibleIssues].sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
+  AlertCarouselEngine.update(sortedVisible, issues, dismissedAlertCnt);
 
   // 2. HIỆN TẠI CHỖ NÀO ĐANG CẦN LOẠI HÀNG GÌ NHẤT?
   const opts = {
@@ -13192,6 +14831,7 @@ function saveCraneAndVesselConfigPersist(showToast = false) {
     bridgeLayout: state.bridgeLayout || 'STERN_ALL_FWD',
     vesselAttitude: state.vesselAttitude,
     balanceRecovery: state.balanceRecovery,
+    draftCalibration: state.draftCalibration || null,
     draftF: parseFloat(document.getElementById('cfgDraftF')?.value) || 7.8,
     draftA: parseFloat(document.getElementById('cfgDraftA')?.value) || 8.2,
     maxDraft: parseFloat(document.getElementById('cfgMaxDraft')?.value) || 9.2,
@@ -13243,6 +14883,7 @@ function restoreLocalCraneAndAttitudeIfNewer(sessionId, dbUpdatedAt) {
       }
       if (raw.vesselAttitude) state.vesselAttitude = raw.vesselAttitude;
       if (raw.balanceRecovery) state.balanceRecovery = BalanceRecoveryEngine.normalizeState(raw.balanceRecovery);
+      if (raw.draftCalibration !== undefined) state.draftCalibration = raw.draftCalibration;
       if (raw.draftF && document.getElementById('cfgDraftF')) document.getElementById('cfgDraftF').value = raw.draftF;
       if (raw.draftA && document.getElementById('cfgDraftA')) document.getElementById('cfgDraftA').value = raw.draftA;
       if (raw.maxDraft && document.getElementById('cfgMaxDraft')) document.getElementById('cfgMaxDraft').value = raw.maxDraft;
@@ -13317,25 +14958,76 @@ function renderLowTideBanner(tideAlert) {
   `;
 }
 
+function applyInlineCurrentDraft(silent = false) {
+  const fEl = document.getElementById('inlineObsDraftF');
+  const aEl = document.getElementById('inlineObsDraftA');
+  const fVal = parseFloat(fEl?.value);
+  const aVal = parseFloat(aEl?.value);
+  if (isNaN(fVal) || isNaN(aVal) || fVal < 2 || fVal > 20 || aVal < 2 || aVal > 20) {
+    if (!silent) alert('Vui lòng nhập Mớn Mũi (F) và Mớn Lái (A) hợp lệ (từ 2.0m đến 20.0m).');
+    return;
+  }
+  const cfg = getLiveVesselCfg();
+  const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+  const curDraft = DraftAndTideEngine.calculateLiveDraft(cfg, pool, state.holdConfig, state.todayTide);
+  state.draftCalibration = {
+    obsDraftF: +fVal.toFixed(2),
+    obsDraftA: +aVal.toFixed(2),
+    baseExpCnt: curDraft.liveExpCnt || 0,
+    baseImpCnt: curDraft.liveImpCnt || 0,
+    baseExpW: curDraft.liveExpW || 0,
+    baseImpW: curDraft.liveImpW || 0,
+    baseTrimMomentTm: curDraft.trimMomentTm || 0,
+    updatedAt: new Date().toISOString()
+  };
+  const cfgF = document.getElementById('cfgDraftF');
+  const cfgA = document.getElementById('cfgDraftA');
+  if (cfgF) cfgF.value = fVal.toFixed(2);
+  if (cfgA) cfgA.value = aVal.toFixed(2);
+
+  ShiftHistoryManager.logAction('MỚN NƯỚC', `Cập nhật mớn thực tế hiện tại F:${fVal.toFixed(2)}m / A:${aVal.toFixed(2)}m (Tự động lưu Cloud)`);
+  saveCraneAndVesselConfigPersist(false);
+  // Lưu ngay lên Cloud (không chờ debounce dài)
+  CloudRepo.saveSessionMeta().then(() => {
+    const stEl = document.getElementById('inlineDraftCloudStatus');
+    if (stEl) {
+      stEl.textContent = `☁️ Đã lưu Cloud lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+      stEl.style.color = 'var(--green)';
+    }
+  }).catch(() => {});
+  renderAll();
+}
+
+function resetInlineCurrentDraft() {
+  state.draftCalibration = null;
+  saveCraneAndVesselConfigPersist(false);
+  CloudRepo.saveSessionMeta().catch(() => {});
+  renderAll();
+}
+
 function renderVesselStabilityAndRecoveryPanel(stab, balEval, tideAlert) {
   const panel = document.getElementById('vesselStabilityPanel');
   if (!panel) return;
   const hasAttIssue = Boolean(balEval && balEval.active);
-  const hasStabAlert = stab && (stab.lateralLevel !== 'OK' || stab.longLevel !== 'OK');
+  const hasStabInfo = stab && (stab.lateralLevel !== 'OK' || stab.longLevel !== 'OK');
+  const hasAnyData = Boolean(stab && (stab.hasWorked || stab.portCount > 0 || stab.stbdCount > 0 || state.draftCalibration));
 
-  // Cập nhật KPI Cân bằng tàu hiển thị cả cảnh báo Dỡ lệch / Xếp lệch thực tế nếu chưa bấm báo nghiêng
+  // Cập nhật KPI Cân bằng tàu
   const kpiMain = document.getElementById('kpiAttitudeLive');
   const kpiSub = document.getElementById('kpiAttitudeSub');
-  if (!hasAttIssue && hasStabAlert && kpiMain && kpiSub) {
-    const verbLat = (stab.opCause === 'DISCHARGE_ONLY' || stab.opCause === 'MAINLY_DISCHARGE') ? 'Dỡ lệch→Nặng' : 'Lệch';
-    kpiMain.textContent = stab.lateralLevel !== 'OK'
-      ? `⚠️ ${verbLat} ${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} +${stab.absDiffCount} cont`
-      : `⚠️ Nặng ${stab.heavyEnd === 'BOW' ? 'Mũi' : 'Lái'} +${Math.abs(stab.diffLongCount)} cont`;
-    kpiMain.style.color = (stab.lateralLevel === 'URGENT' || stab.longLevel === 'URGENT') ? 'var(--red)' : 'var(--amber)';
-    kpiSub.textContent = `~${stab.estHeelDeg}° · Mớn F:${stab.draft.draftF.toFixed(2)}m / A:${stab.draft.draftA.toFixed(2)}m`;
+  if (!hasAttIssue && stab && kpiMain && kpiSub) {
+    if (hasStabInfo) {
+      const isUrg = stab.lateralLevel === 'URGENT' || stab.longLevel === 'URGENT';
+      const ico = isUrg ? '🚨' : 'ℹ️';
+      kpiMain.textContent = stab.lateralLevel !== 'OK'
+        ? `${ico} Nghiêng ${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} ~${stab.estHeelDeg}° (+${stab.absDiffCount})`
+        : `${ico} Chênh ${stab.heavyEnd === 'BOW' ? 'Mũi' : 'Lái'} (Δ${Math.round((stab.trimDeltaM || 0) * 100)}cm)`;
+      kpiMain.style.color = isUrg ? 'var(--red)' : 'var(--cyan)';
+    }
+    kpiSub.textContent = `~${stab.estHeelDeg}° (≤${stab.berthHeelLimitDeg || 3}°) · F:${stab.draft.draftF.toFixed(2)}m / A:${stab.draft.draftA.toFixed(2)}m`;
   }
 
-  if (!hasAttIssue && !hasStabAlert) {
+  if (!hasAttIssue && !hasAnyData) {
     panel.style.display = 'none';
     panel.innerHTML = '';
     return;
@@ -13344,18 +15036,16 @@ function renderVesselStabilityAndRecoveryPanel(stab, balEval, tideAlert) {
   panel.style.display = 'block';
   const isUrgent = hasAttIssue || stab.lateralLevel === 'URGENT' || stab.longLevel === 'URGENT';
   const isColStab = CardCollapseManager.isCollapsed('vesselStabilityPanel');
-  panel.className = `stability-box collapsible-card ${isUrgent ? 'alert-urgent' : 'alert-warn'} ${isColStab ? 'is-collapsed' : ''}`;
+  panel.className = `stability-box collapsible-card ${isUrgent ? 'alert-urgent' : 'alert-info'} ${isColStab ? 'is-collapsed' : ''}`;
 
-  // Thanh trực quan cân bằng mạn từ MỐC CÂN BẰNG LÚC TÀU ĐẾN (50% / 50% khi lệch ròng = 0)
-  // Lệch ròng diffWeight > 0 = nặng Trái -> đẩy thanh Trái > 50%; diffWeight < 0 = nặng Phải -> đẩy thanh Phải > 50%
   const shiftPct = Math.max(-42, Math.min(42, Math.round((stab.diffWeight / 260) * 42)));
   const portPct = 50 + shiftPct;
   const stbdPct = 100 - portPct;
 
   const quickConfirmBtn = (!hasAttIssue && stab.lateralLevel !== 'OK' && stab.heavySide !== 'EVEN')
-    ? `<button type="button" class="danger sm" onclick="setVesselAttitude('heel','${stab.heavySide === 'PORT' ? 'LIST_PORT' : 'LIST_STARBOARD'}')">⚡ Xác nhận tàu đang Nghiêng ${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} để mở gợi ý cân bằng</button>`
+    ? `<button type="button" class="${isUrgent ? 'danger' : 'sm'} sm" onclick="setVesselAttitude('heel','${stab.heavySide === 'PORT' ? 'LIST_PORT' : 'LIST_STARBOARD'}')">⚖️ Báo Nghiêng ${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} (mở gợi ý cân)</button>`
     : ((!hasAttIssue && stab.longLevel !== 'OK' && stab.heavyEnd !== 'EVEN')
-        ? `<button type="button" class="danger sm" onclick="setVesselAttitude('trim','${stab.heavyEnd === 'BOW' ? 'BOW_DOWN' : 'BOW_UP'}')">⚡ Xác nhận ${stab.heavyEnd === 'BOW' ? 'Mũi chìm' : 'Mũi vếch'} để mở gợi ý cân bằng</button>`
+        ? `<button type="button" class="${isUrgent ? 'danger' : 'sm'} sm" onclick="setVesselAttitude('trim','${stab.heavyEnd === 'BOW' ? 'BOW_DOWN' : 'BOW_UP'}')">⚖️ Báo ${stab.heavyEnd === 'BOW' ? 'Mũi chìm' : 'Mũi vếch'} (mở gợi ý cân)</button>`
         : '');
 
   let recoveryHtml = '';
@@ -13420,19 +15110,26 @@ function renderVesselStabilityAndRecoveryPanel(stab, balEval, tideAlert) {
       </div>`;
   }
 
+  const limitDeg = stab.berthHeelLimitDeg || 3.0;
+  const limitBadge = stab.withinBerthHeelLimit
+    ? `<span class="badge green">✓ Trong giới hạn đỗ bến ≤${limitDeg}° (Tham khảo)</span>`
+    : `<span class="badge red">🚨 Vượt giới hạn đỗ bến &gt;${limitDeg}°</span>`;
   const stabShortBadge = hasAttIssue
     ? `<span class="badge red">Đợt #${balEval.cycleCount + 1}: ${balEval.progressCount}/${balEval.targetCount} vị trí</span>`
-    : (stab.lateralLevel !== 'OK'
-        ? `<span class="badge ${stab.lateralLevel === 'URGENT' ? 'red' : 'amber'}">Nặng ${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} +${stab.absDiffCount} (~${stab.estHeelDeg}°)</span>`
-        : `<span class="badge ${stab.longLevel === 'URGENT' ? 'red' : 'amber'}">ΔTrim ${stab.trimDeltaM >= 0 ? '+' : ''}${Math.round((stab.trimDeltaM || 0) * 100)}cm</span>`);
+    : `<span class="badge ${isUrgent ? 'red' : ''}">Nghiêng ~${stab.estHeelDeg}°${stab.heavySide !== 'EVEN' ? ` (${stab.heavySide === 'PORT' ? 'Trái' : 'Phải'} +${stab.absDiffCount})` : ''}</span>`;
+
+  const calNote = state.draftCalibration?.updatedAt
+    ? `☁️ Đã lưu mớn thực tế (${new Date(state.draftCalibration.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+    : '☁️ Nhập mớn thực tế → tự tính & lưu Cloud';
 
   panel.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <strong style="font-size:12.5px;color:${isUrgent ? 'var(--red)' : 'var(--amber)'};">
-          ⚖️ Kiểm soát Độ nghiêng, Lệch mạn &amp; Mớn nước Tàu
+        <strong style="font-size:12.5px;color:${isUrgent ? 'var(--red)' : 'var(--cyan)'};">
+          ⚖️ Tham khảo Độ nghiêng, Lệch mạn &amp; Mớn nước Tàu
         </strong>
         ${stabShortBadge}
+        ${limitBadge}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <span class="collapsible-body" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -13443,29 +15140,42 @@ function renderVesselStabilityAndRecoveryPanel(stab, balEval, tideAlert) {
       </div>
     </div>
     <div class="collapsible-body">
-    ${stab.lateralAlertTitle ? `<div style="font-size:11.5px;font-weight:750;color:${stab.lateralLevel === 'URGENT' ? 'var(--red)' : 'var(--amber)'};margin-top:4px;">${stab.lateralAlertTitle}</div>` : ''}
-    ${stab.longAlertTitle ? `<div style="font-size:11.5px;font-weight:750;color:${stab.longLevel === 'URGENT' ? 'var(--red)' : 'var(--amber)'};margin-top:3px;">${stab.longAlertTitle}</div>` : ''}
+    ${stab.lateralAlertTitle ? `<div style="font-size:11.5px;font-weight:750;color:${stab.lateralLevel === 'URGENT' ? 'var(--red)' : 'var(--cyan)'};margin-top:4px;">${stab.lateralAlertTitle}</div>` : ''}
+    ${stab.longAlertTitle ? `<div style="font-size:11.5px;font-weight:750;color:${stab.longLevel === 'URGENT' ? 'var(--red)' : 'var(--muted)'};margin-top:2px;">${stab.longAlertTitle}</div>` : ''}
     <div class="stab-metrics-grid">
       <div class="stab-metric-pill">
         <div style="display:flex;justify-content:space-between;font-weight:800;gap:6px;">
-          <span style="color:#0284c7;">⬅️ Lệch Trái (Mốc đến = 0): ${stab.diffCount > 0 ? `+${stab.diffCount} (${stab.diffWeight.toFixed(0)}T)` : '0'}</span>
+          <span style="color:#0284c7;">⬅️ Lệch Trái: ${stab.diffCount > 0 ? `+${stab.diffCount} (${stab.diffWeight.toFixed(0)}T)` : '0'}</span>
           <span style="color:#059669;">Lệch Phải: ${stab.diffCount < 0 ? `+${Math.abs(stab.diffCount)} (${Math.abs(stab.diffWeight).toFixed(0)}T)` : '0'} ➡️</span>
         </div>
         <div class="stab-balance-bar" title="Mốc 50/50 = Cân bằng lúc tàu cập cầu">
           <div class="stab-bar-port" style="width:${portPct}%"></div>
           <div class="stab-bar-stbd" style="width:${stbdPct}%"></div>
         </div>
-        <div style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.45;">
-          <div>• <b>Mốc tàu đến:</b> Đang cân bằng (0°). Biến thiên sau khi làm hàng:</div>
-          <div>• <b>Nhập đã dỡ (C):</b> Trái <b>${stab.impDischPortCount}</b> (${stab.impDischPortWeight.toFixed(0)}T) vs Phải <b>${stab.impDischStbdCount}</b> (${stab.impDischStbdWeight.toFixed(0)}T)</div>
-          <div>• <b>Xuất đã xếp (C):</b> Trái <b>${stab.expPortCount}</b> (${stab.expPortWeight.toFixed(0)}T) vs Phải <b>${stab.expStbdCount}</b> (${stab.expStbdWeight.toFixed(0)}T) · Góc nghiêng: <b>~${stab.estHeelDeg}°</b></div>
+        <div style="font-size:10.5px;color:var(--ink);margin-top:4px;line-height:1.5;">
+          <div>• <b>Trên tàu (Trái / Phải):</b> Trái <b>${stab.portCount}</b> (${stab.portWeight.toFixed(0)}T) · Phải <b>${stab.stbdCount}</b> (${stab.stbdWeight.toFixed(0)}T)${stab.centerCount ? ` · Giữa <b>${stab.centerCount}</b>` : ''} · Nghiêng: <b>~${stab.estHeelDeg}°</b></div>
+          <div style="color:var(--muted);">• <b>Đã dỡ (Nhập C):</b> Trái <b>${stab.impDischPortCount}</b> (${stab.impDischPortWeight.toFixed(0)}T) vs Phải <b>${stab.impDischStbdCount}</b> (${stab.impDischStbdWeight.toFixed(0)}T)</div>
+          <div style="color:var(--muted);">• <b>Đã xếp (Xuất C):</b> Trái <b>${stab.expPortCount}</b> (${stab.expPortWeight.toFixed(0)}T) vs Phải <b>${stab.expStbdCount}</b> (${stab.expStbdWeight.toFixed(0)}T)</div>
         </div>
       </div>
       <div class="stab-metric-pill">
-        <div style="font-weight:800;">🏢 Mũi / Lái (Có Buồng lái phía lái · LCF ${Math.round((stab.geom?.lcfFrac || 0.51) * 100)}%L)</div>
-        <div style="margin-top:2px;font-size:10.5px;">Biến thiên Trim so với lúc đến: <b style="color:${stab.longLevel === 'URGENT' ? 'var(--red)' : 'var(--ink)'};">${stab.trimDeltaM >= 0 ? '+' : ''}${Math.round((stab.trimDeltaM || 0) * 100)} cm</b> (${stab.trimDeltaM < -0.05 ? 'Chúi mũi thêm' : (stab.trimDeltaM > 0.05 ? 'Vếch mũi / Chìm lái' : 'Cân bằng')})</div>
-        <div style="font-size:10px;color:var(--muted);margin-top:2px;">Nhập đã dỡ Trước/Sau LCF: <b>${stab.impDischBowCount}/${stab.impDischSternCount}</b> · Xuất đã xếp: <b>${stab.expBowCount}/${stab.expSternCount}</b></div>
-        <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Mớn F: <b>${stab.draft.draftF.toFixed(2)}m</b> · Mớn A: <b>${stab.draft.draftA.toFixed(2)}m</b> · Trim: <b>${stab.draft.trimVal >= 0 ? '+' : ''}${stab.draft.trimVal.toFixed(2)}m</b></div>
+        <div style="font-weight:800;">🏢 Trước (Mũi) / Sau (Lái) · LCF ${Math.round((stab.geom?.lcfFrac || 0.51) * 100)}%L</div>
+        <div style="font-size:10.5px;color:var(--ink);margin-top:3px;line-height:1.5;">
+          <div>• <b>Trên tàu (Trước / Sau):</b> Trước <b>${stab.bowCount}</b> (${stab.bowWeight.toFixed(0)}T) · Sau <b>${stab.sternCount}</b> (${stab.sternWeight.toFixed(0)}T)</div>
+          <div style="color:var(--muted);">• <b>Đã dỡ (Trước / Sau):</b> Trước <b>${stab.impDischBowCount}</b> (${stab.impDischBowWeight.toFixed(0)}T) vs Sau <b>${stab.impDischSternCount}</b> (${stab.impDischSternWeight.toFixed(0)}T)</div>
+          <div style="color:var(--muted);">• <b>Đã xếp (Trước / Sau):</b> Trước <b>${stab.expBowCount}</b> (${stab.expBowWeight.toFixed(0)}T) vs Sau <b>${stab.expSternCount}</b> (${stab.expSternWeight.toFixed(0)}T)</div>
+        </div>
+        <div style="font-size:10.5px;margin-top:3px;">
+          <b>Mớn tính toán:</b> F: <b style="color:var(--cyan);">${stab.draft.draftF.toFixed(2)}m</b> · A: <b style="color:var(--cyan);">${stab.draft.draftA.toFixed(2)}m</b> · Trim: <b>${stab.draft.trimVal >= 0 ? '+' : ''}${stab.draft.trimVal.toFixed(2)}m</b>
+          <span style="color:var(--muted);">(ΔTrim ${stab.trimDeltaM >= 0 ? '+' : ''}${Math.round((stab.trimDeltaM || 0) * 100)}cm · ${stab.draft.alertText})</span>
+        </div>
+        <div class="inline-draft-form">
+          <label>Mớn Mũi (F): <input type="number" step="0.01" min="2" max="20" id="inlineObsDraftF" value="${stab.draft.draftF.toFixed(2)}" onkeydown="if(event.key==='Enter') applyInlineCurrentDraft()"></label>
+          <label>Mớn Lái (A): <input type="number" step="0.01" min="2" max="20" id="inlineObsDraftA" value="${stab.draft.draftA.toFixed(2)}" onkeydown="if(event.key==='Enter') applyInlineCurrentDraft()"></label>
+          <button type="button" class="primary sm" onclick="applyInlineCurrentDraft()">💾 Tính &amp; Lưu Cloud</button>
+          ${state.draftCalibration ? `<button type="button" class="sm" onclick="resetInlineCurrentDraft()" title="Bỏ mốc mớn đo tay, quay lại tính từ mớn đến">↺ Mốc đến</button>` : ''}
+          <span id="inlineDraftCloudStatus" style="font-size:10px;color:var(--green);font-weight:700;">${calNote}</span>
+        </div>
       </div>
     </div>
     ${recoveryHtml}
@@ -14103,6 +15813,8 @@ const HELP_TOPICS = {
       <ul>
         <li><b>Nghiêng mạn / Mũi chìm–vếch:</b> Khi bạn bấm nút báo trên thanh Cân bằng, hệ thống tự ưu tiên gọi hàng nặng sang mạn/đầu đối diện.</li>
         <li><b>Nắp hầm & Bãi ngoài:</b> So sánh thời gian cẩu làm tới điểm đóng nắp hầm với thời gian kéo xe từ bãi ngoài để nhắc gọi sớm.</li>
+        <li><b>Tự xét lại mỗi 30 phút:</b> Cứ 30 phút hệ thống tự kiểm tra lại điều kiện từng cảnh báo; cảnh báo nào đã qua điều kiện sẽ tự động ẩn đi không gây chướng.</li>
+        <li><b>Trượt quay vòng 3 thẻ/lần:</b> Khi có nhiều hơn 3 cảnh báo, hệ thống tự hiển thị gọn 3 thẻ/lần và trượt quay vòng (tự dừng khi chạm/di chuột, có nút Xem hết).</li>
         <li><b>Gạt để bỏ qua:</b> Kéo ngang thẻ sang trái/phải hoặc bấm dấu <b>✕</b> để ẩn cảnh báo đã xử lý.</li>
       </ul>`
   },
@@ -14368,6 +16080,13 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
     if (document.getElementById('historyInboxModal')?.classList.contains('open')) {
       renderHistoryInboxModal();
     }
+    if (document.getElementById('bayDemandSummaryModal')?.classList.contains('open')) {
+      renderBayDemandSummaryModal();
+    }
+    // Cứ đủ chu kỳ 30 phút -> chạy rà soát & tự ẩn các thẻ cảnh báo đã qua điều kiện
+    if (typeof AlertCarouselEngine !== 'undefined' && Date.now() >= AlertCarouselEngine.nextAuditAt) {
+      await AlertCarouselEngine.runPeriodic30MinAudit(false);
+    }
 
     const nowHm = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
     if (tickBtn) {
@@ -14555,18 +16274,52 @@ function renderBotQueueListUI(activeList) {
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <b>${item.session_id}</b>
+            ${isCur ? '<span class="badge green">Tàu đang chọn</span>' : '<span class="badge amber">Tàu khác</span>'}
             ${posTag}
           </div>
           <div style="font-size:10px;color:var(--muted);white-space:normal;margin-top:2px;">${item.last_message || 'Đang chờ lượt...'}</div>
         </div>
-        <button class="sm danger" style="min-height:22px;padding:2px 7px;" onclick="stopSpecificBotSession('${safeSid}')">✕ Dừng</button>
+        <button class="sm danger" style="min-height:22px;padding:2px 7px;" onclick="stopSpecificBotSession('${safeSid}')" title="Yêu cầu nhập mã PIN để xóa khỏi hàng chờ Bot">🔒 Xóa</button>
       </div>`;
   }).join('');
 }
 
 async function stopSpecificBotSession(sid) {
   if (!sid) return;
-  if (!(await AdminPinGuard.requireAuth(`dừng Bot OM cho tàu ${sid}`))) return;
+  const curSid = state.sessionId || '';
+  const isOtherVessel = Boolean(curSid && sid !== curSid);
+
+  if (isOtherVessel) {
+    const ok1 = confirm(
+      `⚠️ LƯU Ý: Lệnh Bot [ ${sid} ] KHÔNG PHẢI tàu bạn đang chọn (${curSid})!
+
+` +
+      `Có thể đồng nghiệp khác đang chạy Bot cho tàu [ ${sid} ].
+` +
+      `Bấm OK để nhập mã PIN xác nhận xóa lệnh của tàu khác.`
+    );
+    if (!ok1) return;
+  }
+
+  // Bắt buộc nhập lại mã PIN quản trị mỗi khi xóa hàng chờ sử dụng Bot
+  if (!(await AdminPinGuard.requireFreshPin(`xóa tàu [${sid}] khỏi hàng chờ Bot OM`))) return;
+
+  // Nếu xóa lệnh của tàu KHÔNG PHẢI tàu đang chọn -> CẢNH BÁO THÊM LẦN NỮA sau khi nhập PIN
+  if (isOtherVessel) {
+    const ok2 = confirm(
+      `🚨 CẢNH BÁO LẦN 2 — XÁC NHẬN XÓA LỆNH TÀU KHÁC!
+
+` +
+      `• Tàu bạn ĐANG CHỌN: [ ${curSid} ]
+` +
+      `• Lệnh Bot sắp XÓA khỏi hàng chờ: [ ${sid} ]
+
+` +
+      `Bạn có CHẮC CHẮN muốn dừng & xóa [ ${sid} ] khỏi hàng chờ Bot OM không?`
+    );
+    if (!ok2) return;
+  }
+
   const nowStr = new Date().toLocaleTimeString('vi-VN');
   const nowIso = new Date().toISOString();
   try {
@@ -14574,13 +16327,14 @@ async function stopSpecificBotSession(sid) {
       session_id: sid,
       status: 'STOPPED',
       tos_pass: null,
-      last_message: `🛑 Đã dừng riêng tàu ${sid} lúc ${nowStr}.`,
+      last_message: `🛑 Đã xóa khỏi hàng chờ Bot lúc ${nowStr}.`,
       updated_at: nowIso
     }, { onConflict: 'session_id' });
     if (error) throw error;
+    ShiftHistoryManager.logAction('BOT OM', `Đã xóa [${sid}] khỏi hàng chờ Bot OM${isOtherVessel ? ` (khác tàu đang chọn ${curSid})` : ''}`);
     await refreshBotCommandStatus(false);
   } catch (err) {
-    alert('Lỗi dừng tàu ' + sid + ': ' + err.message);
+    alert('Lỗi xóa tàu ' + sid + ' khỏi hàng chờ Bot: ' + err.message);
   }
 }
 
@@ -14695,8 +16449,44 @@ async function startRemoteBot() {
 }
 
 async function stopRemoteBot(stopAll = false) {
-  const label = stopAll ? 'DỪNG TẤT CẢ các tàu trong hàng đợi Bot OM' : `dừng riêng Bot OM cho tàu ${state.sessionId}`;
-  if (!(await AdminPinGuard.requireAuth(label))) return;
+  const curSid = state.sessionId || '';
+  const otherQueued = stopAll
+    ? (window._activeBotQueue || []).filter(x => x && x.session_id && x.session_id !== curSid)
+    : [];
+
+  if (stopAll && otherQueued.length > 0) {
+    const ok1 = confirm(
+      `⚠️ LƯU Ý: Hàng chờ Bot đang có ${otherQueued.length} tàu KHÁC không phải tàu bạn đang chọn (${curSid}):
+` +
+      `${otherQueued.map(x => '• ' + x.session_id).join('\n')}
+
+` +
+      `Bấm OK để nhập mã PIN xác nhận xóa TOÀN BỘ hàng chờ Bot.`
+    );
+    if (!ok1) return;
+  }
+
+  const label = stopAll
+    ? 'XÓA TOÀN BỘ hàng chờ Bot OM (tất cả các tàu)'
+    : `xóa tàu [${curSid}] khỏi hàng chờ Bot OM`;
+  if (!(await AdminPinGuard.requireFreshPin(label))) return;
+
+  if (stopAll && otherQueued.length > 0) {
+    const ok2 = confirm(
+      `🚨 CẢNH BÁO LẦN 2 — XÓA LỆNH CỦA TÀU KHÁC TRONG HÀNG CHỜ!
+
+` +
+      `• Tàu bạn ĐANG CHỌN: [ ${curSid} ]
+` +
+      `• Các tàu KHÁC sẽ bị dừng & xóa khỏi hàng chờ Bot:
+` +
+      `${otherQueued.map(x => '  - ' + x.session_id).join('\n')}
+
+` +
+      `Bạn có CHẮC CHẮN muốn xóa tất cả lệnh này không?`
+    );
+    if (!ok2) return;
+  }
   const nowStr = new Date().toLocaleTimeString('vi-VN');
   const nowIso = new Date().toISOString();
   try {
@@ -15062,14 +16852,26 @@ const Hold3DEngine = {
             cntr: c.cntr, pod: c.pod || '---', weight: Number(c.weight) || 0,
             size: c.size || '40HC', iso: c.iso || '', crane: c.crane || '',
             yardPos: c.yardPos || '---', transferPort: c.transferPort || 'TV', isOffDock: Boolean(c.isOffDock),
-            jobStatus: c.jobStatus || 'B', inst: c.inst || ''
+            jobStatus: c.jobStatus || 'B', inst: c.inst || '',
+            reassignedPos: Boolean(c.reassignedPos),
+            reassignedFromPos: c.reassignedFromPos || '',
+            reassignedReason: c.reassignedReason || '',
+            instConflictWarn: c.instConflictWarn || ''
           }
         });
       });
 
+      // Chặn vẽ lại bóng ASC cũ của cont đã được xếp C chỗ khác hoặc đã tự tính gán sang vị trí mới!
+      const handledPoolCntrs = new Set(pool.map(c => UnifiedPoolBuilder.normCntr(c.cntr)).filter(Boolean));
+      const cancelledCntrs3d = new Set(UnifiedPoolBuilder.getCancelledList(state).map(f => UnifiedPoolBuilder.normCntr(f.cntr)).filter(Boolean));
+      const holdHasClosedHatch = Boolean(state._closedHatchHoldSet && state._closedHatchHoldSet.has(h.hold));
+
       (state.preStowagePlan || []).forEach(ps => {
+        const psNorm = UnifiedPoolBuilder.normCntr(ps.cntr);
+        if (psNorm && (handledPoolCntrs.has(psNorm) || cancelledCntrs3d.has(psNorm))) return;
         const p = DataAdapters.parsePos6(ps.pos, effDeckMin);
         if (!acceptPos(p, ps.cntr)) return;
+        if (holdHasClosedHatch && p.tierNum < effDeckMin) return;
         const key = `${p.bay}_${p.row}_${p.tier}`;
         if (loadedExportMap.has(key) || plannedExportMap.has(key)) return;
         const explicitRob = this.isExplicitRob(ps);
@@ -15242,29 +17044,138 @@ const Hold3DEngine = {
       const hasActualDeckTier = isFinite(holdDeckMinTier);
       if (!hasActualDeckTier) holdDeckMinTier = effDeckMin;
 
-      // Bước 1B: Suy đoán ROB CHẶT CHẼ (chỉ chạy khi người dùng bật "Suy đoán ROB", chỉ dưới cont nằm thật trên tàu!)
-      const hasSlot = (bayStr, rowStr, tierNum) => rawSlotRecords.has(`${bayStr}_${rowStr}_${String(tierNum).padStart(2, '0')}`);
-      const isOccupiedOrKnownEmpty = (bayStr, rowStr, tierNum) => {
+      // Bước 1B: Suy đoán ROB dựa trên Hàng Nhập lúc đến + Các vị trí sẽ Xuất
+      // - Tôn trọng nguyên tắc đối xứng mạn (cho phép lệch nhẹ do tàu bơm ballast cân bằng)
+      // - TUYỆT ĐỐI KHÔNG đặt ROB cản trở việc dỡ cont nhập HOẶC cản trở mở nắp hầm để dỡ/xếp hàng dưới hầm!
+      const arrivalImpSlotSet = new Set();
+      const arrivalImpByColZone = new Map();     // `${blkKey}_${row}_${zone}` -> min tier of arrival import in that column
+      const plannedExpByColZone = new Map();     // `${blkKey}_${row}_${zone}` -> min tier of un-loaded export in that column
+      const underDeckWorkPanels = new Set();     // `${blkKey}_${panel}` -> hatch cover pontoon MUST OPEN (có hàng nhập/xuất dưới hầm!)
+
+      const maxHoldRowInHold = Math.max(0, ...Object.keys(hullPairMinTier).map(pIdx => Number(pIdx) * 2));
+      const getHatchPanel = (rowStr) => {
+        // Tàu nhỏ (<= 6 row dưới hầm): 1 nắp hầm chung; tàu lớn (>= 8 row): 3 tấm nắp hầm Trái / Giữa / Phải
+        if (maxHoldRowInHold < 8) return 'ALL';
+        const rn = parseInt(rowStr, 10);
+        if (rn === 0 || rn === 1 || rn === 2) return 'CENTER';
+        return (rn % 2 === 0) ? 'PORT' : 'STBD';
+      };
+
+      const registerUnderDeckWork = (bayStr, rowStr) => {
+        const blkKey = this.getBayRole(bayStr, holdBays).blkKey;
+        underDeckWorkPanels.add(`${blkKey}_${getHatchPanel(rowStr)}`);
+      };
+
+      const recordColMin = (mapObj, bayStr, rowStr, tierNum) => {
+        const blkKey = this.getBayRole(bayStr, holdBays).blkKey;
+        const zone = tierNum >= effDeckMin ? 'D' : 'H';
+        const ck = `${blkKey}_${rowStr}_${zone}`;
+        const prev = mapObj.get(ck);
+        if (prev === undefined || tierNum < prev) mapObj.set(ck, tierNum);
+      };
+
+      // Ghi nhận toàn bộ Hàng Nhập lúc tàu đến (cả chưa dỡ và đã dỡ C)
+      impByCntr.forEach(imp => {
+        if (!imp.p) return;
+        const sk = `${imp.p.bay}_${imp.p.row}_${imp.p.tier}`;
+        arrivalImpSlotSet.add(sk);
+        recordColMin(arrivalImpByColZone, imp.p.bay, imp.p.row, imp.p.tierNum);
+        if (imp.p.tierNum < effDeckMin) registerUnderDeckWork(imp.p.bay, imp.p.row);
+      });
+
+      // Ghi nhận toàn bộ Vị trí Xuất (đã xếp C & dự kiến .ASC sẽ xếp)
+      loadedExportMap.forEach(({ p }) => {
+        if (!p) return;
+        if (p.tierNum < effDeckMin) registerUnderDeckWork(p.bay, p.row);
+      });
+      plannedExportMap.forEach(({ p }) => {
+        if (!p) return;
+        recordColMin(plannedExpByColZone, p.bay, p.row, p.tierNum);
+        if (p.tierNum < effDeckMin) registerUnderDeckWork(p.bay, p.row);
+      });
+
+      const hasAnyPhysicalOrPlanned = (bayStr, rowStr, tierNum) => {
         const tStr = String(tierNum).padStart(2, '0');
         const k = `${bayStr}_${rowStr}_${tStr}`;
-        if (rawSlotRecords.has(k) || dischargedImpBySlot.has(k) || plannedExportMap.has(k)) return true;
+        return rawSlotRecords.has(k) || arrivalImpSlotSet.has(k) || dischargedImpBySlot.has(k) || plannedExportMap.has(k) || loadedExportMap.has(k);
+      };
+
+      const isOccupiedOrKnownEmpty = (bayStr, rowStr, tierNum) => {
+        if (hasAnyPhysicalOrPlanned(bayStr, rowStr, tierNum)) return true;
         const rRole = this.getBayRole(bayStr, holdBays);
         if (rRole.kind === '40') {
-          const kf = `${rRole.foreBay}_${rowStr}_${tStr}`;
-          const ka = `${rRole.aftBay}_${rowStr}_${tStr}`;
-          if (rawSlotRecords.has(kf) && rawSlotRecords.has(ka)) return true;
+          if (hasAnyPhysicalOrPlanned(rRole.foreBay, rowStr, tierNum) || hasAnyPhysicalOrPlanned(rRole.aftBay, rowStr, tierNum)) return true;
         } else {
-          const ke = `${rRole.evenBay}_${rowStr}_${tStr}`;
-          if (rawSlotRecords.has(ke) || dischargedImpBySlot.has(ke) || plannedExportMap.has(ke)) return true;
+          if (hasAnyPhysicalOrPlanned(rRole.evenBay, rowStr, tierNum)) return true;
         }
         return false;
       };
 
+      // Kiểm tra vị trí ROB suy đoán có cản trở dỡ hàng nhập hoặc mở nắp hầm không
+      const wouldObstructOps = (bayStr, rowStr, tierNum) => {
+        const rRole = this.getBayRole(bayStr, holdBays);
+        const isDeck = tierNum >= effDeckMin;
+        const zone = isDeck ? 'D' : 'H';
+        const ck = `${rRole.blkKey}_${rowStr}_${zone}`;
+
+        // 1. Tuyệt đối KHÔNG đặt ROB lên trên bất kỳ cont Nhập lúc đến nào (gây cản trở dỡ)
+        const minImpT = arrivalImpByColZone.get(ck);
+        if (minImpT !== undefined && tierNum >= minImpT) return true;
+
+        // 2. Tuyệt đối KHÔNG đặt ROB lên trên vị trí sẽ Xuất (chưa xếp) cùng cột (gây cản trở hạ cont xuống hầm/boong)
+        const minPlanExpT = plannedExpByColZone.get(ck);
+        if (minPlanExpT !== undefined && tierNum >= minPlanExpT) return true;
+
+        // 3. Tuyệt đối KHÔNG đặt ROB trên boong đè lên tấm nắp hầm có hàng Nhập lúc đến hoặc hàng Xuất dưới hầm (cản trở mở nắp hầm!)
+        if (isDeck && underDeckWorkPanels.has(`${rRole.blkKey}_${getHatchPanel(rowStr)}`)) return true;
+
+        return false;
+      };
+
+      const hasSupportAt = (bayStr, rowStr, tierNum) => {
+        const rRole = this.getBayRole(bayStr, holdBays);
+        if (rRole.kind === '40') {
+          if (hasAnyPhysicalOrPlanned(bayStr, rowStr, tierNum)) return true;
+          return hasAnyPhysicalOrPlanned(rRole.foreBay, rowStr, tierNum) && hasAnyPhysicalOrPlanned(rRole.aftBay, rowStr, tierNum);
+        }
+        return hasAnyPhysicalOrPlanned(bayStr, rowStr, tierNum) || hasAnyPhysicalOrPlanned(rRole.evenBay, rowStr, tierNum);
+      };
+
+      const canPlaceRobAt = (bayStr, rowStr, tierNum) => {
+        if (!baySet.has(bayStr)) return false;
+        if (isOccupiedOrKnownEmpty(bayStr, rowStr, tierNum)) return false;
+        if (wouldObstructOps(bayStr, rowStr, tierNum)) return false;
+        return true;
+      };
+
+      const placeRobRecord = (bayStr, rowStr, tierNum, idPrefix, sizeLabel, yardLbl, instTxt) => {
+        const tStr = String(tierNum).padStart(2, '0');
+        const k = `${bayStr}_${rowStr}_${tStr}`;
+        rawSlotRecords.set(k, {
+          id: `H${h.hold}_${idPrefix}_${k}`, holdNo: h.hold, holdLabel: h.label,
+          kind: 'ROB_INFERRED', isExplicitRob: false,
+          bay: bayStr, row: rowStr, tier: tStr, tierNum, pos: `${bayStr}${rowStr}${tStr}`,
+          cntr: '', pod: 'ROB', weight: 0, size: sizeLabel, iso: '', crane: '',
+          yardPos: yardLbl, transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: instTxt
+        });
+      };
+
       if (showRob) {
-        const physicalOnShip = Array.from(rawSlotRecords.values()).filter(r =>
-          (r.kind === 'IMPORT' && !r.discharged) || r.kind === 'LOADED_EXPORT'
-        );
-        physicalOnShip.forEach(rec => {
+        // Tập mốc suy đoán: Toàn bộ hàng Nhập lúc đến + Hàng Xuất đã xếp (C) + Các vị trí sẽ Xuất (.ASC)
+        const anchorList = [];
+        const anchorSeen = new Set();
+        const addAnchor = (bayStr, rowStr, tierNum, src) => {
+          const k = `${bayStr}_${rowStr}_${String(tierNum).padStart(2, '0')}`;
+          if (anchorSeen.has(k)) return;
+          anchorSeen.add(k);
+          anchorList.push({ bay: bayStr, row: rowStr, tier: String(tierNum).padStart(2, '0'), tierNum, src });
+        };
+        impByCntr.forEach(imp => { if (imp.p) addAnchor(imp.p.bay, imp.p.row, imp.p.tierNum, 'ARRIVAL_IMPORT'); });
+        loadedExportMap.forEach(({ p }) => { if (p) addAnchor(p.bay, p.row, p.tierNum, 'LOADED_EXPORT'); });
+        plannedExportMap.forEach(({ p }) => { if (p) addAnchor(p.bay, p.row, p.tierNum, 'PLANNED_EXPORT'); });
+
+        // Pha 1: Suy đoán ROB đỡ chân bên dưới các cont Nhập lúc đến & vị trí sẽ Xuất (từ đáy hầm/boong đi lên)
+        anchorList.forEach(rec => {
           const isDeck = rec.tierNum >= effDeckMin;
           const rn = parseInt(rec.row, 10);
           const pIdx = rn === 0 ? 0 : Math.ceil(rn / 2);
@@ -15273,78 +17184,94 @@ const Hold3DEngine = {
             : (hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum);
           const role = this.getBayRole(rec.bay, holdBays);
 
-          for (let t = rec.tierNum - 2; t >= baseT; t -= 2) {
-            const tStr = String(t).padStart(2, '0');
+          for (let t = baseT; t <= rec.tierNum - 2; t += 2) {
+            if (hasSupportAt(rec.bay, rec.row, t)) continue;
             if (role.kind === '40') {
-              const has40 = hasSlot(rec.bay, rec.row, t);
-              const hasF = hasSlot(role.foreBay, rec.row, t);
-              const hasA = hasSlot(role.aftBay, rec.row, t);
-              if (has40 || (hasF && hasA)) continue;
-              if (hasF && !hasA && baySet.has(role.aftBay) && !isOccupiedOrKnownEmpty(role.aftBay, rec.row, t)) {
-                const k = `${role.aftBay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: role.aftBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.aftBay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
-                });
-              } else if (!hasF && hasA && baySet.has(role.foreBay) && !isOccupiedOrKnownEmpty(role.foreBay, rec.row, t)) {
-                const k = `${role.foreBay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: role.foreBay, row: rec.row, tier: tStr, tierNum: t, pos: `${role.foreBay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont 40ft tầng trên'
-                });
-              } else if (!hasF && !hasA && !isOccupiedOrKnownEmpty(rec.bay, rec.row, t)) {
-                const k = `${rec.bay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '40ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
-                });
+              const hasF = hasAnyPhysicalOrPlanned(role.foreBay, rec.row, t);
+              const hasA = hasAnyPhysicalOrPlanned(role.aftBay, rec.row, t);
+              if (hasF && !hasA && canPlaceRobAt(role.aftBay, rec.row, t)) {
+                placeRobRecord(role.aftBay, rec.row, t, 'ROB_INF', '20ft (Suy đoán)', 'Để lại trên tàu', 'Đỡ chân hàng Nhập/Xuất tầng trên (không cản dỡ/nắp hầm)');
+              } else if (!hasF && hasA && canPlaceRobAt(role.foreBay, rec.row, t)) {
+                placeRobRecord(role.foreBay, rec.row, t, 'ROB_INF', '20ft (Suy đoán)', 'Để lại trên tàu', 'Đỡ chân hàng Nhập/Xuất tầng trên (không cản dỡ/nắp hầm)');
+              } else if (!hasF && !hasA && canPlaceRobAt(rec.bay, rec.row, t)) {
+                placeRobRecord(rec.bay, rec.row, t, 'ROB_INF', '40ft (Suy đoán)', 'Để lại trên tàu', 'Đỡ chân hàng Nhập/Xuất tầng trên (không cản dỡ/nắp hầm)');
               }
             } else {
-              const supported = hasSlot(rec.bay, rec.row, t) || hasSlot(role.evenBay, rec.row, t);
-              if (!supported && !isOccupiedOrKnownEmpty(rec.bay, rec.row, t)) {
-                const k = `${rec.bay}_${rec.row}_${tStr}`;
-                rawSlotRecords.set(k, {
-                  id: `H${h.hold}_ROB_INF_${k}`, holdNo: h.hold, holdLabel: h.label,
-                  kind: 'ROB_INFERRED', isExplicitRob: false,
-                  bay: rec.bay, row: rec.row, tier: tStr, tierNum: t, pos: `${rec.bay}${rec.row}${tStr}`,
-                  cntr: '', pod: 'ROB', weight: 0, size: '20ft (Suy đoán)', iso: '', crane: '',
-                  yardPos: 'Để lại trên tàu', transferPort: 'ROB', isOffDock: false, jobStatus: 'ROB', inst: 'Đỡ chân cont tầng trên'
-                });
+              if (canPlaceRobAt(rec.bay, rec.row, t)) {
+                placeRobRecord(rec.bay, rec.row, t, 'ROB_INF', '20ft (Suy đoán)', 'Để lại trên tàu', 'Đỡ chân hàng Nhập/Xuất tầng trên (không cản dỡ/nắp hầm)');
               }
             }
           }
         });
 
+        // Pha 2: Suy đoán ROB đối xứng Trái/Phải (cho phép lệch nhẹ 1 tier trên cùng nhờ bơm ballast cân bằng; không lơ lửng; không cản trở dỡ/mở nắp hầm)
         if (extendedRob) {
-          physicalOnShip.forEach(rec => {
-            if (rec.tierNum >= effDeckMin) return;
+          // Đo chênh lệch Trái/Phải thực tế của từng cụm Bay để chỉ bù đối xứng khi lệch vượt ngưỡng ballast
+          const blkSideCount = {};
+          const countSlotSide = (bayStr, rowStr, tierNum) => {
+            const rn = parseInt(rowStr, 10);
+            if (!rn) return;
+            const bk = `${this.getBayRole(bayStr, holdBays).blkKey}_${tierNum >= effDeckMin ? 'D' : 'H'}`;
+            if (!blkSideCount[bk]) blkSideCount[bk] = { port: 0, stbd: 0 };
+            if (rn % 2 === 0) blkSideCount[bk].port++;
+            else blkSideCount[bk].stbd++;
+          };
+          anchorList.forEach(a => countSlotSide(a.bay, a.row, a.tierNum));
+          rawSlotRecords.forEach(r => { if (r.kind === 'ROB_INFERRED') countSlotSide(r.bay, r.row, r.tierNum); });
+
+          // Nhóm theo từng cột (bay, row, zone) để lấy đỉnh cao nhất cần đối xứng
+          const colMaxMap = new Map();
+          const allRefs = [...anchorList];
+          rawSlotRecords.forEach(r => {
+            if (r.kind === 'ROB_INFERRED') allRefs.push({ bay: r.bay, row: r.row, tierNum: r.tierNum });
+          });
+          allRefs.forEach(rec => {
             const rn = parseInt(rec.row, 10);
             if (rn === 0) return;
-            const pIdx = Math.ceil(rn / 2);
-            const minAllow = hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : rec.tierNum;
-            if (rec.tierNum < minAllow) return;
-            const symRow = String(rn % 2 === 1 ? rn + 1 : rn - 1).padStart(2, '0');
-            const role = this.getBayRole(rec.bay, holdBays);
-            const tStr = rec.tier;
-            if (!isOccupiedOrKnownEmpty(rec.bay, symRow, rec.tierNum)) {
-              const k = `${rec.bay}_${symRow}_${tStr}`;
-              rawSlotRecords.set(k, {
-                id: `H${h.hold}_ROB_SYM_${k}`, holdNo: h.hold, holdLabel: h.label,
-                kind: 'ROB_INFERRED', isExplicitRob: false,
-                bay: rec.bay, row: symRow, tier: tStr, tierNum: rec.tierNum, pos: `${rec.bay}${symRow}${tStr}`,
-                cntr: '', pod: 'ROB', weight: 0, size: role.kind === '40' ? '40ft (Suy đoán)' : '20ft (Suy đoán)',
-                iso: '', crane: '', yardPos: 'Suy đoán đối xứng', transferPort: 'ROB', isOffDock: false,
-                jobStatus: 'ROB', inst: 'Vị trí để lại suy đoán đối xứng'
-              });
+            const isDeck = rec.tierNum >= effDeckMin;
+            const ck = `${rec.bay}_${rec.row}_${isDeck ? 'D' : 'H'}`;
+            const prev = colMaxMap.get(ck);
+            if (!prev || rec.tierNum > prev.tierNum) {
+              colMaxMap.set(ck, { bay: rec.bay, row: rec.row, rn, isDeck, tierNum: rec.tierNum });
+            }
+          });
+
+          colMaxMap.forEach(col => {
+            const pIdx = Math.ceil(col.rn / 2);
+            const symRow = String(col.rn % 2 === 1 ? col.rn + 1 : col.rn - 1).padStart(2, '0');
+            const role = this.getBayRole(col.bay, holdBays);
+            const bkZone = `${role.blkKey}_${col.isDeck ? 'D' : 'H'}`;
+            const sideStat = blkSideCount[bkZone] || { port: 0, stbd: 0 };
+            const isSourcePort = col.rn % 2 === 0;
+            const srcSideCnt = isSourcePort ? sideStat.port : sideStat.stbd;
+            const oppSideCnt = isSourcePort ? sideStat.stbd : sideStat.port;
+            // Nếu bên đối diện đã bằng hoặc nặng hơn (hoặc chỉ lệch nhỏ 1-2 cont nằm trong khả năng bơm ballast), không ép nhồi thêm ROB
+            if (srcSideCnt - oppSideCnt <= 1) return;
+
+            const baseT = col.isDeck
+              ? holdDeckMinTier
+              : (hullPairMinTier[pIdx] !== undefined ? hullPairMinTier[pIdx] : 2);
+            // Cho phép lệch tối đa 1 tier ở đỉnh trên cùng (nhờ ballast) nếu cần, ưu tiên lấp đối xứng vững từ đáy lên
+            const maxSymTier = (srcSideCnt - oppSideCnt <= 3 && col.tierNum - 2 >= baseT)
+              ? (col.tierNum - 2)
+              : col.tierNum;
+
+            // Xếp tuần tự từ đáy (baseT) đi lên để đảm bảo ROB đối xứng KHÔNG BAO GIỜ lơ lửng và dừng ngay nếu gặp cont Nhập/Xuất cản đường
+            for (let t = baseT; t <= maxSymTier; t += 2) {
+              if (hasSupportAt(col.bay, symRow, t)) continue;
+              if (!canPlaceRobAt(col.bay, symRow, t)) {
+                // Nếu tầng dưới bị chặn (không thể đặt ROB) thì dừng leo tầng cao hơn để tránh khối ROB lơ lửng
+                break;
+              }
+              placeRobRecord(
+                col.bay, symRow, t, 'ROB_SYM',
+                role.kind === '40' ? '40ft (Suy đoán ĐX)' : '20ft (Suy đoán ĐX)',
+                'Suy đoán đối xứng (Ballast OK)',
+                'ROB suy đoán đối xứng Trái/Phải · Không cản trở dỡ & mở nắp hầm'
+              );
+              if (isSourcePort) sideStat.stbd++;
+              else sideStat.port++;
+              if (srcSideCnt - (isSourcePort ? sideStat.stbd : sideStat.port) <= 1) break;
             }
           });
         }
@@ -17140,6 +19067,8 @@ function renderHold3DInspector(block) {
         ${block.kind !== 'ROB_INFERRED' && block.kind !== 'IMPORT' ? `<span>· Bãi: <b>${block.isOffDock ? block.transferPort : ('TV ' + block.yardPos)}</b></span>` : ''}
         ${block.crane ? `<span>· Cẩu: <b>${block.crane}</b></span>` : ''}
         ${block.inst ? `<span class="badge amber">${block.inst}</span>` : ''}
+        ${block.reassignedPos ? `<span class="badge purple" title="${block.reassignedReason || ''}">🔁 Tự tính vị trí mới (ASC cũ: ${block.reassignedFromPos})</span>` : ''}
+        ${block.instConflictWarn ? `<span class="badge red">${block.instConflictWarn}</span>` : ''}
         ${block.kind === 'IMPORT' && !block.discharged && Array.isArray(block.waitingExports) && block.waitingExports.length > 0
           ? `<span class="badge">⏳ Dỡ xong → Xếp xuất: <b>${block.waitingExports.map(w => `${w.cntr || 'ASC'} (${w.pod})`).join(', ')}</b></span>`
           : ''}
