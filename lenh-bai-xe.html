@@ -1517,11 +1517,13 @@ const appState = {
   selectedBlocks: new Set(),
   selectedCranes: new Set(), // Chọn 1 hoặc NHIỀU thiết bị (giống Block)
   selectedSize: 'ALL', // 'ALL' | '20' | '40'
-  // Productivity shift / time-window filters (Tab 3: Sản lượng xe theo khung giờ)
-  prodShiftMode: localStorage.getItem('tv_field_prod_shift') || 'CURRENT',
+  // Productivity shift / time-window filters (Tab 3: Sản lượng xe theo khung giờ 0-6, 6-12, 12-18, 18-24)
+  prodShiftMode: ['CURRENT', 'ALL', 'C_00_06', 'C_06_12', 'C_12_18', 'C_18_24', 'CUSTOM'].includes(localStorage.getItem('tv_field_prod_shift'))
+    ? localStorage.getItem('tv_field_prod_shift')
+    : 'CURRENT',
   prodDateKey: 'ALL', // 'ALL' | 'YYYY-MM-DD'
-  prodCustomFrom: localStorage.getItem('tv_field_prod_from') || '07:00',
-  prodCustomTo: localStorage.getItem('tv_field_prod_to') || '19:00',
+  prodCustomFrom: localStorage.getItem('tv_field_prod_from') || '06:00',
+  prodCustomTo: localStorage.getItem('tv_field_prod_to') || '12:00',
   prodSelectedHour: '', // '' | 'YYYY-MM-DD HH'
   expandedProdTruck: '',
   // Alert / Audio engine (mặc định cố định: Giọng nữ Tiếng Việt + Tốc độ chậm rãi + Đọc & Cuộn tuần hoàn)
@@ -1575,6 +1577,14 @@ function getSizeGroup(sizeStr, isoStr) {
   if (/^2/.test(s) || /^2/.test(iso)) return '20';
   if (/^(4|45|L)/.test(s) || /^(4|L)/.test(iso)) return '40';
   return '40';
+}
+
+// Các vùng/khu nội bộ Cảng Tân Vũ (KHÔNG phải bãi ngoài): TV, VNTVP, TV1-TV5, CFS, KHM, DR
+function isInternalTvCode(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c || c === '---') return true;
+  const tok = c.split(/[-\s\/]+/)[0];
+  return /^(TV\d*|VNTVP|CFS\d*|KHM\d*|DR\d*)$/i.test(c) || /^(TV\d*|VNTVP|CFS\d*|KHM\d*|DR\d*)$/i.test(tok);
 }
 function formatDoneAt(val) {
   if (val === null || val === undefined || val === '') return '';
@@ -2062,7 +2072,7 @@ const AlertEngine = {
     const viVoices = voices.filter(v => {
       const lang = String(v.lang || '').toLowerCase();
       const name = String(v.name || '').toLowerCase();
-      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|linh/.test(name);
+      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh| linh /.test(name);
     });
     if (!viVoices.length) return null;
 
@@ -2071,10 +2081,10 @@ const AlertEngine = {
       const lang = String(v.lang || '').toLowerCase();
       let score = 0;
       if (lang === 'vi-vn' || lang === 'vi_vn') score += 15;
-      if (/hoai\s*my|hoài\s*my|linh|lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
+      if (/hoai\s*my|hoài\s*my| linh |lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
       if (/google/.test(name)) score += 25;
       if (/natural|online|enhanced|premium/.test(name)) score += 15;
-      if (/nam\s*minh|namminh|male|nam|vid/.test(name)) score -= 120;
+      if (/nam\s*minh|namminh| male | nam |vid/.test(name)) score -= 120;
       return score;
     };
 
@@ -2828,7 +2838,7 @@ function normalizeFinal(raw) {
     const cs = String(cancelVal ?? '').trim().toLowerCase();
     const cancel = cancelVal === true || cancelVal === 1 || cs === 'true' || cs === '1' || cs === 'x';
     const tp = String(r.transfer_port ?? r[lastCol] ?? '').trim().toUpperCase();
-    const isOffDock = tp !== '' && tp !== 'TV' && tp !== 'VNTVP';
+    const isOffDock = Boolean(tp && !isInternalTvCode(tp));
     return {
       cancel,
       cntr: normCntr(r.cntr || r['Số Container']),
@@ -3219,12 +3229,12 @@ function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo, isLoaded = false) {
 }
 
 function getOffDockCodeSet() {
-  const set = new Set(['GFW', 'HHH', 'SA', 'VNB DV', 'SI', 'KHM']);
+  const set = new Set(['GFW', 'HHH', 'SA', 'VNB DV', 'SI']);
   const cat = appState.sessionMeta?.stats_summary?.offDockCatalog;
   if (Array.isArray(cat)) {
     cat.forEach(x => {
       const code = String(x?.code || '').trim().toUpperCase();
-      if (code && code !== 'TV' && code !== 'VNTVP') set.add(code);
+      if (code && !isInternalTvCode(code)) set.add(code);
     });
   }
   return set;
@@ -3278,8 +3288,8 @@ function buildMergedPool() {
       cur.yardPos = f.yard_pos;
       cur.yardBlock = f.yard_pos.split(/[-\s\/]+/)[0];
     }
-    cur.transferPort = f.transfer_port || 'TV';
-    cur.isOffDock = Boolean(f.is_off_dock);
+    cur.transferPort = isInternalTvCode(f.transfer_port) ? 'TV' : (f.transfer_port || 'TV');
+    cur.isOffDock = Boolean(f.transfer_port && !isInternalTvCode(f.transfer_port));
     if (f.ship_pos) {
       const p = parsePos6(f.ship_pos, appState.deckTierMin);
       if (p) cur.plannedPos = p.raw;
@@ -3307,7 +3317,7 @@ function buildMergedPool() {
       cur.yardPos = r.yard_pos;
       cur.yardBlock = r.block || r.yard_pos.split(/[-\s\/]+/)[0];
     }
-    if (!cur.inFinal && r.block && offDockSet.has(r.block)) {
+    if (!cur.inFinal && r.block && !isInternalTvCode(r.block) && offDockSet.has(r.block)) {
       cur.isOffDock = true;
       cur.transferPort = r.block;
     }
@@ -3346,7 +3356,7 @@ function buildMergedPool() {
     }
     if (yp.block) {
       cur.yardBlock = yp.block;
-      if (offDockSet.has(yp.block)) { cur.isOffDock = true; cur.transferPort = yp.block; }
+      if (!isInternalTvCode(yp.block) && offDockSet.has(yp.block)) { cur.isOffDock = true; cur.transferPort = yp.block; }
       else { cur.isOffDock = false; cur.transferPort = 'TV'; }
     }
   });
@@ -3360,10 +3370,12 @@ function buildMergedPool() {
   const out = [];
   map.forEach(cur => {
     const log = appState.dispatchMap.get(cur.cntr) || null;
-    const calledAsOffDock = Boolean(log && /^OFF_/i.test(log.crane_id || '') && !cur.yardPosUpdated);
-    const blockIsOffDock = Boolean(cur.yardBlock && offDockSet.has(cur.yardBlock));
-    // Bỏ toàn bộ container bãi ngoài — lái giàn & xe đầu kéo chỉ chạy nội bộ Cảng Tân Vũ (TV)
-    if (cur.isOffDock || blockIsOffDock || calledAsOffDock) return;
+    const offLogCode = (log && /^OFF_/i.test(log.crane_id || '')) ? String(log.crane_id).replace(/^OFF_/i, '').trim().toUpperCase() : '';
+    const calledAsOffDock = Boolean(offLogCode && !isInternalTvCode(offLogCode) && !cur.yardPosUpdated);
+    const blockIsInternal = Boolean(cur.yardBlock && cur.yardBlock !== '---' && isInternalTvCode(cur.yardBlock));
+    const blockIsOffDock = Boolean(cur.yardBlock && !isInternalTvCode(cur.yardBlock) && offDockSet.has(cur.yardBlock));
+    // Bỏ container bãi ngoài — giữ nguyên toàn bộ bãi nội bộ Cảng Tân Vũ (gồm cả CFS, KHM, DR, TV2, TV3...)
+    if (!blockIsInternal && (cur.isOffDock || blockIsOffDock || calledAsOffDock)) return;
 
     const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
     const p6 = parsePos6(posStr, appState.deckTierMin);
@@ -4262,12 +4274,11 @@ function renderJobCardHtml(it) {
 
 const SHIFT_PRESETS = [
   { id: 'CURRENT', label: '🎯 Ca đang làm' },
+  { id: 'C_00_06', label: '🌙 Ca 0–6h', startMin: 0, endMin: 6 * 60 },
+  { id: 'C_06_12', label: '☀️ Ca 6–12h', startMin: 6 * 60, endMin: 12 * 60 },
+  { id: 'C_12_18', label: '🌤️ Ca 12–18h', startMin: 12 * 60, endMin: 18 * 60 },
+  { id: 'C_18_24', label: '🌆 Ca 18–24h', startMin: 18 * 60, endMin: 24 * 60 },
   { id: 'ALL', label: 'Tất cả giờ' },
-  { id: 'DAY_07_19', label: '☀️ Ca Ngày (07-19h)', startMin: 7 * 60, endMin: 19 * 60 },
-  { id: 'NIGHT_19_07', label: '🌙 Ca Đêm (19-07h)', startMin: 19 * 60, endMin: 7 * 60 },
-  { id: 'SHIFT_1', label: 'Ca 1 (06-14h)', startMin: 6 * 60, endMin: 14 * 60 },
-  { id: 'SHIFT_2', label: 'Ca 2 (14-22h)', startMin: 14 * 60, endMin: 22 * 60 },
-  { id: 'SHIFT_3', label: 'Ca 3 (22-06h)', startMin: 22 * 60, endMin: 6 * 60 },
   { id: 'CUSTOM', label: '⏱️ Tự chọn giờ' }
 ];
 
@@ -4275,7 +4286,8 @@ function parseHHMMToMin(hhmm, fallbackMin) {
   const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return fallbackMin;
   const h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
-  if (isNaN(h) || isNaN(mi) || h < 0 || h > 23 || mi < 0 || mi > 59) return fallbackMin;
+  if (isNaN(h) || isNaN(mi) || h < 0 || h > 24 || mi < 0 || mi > 59) return fallbackMin;
+  if (h === 24 && mi > 0) return fallbackMin;
   return h * 60 + mi;
 }
 
@@ -4284,16 +4296,17 @@ function getCurrentShiftWindow() {
   const h = now.getHours();
   const pad = n => String(n).padStart(2, '0');
   const fmtD = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-  if (h >= 7 && h < 19) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0);
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 0, 0);
-    return { startTs: start.getTime(), endTs: end.getTime(), label: `☀️ Ca Ngày ${fmtD(start)} (07:00–19:00)` };
-  }
-  const base = (h >= 19)
-    ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 0, 0)
-    : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 19, 0, 0);
-  const end = new Date(base.getTime() + 12 * 3600000);
-  return { startTs: base.getTime(), endTs: end.getTime(), label: `🌙 Ca Đêm ${fmtD(base)} 19:00 → ${fmtD(end)} 07:00` };
+  const slotIdx = Math.floor(h / 6); // 0: 0-6, 1: 6-12, 2: 12-18, 3: 18-24
+  const startH = slotIdx * 6;
+  const endH = startH + 6;
+  const icons = ['🌙', '☀️', '🌤️', '🌆'];
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startH, 0, 0);
+  const end = new Date(start.getTime() + 6 * 3600000);
+  return {
+    startTs: start.getTime(),
+    endTs: end.getTime(),
+    label: `${icons[slotIdx]} Ca ${pad(startH)}:00–${pad(endH)}:00 · ${fmtD(start)}`
+  };
 }
 
 function getShiftRangeMinutes(mode) {
