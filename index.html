@@ -1384,6 +1384,63 @@ pre.schema-box {
   background: rgba(220, 38, 38, 0.14) !important;
   transition: background 0.4s ease;
 }
+.call-schedule-box {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(2,132,199,0.35);
+  background: linear-gradient(135deg, rgba(2,132,199,0.06), rgba(5,150,105,0.04));
+}
+.call-win-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.call-win-card {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.call-win-card.has-qc-sweep { border-left-color: var(--purple); }
+.call-win-card.has-offdock-urg { border-left-color: var(--amber); }
+.call-src-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: rgba(5,150,105,0.10);
+  color: var(--green);
+}
+.call-src-pill.offdock {
+  background: rgba(217,119,6,0.12);
+  color: var(--amber);
+  border-color: rgba(217,119,6,0.35);
+}
+.call-src-pill:hover { filter: brightness(0.95); text-decoration: underline; }
+.detail-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--cyan);
+  cursor: pointer;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 0;
+}
 .alert-action-link {
   display: inline-flex;
   align-items: center;
@@ -2976,6 +3033,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ dài &amp; thẻ cảnh báo">▲ Thu gọn thẻ</button>
+        <button class="sm success" onclick="expandAndScrollTo('box-call-time-schedule')" title="Xem đề xuất lịch gọi hàng theo khung giờ, cảng, dải tấn, hầm, bay và tên Block/Bãi (sắp xếp Gần→Xa, Bay bé→to, ABC)">📅 Lịch gọi hàng theo Giờ</button>
         <button class="sm warning" onclick="openBayDemandSummaryModal()" title="Tổng hợp từng Bay trên tàu đang cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí gọi">📋 Tổng hợp Bay cần hàng</button>
         <button class="sm primary" onclick="switchTab('tab-details', 'callable')">🔎 Lọc Cont POD/Tấn</button>
         <button class="sm" onclick="switchTab('tab-setup', 'upload')">⚙️ Cài đặt / Nạp file</button>
@@ -3083,6 +3141,32 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
       </div>
       <div class="panel-body">
+        <!-- ĐỀ XUẤT LỊCH GỌI HÀNG THEO KHUNG GIỜ (CẢNG · DẢI TẤN · HẦM · BAY · BLOCK/BÃI · GẦN→XA · BAY BÉ→TO · ABC) -->
+        <div class="call-schedule-box collapsible-card" id="box-call-time-schedule">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:12.5px;color:var(--cyan);">📅 Đề xuất Lịch Gọi hàng theo Khung giờ (Cảng · Dải tấn · Hầm · Bay · Block/Bãi)</strong>
+              <span class="badge green" id="callScheduleSummaryBadge">Đang lập lịch...</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <select id="callScheduleSort" class="collapsible-body" onchange="renderTimeWindowCallSchedule()" style="font-size:11px;padding:3px 6px;">
+                <option value="NEAR_BAY_ABC">📍 Gần → Xa · Bay bé → to · ABC</option>
+                <option value="BAY_ABC_NEAR">🚢 Bay bé → to · ABC · Gần → Xa</option>
+                <option value="ABC_BAY_NEAR">🔤 ABC (Cảng/Bãi/Block) · Bay bé → to</option>
+              </select>
+              <button type="button" class="sm primary collapsible-body" onclick="openCallScheduleAllDetailPopup()" title="Mở Popup xem toàn bộ danh sách chi tiết container theo lịch gọi">🔍 Chi tiết toàn lịch</button>
+              <button type="button" class="sm collapsible-body" onclick="copyTimeWindowCallScheduleText()" title="Sao chép lịch gọi hàng gửi Zalo/VHF">📋 Copy lịch</button>
+              <button type="button" class="panel-collapse-btn" data-collapse-target="box-call-time-schedule" onclick="togglePanelCollapse('box-call-time-schedule', this)">▲ Thu lại</button>
+            </div>
+          </div>
+          <div class="collapsible-body">
+            <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+              Tự tính khung giờ gọi hàng theo tốc độ cẩu &amp; thời gian chạy bãi ngoài; chỉ hiển thị gọn <b>tên Block (TV)</b> hoặc <b>tên Bãi ngoài</b> (bấm vào bất kỳ thẻ/block nào để mở Popup chi tiết số container hoặc xem sơ đồ Bay/3D).
+            </div>
+            <div class="call-win-grid" id="callTimeScheduleGrid"></div>
+          </div>
+        </div>
+
         <div class="collapsible-card" id="box-prep-hatch-advisory" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(2,132,199,0.05);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:12px;">🧭 Khuyến nghị Chuẩn bị Xuất Hầm trước &amp; Chống dừng Máng / Khép Nắp Hầm</strong>
@@ -3757,8 +3841,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <div><label>Tên tàu<br><input id="cfgVesselName" value="KUO LUNG" style="width:100%" oninput="renderHorizontalShipRailCard()"></label></div>
             <div><label>Chuyến (Voyage)<br><input id="cfgVoyage" value="1009S" style="width:100%"></label></div>
             <div><label>Cầu bến<br><input id="cfgBerth" value="TV3" style="width:100%"></label></div>
-            <div><label>Chiều dài L (m)<br><input id="cfgLength" type="number" value="172" style="width:100%" oninput="onLengthBeamChange()"></label></div>
-            <div><label>Chiều rộng B (m)<br><input id="cfgBeam" type="number" step="0.1" value="27.6" style="width:100%" oninput="onLengthBeamChange()"></label></div>
+            <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="onLengthBeamChange()"></label></div>
+            <div><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="onLengthBeamChange()"></label></div>
             <div><label>Tier đầu tiên trên Boong<br><input id="cfgDeckTier" type="number" value="80" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Tier cao nhất dưới Hầm<br><input id="cfgHoldMaxTier" type="number" value="12" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Hướng cập mạn tàu<br>
@@ -3793,7 +3877,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             </label></div>
           </div>
           <div style="margin-top:8px;font-size:11.5px;color:var(--muted);">
-            💡 Mốc chuẩn <b>lúc tàu đến &amp; bắt đầu dỡ nhập là đang cân bằng (0° / ΔTrim 0cm)</b>. Hệ thống tính biến thiên nghiêng &amp; chúi theo <b>Dỡ Nhập (−) &amp; Xếp Xuất (+)</b> có tính <b>buồng lái phía lái (tâm xoay dọc LCF)</b>, cảnh báo thủy triều kiệt &lt; 0.5m trước 1.5 tiếng, và hỏi lại <b>YES/NO sau mỗi 3 vị trí cân bằng</b>.
+            💡 Phạm vi đội tàu Cảng Tân Vũ: <b>DWT ≤ 55.000T · LOA ≤ 240m · B ≤ 32.3m (tối đa 13 Row)</b>. Độ lệch nghiêng mạn tính chung trên <b>hàng đang nằm trên tàu (Xuất C + Nhập chưa dỡ) so với trạng thái xếp đều đối xứng chuẩn</b> (không cộng dồn lệch manifest Nhập lúc tàu đến đã cân ballast), cảnh báo thủy triều kiệt &lt; 0.5m trước 1.5 tiếng và hỏi lại <b>YES/NO sau mỗi 3 vị trí cân bằng</b>.
           </div>
         </div>
       </div>
@@ -5312,23 +5396,23 @@ const DataAdapters = {
     };
   },
 
-  // Ước lượng Row tối đa hợp lý theo bề rộng tàu (Beam) để chặn số niêm chì 6 số lọt thành Row 18/20
+  // Ước lượng Row tối đa hợp lý cho đội tàu Cảng Tân Vũ (DWT <= 55.000T, LOA <= 240m, B <= 32.3m -> tối đa 13 row, số hiệu ISO <= 14)
   getMaxPlausibleRow(beamM = 27.6) {
-    const B = parseFloat(beamM) || 27.6;
-    const raw = Math.ceil(B / 2.35) + 2;
-    const evenCap = raw % 2 === 0 ? raw : raw + 1;
-    return Math.min(20, Math.max(12, evenCap));
+    const B = Math.min(32.3, Math.max(12, parseFloat(beamM) || 27.6));
+    const estRows = Math.round(B / 2.48);
+    const cap = estRows >= 12 ? 14 : (estRows >= 10 ? 12 : 10);
+    return Math.min(14, Math.max(10, cap));
   },
 
-  // Kiểm tra vị trí 6 số có phải tọa độ tàu hợp lệ theo ngưỡng hầm / boong & bề rộng tàu hay không
+  // Kiểm tra vị trí 6 số có phải tọa độ tàu hợp lệ theo giới hạn Cảng Tân Vũ (LOA <= 240m -> Bay <= 58, Row <= 14)
   // (Ngăn chặn số niêm chì 6 chữ số như 031746, 015768, 022022 làm méo sơ đồ hầm 2D/3D)
-  isValidVesselPos(p, holdMaxTier = 16, deckTierMin = 80, maxRowNum = 20) {
+  isValidVesselPos(p, holdMaxTier = 16, deckTierMin = 80, maxRowNum = 14) {
     if (!p) return false;
     const bNum = p.bayNum !== undefined ? p.bayNum : parseInt(p.bay, 10);
     const rNum = p.rowNum !== undefined ? p.rowNum : parseInt(p.row, 10);
     const tNum = p.tierNum !== undefined ? p.tierNum : parseInt(p.tier, 10);
-    if (isNaN(bNum) || bNum < 1 || bNum > 62) return false;
-    const rCap = Math.min(20, Math.max(8, parseInt(maxRowNum, 10) || 20));
+    if (isNaN(bNum) || bNum < 1 || bNum > 58) return false;
+    const rCap = Math.min(14, Math.max(8, parseInt(maxRowNum, 10) || 14));
     if (isNaN(rNum) || rNum < 0 || rNum > rCap) return false;
     if (isNaN(tNum) || tNum < 2 || tNum > 98 || tNum % 2 !== 0) return false;
     const maxH = Math.min(18, Math.max(2, parseInt(holdMaxTier, 10) || 16));
@@ -5460,10 +5544,10 @@ const DataAdapters = {
     const rows = Array.isArray(rawPayload) ? rawPayload : (rawPayload?.rows || []);
     const headers = rows.length ? Object.keys(rows[0]) : [];
     const lastColName = headers.includes('Cảng chuyển') ? 'Cảng chuyển' : (headers[headers.length - 1] || 'transfer_port');
-    return rows.map(r => {
+    const out = rows.map(r => {
       const cancelVal = r.cancel ?? r['Cancel'];
       const cStr = String(cancelVal ?? '').trim().toLowerCase();
-      const isCancelled = cancelVal === true || cancelVal === 1 || cStr === 'true' || cStr === '1' || cStr === 'x' || cStr === 'yes';
+      const isCancelled = cancelVal === true || cancelVal === 1 || cStr === 'true' || cStr === '1' || cStr === 'x' || cStr === 'yes' || cStr === 'checked';
       const tpRaw = String(r.transfer_port ?? r[lastColName] ?? '').trim().toUpperCase();
       const yardStatus = String(r.yard_status ?? r['Trạng thái Cont'] ?? '').trim();
       const isOffDock = tpRaw !== '' && tpRaw !== 'TV' && tpRaw !== 'VNTVP';
@@ -5486,6 +5570,14 @@ const DataAdapters = {
         is_off_dock: isOffDock
       };
     }).filter(x => x.cntr);
+
+    // Chống lỗi lệch cột checkbox từ Bot/Clipboard khiến >= 85% Final Loading bị đánh dấu nhầm là Cancel
+    const cancelCnt = out.filter(x => x.cancel).length;
+    if (out.length >= 20 && cancelCnt >= Math.ceil(out.length * 0.85)) {
+      console.warn(`[normalizeFinalLoading] Phát hiện ${cancelCnt}/${out.length} dòng bị Cancel bất thường -> Tự động khôi phục về hiệu lực.`);
+      out.forEach(x => { x.cancel = false; });
+    }
+    return out;
   },
 
   normalizeReserved(rawPayload) {
@@ -5738,7 +5830,13 @@ const UnifiedPoolBuilder = {
   },
 
   getCancelledList(st) {
-    return (st.finalLoading || []).filter(f => Boolean(f.cancel));
+    const activeJobCntrs = new Set(
+      (st.liveJobs || [])
+        .filter(j => (j.io === 'Export' || j.job_type === 'Xếp tàu' || /xuất\s*tàu/i.test(j.out_plan || '')) && (j.status === 'A' || j.status === 'B' || j.status === 'C'))
+        .map(j => this.normCntr(j.cntr))
+        .filter(Boolean)
+    );
+    return (st.finalLoading || []).filter(f => Boolean(f.cancel) && !activeJobCntrs.has(this.normCntr(f.cntr)));
   },
 
   build(st, deckTierMin = 80) {
@@ -5770,9 +5868,9 @@ const UnifiedPoolBuilder = {
       return map.get(cntr);
     };
 
-    // 1. Nạp danh sách chuẩn từ Final Loading List (không bị Cancel)
+    // 1. Nạp danh sách chuẩn từ Final Loading List (không bị Cancel thực sự)
     (st.finalLoading || []).forEach(f => {
-      if (f.cancel) return;
+      if (f.cancel && cancelledSet.has(this.normCntr(f.cntr))) return;
       const cur = ensure(f.cntr);
       if (!cur) return;
       cur.inFinal = true;
@@ -6451,6 +6549,21 @@ const AscSlotReconciler = {
         if (!hasSupportBelowNow(cand)) return;
 
         let sc = 0;
+        // Ràng buộc tầm với & chiều cao TK: nếu tàu không có QC (chỉ TK) hoặc hầm chỉ gán TK -> tránh xếp vào Row >= 10 mặt nước & Boong tầng 4-5
+        if (typeof CraneRailOrder !== 'undefined') {
+          const activeExpCr = (st.cranes || []).filter(cr => cr.active && !cr.paused && cr.mode !== 'IMPORT_ONLY');
+          const hasAnyQc = activeExpCr.some(cr => CraneRailOrder.isQcCrane(cr));
+          const holdOwners = activeExpCr.filter(cr => (cr.holds || []).includes(cand.holdNo));
+          const tkOnlyHold = holdOwners.length > 0 && holdOwners.every(cr => CraneRailOrder.isTkCrane(cr));
+          if (!hasAnyQc || tkOnlyHold) {
+            const rpTmp = st._reassignRowProfile || (st._reassignRowProfile = CraneRailOrder.getVesselRowProfile(st, { deck_tier_min: effDeckMin }));
+            const qInfo = CraneRailOrder.isQcOnlySlot(cand.p || cand.pos, rpTmp, st.berthingSide || 'PORT', cand.holdNo);
+            if (qInfo.qcOnly) {
+              if (!hasAnyQc) return; // Tàu không có QC -> loại cứng vị trí TK không làm được
+              sc -= 420;             // Hầm TK có QC trên tàu -> hạn chế tối đa phải gọi QC chạy rà
+            }
+          }
+        }
         // Ưu tiên 1: Vị trí ASC bị bỏ trống (do cont khác đã xếp lấp vào vị trí của cont này)
         sc += cand.source === 'VACANT_ASC' ? 320 : 120;
 
@@ -6585,7 +6698,8 @@ const HoldLayoutEngine = {
   },
 
   autoBuild(baysList, loaMeters = 172, desiredHoldCount = 0) {
-    const nums = Array.from(new Set((baysList || []).map(b => parseInt(b, 10)).filter(n => !isNaN(n) && n > 0 && n <= 62))).sort((a, b) => a - b);
+    loaMeters = Math.min(240, Math.max(60, parseFloat(loaMeters) || 172));
+    const nums = Array.from(new Set((baysList || []).map(b => parseInt(b, 10)).filter(n => !isNaN(n) && n > 0 && n <= 58))).sort((a, b) => a - b);
     const orderedBlocks = [];
 
     if (nums.length > 0) {
@@ -6644,7 +6758,7 @@ const HoldLayoutEngine = {
     const numBlocks = orderedBlocks.length;
     const targetHolds = desiredHoldCount > 0
       ? Math.max(1, Math.min(numBlocks, desiredHoldCount))
-      : Math.min(14, numBlocks);
+      : Math.min(13, numBlocks);
 
     const holds = [];
     for (let i = 0; i < targetHolds; i++) {
@@ -6706,9 +6820,9 @@ const HoldLayoutEngine = {
 
 const DraftAndTideEngine = {
   estimateTpcAndRate(lengthM, beamM) {
-    const L = Math.max(60, parseFloat(lengthM) || 172);
-    const B = Math.max(12, parseFloat(beamM) || 27.6);
-    const tpc = (L * B * 0.82 * 1.025) / 100;
+    const L = Math.min(240, Math.max(60, parseFloat(lengthM) || 172));
+    const B = Math.min(32.3, Math.max(12, parseFloat(beamM) || 27.6));
+    const tpc = (L * B * 0.80 * 1.025) / 100;
     const contPer10cm = Math.max(8, Math.round((tpc * 10) / 14));
     return { tpc, contPer10cm };
   },
@@ -6790,8 +6904,8 @@ const DraftAndTideEngine = {
   },
 
   calculateLiveDraft(cfg, exportPool, holdConfig, tideRecord) {
-    const L = parseFloat(cfg.length_m) || 172;
-    const B = parseFloat(cfg.beam_m) || 27.6;
+    const L = Math.min(240, Math.max(60, parseFloat(cfg.length_m) || 172));
+    const B = Math.min(32.3, Math.max(12, parseFloat(cfg.beam_m) || 27.6));
     const { tpc } = this.estimateTpcAndRate(L, B);
     const contPer10cm = Math.max(5, parseFloat(cfg.cont_per_10cm) || 28);
     const geom = this.getLongitudinalGeometry(cfg, holdConfig);
@@ -7022,7 +7136,7 @@ const VesselStabilityEngine = {
           holdNo: hNo,
           expPortCnt: 0, expStbdCnt: 0, expPortW: 0, expStbdW: 0,
           impDischPortCnt: 0, impDischStbdCnt: 0, impDischPortW: 0, impDischStbdW: 0,
-          impRemPortCnt: 0, impRemStbdCnt: 0
+          impRemPortCnt: 0, impRemStbdCnt: 0, impRemPortW: 0, impRemStbdW: 0
         };
       }
       return perHold[hNo];
@@ -7045,50 +7159,49 @@ const VesselStabilityEngine = {
     validImpRemaining.forEach(({ rn, w, holdNo, armM }) => {
       addToBucket(impRem, rn, w, armM);
       const h = ensureH(holdNo);
-      if (rn > 0 && rn % 2 === 0) { h.impRemPortCnt++; }
-      else if (rn > 0) { h.impRemStbdCnt++; }
+      if (rn > 0 && rn % 2 === 0) { h.impRemPortCnt++; h.impRemPortW += w; }
+      else if (rn > 0) { h.impRemStbdCnt++; h.impRemStbdW += w; }
     });
 
     const hasExpLoaded = validExpLoaded.length > 0;
     const hasImpDischarged = validImpDischarged.length > 0;
     const hasWorked = hasExpLoaded || hasImpDischarged;
 
-    // 3. Tác động RÒNG từ MỐC CÂN BẰNG LÚC TÀU ĐẾN (= 0 khi chưa dỡ / chưa xếp):
-    //    • Xếp Xuất bên Trái (+w Trái) làm nặng Trái; Dỡ Nhập bên Trái (-w Trái) làm nhẹ Trái → nặng Phải!
-    //    • Do đó: diff > 0 = nặng Mạn Trái (Port); diff < 0 = nặng Mạn Phải (Starboard).
-    const expLatCnt = expLoaded.portCnt - expLoaded.stbdCnt;
-    const expLatW = +(expLoaded.portW - expLoaded.stbdW).toFixed(1);
-    const expLatM = +(expLoaded.portM - expLoaded.stbdM).toFixed(1);
-
-    const impDischLatCnt = impDisch.stbdCnt - impDisch.portCnt;
-    const impDischLatW = +(impDisch.stbdW - impDisch.portW).toFixed(1);
-    const impDischLatM = +(impDisch.stbdM - impDisch.portM).toFixed(1);
-
-    const diffCount = expLatCnt + impDischLatCnt;
-    const absDiffCount = Math.abs(diffCount);
-    const diffWeight = +(expLatW + impDischLatW).toFixed(1);
-    const absDiffWeight = Math.abs(diffWeight);
-    const netMomentTm = +(expLatM + impDischLatM).toFixed(1);
-    const absMomentTm = Math.abs(netMomentTm);
-
-    // Hàng đang nằm thực tế trên tàu (chỉ để tham khảo; không dùng tính nghiêng vì lúc đến đã cân bằng nhờ ROB/ballast)
+    // 3. TÍNH ĐỘ LỆCH CHUNG SO VỚI TRẠNG THÁI XẾP ĐỀU ĐỐI XỨNG CHUẨN CỦA TÀU:
+    //    • Tàu đến cảng trước khi dỡ có thể đã lệch nhẹ manifest nhưng có hệ thống ballast cân bằng.
+    //    • Vì vậy khi đang dỡ & xếp, chỉ tính độ lệch trực tiếp trên LƯỢNG HÀNG ĐANG NẰM TRÊN TÀU (Xuất đã xếp C + Nhập chưa dỡ A/B)
+    //      so với trạng thái hoàn hảo đối xứng Trái = Phải (không cộng dồn chênh lệch cố hữu của hàng Nhập đã dỡ sạch!).
+    //    • diff > 0 = nặng Mạn Trái (Port · Row chẵn); diff < 0 = nặng Mạn Phải (Starboard · Row lẻ).
     const onBoardPortCount = expLoaded.portCnt + impRem.portCnt;
     const onBoardStbdCount = expLoaded.stbdCnt + impRem.stbdCnt;
     const onBoardPortWeight = +(expLoaded.portW + impRem.portW).toFixed(1);
     const onBoardStbdWeight = +(expLoaded.stbdW + impRem.stbdW).toFixed(1);
+    const onBoardPortM = expLoaded.portM + impRem.portM;
+    const onBoardStbdM = expLoaded.stbdM + impRem.stbdM;
+
+    const expLatM = +(expLoaded.portM - expLoaded.stbdM).toFixed(1);
+    const impDischLatM = +(impRem.portM - impRem.stbdM).toFixed(1);
+
+    const diffCount = onBoardPortCount - onBoardStbdCount;
+    const absDiffCount = Math.abs(diffCount);
+    const diffWeight = +(onBoardPortWeight - onBoardStbdWeight).toFixed(1);
+    const absDiffWeight = Math.abs(diffWeight);
+    const netMomentTm = +(onBoardPortM - onBoardStbdM).toFixed(1);
+    const absMomentTm = Math.abs(netMomentTm);
 
     const draft = DraftAndTideEngine.calculateLiveDraft(cfg, pool, holds, st.todayTide);
-    const L = Math.max(60, parseFloat(cfg.length_m) || 172);
-    const B = Math.max(12, parseFloat(cfg.beam_m) || 27.6);
+    const L = Math.min(240, Math.max(60, parseFloat(cfg.length_m) || 172));
+    const B = Math.min(32.3, Math.max(12, parseFloat(cfg.beam_m) || 27.6));
     const meanDraft = (draft.draftF + draft.draftA) / 2;
-    const displacementT = Math.max(3000, L * B * meanDraft * 0.68 * 1.025);
-    const estGm = 1.45;
+    // Đội tàu Tân Vũ <= 55.000 DWT (lượng giãn nước đầy tải tối đa ~68.000T); GM thực tế tại cầu ~0.072 * B (1.4–2.6m)
+    const displacementT = Math.min(68000, Math.max(3000, L * B * meanDraft * 0.68 * 1.025));
+    const estGm = Math.max(1.4, Math.min(2.6, +(B * 0.072).toFixed(2)));
     const estHeelDeg = hasWorked ? +((Math.atan(absMomentTm / (displacementT * estGm)) * 180) / Math.PI).toFixed(2) : 0;
 
-    // Hầm cục bộ lệch mạn (chỉ tính từ biến thiên Dỡ + Xếp so với lúc tàu đến cân bằng)
+    // Hầm cục bộ lệch mạn: tính trực tiếp trên hàng đang nằm trong hầm (Xuất C + Nhập chưa dỡ) so với đối xứng chuẩn
     const skewedHolds = Object.values(perHold).map(h => {
-      const dc = (h.expPortCnt - h.expStbdCnt) + (h.impDischStbdCnt - h.impDischPortCnt);
-      const dw = +((h.expPortW - h.expStbdW) + (h.impDischStbdW - h.impDischPortW)).toFixed(1);
+      const dc = (h.expPortCnt + h.impRemPortCnt) - (h.expStbdCnt + h.impRemStbdCnt);
+      const dw = +((h.expPortW + h.impRemPortW) - (h.expStbdW + h.impRemStbdW)).toFixed(1);
       return {
         ...h,
         diffCnt: dc,
@@ -7716,6 +7829,7 @@ const DispatchEngine = {
 
   getRecommendationsByCrane(st, pool, opts, draftMetrics) {
     const deckTierMin = parseInt(opts.deckTierMin, 10) || 80;
+    st._cachedRowProfile = CraneRailOrder.getVesselRowProfile(st, { deck_tier_min: deckTierMin });
     const holdConfig = st.holdConfig || [];
     const totalHolds = Math.max(1, holdConfig.length);
     const readyB = pool.filter(x => x.jobStatus === 'B' && !x.instFlags?.isStandby);
@@ -7825,12 +7939,41 @@ const DispatchEngine = {
         }
       }
 
-      return { ...c, holdNo, bottomOk, score, reasons };
+      // Kiểm tra ràng buộc tầm với & chiều cao QC/TK: Row >= 10 mặt nước & Boong tầng 4-5 bắt buộc QC
+      const rowProfile = st._cachedRowProfile || (st._cachedRowProfile = CraneRailOrder.getVesselRowProfile(st, { deck_tier_min: deckTierMin }));
+      const qcInfo = CraneRailOrder.isQcOnlySlot(p, rowProfile, st.berthingSide || 'PORT', holdNo);
+      if (qcInfo.isOuterWatersideRow) {
+        // Pha 1 (tàu >= 10 row): ưu tiên QC rà xếp trước các row >= 10 phía mặt nước để tránh hàng trong che tầm
+        score += 65;
+        reasons.push(`🌊 QC rà Row #${qcInfo.rowFromQuay} mặt nước trước`);
+      } else if (qcInfo.isHighDeckTier) {
+        // Pha 3: Boong tầng 4-5 bắt buộc QC rà chốt (sau khi tầng 1-3 dưới đã có chân đỡ)
+        reasons.push(`⬆️ QC rà Boong tầng ${qcInfo.deckLevel}`);
+      }
+
+      return { ...c, holdNo, bottomOk, score, reasons, qcOnlyInfo: qcInfo };
     }).sort((a, b) => b.score - a.score);
 
     const exportCranes = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active && !c.paused && c.mode !== 'IMPORT_ONLY'));
+    const qcExportCranes = exportCranes.filter(c => CraneRailOrder.isQcCrane(c));
+    const orderedHolds = CraneRailOrder.getOrderedHoldsAlongQuay(holdConfig, st.berthingSide);
+    const posOfHold = (hNo) => orderedHolds.findIndex(h => h.hold === hNo);
     const ascPodHoldMap = (typeof buildAscPodHoldMap === 'function') ? buildAscPodHoldMap(st, deckTierMin) : {};
     const assignedCntrs = new Set();
+
+    // Tìm QC gần nhất theo vị trí dọc cầu để rà các cont QC-ONLY (Row >= 10 mặt nước / Boong tầng 4-5) nằm trong hầm của TK
+    const findNearestQcForHold = (hNo) => {
+      if (!qcExportCranes.length) return null;
+      const hp = posOfHold(hNo);
+      let best = qcExportCranes[0];
+      let bestDist = Infinity;
+      qcExportCranes.forEach(qc => {
+        const qPos = (qc.holds || []).map(posOfHold).filter(x => x >= 0);
+        const dist = qPos.length && hp >= 0 ? Math.min(...qPos.map(x => Math.abs(x - hp))) : 99;
+        if (dist < bestDist) { bestDist = dist; best = qc; }
+      });
+      return best;
+    };
 
     // Suy diễn hầm từ cùng POD trên .ASC cho các cont chưa có plannedPos (holdNo === 0)
     const scoredResolved = scored.map(item => {
@@ -7842,14 +7985,42 @@ const DispatchEngine = {
       return item;
     });
 
-    const results = exportCranes.map(crane => {
+    // Bước 1: Gán cont thuộc hầm của từng cẩu; CHẶN CỨNG không giao cont QC-ONLY (Row>=10 mặt nước / Boong tầng 4-5) cho TK!
+    const bucketByCraneId = {};
+    exportCranes.forEach(c => { bucketByCraneId[c.id] = []; });
+
+    exportCranes.forEach(crane => {
       const assigned = new Set(crane.holds || []);
-      const list = scoredResolved.filter(item => {
-        if (assignedCntrs.has(item.cntr)) return false;
-        if (item.instFlags?.forcedBay) return assigned.has(HoldLayoutEngine.getHoldByBay(item.instFlags.forcedBay, holdConfig));
-        return item.holdNo > 0 && assigned.has(item.holdNo);
+      const isTk = CraneRailOrder.isTkCrane(crane);
+      scoredResolved.forEach(item => {
+        if (assignedCntrs.has(item.cntr)) return;
+        const targetHold = item.instFlags?.forcedBay
+          ? HoldLayoutEngine.getHoldByBay(item.instFlags.forcedBay, holdConfig)
+          : item.holdNo;
+        if (!(targetHold > 0 && assigned.has(targetHold))) return;
+
+        if (isTk && item.qcOnlyInfo?.qcOnly) {
+          // TK không làm được vị trí này -> tự chuyển sang QC gần nhất để rà (không báo chéo ray)
+          const sweepQc = findNearestQcForHold(targetHold);
+          if (sweepQc && bucketByCraneId[sweepQc.id]) {
+            const sweepItem = {
+              ...item,
+              qcSweepFromTk: crane.id,
+              reasons: [...(item.reasons || []), `🏗️ QC rà thay ${crane.id} (${item.qcOnlyInfo.reasons.join(' + ')})`]
+            };
+            bucketByCraneId[sweepQc.id].push(sweepItem);
+            assignedCntrs.add(item.cntr);
+          }
+          return;
+        }
+
+        bucketByCraneId[crane.id].push(item);
+        assignedCntrs.add(item.cntr);
       });
-      list.forEach(item => assignedCntrs.add(item.cntr));
+    });
+
+    const results = exportCranes.map(crane => {
+      const list = (bucketByCraneId[crane.id] || []).sort((a, b) => b.score - a.score);
       return { crane, totalReadyInHolds: list.length, topItems: list.slice(0, 6) };
     });
 
@@ -7928,10 +8099,19 @@ const CraneRailOrder = {
     const id = String(craneId || '').trim().toUpperCase();
     const idx = PRESET_CRANES.indexOf(id);
     if (idx >= 0) return idx;
-    // Thiết bị tùy chỉnh thêm tay: xếp sau danh sách chuẩn theo thứ tự chữ cái
     let hash = 0;
     for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) % 900;
     return 100 + hash;
+  },
+
+  isQcCrane(craneOrId) {
+    const id = typeof craneOrId === 'string' ? craneOrId : (craneOrId?.id || '');
+    return /^QC/i.test(String(id).trim());
+  },
+
+  isTkCrane(craneOrId) {
+    const id = typeof craneOrId === 'string' ? craneOrId : (craneOrId?.id || '');
+    return /^TK/i.test(String(id).trim());
   },
 
   sortCranesOnRail(cranesList) {
@@ -7955,7 +8135,189 @@ const CraneRailOrder = {
     return ordered.findIndex(h => h.hold === holdNo);
   },
 
-  // Tự động chia đều các Hầm dọc thân tàu cho các Cẩu đang hoạt động theo ĐÚNG THỨ TỰ RAY (không bao giờ chéo ray!)
+  // Quét biên dạng Row (bề ngang tàu) và nền Tier boong thực tế của tàu (chuẩn Tân Vũ <= 13 Row, LOA <= 240m)
+  getVesselRowProfile(st, cfg = null) {
+    const beam = Math.min(32.3, Math.max(12, parseFloat(cfg?.beam_m || document.getElementById('cfgBeam')?.value) || 27.6));
+    const effDeckMin = Math.max(60, parseInt(cfg?.deck_tier_min || document.getElementById('cfgDeckTier')?.value, 10) || 80);
+    const maxHoldTier = Math.max(12, parseInt(cfg?.hold_max_tier || document.getElementById('cfgHoldMaxTier')?.value, 10) || 12);
+    const maxRowCap = DataAdapters.getMaxPlausibleRow(beam);
+    const holds = st?.holdConfig || [];
+
+    let hasRow00 = false;
+    let maxEvenRow = 0;
+    let maxOddRow = 0;
+    const deckBaseByHold = {};
+    let globalDeckBase = Infinity;
+
+    const scanPos = (posStr) => {
+      const p = DataAdapters.parsePos6(posStr, effDeckMin);
+      if (!p || !DataAdapters.isValidVesselPos(p, Math.max(16, maxHoldTier), Math.min(80, effDeckMin), maxRowCap)) return;
+      const rn = parseInt(p.row, 10);
+      if (rn === 0) hasRow00 = true;
+      else if (rn % 2 === 0 && rn > maxEvenRow) maxEvenRow = rn;
+      else if (rn % 2 === 1 && rn > maxOddRow) maxOddRow = rn;
+      if (p.tierNum >= effDeckMin) {
+        if (p.tierNum < globalDeckBase) globalDeckBase = p.tierNum;
+        const hNo = HoldLayoutEngine.getHoldByBay(p.bay, holds);
+        if (hNo > 0 && (!deckBaseByHold[hNo] || p.tierNum < deckBaseByHold[hNo])) {
+          deckBaseByHold[hNo] = p.tierNum;
+        }
+      }
+    };
+
+    (st?.sbpImport || []).forEach(x => scanPos(x.pos));
+    (st?.preStowagePlan || []).forEach(x => scanPos(x.pos));
+    (st?.liveJobs || []).forEach(x => scanPos(x.pos));
+
+    // Nếu chưa có dữ liệu tọa độ -> ước lượng số Row từ Beam (tàu Tân Vũ <= 32.3m -> 8..13 row)
+    if (maxEvenRow === 0 && maxOddRow === 0) {
+      const estTotal = Math.min(13, Math.max(7, Math.round(beam / 2.48)));
+      hasRow00 = (estTotal % 2 === 1);
+      const half = Math.floor(estTotal / 2);
+      maxEvenRow = half * 2;
+      maxOddRow = Math.max(1, half * 2 - 1);
+    } else {
+      // Đảm bảo đối xứng hai mạn khi dựng thước Row
+      const pairMax = Math.max(Math.floor(maxEvenRow / 2), Math.ceil(maxOddRow / 2));
+      maxEvenRow = Math.max(2, pairMax * 2);
+      maxOddRow = Math.max(1, pairMax * 2 - 1);
+    }
+
+    // Dựng mảng thứ tự vật lý từ Mạn Trái (Port) -> Giữa -> Mạn Phải (Starboard)
+    // VD 12 row: [12, 10, 8, 6, 4, 2, 1, 3, 5, 7, 9, 11]
+    // VD 11 row: [10, 8, 6, 4, 2, 0, 1, 3, 5, 7, 9]
+    const portToStbd = [];
+    for (let r = maxEvenRow; r >= 2; r -= 2) portToStbd.push(r);
+    if (hasRow00) portToStbd.push(0);
+    for (let r = 1; r <= maxOddRow; r += 2) portToStbd.push(r);
+
+    const totalRows = portToStbd.length;
+    const defaultDeckBase = Number.isFinite(globalDeckBase) ? globalDeckBase : (effDeckMin === 80 ? 82 : effDeckMin);
+
+    return {
+      hasRow00,
+      maxEvenRow,
+      maxOddRow,
+      portToStbd,
+      totalRows,
+      isWide10Plus: totalRows >= 10,
+      effDeckMin,
+      defaultDeckBase,
+      deckBaseByHold
+    };
+  },
+
+  // Tính thứ tự Row tính từ MÉP CẦU RA PHÍA MẶT NƯỚC (1 = sát cầu nhất, tăng dần ra phía mặt nước/sông)
+  // • Cập Mạn Trái (PORT): Mạn Trái áp cầu -> Row 1..9 gần cầu, Row #10, #11, #12... ngoài phía mặt nước (Mạn Phải / Row lẻ ngoài cùng)
+  // • Cập Mạn Phải (STARBOARD): Mạn Phải áp cầu -> Row 1..9 gần cầu, Row #10, #11, #12... ngoài phía mặt nước (Mạn Trái / Row chẵn ngoài cùng)
+  getRowFromQuay(rowNum, rowProfile, berthingSide = 'PORT') {
+    const rn = parseInt(rowNum, 10);
+    if (isNaN(rn) || !rowProfile || !rowProfile.portToStbd?.length) return 1;
+    const seq = berthingSide === 'STARBOARD' ? [...rowProfile.portToStbd].reverse() : rowProfile.portToStbd;
+    const idx = seq.indexOf(rn);
+    if (idx >= 0) return idx + 1;
+    // Nếu rn nằm ngoài biên đã quét -> suy theo phía áp cầu / mặt nước
+    const isPortRow = (rn > 0 && rn % 2 === 0);
+    const isWaterside = berthingSide === 'STARBOARD' ? isPortRow : (!isPortRow && rn > 0);
+    return isWaterside ? Math.max(10, seq.length + 1) : 1;
+  },
+
+  // Tính số tầng trên boong (1, 2, 3, 4, 5...) theo nền Tier boong thực tế của hầm/tàu
+  getDeckLevel(tierNum, deckBaseTier = 82) {
+    const tn = parseInt(tierNum, 10);
+    const base = parseInt(deckBaseTier, 10) || 82;
+    if (isNaN(tn) || tn < base) return 0;
+    return Math.floor((tn - base) / 2) + 1;
+  },
+
+  // Đánh giá 1 vị trí tàu có BẮT BUỘC dùng QC (TK KHÔNG LÀM ĐƯỢC) hay không:
+  // 1) Row từ thứ 10 trở đi tính từ cầu ra phía mặt nước (rowFromQuay >= 10) -> TK không với tới
+  // 2) Container trên boong từ tầng 4 trở lên (tầng 4, 5, 6: deckLevel >= 4) -> TK không vươn cao tới (áp dụng cả tàu <10 row lẫn >=10 row)
+  isQcOnlySlot(posOrParsed, rowProfile, berthingSide = 'PORT', holdNo = 0) {
+    const effDeckMin = rowProfile?.effDeckMin || 80;
+    const p = (posOrParsed && typeof posOrParsed === 'object' && posOrParsed.bay)
+      ? posOrParsed
+      : DataAdapters.parsePos6(posOrParsed, effDeckMin);
+    if (!p) {
+      return { qcOnly: false, isOuterWatersideRow: false, isHighDeckTier: false, rowFromQuay: 0, deckLevel: 0, reasons: [] };
+    }
+    const rowFromQuay = this.getRowFromQuay(p.row, rowProfile, berthingSide);
+    const isOuterWatersideRow = Boolean(rowProfile && rowProfile.totalRows >= 10 && rowFromQuay >= 10);
+    const deckBase = (holdNo > 0 && rowProfile?.deckBaseByHold?.[holdNo])
+      ? rowProfile.deckBaseByHold[holdNo]
+      : (rowProfile?.defaultDeckBase || 82);
+    const isDeck = p.tierNum >= effDeckMin;
+    const deckLevel = isDeck ? this.getDeckLevel(p.tierNum, deckBase) : 0;
+    const isHighDeckTier = isDeck && deckLevel >= 4;
+
+    const reasons = [];
+    if (isOuterWatersideRow) reasons.push(`Row #${rowFromQuay} mặt nước (ISO R${p.row})`);
+    if (isHighDeckTier) reasons.push(`Boong tầng ${deckLevel} (T${p.tier})`);
+    return {
+      qcOnly: isOuterWatersideRow || isHighDeckTier,
+      isOuterWatersideRow,
+      isHighDeckTier,
+      rowFromQuay,
+      deckLevel,
+      reasons
+    };
+  },
+
+  // Thống kê khối lượng QC-ONLY (Row >= 10 mặt nước / Boong tầng 4-5) vs TK làm được trong từng Hầm
+  getHoldQcTkBreakdown(holdNo, st, pool, rowProfile) {
+    const holds = st?.holdConfig || [];
+    const hObj = holds.find(h => h.hold === holdNo);
+    const baySet = new Set(hObj?.bays || []);
+    const berthSide = st?.berthingSide || 'PORT';
+    const rp = rowProfile || this.getVesselRowProfile(st);
+
+    let impQcOnlyRem = 0, impTkRem = 0, expQcOnlyRem = 0, expTkRem = 0;
+    let outerRowRem = 0, highDeckRem = 0;
+
+    (st?.liveJobs || []).forEach(j => {
+      const isImp = j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '');
+      if (!isImp || String(j.status || '').toUpperCase() === 'C') return;
+      const p = DataAdapters.parsePos6(j.pos, rp.effDeckMin);
+      if (!p || !baySet.has(p.bay)) return;
+      const info = this.isQcOnlySlot(p, rp, berthSide, holdNo);
+      if (info.qcOnly) {
+        impQcOnlyRem++;
+        if (info.isOuterWatersideRow) outerRowRem++;
+        if (info.isHighDeckTier) highDeckRem++;
+      } else {
+        impTkRem++;
+      }
+    });
+
+    const opsPool = getOperationalExportPool(pool || [], Boolean(st?.includeNoJobInHolds));
+    opsPool.forEach(c => {
+      if (c.jobStatus === 'C') return;
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, rp.effDeckMin);
+      if (!p || !baySet.has(p.bay)) return;
+      const info = this.isQcOnlySlot(p, rp, berthSide, holdNo);
+      if (info.qcOnly) {
+        expQcOnlyRem++;
+        if (info.isOuterWatersideRow) outerRowRem++;
+        if (info.isHighDeckTier) highDeckRem++;
+      } else {
+        expTkRem++;
+      }
+    });
+
+    return {
+      holdNo,
+      impQcOnlyRem,
+      impTkRem,
+      expQcOnlyRem,
+      expTkRem,
+      totalQcOnlyRem: impQcOnlyRem + expQcOnlyRem,
+      totalTkRem: impTkRem + expTkRem,
+      outerRowRem,
+      highDeckRem
+    };
+  },
+
+  // Tự động chia Hầm dọc thân tàu theo ĐÚNG THỨ TỰ RAY (có tối ưu khi xen kẽ QC và TK trên tàu <10 row & >=10 row)
   autoDistributeHolds(st) {
     const orderedHolds = this.getOrderedHoldsAlongQuay(st.holdConfig, st.berthingSide);
     if (!orderedHolds.length) return;
@@ -7967,14 +8329,73 @@ const CraneRailOrder = {
     const totalH = orderedHolds.length;
     const k = targetList.length;
 
-    targetList.forEach((crane, idx) => {
-      const start = Math.floor((idx * totalH) / k);
-      const end = Math.floor(((idx + 1) * totalH) / k);
-      const slice = orderedHolds.slice(start, Math.max(start + 1, end));
-      crane.holds = slice.map(h => h.hold);
+    const cfg = typeof getLiveVesselCfg === 'function' ? getLiveVesselCfg() : { deck_tier_min: 80, hold_max_tier: 12, beam_m: 27.6 };
+    const pool = (typeof UnifiedPoolBuilder !== 'undefined' && st.finalLoading) ? UnifiedPoolBuilder.build(st, cfg.deck_tier_min) : [];
+    const rp = this.getVesselRowProfile(st, cfg);
+
+    // Tính trọng số công việc cho từng hầm theo thứ tự trên cầu
+    const holdWeights = orderedHolds.map(h => {
+      const bd = this.getHoldQcTkBreakdown(h.hold, st, pool, rp);
+      return {
+        hold: h.hold,
+        total: Math.max(1, bd.totalQcOnlyRem + bd.totalTkRem),
+        qcOnly: bd.totalQcOnlyRem,
+        tkRem: bd.totalTkRem
+      };
     });
 
-    // Cẩu chỉ làm nhập (IMPORT_ONLY): gán vào vùng hầm đúng vị trí tương đối trên ray của nó (không chéo cẩu khác)
+    const hasMixedQcTk = targetList.some(c => this.isQcCrane(c)) && targetList.some(c => this.isTkCrane(c));
+    if (!hasMixedQcTk || totalH <= k) {
+      targetList.forEach((crane, idx) => {
+        const start = Math.floor((idx * totalH) / k);
+        const end = Math.floor(((idx + 1) * totalH) / k);
+        const slice = orderedHolds.slice(start, Math.max(start + 1, end));
+        crane.holds = slice.map(h => h.hold);
+      });
+    } else {
+      // Chia dải liên tiếp theo đúng trục ray, cân bằng tổng tải & đẩy hầm nhiều Row>=10 / Boong tầng 4-5 về phía QC kề bên
+      const totalW = holdWeights.reduce((s, x) => s + x.total, 0);
+      const craneCaps = targetList.map(c => Math.max(15, Number(c.rate) || (this.isQcCrane(c) ? 27 : 24)));
+      const totalCap = craneCaps.reduce((s, x) => s + x, 0);
+
+      let cursor = 0;
+      const bounds = [];
+      for (let i = 0; i < k; i++) {
+        const remCranes = k - i - 1;
+        const maxEnd = totalH - remCranes;
+        if (i === k - 1) {
+          bounds.push([cursor, totalH]);
+          break;
+        }
+        const targetShare = (craneCaps[i] / totalCap) * totalW;
+        let acc = 0;
+        let end = cursor + 1;
+        while (end < maxEnd) {
+          acc += holdWeights[end - 1].total;
+          const nextH = holdWeights[end];
+          // Nếu cẩu hiện tại là QC & hầm kế tiếp nặng hàng QC-ONLY (>35%), ưu tiên gom vào QC nếu không vượt quá 1.25x tải mục tiêu
+          const qcPullBonus = (this.isQcCrane(targetList[i]) && this.isTkCrane(targetList[i + 1]) && nextH.qcOnly >= Math.max(4, nextH.total * 0.35))
+            ? targetShare * 0.25 : 0;
+          // Nếu cẩu hiện tại là TK & hầm kế tiếp nặng QC-ONLY, dừng sớm nhường cho QC kế bên
+          const tkYieldPenalty = (this.isTkCrane(targetList[i]) && this.isQcCrane(targetList[i + 1]) && nextH.qcOnly >= Math.max(4, nextH.total * 0.35))
+            ? -targetShare * 0.22 : 0;
+          if (acc + nextH.total * 0.5 <= targetShare + qcPullBonus + tkYieldPenalty) {
+            end++;
+          } else {
+            break;
+          }
+        }
+        bounds.push([cursor, end]);
+        cursor = end;
+      }
+
+      targetList.forEach((crane, idx) => {
+        const [s, e] = bounds[idx] || [0, 1];
+        crane.holds = orderedHolds.slice(s, Math.max(s + 1, e)).map(h => h.hold);
+      });
+    }
+
+    // Cẩu chỉ làm nhập (IMPORT_ONLY): gán vào vùng hầm đúng vị trí tương đối trên ray
     activeAll.filter(c => c.mode === 'IMPORT_ONLY').forEach(impCrane => {
       const rIdx = activeAll.findIndex(x => x.id === impCrane.id);
       const approxPos = Math.min(totalH - 1, Math.floor((rIdx / activeAll.length) * totalH));
@@ -7983,21 +8404,77 @@ const CraneRailOrder = {
     });
   },
 
-  // Kiểm tra xem có 2 cẩu nào đang được gán Hầm bị chéo / ngược thứ tự vật lý trên ray hay không
-  detectCrossingConflicts(st) {
+  // Kiểm tra xung đột chéo ray thực tế:
+  // • Khi tàu có cả QC và TK cùng làm: nếu QC vào hầm của TK CHỈ ĐỂ RÀ các vị trí Row >= 10 phía mặt nước
+  //   hoặc container Boong tầng 4–5 (TK không với/vươn tới được), TUYỆT ĐỐI KHÔNG tính là lỗi chéo ray!
+  detectCrossingConflicts(st, pool = null) {
     const orderedHolds = this.getOrderedHoldsAlongQuay(st.holdConfig, st.berthingSide);
     const posOf = (hNo) => orderedHolds.findIndex(h => h.hold === hNo);
     const activeExport = this.sortCranesOnRail((st.cranes || []).filter(c => c.active && !c.paused && c.mode !== 'IMPORT_ONLY'));
     const conflicts = [];
+    const qcSweepHolds = [];
+
+    const hasQc = activeExport.some(c => this.isQcCrane(c));
+    const hasTk = activeExport.some(c => this.isTkCrane(c));
+    const cfg = typeof getLiveVesselCfg === 'function' ? getLiveVesselCfg() : { deck_tier_min: 80, hold_max_tier: 12, beam_m: 27.6 };
+    const effPool = pool || window._latestExportPool || [];
+    const rp = (hasQc && hasTk) ? this.getVesselRowProfile(st, cfg) : null;
+
+    // Kiểm tra 1 hầm có cần QC rà (có hàng Row >= 10 phía mặt nước hoặc Boong tầng 4-5) hay không
+    const holdNeedsQcSweep = (hNo) => {
+      if (!hasQc || !hasTk || !rp) return false;
+      const bd = this.getHoldQcTkBreakdown(hNo, st, effPool, rp);
+      if (bd.totalQcOnlyRem > 0) return true;
+      // Kiểm tra thêm cả các job đã hoàn tất C của QC ở Row >= 10 / tầng 4-5 trong hầm đó (khi tàu đang rà xong)
+      const hObj = (st.holdConfig || []).find(h => h.hold === hNo);
+      const baySet = new Set(hObj?.bays || []);
+      const berthSide = st.berthingSide || 'PORT';
+      return (st.liveJobs || []).some(j => {
+        if (!this.isQcCrane(j.crane)) return false;
+        const p = DataAdapters.parsePos6(j.pos, rp.effDeckMin);
+        if (!p || !baySet.has(p.bay)) return false;
+        return this.isQcOnlySlot(p, rp, berthSide, hNo).qcOnly;
+      });
+    };
 
     for (let i = 0; i < activeExport.length - 1; i++) {
       const up = activeExport[i];
       const down = activeExport[i + 1];
-      const upPositions = (up.holds || []).map(posOf).filter(p => p >= 0);
-      const downPositions = (down.holds || []).map(posOf).filter(p => p >= 0);
-      if (upPositions.length && downPositions.length) {
-        const upMax = Math.max(...upPositions);
-        const downMin = Math.min(...downPositions);
+      const upHolds = (up.holds || []).filter(h => posOf(h) >= 0);
+      const downHolds = (down.holds || []).filter(h => posOf(h) >= 0);
+      if (!upHolds.length || !downHolds.length) continue;
+
+      const isQcTkPair = (this.isQcCrane(up) && this.isTkCrane(down)) || (this.isTkCrane(up) && this.isQcCrane(down));
+      const qcCrane = this.isQcCrane(up) ? up : down;
+      const tkCrane = this.isTkCrane(up) ? up : down;
+
+      let effUpPositions = upHolds.map(posOf);
+      let effDownPositions = downHolds.map(posOf);
+
+      if (isQcTkPair) {
+        // Loại bỏ khỏi phép kiểm tra chéo ray những hầm mà QC chỉ vào rà Row >= 10 mặt nước / Boong tầng 4-5 trong vùng TK
+        const tkPosList = (tkCrane.holds || []).map(posOf).filter(p => p >= 0);
+        const tkMinP = tkPosList.length ? Math.min(...tkPosList) : -1;
+        const tkMaxP = tkPosList.length ? Math.max(...tkPosList) : -1;
+
+        const filteredQcHolds = (qcCrane.holds || []).filter(hNo => {
+          const p = posOf(hNo);
+          if (p < 0) return false;
+          const overlapsTkZone = (this.isQcCrane(up) && p >= tkMinP) || (this.isQcCrane(down) && p <= tkMaxP);
+          if (overlapsTkZone && holdNeedsQcSweep(hNo)) {
+            qcSweepHolds.push({ qcId: qcCrane.id, tkId: tkCrane.id, holdNo: hNo });
+            return false; // Không tính là chéo ray vì QC rà Row >= 10 mặt nước / Boong tầng 4-5
+          }
+          return true;
+        });
+
+        if (this.isQcCrane(up)) effUpPositions = filteredQcHolds.map(posOf);
+        else effDownPositions = filteredQcHolds.map(posOf);
+      }
+
+      if (effUpPositions.length && effDownPositions.length) {
+        const upMax = Math.max(...effUpPositions);
+        const downMin = Math.min(...effDownPositions);
         if (upMax > downMin) {
           conflicts.push({
             upstreamCrane: up.id,
@@ -8007,6 +8484,7 @@ const CraneRailOrder = {
         }
       }
     }
+    conflicts._qcSweepHolds = qcSweepHolds;
     return conflicts;
   }
 };
@@ -8223,7 +8701,7 @@ const CraneEngine = {
     const orderedHolds = CraneRailOrder.getOrderedHoldsAlongQuay(st.holdConfig, st.berthingSide);
     const posOfHold = (hNo) => orderedHolds.findIndex(h => h.hold === hNo);
     const railActiveCranes = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active));
-    const railCrossingConflicts = CraneRailOrder.detectCrossingConflicts(st);
+    const railCrossingConflicts = CraneRailOrder.detectCrossingConflicts(st, pool);
 
     const reallocSuggestions = [];
     railActiveCranes.forEach((c, rIdx) => {
@@ -8931,7 +9409,30 @@ const OffDockFleetAndQcEngine = {
     const tkWarnings = [];
     const qcShiftAdvices = [];
 
-    // Đã bỏ cảnh báo tầm với TK theo Row theo yêu cầu khai thác thực tế
+    // Phân tích tự động số cont QC-ONLY (Row >= 10 mặt nước & Boong tầng 4-5) nằm trong hầm TK để lập kịch bản QC rà
+    const rowProfile = CraneRailOrder.getVesselRowProfile(st);
+    const hasQcActive = activeCranes.some(c => CraneRailOrder.isQcCrane(c));
+    activeCranes.filter(c => CraneRailOrder.isTkCrane(c)).forEach(tk => {
+      (tk.holds || []).forEach(hNo => {
+        const bd = CraneRailOrder.getHoldQcTkBreakdown(hNo, st, pool, rowProfile);
+        if (bd.totalQcOnlyRem > 0) {
+          const detailParts = [];
+          if (bd.outerRowRem > 0) detailParts.push(`${bd.outerRowRem} cont Row ≥ 10 mặt nước`);
+          if (bd.highDeckRem > 0) detailParts.push(`${bd.highDeckRem} cont Boong tầng 4–5`);
+          tkWarnings.push({
+            craneId: tk.id,
+            holdNo: hNo,
+            count: bd.totalQcOnlyRem,
+            outerRowRem: bd.outerRowRem,
+            highDeckRem: bd.highDeckRem,
+            hasQcActive,
+            text: hasQcActive
+              ? `🏗️ <b>${tk.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> có <b>${bd.totalQcOnlyRem} cont</b> (${detailParts.join(' + ')}) vượt tầm TK → <b>Bố trí QC rà</b> (không tính chéo ray).`
+              : `⚠️ <b>${tk.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> có <b>${bd.totalQcOnlyRem} cont</b> (${detailParts.join(' + ')}) vượt tầm TK nhưng tàu chưa bật cẩu QC!`
+          });
+        }
+      });
+    });
 
     // Đánh giá chi phí di chuyển QC qua hầm (10-15 phút/lần, trung bình 12.5 phút -> mất ~5-6 moves/lần)
     const qcMoveMinsMin = 10;
@@ -9271,6 +9772,7 @@ const EtdPaceEngine = {
   },
 
   evaluate(st, pool, analysis) {
+    st._etdRowProfile = CraneRailOrder.getVesselRowProfile(st);
     this.ensureDefaultEtd(st);
     const liveInfo = st._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(st);
     const etdMs = Date.parse(st.etdAt);
@@ -9379,16 +9881,37 @@ const EtdPaceEngine = {
       let totalRem = 0, expRem = 0, impRem = 0;
       const holdBreakdown = [];
 
+      const rpEtd = st._etdRowProfile || (st._etdRowProfile = CraneRailOrder.getVesselRowProfile(st));
       (c.holds || []).forEach(hNo => {
         const hb = holdBase[hNo];
         if (!hb) return;
-        const activeShares = Math.max(1, hb.owners.filter(o => {
+        const relevantOwners = hb.owners.filter(o => {
           if (c.mode === 'EXPORT_ONLY') return o.mode !== 'IMPORT_ONLY';
           if (c.mode === 'IMPORT_ONLY') return o.mode !== 'EXPORT_ONLY';
           return true;
-        }).length);
-        const hImp = c.mode === 'EXPORT_ONLY' ? 0 : Math.round(hb.impRem / activeShares);
-        const hExp = c.mode === 'IMPORT_ONLY' ? 0 : Math.round(hb.expRem / activeShares);
+        });
+        const activeShares = Math.max(1, relevantOwners.length);
+        const hasBothQcAndTk = relevantOwners.some(o => CraneRailOrder.isQcCrane(o)) && relevantOwners.some(o => CraneRailOrder.isTkCrane(o));
+        let hImp = 0, hExp = 0;
+
+        if (hasBothQcAndTk) {
+          // Hầm có cả QC và TK cùng làm -> tách chuẩn: phần Row >= 10 mặt nước & Boong tầng 4-5 giao trọn cho QC, phần còn lại chia đều
+          const bd = CraneRailOrder.getHoldQcTkBreakdown(hNo, st, pool, rpEtd);
+          const qcOwnersCnt = Math.max(1, relevantOwners.filter(o => CraneRailOrder.isQcCrane(o)).length);
+          const tkReachImp = Math.max(0, hb.impRem - bd.impQcOnlyRem);
+          const tkReachExp = Math.max(0, hb.expRem - bd.expQcOnlyRem);
+          if (CraneRailOrder.isQcCrane(c)) {
+            hImp = c.mode === 'EXPORT_ONLY' ? 0 : Math.round(bd.impQcOnlyRem / qcOwnersCnt + tkReachImp / activeShares);
+            hExp = c.mode === 'IMPORT_ONLY' ? 0 : Math.round(bd.expQcOnlyRem / qcOwnersCnt + tkReachExp / activeShares);
+          } else {
+            hImp = c.mode === 'EXPORT_ONLY' ? 0 : Math.round(tkReachImp / activeShares);
+            hExp = c.mode === 'IMPORT_ONLY' ? 0 : Math.round(tkReachExp / activeShares);
+          }
+        } else {
+          hImp = c.mode === 'EXPORT_ONLY' ? 0 : Math.round(hb.impRem / activeShares);
+          hExp = c.mode === 'IMPORT_ONLY' ? 0 : Math.round(hb.expRem / activeShares);
+        }
+
         const hTot = hImp + hExp;
         impRem += hImp;
         expRem += hExp;
@@ -10447,12 +10970,43 @@ function toggleVesselUploadConfirm() {
 }
 
 function syncCranesFromJobs(jobs) {
-  const jobCranes = new Set((jobs || []).map(j => j.crane).filter(Boolean));
+  const jobList = jobs || [];
+  const jobCranes = new Set(jobList.map(j => j.crane).filter(Boolean));
+  let addedAny = false;
+  const effDeckMin = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+  const holdsCfg = state.holdConfig || [];
+
   jobCranes.forEach(cId => {
     if (!state.cranes.some(c => c.id === cId)) {
-      state.cranes.push({ id: cId, active: true, mode: 'BOTH', holds: [1,2], paused: false, pauseStart: null, rate: 25 });
+      // Suy diễn hầm thực tế từ tọa độ các job mà cẩu đó đang làm (thay vì gán cứng [1,2] gây báo chéo ray giả!)
+      const holdSet = new Set();
+      jobList.forEach(j => {
+        if (j.crane !== cId) return;
+        const p = DataAdapters.parsePos6(j.pos, effDeckMin);
+        if (p && holdsCfg.length) {
+          const hNo = HoldLayoutEngine.getHoldByBay(p.bay, holdsCfg);
+          if (hNo > 0) holdSet.add(hNo);
+        }
+      });
+      const inferredHolds = Array.from(holdSet).sort((a, b) => a - b);
+      const isQc = /^QC/i.test(cId);
+      state.cranes.push({
+        id: cId,
+        active: true,
+        mode: 'BOTH',
+        holds: inferredHolds,
+        paused: false,
+        pauseStart: null,
+        rate: isQc ? 27 : 24
+      });
+      addedAny = true;
     }
   });
+
+  // Nếu có cẩu mới thêm chưa xác định được hầm nào -> tự chia hầm đúng thứ tự ray
+  if (addedAny && holdsCfg.length > 0 && state.cranes.some(c => c.active && (!c.holds || !c.holds.length))) {
+    CraneRailOrder.autoDistributeHolds(state);
+  }
 }
 
 function handleUploadExcel(evt, kind) {
@@ -11404,7 +11958,11 @@ function renderHorizontalShipRailCard() {
     if (railCrossingConflicts.length) {
       noteEl.innerHTML = `<span style="color:var(--red);font-weight:800;">⚠️ Phát hiện gán hầm ngược thứ tự ray: ${railCrossingConflicts.map(x => x.message).join('; ')}. Vào <b>⚙️ Cài đặt → Cẩu & Ray</b> để bấm <b>"⚡ Tự chia Hầm đúng ray"</b>!</span>`;
     } else {
-      noteEl.innerHTML = `✅ Thứ tự thiết bị khớp đúng ray cầu tàu (<b>Thượng lưu ➔ Hạ lưu</b>). Số có dấu <code>*</code> là năng suất định mức thiết lập (chưa có dữ liệu hoàn tất C); tự chuyển sang năng suất thực tế khi có cont C. Bấm vào từng ô Hầm để mở sơ đồ Bay hoặc bấm <b>3D</b>.`;
+      const sweepArr = railCrossingConflicts._qcSweepHolds || [];
+      const sweepNote = sweepArr.length
+        ? ` · <span style="color:var(--purple);font-weight:800;">🏗️ QC rà hỗ trợ TK (Row ≥ 10 mặt nước / Boong tầng 4–5): ${sweepArr.map(s => `${s.qcId}➔H${String(s.holdNo).padStart(2,'0')}`).join(', ')} (không tính chéo ray)</span>`
+        : ' · Row ≥ 10 mặt nước & Boong tầng 4–5 do QC rà không tính là chéo ray TK';
+      noteEl.innerHTML = `✅ Thứ tự thiết bị khớp đúng ray cầu tàu (<b>Thượng lưu ➔ Hạ lưu</b>${sweepNote}). Số có dấu <code>*</code> là năng suất định mức thiết lập; tự chuyển sang năng suất thực tế khi có cont C. Bấm vào từng ô Hầm để mở sơ đồ Bay hoặc bấm <b>3D</b>.`;
     }
   }
 }
@@ -11498,6 +12056,475 @@ function pinMobileHourDetail(slotKey, labelTitle, dataObj) {
   renderCraneHourlyChart();
 }
 
+
+// ==================== [PHẦN 3.6B] ĐỀ XUẤT LỊCH GỌI HÀNG THEO KHUNG GIỜ (CẢNG · DẢI TẤN · HẦM · BAY · BLOCK/BÃI) ====================
+const TimeWindowCallPlanEngine = {
+  getSourceMeta(item) {
+    const isOff = Boolean(item.isOffDock);
+    if (isOff) {
+      const code = String(item.transferPort || 'KHÁC').trim().toUpperCase();
+      const ym = OffDockTrafficEngine.getYardMeta(code);
+      const distKm = Number.isFinite(Number(ym?.distanceKm)) ? Number(ym.distanceKm) : 99;
+      const etaMins = item.etaMins || OffDockTrafficEngine.estimateTransitMins(code, true);
+      return {
+        key: `OFF_${code}`,
+        isOffDock: true,
+        code,
+        shortName: `Bãi ${code}`,
+        displayLabel: `Bãi ${code} (${distKm}km)`,
+        distanceKm: distKm,
+        etaMins
+      };
+    }
+    const rawBlk = item.yardBlock || (item.yardPos && item.yardPos !== '---' ? String(item.yardPos).split('-')[0].trim().toUpperCase() : '');
+    const blk = rawBlk || 'TV';
+    return {
+      key: `TV_${blk}`,
+      isOffDock: false,
+      code: blk,
+      shortName: blk === 'TV' ? 'Bãi TV' : `Block ${blk}`,
+      displayLabel: blk === 'TV' ? 'Bãi TV (Nội bộ)' : `Block ${blk}`,
+      distanceKm: 0,
+      etaMins: 8
+    };
+  },
+
+  formatClock(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  },
+
+  build(st, pool, sortMode = 'NEAR_BAY_ABC') {
+    const cfg = getLiveVesselCfg();
+    const deckTierMin = cfg.deck_tier_min || 80;
+    const holdConfig = st.holdConfig || [];
+    const activeCranes = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active && !c.paused && c.mode !== 'IMPORT_ONLY'));
+    const rowProfile = CraneRailOrder.getVesselRowProfile(st, cfg);
+
+    // Lấy toàn bộ hàng Xuất còn lại cần gọi (B + A, hoặc thêm NO_JOB nếu người dùng bật)
+    const opsPool = getOperationalExportPool(pool || [], Boolean(st.includeNoJobInHolds));
+    const remList = opsPool.filter(c => c.jobStatus !== 'C' && !c.instFlags?.isStandby);
+
+    if (!remList.length) {
+      return { windows: [], allGroups: [], totalCont: 0, readyBCount: 0 };
+    }
+
+    // Ước lượng năng suất cầu theo giờ để chia các khung giờ gọi 60 phút hợp lý
+    const totalRatePerHr = Math.max(
+      20,
+      activeCranes.reduce((s, c) => s + Math.max(16, Number(c.rate) || (CraneRailOrder.isQcCrane(c) ? 26 : 24)), 0)
+    );
+    const craneByHold = {};
+    activeCranes.forEach(c => {
+      (c.holds || []).forEach(hNo => {
+        if (!craneByHold[hNo]) craneByHold[hNo] = [];
+        craneByHold[hNo].push(c.id);
+      });
+    });
+
+    // Chấm điểm thứ tự cần gọi (ưu tiên B sẵn sàng, có chân đỡ, bãi ngoài dưới hầm gọi sớm, QC rà Row>=10 mặt nước pha 1)
+    const enriched = remList.map(c => {
+      const p = DataAdapters.parsePos6(c.plannedPos || c.actualPos, deckTierMin);
+      const bay = p ? p.bay : '99';
+      const bayNum = p ? p.bayNum : 999;
+      const holdNo = p ? HoldLayoutEngine.getHoldByBay(p.bay, holdConfig) : 0;
+      const isDeck = p ? p.isDeck : false;
+      const isUnder = p ? !p.isDeck : false;
+      const bottomOk = DispatchEngine.isBottomTierSatisfied(c, pool, deckTierMin);
+      const qcInfo = CraneRailOrder.isQcOnlySlot(p, rowProfile, st.berthingSide || 'PORT', holdNo);
+      const src = this.getSourceMeta(c);
+      const w = Number(c.weight) || 0;
+      const wb = w > 0 ? (WEIGHT_BANDS.find(b => b.match(w)) || { id: 'W_OTHER', label: `${w.toFixed(0)}T` }) : { id: 'W_NA', label: 'Chưa TL' };
+      const specTypes = classifyCargoTypes(c).filter(t => t !== 'GP');
+      const sizeLbl = String(c.size || '40HC').trim().toUpperCase();
+      const cargoType = specTypes.length ? `${sizeLbl} [${specTypes.join('/')}]` : sizeLbl;
+      const pod = String(c.pod || 'CHƯA RÕ').trim().toUpperCase();
+
+      // Thứ tự pha gọi: 0 = khẩn (bãi ngoài dưới hầm / QC rà Row>=10), 1 = B dưới hầm, 2 = B trên boong tầng 1-3, 3 = B tầng 4-5 / A chờ
+      let phaseRank = 2;
+      if (c.jobStatus === 'B' && ((c.isOffDock && isUnder) || qcInfo.isOuterWatersideRow)) phaseRank = 0;
+      else if (c.jobStatus === 'B' && isUnder && bottomOk) phaseRank = 1;
+      else if (c.jobStatus === 'B' && isDeck && !qcInfo.isHighDeckTier && bottomOk) phaseRank = 2;
+      else if (c.jobStatus === 'B') phaseRank = 3;
+      else phaseRank = 4;
+
+      return {
+        ...c,
+        _p: p,
+        _bay: bay,
+        _bayNum: bayNum,
+        _holdNo: holdNo,
+        _isDeck: isDeck,
+        _isUnder: isUnder,
+        _bottomOk: bottomOk,
+        _qcInfo: qcInfo,
+        _src: src,
+        _w: w,
+        _wb: wb,
+        _cargoType: cargoType,
+        _pod: pod,
+        _phaseRank: phaseRank
+      };
+    });
+
+    // Sắp xếp tổng thể để phân bổ vào các khung giờ 60 phút liên tiếp (tối đa 4 khung giờ kế tiếp)
+    enriched.sort((a, b) =>
+      (a._phaseRank - b._phaseRank) ||
+      (a._holdNo - b._holdNo) ||
+      (a._bayNum - b._bayNum) ||
+      (a._src.distanceKm - b._src.distanceKm) ||
+      a._pod.localeCompare(b._pod, 'vi')
+    );
+
+    const nowMs = Date.now();
+    // Làm tròn xuống bội số 5 phút cho gọn đẹp
+    const baseMs = Math.floor(nowMs / (5 * 60000)) * (5 * 60000);
+    const windowCap = Math.max(18, Math.round(totalRatePerHr));
+    const maxWindows = 4;
+    const windows = [];
+
+    for (let wIdx = 0; wIdx < maxWindows; wIdx++) {
+      const slice = wIdx < maxWindows - 1
+        ? enriched.slice(wIdx * windowCap, (wIdx + 1) * windowCap)
+        : enriched.slice(wIdx * windowCap);
+      if (!slice.length) break;
+
+      const startMs = baseMs + wIdx * 60 * 60000;
+      const endMs = startMs + 60 * 60000;
+      const timeRangeText = `${this.formatClock(startMs)} – ${this.formatClock(endMs)}`;
+
+      // Gom nhóm đề xuất trong khung giờ theo (Hầm · Cảng POD · Loại hàng · Dải tấn · Nguồn Block/Bãi)
+      // để mỗi thẻ đề xuất trả lời đủ: Từ giờ nào-giờ nào, Cảng nào, Dải tấn bao nhiêu, Hàng gì, Hầm nào (bn cont), Bay nào (bn cont), Từ Block/Bãi nào!
+      const grpMap = new Map();
+      slice.forEach(it => {
+        const gKey = `${wIdx}__H${it._holdNo}__${it._pod}__${it._cargoType}__${it._wb.id}__${it._src.key}`;
+        if (!grpMap.has(gKey)) {
+          grpMap.set(gKey, {
+            id: gKey,
+            windowIdx: wIdx,
+            timeRangeText,
+            callStartMs: Math.max(baseMs, startMs - (it._src.isOffDock ? Math.min(45, it._src.etaMins) * 60000 : 0)),
+            callEndMs: endMs,
+            holdNo: it._holdNo,
+            holdLabel: it._holdNo > 0 ? `H${String(it._holdNo).padStart(2, '0')}` : 'Chưa hầm',
+            cranes: it._holdNo > 0 ? (craneByHold[it._holdNo] || []) : [],
+            pod: it._pod,
+            cargoType: it._cargoType,
+            weightBandLabel: it._wb.label,
+            minW: Infinity,
+            maxW: -Infinity,
+            sumW: 0,
+            src: it._src,
+            bayCounts: new Map(),
+            minBayNum: 999,
+            qcSweepCount: 0,
+            underCount: 0,
+            deckCount: 0,
+            readyBCount: 0,
+            items: []
+          });
+        }
+        const g = grpMap.get(gKey);
+        g.items.push(it);
+        if (it._bayNum < g.minBayNum) g.minBayNum = it._bayNum;
+        g.bayCounts.set(it._bay, (g.bayCounts.get(it._bay) || 0) + 1);
+        if (it._qcInfo?.qcOnly) g.qcSweepCount++;
+        if (it._isUnder) g.underCount++;
+        else if (it._isDeck) g.deckCount++;
+        if (it.jobStatus === 'B') g.readyBCount++;
+        if (it._w > 0) {
+          if (it._w < g.minW) g.minW = it._w;
+          if (it._w > g.maxW) g.maxW = it._w;
+          g.sumW += it._w;
+        }
+      });
+
+      const groups = Array.from(grpMap.values()).map(g => {
+        // Sắp xếp danh sách Bay trong nhóm từ BÉ ĐẾN TO (01 -> 02 -> ...)
+        const baysArr = Array.from(g.bayCounts.entries())
+          .map(([bay, cnt]) => ({ bay, bayNum: /^\d+$/.test(bay) ? parseInt(bay, 10) : 999, count: cnt }))
+          .sort((a, b) => a.bayNum - b.bayNum);
+
+        // Sắp xếp danh sách container bên trong nhóm: Bay bé -> to, Gần -> xa, ABC theo số cont
+        g.items.sort((a, b) =>
+          (a._bayNum - b._bayNum) ||
+          (a._src.distanceKm - b._src.distanceKm) ||
+          String(a.cntr || '').localeCompare(String(b.cntr || ''), 'vi')
+        );
+
+        const exactRange = g.minW < Infinity
+          ? (Math.abs(g.maxW - g.minW) < 0.1 ? `${g.minW.toFixed(1)}T` : `${g.minW.toFixed(1)}–${g.maxW.toFixed(1)}T`)
+          : 'Chưa TL';
+        const callWindowLabel = g.src.isOffDock && g.callStartMs < startMs
+          ? `${this.formatClock(g.callStartMs)} – ${this.formatClock(endMs)} (gọi sớm ~${g.src.etaMins}p)`
+          : timeRangeText;
+
+        return {
+          ...g,
+          baysArr,
+          baysSummaryText: baysArr.map(b => `${b.bay === '99' ? 'Chưa bay' : 'Bay ' + b.bay} (${b.count})`).join(', '),
+          exactWeightRange: exactRange,
+          callWindowLabel
+        };
+      });
+
+      // Áp dụng quy tắc sắp xếp theo yêu cầu người dùng:
+      // • NEAR_BAY_ABC: Từ gần tới xa (distanceKm asc) -> Bay bé đến to -> ABC (POD, Block/Bãi, Loại hàng)
+      // • BAY_ABC_NEAR: Bay bé đến to -> ABC -> Từ gần tới xa
+      // • ABC_BAY_NEAR: ABC (POD, Block/Bãi, Loại hàng) -> Bay bé đến to -> Từ gần tới xa
+      groups.sort((a, b) => {
+        const cmpNear = a.src.distanceKm - b.src.distanceKm;
+        const cmpBay = (a.minBayNum - b.minBayNum) || (a.holdNo - b.holdNo);
+        const cmpAbc = a.pod.localeCompare(b.pod, 'vi')
+          || a.src.code.localeCompare(b.src.code, 'vi')
+          || a.cargoType.localeCompare(b.cargoType, 'vi');
+        if (sortMode === 'BAY_ABC_NEAR') return cmpBay || cmpAbc || cmpNear;
+        if (sortMode === 'ABC_BAY_NEAR') return cmpAbc || cmpBay || cmpNear;
+        return cmpNear || cmpBay || cmpAbc;
+      });
+
+      windows.push({
+        windowIdx: wIdx,
+        timeRangeText,
+        totalCont: slice.length,
+        readyBCount: slice.filter(x => x.jobStatus === 'B').length,
+        groups
+      });
+    }
+
+    const allGroups = windows.flatMap(w => w.groups);
+    return {
+      windows,
+      allGroups,
+      totalCont: remList.length,
+      readyBCount: remList.filter(x => x.jobStatus === 'B').length,
+      totalRatePerHr
+    };
+  }
+};
+
+function renderTimeWindowCallSchedule() {
+  const grid = document.getElementById('callTimeScheduleGrid');
+  const badge = document.getElementById('callScheduleSummaryBadge');
+  if (!grid) return;
+
+  const cfg = getLiveVesselCfg();
+  const pool = window._latestExportPool || UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+  const sortMode = document.getElementById('callScheduleSort')?.value || 'NEAR_BAY_ABC';
+  const plan = TimeWindowCallPlanEngine.build(state, pool, sortMode);
+  window._latestCallSchedulePlan = plan;
+  window._callScheduleGroupMap = {};
+  plan.allGroups.forEach(g => { window._callScheduleGroupMap[g.id] = g; });
+
+  if (badge) {
+    badge.textContent = plan.totalCont
+      ? `${plan.windows.length} khung giờ · ${plan.totalCont} cont (${plan.readyBCount}B)`
+      : '✅ Hết hàng cần gọi';
+    badge.className = `badge ${plan.totalCont ? 'green' : ''}`;
+  }
+
+  if (!plan.allGroups.length) {
+    grid.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:6px;">Hiện không còn container Xuất (B/A) cần lập lịch gọi hàng.</div>`;
+    return;
+  }
+
+  grid.innerHTML = plan.windows.map(win => {
+    const cardsHtml = win.groups.slice(0, 6).map(g => {
+      const safeId = encodeURIComponent(g.id);
+      const firstBay = g.baysArr[0]?.bay;
+      const hasValidBay = firstBay && firstBay !== '99';
+      const cardCls = g.qcSweepCount > 0 ? 'has-qc-sweep' : (g.src.isOffDock && g.underCount > 0 ? 'has-offdock-urg' : '');
+      const craneTxt = g.cranes.length ? g.cranes.join('/') : '—';
+      const zoneTxt = [g.underCount ? `Hầm:${g.underCount}` : '', g.deckCount ? `Boong:${g.deckCount}` : ''].filter(Boolean).join(' · ');
+
+      return `
+        <div class="call-win-card ${cardCls}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+            <span class="badge" style="font-size:10px;">🕒 ${g.callWindowLabel}</span>
+            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+              <span class="badge purple">${g.holdLabel} (${g.items.length} cont)</span>
+              <span class="badge green">🌐 ${g.pod}</span>
+            </div>
+          </div>
+          <div style="font-size:11.5px;line-height:1.45;">
+            <div>📦 <b>${g.cargoType}</b> · Dải tấn: <b style="color:var(--cyan);">${g.weightBandLabel}</b> <span style="color:var(--muted);font-size:10.5px;">(${g.exactWeightRange})</span></div>
+            <div>🚢 <b>${g.baysSummaryText}</b> <span style="color:var(--muted);font-size:10.5px;">· Cẩu ${craneTxt}${zoneTxt ? ' · ' + zoneTxt : ''}</span></div>
+            <div style="margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;color:var(--muted);">Nguồn lấy:</span>
+              <span class="call-src-pill ${g.src.isOffDock ? 'offdock' : ''}" onclick="openCallScheduleDetailPopup('${safeId}')" title="Bấm mở Popup xem chi tiết từng container tại ${g.src.shortName}">
+                ${g.src.isOffDock ? '🚛' : '📍'} ${g.src.displayLabel} (${g.items.length} cont · ${g.readyBCount}B)
+              </span>
+              ${g.qcSweepCount > 0 ? `<span class="badge purple" style="font-size:9.5px;">🏗️ ${g.qcSweepCount} QC rà</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;padding-top:4px;border-top:1px dashed var(--line);">
+            <button type="button" class="detail-jump-link" onclick="openCallScheduleDetailPopup('${safeId}')">🔍 Chi tiết ${g.items.length} cont (Popup) →</button>
+            <div style="display:flex;gap:5px;">
+              ${hasValidBay ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openBayPopup('${firstBay}')">📐 Bay ${firstBay}</button>` : ''}
+              ${g.holdNo > 0 ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openHold3DModal(${g.holdNo})">🧊 3D ${g.holdLabel}</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const moreBtn = win.groups.length > 6
+      ? `<div style="margin-top:4px;text-align:right;"><button type="button" class="detail-jump-link" onclick="openCallScheduleAllDetailPopup(${win.windowIdx})">📋 Xem thêm ${win.groups.length - 6} nhóm khác trong khung ${win.timeRangeText} →</button></div>`
+      : '';
+
+    return `
+      <div style="grid-column:1/-1;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;padding:4px 8px;border-radius:6px;background:rgba(2,132,199,0.09);">
+          <strong style="font-size:11.5px;color:var(--navy);">⏰ Khung ${win.windowIdx + 1}: ${win.timeRangeText}</strong>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="badge">${win.totalCont} cont (${win.readyBCount}B) · ${win.groups.length} nhóm gọi</span>
+            <button type="button" class="detail-jump-link" onclick="openCallScheduleAllDetailPopup(${win.windowIdx})">🔍 Xem cả khung giờ →</button>
+          </div>
+        </div>
+        <div class="call-win-grid" style="margin-top:0;">${cardsHtml}</div>
+        ${moreBtn}
+      </div>`;
+  }).join('');
+}
+
+function openCallScheduleDetailPopup(encodedGroupId) {
+  const gId = decodeURIComponent(encodedGroupId || '');
+  const g = (window._callScheduleGroupMap || {})[gId];
+  const titleEl = document.getElementById('exceptionModalTitle');
+  const bodyEl = document.getElementById('exceptionModalBody');
+  if (!g || !titleEl || !bodyEl) return;
+
+  const readyItems = g.items.filter(x => x.jobStatus === 'B');
+  const batchPayload = encodeURIComponent(JSON.stringify(
+    readyItems.slice(0, 20).map(x => ({ cntr: x.cntr, pos: x.plannedPos || '', yard: x.transferPort || 'TV' }))
+  ));
+  const safeCrane = String(g.cranes[0] || g.holdLabel).replace(/'/g, "\'");
+
+  titleEl.textContent = `📅 Lịch gọi ${g.callWindowLabel} · ${g.holdLabel} · ${g.pod} · ${g.src.shortName}`;
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(2,132,199,0.08);">
+      <div style="font-size:11.5px;line-height:1.5;">
+        <div><b>${g.cargoType}</b> · Cảng <b>${g.pod}</b> · Dải tấn <b>${g.weightBandLabel}</b> (${g.exactWeightRange})</div>
+        <div><b>${g.holdLabel}</b> (${g.items.length} cont): ${g.baysSummaryText} · Nguồn: <b>${g.src.displayLabel}</b></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${readyItems.length ? `<button type="button" class="success sm" onclick="callBatchHatchContainers(${g.holdNo}, '${safeCrane}', '${batchPayload}');openCallScheduleDetailPopup('${encodedGroupId}');">📞 Gọi cả ${readyItems.length} cont (B)</button>` : ''}
+        ${g.holdNo > 0 ? `<button type="button" class="sm" onclick="closeModal('exceptionModal');openHold3DModal(${g.holdNo});">🧊 Xem 3D ${g.holdLabel}</button>` : ''}
+        <button type="button" class="sm" onclick="closeModal('exceptionModal');openBayDemandSummaryModal('${g.holdNo > 0 ? 'HOLD_' + g.holdNo : 'ALL'}');">📋 Tổng hợp theo Bay</button>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:56vh;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Số Container</th>
+            <th>Bay / Vị trí tàu</th>
+            <th>Loại · TL</th>
+            <th>Nguồn (Block/Bãi) &amp; Vị trí chi tiết</th>
+            <th>TT</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${g.items.map((it, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><b>${it.cntr}</b>${it.inst ? ` <span class="badge amber">${it.inst}</span>` : ''}${it._qcInfo?.qcOnly ? ` <span class="badge purple">QC rà</span>` : ''}</td>
+              <td><button type="button" class="detail-jump-link" onclick="closeModal('exceptionModal');openBayPopup('${it._bay}')">${it.plannedPos || 'Chưa vị trí'}</button> <span style="font-size:10px;color:var(--muted);">(${it._isDeck ? 'Boong' : 'Hầm'})</span></td>
+              <td>${it._cargoType} · <b>${it._w.toFixed(1)}T</b></td>
+              <td><b>${it._src.shortName}</b> <span style="color:var(--muted);">${it.isOffDock ? `(${it._src.distanceKm}km · ~${it._src.etaMins}p)` : `(${it.yardPos || '---'})`}</span></td>
+              <td><span class="badge ${it.jobStatus === 'B' ? 'green' : 'amber'}">${it.jobStatus}</span></td>
+              <td>${it.jobStatus === 'B'
+                ? `<button type="button" class="primary sm" style="min-height:22px;padding:1px 7px;" onclick="markContainerCalled('${it.cntr}','${safeCrane}','${it.plannedPos || ''}');openCallScheduleDetailPopup('${encodedGroupId}');">${state.calledContainers.has(it.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button>`
+                : '—'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('exceptionModal').classList.add('open');
+}
+
+function openCallScheduleAllDetailPopup(onlyWindowIdx = -1) {
+  const plan = window._latestCallSchedulePlan;
+  const titleEl = document.getElementById('exceptionModalTitle');
+  const bodyEl = document.getElementById('exceptionModalBody');
+  if (!plan || !titleEl || !bodyEl) return;
+
+  const targetWins = onlyWindowIdx >= 0
+    ? plan.windows.filter(w => w.windowIdx === onlyWindowIdx)
+    : plan.windows;
+
+  titleEl.textContent = onlyWindowIdx >= 0 && targetWins[0]
+    ? `📅 Chi tiết Lịch gọi hàng khung ${targetWins[0].timeRangeText} (${targetWins[0].totalCont} cont)`
+    : `📅 Toàn bộ Lịch Gọi hàng theo Khung giờ (${plan.totalCont} cont)`;
+
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+      <span style="font-size:11.5px;color:var(--muted);">Đã sắp xếp theo quy tắc <b>Gần → Xa · Bay bé → to · ABC</b>. Bấm từng dòng để mở danh sách số container chi tiết.</span>
+      <button type="button" class="sm primary" onclick="copyTimeWindowCallScheduleText()">📋 Copy toàn bộ lịch</button>
+    </div>
+    <div class="table-wrap" style="max-height:60vh;">
+      <table>
+        <thead>
+          <tr>
+            <th>Khung giờ gọi</th>
+            <th>Hầm (Cont)</th>
+            <th>Bay (Cont)</th>
+            <th>Cảng (POD)</th>
+            <th>Loại · Dải tấn</th>
+            <th>Nguồn lấy (Block / Bãi)</th>
+            <th>Chi tiết</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${targetWins.flatMap(w => w.groups).map(g => {
+            const safeId = encodeURIComponent(g.id);
+            return `
+              <tr>
+                <td><b>${g.callWindowLabel}</b></td>
+                <td><span class="badge purple">${g.holdLabel}</span> <b>(${g.items.length})</b></td>
+                <td>${g.baysSummaryText}</td>
+                <td><span class="badge green">${g.pod}</span></td>
+                <td><b>${g.cargoType}</b> · ${g.weightBandLabel} <span style="color:var(--muted);">(${g.exactWeightRange})</span></td>
+                <td><span class="call-src-pill ${g.src.isOffDock ? 'offdock' : ''}" onclick="openCallScheduleDetailPopup('${safeId}')">${g.src.displayLabel}</span></td>
+                <td><button type="button" class="sm primary" style="min-height:22px;padding:1px 7px;" onclick="openCallScheduleDetailPopup('${safeId}')">🔍 ${g.items.length} cont</button></td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('exceptionModal').classList.add('open');
+}
+
+function copyTimeWindowCallScheduleText() {
+  const plan = window._latestCallSchedulePlan;
+  if (!plan || !plan.windows || !plan.windows.length) {
+    alert('Chưa có lịch gọi hàng để sao chép.');
+    return;
+  }
+  const vName = (document.getElementById('cfgVesselName')?.value || state.sessionId || '').trim();
+  const out = [
+    `📅 ĐỀ XUẤT LỊCH GỌI HÀNG THEO KHUNG GIỜ — TÀU ${vName}`,
+    `Tổng: ${plan.totalCont} cont (${plan.readyBCount}B) · Sắp xếp: Gần → Xa · Bay bé → to · ABC`,
+    ''
+  ];
+  plan.windows.forEach(w => {
+    out.push(`⏰ KHUNG ${w.timeRangeText} (${w.totalCont} cont):`);
+    w.groups.forEach(g => {
+      out.push(`  • [${g.callWindowLabel}] ${g.holdLabel} (${g.items.length} cont: ${g.baysSummaryText}) | POD: ${g.pod} | ${g.cargoType} | TL: ${g.weightBandLabel} (${g.exactWeightRange}) | Lấy tại: ${g.src.displayLabel}`);
+    });
+    out.push('');
+  });
+  const text = out.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => alert('✓ Đã sao chép Đề xuất Lịch Gọi hàng theo Khung giờ!'))
+      .catch(() => prompt('Copy lịch bên dưới:', text));
+  } else {
+    prompt('Copy lịch bên dưới:', text);
+  }
+}
+
 function renderDispatchRecommendations() {
   const cfg = getLiveVesselCfg();
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
@@ -11523,8 +12550,9 @@ function renderDispatchRecommendations() {
     <div class="panel ${isColCrane ? 'is-collapsed' : ''}" id="${colId}" style="margin:0;border-top:3px solid ${crane.paused ? 'var(--red)' : 'var(--cyan)'}">
       <div class="panel-head">
         <div><strong>${crane.id}</strong> <span class="badge">Hầm ${crane.holds.join(', ') || '—'}</span> ${crane.paused ? '<span class="badge red">⏸ SỰ CỐ</span>' : ''}</div>
-        <div style="display:flex;align-items:center;gap:5px;">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
           <span style="font-size:11px;color:var(--muted);">${totalReadyInHolds} sẵn sàng B</span>
+          ${crane.id !== 'CHƯA GÁN HẦM' ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openBayDemandSummaryModal('${crane.id}')" title="Xem bảng chi tiết theo Bay cho ${crane.id}">📋 Chi tiết Bay</button>` : ''}
           <button type="button" class="panel-collapse-btn" data-collapse-target="${colId}" onclick="togglePanelCollapse('${colId}', this)">${isColCrane ? '▼ Mở' : '▲ Thu'}</button>
         </div>
       </div>
@@ -11547,7 +12575,9 @@ function renderDispatchRecommendations() {
               </div>
               <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
                 Tàu: <b style="color:${item.reassignedPos ? 'var(--purple)' : 'inherit'};">${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'})${item.reassignedPos ? ` <span style="font-size:9.5px;text-decoration:line-through;opacity:0.75;">${item.reassignedFromPos}</span>` : ''} · <b>${item.weight.toFixed(1)}T</b> ·
-                ${item.isOffDock ? `<b style="color:var(--amber)">🚛 ${item.transferPort} (Gọi sớm)</b>` : `TV (${item.yardPos}${item.yardPosUpdated ? ' 🔄' : ''})`}
+                ${item.isOffDock ? `<b style="color:var(--amber)">🚛 Bãi ${item.transferPort} (Gọi sớm)</b>` : `TV Block <b>${item.yardBlock || (item.yardPos && item.yardPos !== '---' ? String(item.yardPos).split('-')[0] : '---')}</b>`}
+                ${item.qcOnlyInfo?.qcOnly ? ` · <span class="badge purple" style="font-size:9.5px;padding:0 4px;">🏗️ QC rà</span>` : ''}
+                ${item.plannedPos ? ` · <button type="button" class="detail-jump-link" onclick="openBayPopup('${String(item.plannedPos).slice(0,2)}')">📐 Bay ${String(item.plannedPos).slice(0,2)} →</button>` : ''}
               </div>
             </div>
             <button class="primary sm" style="flex-shrink:0;" onclick="markContainerCalled('${item.cntr}', '${crane.id}', '${item.plannedPos}')">
@@ -13886,6 +14916,8 @@ const ShiftHistoryManager = {
         severity: r.severity || 'info',
         title: r.title,
         detail: r.detail || r.title,
+        action: r.action || '',
+        linkLabel: r.linkLabel || '🔗 Đi tới màn hình chi tiết →',
         read: false
       });
       added = true;
@@ -13979,7 +15011,10 @@ function renderHistoryInboxModal() {
           <strong style="font-size:12px;">${r.read ? '✉️' : '📩'} ${r.title}</strong>
           <span style="font-size:10.5px;color:var(--muted);">🕒 ${r.time} ${r.read ? '' : '<span class="badge red">Mới</span>'}</span>
         </div>
-        <div class="mail-body">${r.detail}</div>
+        <div class="mail-body">
+          <div>${r.detail}</div>
+          ${r.action ? `<div style="margin-top:6px;"><button type="button" class="sm primary" onclick="event.stopPropagation();closeModal('historyInboxModal');setTimeout(()=>{${r.action}},80);">${r.linkLabel || '🔗 Mở màn hình chi tiết →'}</button></div>` : ''}
+        </div>
       </div>`).join('') : '<div style="padding:12px;color:var(--muted);">Chưa có thư khuyến nghị nào cho tàu này.</div>';
   }
 
@@ -14185,12 +15220,13 @@ const AlertCarouselEngine = {
   renderCardItem(it) {
     const recKey = 'AL_' + (it.id || it.title);
     const safeKey = encodeURIComponent(recKey);
+    const linkTxt = it.linkLabel || '🔗 Xem màn hình chi tiết →';
     return `<div class="swipe-wrap">
       <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
-      <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action}">
+      <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action || "expandAndScrollTo('panel-smart-dispatch')"}">
         <span style="flex:1;">
           <b>${it.title}</b>
-          ${it.linkLabel ? `<br><span class="alert-action-link">${it.linkLabel}</span>` : ''}
+          <br><span class="alert-action-link">${linkTxt}</span>
         </span>
         <button type="button" class="dismiss-x-btn" title="Bỏ qua khuyến nghị này (hoặc gạt ngang)" onclick="event.stopPropagation();dismissRecommendation('${safeKey}')">✕</button>
       </div>
@@ -14465,12 +15501,13 @@ const BayDemandSummaryEngine = {
             }
           });
 
-          const yardProposals = Array.from(yardProposalsMap.values()).sort((a, b) => {
-            const aUrg = (a.isOffDock && a.hasUnderDeck) ? 1 : 0;
-            const bUrg = (b.isOffDock && b.hasUnderDeck) ? 1 : 0;
-            if (aUrg !== bUrg) return bUrg - aUrg;
-            if (a.isOffDock !== b.isOffDock) return a.isOffDock ? 1 : -1; // TV trước
-            return b.readyBCount - a.readyBCount || b.count - a.count;
+          const yardProposals = Array.from(yardProposalsMap.values()).map(yp => ({
+            ...yp,
+            distanceKm: yp.isOffDock ? (OffDockTrafficEngine.getYardMeta(yp.code)?.distanceKm ?? 99) : 0
+          })).sort((a, b) => {
+            // Sắp xếp từ gần tới xa (TV 0km trước -> Bãi gần -> Bãi xa), cùng khoảng cách xếp ABC
+            if (a.distanceKm !== b.distanceKm) return a.distanceKm - b.distanceKm;
+            return String(a.code || '').localeCompare(String(b.code || ''), 'vi');
           });
 
           const weightRangeText = g.countWithW === 0
@@ -14486,7 +15523,7 @@ const BayDemandSummaryEngine = {
             avgW,
             yardProposals
           };
-        }).sort((a, b) => b.readyBCount - a.readyBCount || b.items.length - a.items.length);
+        }).sort((a, b) => String(a.pod || '').localeCompare(String(b.pod || ''), 'vi') || String(a.typeTag || '').localeCompare(String(b.typeTag || ''), 'vi'));
 
         return { ...bObj, groups };
       });
@@ -14730,7 +15767,7 @@ function renderOpsCockpitAndTicker(pool) {
       severity: 'urgent',
       title: tideAlert.title,
       detail: tideAlert.detail,
-      action: "expandAndScrollTo('lowTideAlertBanner')"
+      action: "expandAndScrollTo('lowTideAlertBanner')", linkLabel: "🌊 Xem chi tiết biểu đồ & mốc triều kiệt →"
     });
   } else if (tideAlert && tideAlert.level === 'UPCOMING_IN_WINDOW') {
     issues.push({
@@ -14738,7 +15775,7 @@ function renderOpsCockpitAndTicker(pool) {
       severity: 'warn',
       title: tideAlert.title,
       detail: tideAlert.detail,
-      action: "expandAndScrollTo('lowTideAlertBanner')"
+      action: "expandAndScrollTo('lowTideAlertBanner')", linkLabel: "🌊 Xem chi tiết biểu đồ & mốc triều kiệt →"
     });
   }
 
@@ -14749,7 +15786,7 @@ function renderOpsCockpitAndTicker(pool) {
       severity: stab.lateralLevel === 'URGENT' ? 'urgent' : (stab.lateralLevel === 'WARN' ? 'warn' : 'info'),
       title: stab.lateralAlertTitle,
       detail: stab.lateralAlertDetail,
-      action: "expandAndScrollTo('vesselStabilityPanel')"
+      action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →"
     });
   }
   if (stab.longLevel !== 'OK' && stab.longAlertTitle) {
@@ -14758,7 +15795,7 @@ function renderOpsCockpitAndTicker(pool) {
       severity: stab.longLevel === 'URGENT' ? 'urgent' : (stab.longLevel === 'WARN' ? 'warn' : 'info'),
       title: stab.longAlertTitle,
       detail: stab.longAlertDetail,
-      action: "expandAndScrollTo('vesselStabilityPanel')"
+      action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →"
     });
   }
 
@@ -14769,20 +15806,20 @@ function renderOpsCockpitAndTicker(pool) {
       severity: 'urgent',
       title: `⚖️ Đã xếp ${balEval.progressCount}/3 vị trí khuyến nghị cân bằng → Bấm để xác nhận YES / NO tàu đã cân bằng chưa!`,
       detail: `Các vị trí mới xếp: ${balEval.newlyLoadedMatches.map(m => `${m.pos} (${m.actualCntr})`).join(', ')}.`,
-      action: "openBalanceCheckModalForce()"
+      action: "openBalanceCheckModalForce()", linkLabel: "⚖️ Mở hộp thoại xác nhận YES / NO cân bằng tàu →"
     });
   }
 
   const att = state.vesselAttitude || { heel: 'EVEN', trim: 'EVEN' };
   if (att.heel === 'LIST_PORT') {
-    issues.push({ severity: 'urgent', title: `↙️ Tàu đang NGHIÊNG TRÁI (Port) → 📤 Xếp Phải (Row lẻ) hoặc 📥 Dỡ bớt Nhập Trái (Row chẵn) [${balEval.progressCount}/3 vị trí]`, detail: 'Ưu tiên xếp cont nặng bên Mạn Phải (Row lẻ) hoặc dỡ bớt cont Nhập bên Mạn Trái (Row chẵn) để kéo tàu cân lại.', action: "expandAndScrollTo('vesselStabilityPanel')" });
+    issues.push({ severity: 'urgent', title: `↙️ Tàu đang NGHIÊNG TRÁI (Port) → 📤 Xếp Phải (Row lẻ) hoặc 📥 Dỡ bớt Nhập Trái (Row chẵn) [${balEval.progressCount}/3 vị trí]`, detail: 'Ưu tiên xếp cont nặng bên Mạn Phải (Row lẻ) hoặc dỡ bớt cont Nhập bên Mạn Trái (Row chẵn) để kéo tàu cân lại.', action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →" });
   } else if (att.heel === 'LIST_STARBOARD') {
-    issues.push({ severity: 'urgent', title: `↘️ Tàu đang NGHIÊNG PHẢI (Stbd) → 📤 Xếp Trái (Row chẵn) hoặc 📥 Dỡ bớt Nhập Phải (Row lẻ) [${balEval.progressCount}/3 vị trí]`, detail: 'Ưu tiên xếp cont nặng bên Mạn Trái (Row chẵn) hoặc dỡ bớt cont Nhập bên Mạn Phải (Row lẻ) để kéo tàu cân lại.', action: "expandAndScrollTo('vesselStabilityPanel')" });
+    issues.push({ severity: 'urgent', title: `↘️ Tàu đang NGHIÊNG PHẢI (Stbd) → 📤 Xếp Trái (Row chẵn) hoặc 📥 Dỡ bớt Nhập Phải (Row lẻ) [${balEval.progressCount}/3 vị trí]`, detail: 'Ưu tiên xếp cont nặng bên Mạn Trái (Row chẵn) hoặc dỡ bớt cont Nhập bên Mạn Phải (Row lẻ) để kéo tàu cân lại.', action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →" });
   }
   if (att.trim === 'BOW_DOWN') {
-    issues.push({ severity: 'urgent', title: `⏬ Mũi đang CHÌM (Chúi mũi) → Ưu tiên gọi hàng nặng về các Hầm Lái [${balEval.progressCount}/3 vị trí]`, detail: 'Thuật toán đã ưu tiên gọi cont nặng ở nhóm Hầm sau (Lái) và hãm cont nặng đầu Mũi.', action: "expandAndScrollTo('vesselStabilityPanel')" });
+    issues.push({ severity: 'urgent', title: `⏬ Mũi đang CHÌM (Chúi mũi) → Ưu tiên gọi hàng nặng về các Hầm Lái [${balEval.progressCount}/3 vị trí]`, detail: 'Thuật toán đã ưu tiên gọi cont nặng ở nhóm Hầm sau (Lái) và hãm cont nặng đầu Mũi.', action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →" });
   } else if (att.trim === 'BOW_UP') {
-    issues.push({ severity: 'urgent', title: `⏫ Mũi đang VẾCH (Chìm lái) → Ưu tiên gọi hàng nặng lên các Hầm Mũi [${balEval.progressCount}/3 vị trí]`, detail: 'Thuật toán đã ưu tiên gọi cont nặng ở nhóm Hầm đầu (Mũi) và hãm cont nặng đuôi Lái.', action: "expandAndScrollTo('vesselStabilityPanel')" });
+    issues.push({ severity: 'urgent', title: `⏫ Mũi đang VẾCH (Chìm lái) → Ưu tiên gọi hàng nặng lên các Hầm Mũi [${balEval.progressCount}/3 vị trí]`, detail: 'Thuật toán đã ưu tiên gọi cont nặng ở nhóm Hầm đầu (Mũi) và hãm cont nặng đuôi Lái.', action: "expandAndScrollTo('vesselStabilityPanel')", linkLabel: "⚖️ Mở bảng chi tiết Độ nghiêng, Mớn & Gợi ý cân bằng →" });
   }
 
   // Cảnh báo Tiến độ ETD & Hầm trọng điểm (tự tắt khi tàu đã rời cầu; kích hoạt cảnh báo lùi giờ / cắt hàng khi <= 2h)
@@ -14795,7 +15832,7 @@ function renderOpsCockpitAndTicker(pool) {
         severity: 'urgent',
         title: `🚨 CÒN ≤2H KHÔNG KỊP ETD (${fp.vesselTotalRem} cont): Lùi ETD +${fp.recDelayHours.toFixed(1)}h HOẶC Cắt ~${fp.recCutCount} cont & nạp lại sơ đồ!`,
         detail: fp.summary,
-        action: "expandAndScrollTo('shipRailEtdBar')"
+        action: "expandAndScrollTo('shipRailEtdBar')", linkLabel: "⏱️ Mở chi tiết ETD & Phương án cắt/lùi giờ →"
       });
     }
     (etdEval.craneReports || []).filter(r => r.level === 'OVERLOAD' || r.level === 'RED' || r.level === 'AMBER').forEach(r => {
@@ -14805,7 +15842,7 @@ function renderOpsCockpitAndTicker(pool) {
         severity: (r.level === 'OVERLOAD' || r.level === 'RED') ? 'urgent' : 'warn',
         title: `🔥 ${r.craneId} (${hStr}): Còn ${r.totalRem} cont · Hiện ${r.currentRate.toFixed(0)}/h (${r.hoursAtCurrent.toFixed(1)}h) · ETD ${etdEval.isOverdue ? 'vượt giờ' : etdEval.hoursLeft.toFixed(1) + 'h'} → Cần ${r.reqRate >= 900 ? '>99' : r.reqRate.toFixed(1)} mv/h [${r.shortAction}]`,
         detail: r.advice,
-        action: `openHoldsListIn3D(${JSON.stringify(r.holds)})`
+        action: `openHoldsListIn3D(${JSON.stringify(r.holds)})`, linkLabel: `🧊 Mở sơ đồ 3D các hầm ${hStr} (${r.craneId}) →`
       });
     });
     Object.values(etdEval.holdMap || {}).filter(h => h.totalRem > 0 && !h.ownerCraneIds.length).forEach(uh => {
@@ -14814,13 +15851,13 @@ function renderOpsCockpitAndTicker(pool) {
         severity: 'urgent',
         title: `🚨 ${uh.label} còn ${uh.totalRem} cont nhưng CHƯA GÁN CẨU!`,
         detail: uh.advice,
-        action: `openHold3DModal(${uh.holdNo})`
+        action: `openHold3DModal(${uh.holdNo})`, linkLabel: `🧊 Mở chi tiết 3D ${uh.label} & gán cẩu →`
       });
     });
   }
 
   (analysis.railCrossingConflicts || []).forEach(cf => {
-    issues.push({ severity: 'urgent', title: `Chéo ray cẩu: ${cf.message}`, detail: 'Bấm "Tự chia Hầm đúng ray" để chỉnh lại thứ tự vật lý.', action: "expandAndScrollTo('panel-ship-rail')" });
+    issues.push({ severity: 'urgent', title: `Chéo ray cẩu: ${cf.message}`, detail: 'Bấm "Tự chia Hầm đúng ray" để chỉnh lại thứ tự vật lý.', action: "expandAndScrollTo('panel-ship-rail')", linkLabel: "🚢 Mở mô phỏng Ray cẩu & Chia hầm →" });
   });
   hatchAlerts.filter(a => a.severity === 'URGENT' || a.severity === 'WARN').forEach(a => {
     const bayStr = a.baysText ? `Bay ${a.baysText}` : (a.isOnDeckOnly ? 'trên Boong' : 'dưới hầm');
@@ -14832,7 +15869,7 @@ function renderOpsCockpitAndTicker(pool) {
     } else {
       hTitle = `${a.label} (${a.craneId}) sắp đầy · còn ${a.underDeckRemainCount} cont TV ở ${bayStr} để đóng nắp hầm`;
     }
-    issues.push({ id: `HATCH_${a.hold}`, severity: a.severity === 'URGENT' ? 'urgent' : 'warn', title: hTitle, detail: a.actionLabel, action: "expandAndScrollTo('panel-smart-dispatch')" });
+    issues.push({ id: `HATCH_${a.hold}`, severity: a.severity === 'URGENT' ? 'urgent' : 'warn', title: hTitle, detail: a.actionLabel, action: "expandAndScrollTo('panel-smart-dispatch')", linkLabel: "🛡️ Mở chi tiết Chống dừng máng & Lịch gọi hàng →" });
   });
   effEvals.filter(e => e.level !== 'OK').forEach(e => {
     if (e.level === 'CUT_WORK') {
@@ -14861,7 +15898,7 @@ function renderOpsCockpitAndTicker(pool) {
         severity: e.severeLow ? 'urgent' : 'warn',
         title: `${e.crane.id}: Năng suất / Sản lượng thấp${winTxt} (${mvTxt})`,
         detail: e.advice,
-        action: "expandAndScrollTo('panel-crane-hourly')"
+        action: "expandAndScrollTo('panel-crane-hourly')", linkLabel: "📊 Xem biểu đồ năng suất cẩu theo giờ →"
       });
     }
   });
@@ -14874,11 +15911,11 @@ function renderOpsCockpitAndTicker(pool) {
         ? `💡 Chưa nạp sơ đồ .ASC / .EDI (${expNeedCount} cont Hàng xuất) — Khuyến nghị nạp để tối ưu xếp & 3D`
         : '💡 Chưa nạp sơ đồ .ASC / .EDI (xem Hàng nhập bình thường; nạp khi làm Hàng xuất)',
       detail: 'Không bắt buộc khi mới xem Hàng nhập. Khuyến nghị nạp file .ASC ($604) / .EDI tại Cài đặt → Ô 1 khi bắt đầu làm Hàng xuất (tự nhắc lại mỗi 10 phút).',
-      action: "jumpToMandatoryEdiUpload()"
+      action: "jumpToMandatoryEdiUpload()", linkLabel: "📂 Mở Ô 1 nạp file sơ đồ .ASC / .EDI →"
     });
   }
   if (noJobList.length > 0) {
-    issues.push({ severity: 'warn', title: `${noJobList.length} cont Final chưa có Job trên OM`, detail: 'Cần báo bộ phận Data / Hãng tàu kiểm tra bắn job bổ sung.', action: "openExceptionModal('NO_JOB')" });
+    issues.push({ severity: 'warn', title: `${noJobList.length} cont Final chưa có Job trên OM`, detail: 'Cần báo bộ phận Data / Hãng tàu kiểm tra bắn job bổ sung.', action: "openExceptionModal('NO_JOB')", linkLabel: "📋 Mở Popup danh sách cont chưa có Job →" });
   }
   (state.cranes || []).filter(c => c.active && c.paused).forEach(c => {
     issues.push({
@@ -14943,12 +15980,12 @@ function renderOpsCockpitAndTicker(pool) {
           const safeKey = encodeURIComponent('ND_' + n.craneId + '_' + n.cntr);
           return `<div class="swipe-wrap">
             <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
-            <div class="cockpit-row swipe-card warn" data-swipe-key="${safeKey}" onclick="expandAndScrollTo('panel-smart-dispatch')">
+            <div class="cockpit-row swipe-card warn" data-swipe-key="${safeKey}" onclick="openBayDemandSummaryModal('${n.craneId}')">
               <div style="min-width:0;flex:1;">
                 <div><b>${n.craneId}</b>${n.holds ? ` (H${n.holds})` : ''} cần <b>${n.pod} · ${n.size}</b> (${n.weight}T)</div>
-                <div style="font-size:10.5px;color:var(--muted);">Lấy tại: <b>${n.yardLbl}</b> · Còn <b>${n.readyCnt} cont</b> (B)</div>
+                <div style="font-size:10.5px;color:var(--muted);">Lấy tại: <b>${n.yardLbl}</b> · Còn <b>${n.readyCnt} cont</b> (B) · <span class="alert-action-link" style="margin-top:0;">🔍 Chi tiết Bay &amp; Lịch gọi →</span></div>
               </div>
-              <span class="badge green">Gọi</span>
+              <span class="badge green">Chi tiết</span>
               <button type="button" class="dismiss-x-btn" title="Gạt hoặc bấm để bỏ qua" onclick="event.stopPropagation();dismissRecommendation('${safeKey}')">✕</button>
             </div>
           </div>`;
@@ -15008,11 +16045,13 @@ function renderOpsCockpitAndTicker(pool) {
 
   // 5. ĐẨY KHUYẾN NGHỊ LÊN THANH CHẠY NGANG (TICKER) & GỬI VÀO HỘP THƯ LỊCH SỬ
   const tickerRecs = [
-    ...issues.map(i => ({ severity: i.severity, title: i.title, detail: i.detail })),
+    ...issues.map(i => ({ severity: i.severity, title: i.title, detail: i.detail, action: i.action || '', linkLabel: i.linkLabel || '🔗 Xem màn hình chi tiết →' })),
     ...topNeeds.slice(0, 3).map(n => ({
       severity: 'info',
       title: `🎯 ${n.craneId} (H${n.holds}) cần nhất: ${n.pod} ${n.size} (${n.weight}T) tại ${n.yardLbl}`,
-      detail: `Container ưu tiên số 1: ${n.cntr} · Tổng còn ${n.readyCnt} cont B trong hầm phụ trách.`
+      detail: `Container ưu tiên số 1: ${n.cntr} · Tổng còn ${n.readyCnt} cont B trong hầm phụ trách.`,
+      action: `openBayDemandSummaryModal('${n.craneId}')`,
+      linkLabel: `📋 Xem chi tiết Bay & danh sách gọi ${n.craneId} →`
     }))
   ];
   ShiftHistoryManager.pushRecommendations(tickerRecs);
@@ -15360,7 +16399,7 @@ function renderVesselStabilityAndRecoveryPanel(stab, balEval, tideAlert) {
           <span style="color:#0284c7;">⬅️ Lệch Trái: ${stab.diffCount > 0 ? `+${stab.diffCount} (${stab.diffWeight.toFixed(0)}T)` : '0'}</span>
           <span style="color:#059669;">Lệch Phải: ${stab.diffCount < 0 ? `+${Math.abs(stab.diffCount)} (${Math.abs(stab.diffWeight).toFixed(0)}T)` : '0'} ➡️</span>
         </div>
-        <div class="stab-balance-bar" title="Mốc 50/50 = Cân bằng lúc tàu cập cầu">
+        <div class="stab-balance-bar" title="Mốc 50/50 = Trạng thái xếp đều đối xứng chuẩn trên tàu (Xuất C + Nhập chưa dỡ)">
           <div class="stab-bar-port" style="width:${portPct}%"></div>
           <div class="stab-bar-stbd" style="width:${stbdPct}%"></div>
         </div>
@@ -15851,14 +16890,28 @@ function renderFleetAndQcBalancePanel(pool) {
     }
   }
 
-  // Box 3: Chi phí di chuyển QC qua hầm (10-15p/lần)
+  // Box 3: Kịch bản QC rà Row >= 10 / Tầng 4-5 & Chi phí di chuyển QC qua hầm (10-15p/lần)
   const tkBox = document.getElementById('tkQcReachAndShiftBox');
   if (tkBox) {
     let html = '';
+    if (tkQc.tkWarnings && tkQc.tkWarnings.length) {
+      html += tkQc.tkWarnings.map(w => `
+        <div class="fleet-row-card ${w.hasQcActive ? 'tv-prio' : 'urgent'}">
+          <div>${w.text}</div>
+          <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="detail-jump-link" onclick="openHold3DModal(${w.holdNo})">🧊 Xem 3D H${String(w.holdNo).padStart(2,'0')} →</button>
+            <button type="button" class="detail-jump-link" onclick="openBayDemandSummaryModal('HOLD_${w.holdNo}')">📋 Xem chi tiết Bay H${String(w.holdNo).padStart(2,'0')} →</button>
+          </div>
+        </div>`).join('');
+    }
     if (tkQc.qcShiftAdvices.length) {
-      html += tkQc.qcShiftAdvices.map(a => `<div class="fleet-row-card ${a.worthMoving ? 'tv-prio' : ''}">${a.text}</div>`).join('');
-    } else {
-      html += `<div class="fleet-row-card tv-prio">⏱️ <b>Định mức chuyển hầm QC:</b> ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax} phút/lần (~5–6 moves). Chỉ dịch QC sang hầm khác khi hầm đích còn ≥15 cont để tối ưu năng suất.</div>`;
+      html += tkQc.qcShiftAdvices.map(a => `
+        <div class="fleet-row-card ${a.worthMoving ? 'tv-prio' : ''}">
+          <div>${a.text}</div>
+          <div style="margin-top:3px;"><button type="button" class="detail-jump-link" onclick="openHold3DModal(${a.targetHold})">🧊 Xem chi tiết H${String(a.targetHold).padStart(2,'0')} →</button></div>
+        </div>`).join('');
+    } else if (!tkQc.tkWarnings || !tkQc.tkWarnings.length) {
+      html += `<div class="fleet-row-card tv-prio">⏱️ <b>Định mức chuyển hầm QC:</b> ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax} phút/lần (~5–6 moves). Tàu < 10 Row vẫn tự động rà QC cho Boong tầng 4–5; tàu ≥ 10 Row rà thêm Row ≥ 10 phía mặt nước.</div>`;
     }
     tkBox.innerHTML = html;
   }
@@ -16216,6 +17269,7 @@ function renderAll() {
   renderOpsCockpitAndTicker(pool);
   renderCraneHourlyChart();
   runHourlyCraneEfficiencyReview(false);
+  renderTimeWindowCallSchedule();
   renderDispatchRecommendations();
   renderHoldsAndChase();
   renderCranesSetup();
