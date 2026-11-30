@@ -87,44 +87,42 @@ select, input {
   font-weight: 700;
 }
 
-/* ==================== TOP STICKY HEADER (COMPACT MOBILE) ==================== */
+/* ==================== ULTRA-SLIM STICKY HEADER & COLLAPSIBLE DRAWER ==================== */
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 80;
+  z-index: 90;
   background: linear-gradient(100deg, var(--navy), var(--navy2));
   color: #fff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
 }
-.header-top {
+.top-mini-bar {
   max-width: 980px;
   margin: auto;
-  padding: 6px 10px 4px;
+  padding: 5px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
+  min-height: 40px;
 }
-.brand-box {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.mini-brand-btn {
+  flex: 1;
   min-width: 0;
-}
-.brand-ico {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 9px;
+  padding: 3px 7px;
+  min-height: 30px;
+  color: #fff;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
+  justify-content: flex-start;
+  gap: 5px;
+  text-align: left;
+  overflow: hidden;
 }
-.brand-title { font-size: 13px; font-weight: 900; letter-spacing: 0.15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brand-sub { font-size: 10.5px; opacity: 0.88; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-brand-btn:active { transform: scale(0.99); }
 .live-dot {
   display: inline-block;
   width: 7px;
@@ -141,94 +139,271 @@ select, input {
   70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
   100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
 }
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.header-actions button {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.28);
-  min-height: 30px;
-  padding: 3px 8px;
+.mini-vessel-txt {
   font-size: 12px;
-  border-radius: 8px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42vw;
 }
-.header-bar2 {
-  max-width: 980px;
-  margin: auto;
-  padding: 0 10px 7px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-  align-items: center;
+.mini-filter-pill {
+  font-size: 10.5px;
+  font-weight: 850;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34vw;
 }
-.vessel-picker {
+.mini-filter-pill.filtered {
+  background: #fde047;
+  border-color: #facc15;
+  color: #0f172a;
+}
+.mini-right-acts {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  border-radius: 9px;
-  padding: 2px 6px;
+  flex-shrink: 0;
+}
+.btn-mini-duty {
+  min-height: 30px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #ea580c, #dc2626);
+  border-color: #f97316;
+  color: #fff;
+}
+.btn-mini-duty.on {
+  background: linear-gradient(135deg, #059669, #10b981);
+  border-color: #34d399;
+  color: #fff;
+}
+.btn-mini-duty.ringing {
+  animation: cardFlashRed 0.9s infinite;
+}
+.btn-drawer-toggle {
+  min-height: 30px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.btn-drawer-toggle.open {
+  background: #fff;
+  color: #0b3a78;
+  border-color: #fff;
+}
+
+/* Micro-status strip (18px, only shown when actively speaking a job) */
+.mini-speak-strip {
+  display: none;
+  max-width: 980px;
+  margin: auto;
+  padding: 2px 9px 4px;
+  font-size: 11px;
+  font-weight: 850;
+  color: #fde047;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mini-speak-strip.show { display: flex; }
+.mini-speak-text {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Compact 1-Row Status Tabs inside sticky header (~32px) */
+.header-tabs-wrap {
+  max-width: 980px;
+  margin: auto;
+  padding: 0 8px 5px;
+}
+.view-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.view-tabs button {
+  min-height: 29px;
+  padding: 2px 5px;
+  font-size: 11.5px;
+  font-weight: 850;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  flex-direction: row;
+  gap: 4px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.view-tabs button .t-cnt {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.view-tabs button.active {
+  background: #fff;
+  color: #0b3a78;
+  border-color: #fff;
+}
+.view-tabs button.active .t-cnt {
+  background: rgba(11, 58, 120, 0.14);
+  color: #0b3a78;
+}
+:root[data-theme="dark"] .view-tabs button.active {
+  background: var(--cyan);
+  color: #06101e;
+  border-color: var(--cyan);
+}
+.view-tabs button.tab-called.has-hot {
+  border-color: #fde047;
+  background: rgba(234, 88, 12, 0.35);
+  color: #fff;
+}
+.view-tabs button.tab-called.has-hot.active {
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  border-color: #fde047;
+  color: #fff;
+}
+.view-tabs button.tab-called.has-hot.active .t-cnt {
+  background: #fde047;
+  color: #0f172a;
+}
+
+/* Collapsible Dropdown Drawer for Header Settings + Filters */
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  background: rgba(7, 17, 30, 0.56);
+  backdrop-filter: blur(2px);
+}
+.drawer-backdrop.open { display: block; }
+
+.controls-drawer {
+  display: none;
+  position: fixed;
+  top: 40px;
+  left: 0;
+  right: 0;
+  z-index: 88;
+  max-height: calc(100vh - 52px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  color: var(--ink);
+  border-bottom: 2px solid var(--cyan);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+.controls-drawer.open { display: block; }
+.drawer-inner {
+  max-width: 980px;
+  margin: auto;
+  padding: 8px 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.drawer-vessel-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 5px 7px;
+}
+.vessel-picker {
+  flex: 1 1 155px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1px 6px;
   min-width: 0;
 }
 .vessel-picker select {
   flex: 1;
   min-width: 0;
-  background: #082347;
-  color: #fff;
+  background: transparent;
+  color: var(--ink);
   border: 0;
   min-height: 30px;
-  padding: 2px 4px;
+  padding: 2px 3px;
   font-size: 12.5px;
   font-weight: 850;
 }
 .role-seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
   padding: 2px;
   gap: 2px;
 }
 .role-seg button {
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.86);
-  min-height: 30px;
-  padding: 3px 8px;
+  color: var(--muted);
+  min-height: 28px;
+  padding: 2px 7px;
   font-size: 11.5px;
-  border-radius: 7px;
+  border-radius: 6px;
   white-space: nowrap;
 }
 .role-seg button.active {
-  background: #fff;
-  color: #0b3a78;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  background: var(--navy);
+  color: #fff;
+}
+:root[data-theme="dark"] .role-seg button.active {
+  background: var(--cyan);
+  color: #06101e;
+}
+.drawer-icon-btn {
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 8px;
 }
 
-/* ==================== MAIN CONTAINER ==================== */
-.wrap {
-  max-width: 980px;
-  margin: auto;
-  padding: 7px 9px 72px;
-}
-
-/* ==================== COMPACT DUTY BAR: NHẬN LỆNH / NGHỈ NGƠI ==================== */
+/* Duty Bar inside Drawer */
 .duty-bar {
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
-  padding: 7px 9px;
-  margin-bottom: 7px;
-  box-shadow: var(--shadow);
+  border-radius: 10px;
+  padding: 6px 8px;
 }
 .duty-bar.active-duty {
   border-color: var(--green);
-  background: linear-gradient(180deg, rgba(5, 150, 105, 0.07), var(--card));
+  background: linear-gradient(180deg, rgba(5, 150, 105, 0.08), var(--card));
 }
 .duty-bar.ringing {
   border-color: var(--red);
@@ -237,29 +412,27 @@ select, input {
 .duty-btn-grid {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
-  gap: 7px;
+  gap: 6px;
 }
 .btn-duty-receive {
   background: linear-gradient(135deg, #ea580c, #dc2626);
   color: #fff;
   border-color: #dc2626;
-  min-height: 40px;
-  font-size: 13.5px;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.28);
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 9px;
 }
 .btn-duty-receive.on {
   background: linear-gradient(135deg, #059669, #10b981);
   border-color: #059669;
-  box-shadow: 0 2px 10px rgba(5, 150, 105, 0.28);
 }
 .btn-duty-rest {
   background: var(--bg);
   color: var(--ink);
   border-color: var(--line);
-  min-height: 40px;
-  font-size: 13px;
-  border-radius: 10px;
+  min-height: 36px;
+  font-size: 12.5px;
+  border-radius: 9px;
 }
 .btn-duty-rest.on {
   background: #475569;
@@ -267,7 +440,7 @@ select, input {
   color: #fff;
 }
 .duty-status-line {
-  margin-top: 5px;
+  margin-top: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -289,23 +462,28 @@ select, input {
   display: none;
   align-items: flex-end;
   gap: 2px;
-  height: 12px;
+  height: 11px;
   flex-shrink: 0;
 }
-.duty-bar.speaking .eq-bars { display: inline-flex; }
+.duty-bar.speaking .eq-bars,
+.mini-speak-strip.show .eq-bars { display: inline-flex; }
 .eq-bars i {
   display: block;
   width: 2.5px;
   height: 4px;
-  background: var(--cyan);
+  background: #fde047;
   border-radius: 2px;
 }
-.duty-bar.speaking .eq-bars i:nth-child(1) { animation: eqBounce 0.6s infinite alternate; }
-.duty-bar.speaking .eq-bars i:nth-child(2) { animation: eqBounce 0.45s 0.14s infinite alternate; }
-.duty-bar.speaking .eq-bars i:nth-child(3) { animation: eqBounce 0.54s 0.26s infinite alternate; }
+.duty-bar .eq-bars i { background: var(--cyan); }
+.duty-bar.speaking .eq-bars i:nth-child(1),
+.mini-speak-strip.show .eq-bars i:nth-child(1) { animation: eqBounce 0.6s infinite alternate; }
+.duty-bar.speaking .eq-bars i:nth-child(2),
+.mini-speak-strip.show .eq-bars i:nth-child(2) { animation: eqBounce 0.45s 0.14s infinite alternate; }
+.duty-bar.speaking .eq-bars i:nth-child(3),
+.mini-speak-strip.show .eq-bars i:nth-child(3) { animation: eqBounce 0.54s 0.26s infinite alternate; }
 @keyframes eqBounce {
   0% { height: 3px; }
-  100% { height: 12px; }
+  100% { height: 11px; }
 }
 .bg-pill-mini {
   font-size: 10px;
@@ -322,91 +500,12 @@ select, input {
   color: var(--muted);
 }
 
-/* Spotlight card currently being read aloud / circularly scrolled to */
-.job-card.is-speaking-focus {
-  border: 3px solid #0284c7 !important;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.34), 0 8px 22px rgba(2, 132, 199, 0.26) !important;
-  z-index: 5;
-}
-.job-card.state-called.is-speaking-focus {
-  border-color: #fde047 !important;
-  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.4), 0 8px 24px rgba(234, 88, 12, 0.4) !important;
-}
-.speaking-now-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  background: linear-gradient(90deg, #0284c7, #2563eb);
-  color: #fff;
-  padding: 3px 8px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 900;
-  margin-bottom: 6px;
-}
-.state-called .speaking-now-ribbon {
-  background: linear-gradient(90deg, #dc2626, #ea580c);
-}
-
-/* ==================== COMPACT URGENT BANNER ==================== */
-.urgent-banner {
-  display: none;
-  background: linear-gradient(135deg, #dc2626, #ea580c);
-  color: #fff;
-  border-radius: 12px;
-  padding: 8px 10px;
-  margin-bottom: 7px;
-  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.38);
-  border: 1.5px solid #fde047;
-  animation: bannerPulse 0.95s infinite alternate;
-}
-.urgent-banner.show { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-@keyframes bannerPulse {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 4px 16px rgba(220, 38, 38, 0.38); }
-  100% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.3), 0 6px 20px rgba(234, 88, 12, 0.55); }
-}
-.urgent-compact-info {
-  min-width: 0;
-  flex: 1 1 180px;
-  font-size: 12px;
-  line-height: 1.3;
-}
-.urgent-compact-head {
-  font-weight: 900;
-  font-size: 12.5px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.urgent-compact-sub {
-  opacity: 0.94;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.urgent-banner-actions {
-  display: flex;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.urgent-banner-actions button {
-  min-height: 34px;
-  padding: 4px 10px;
-  font-size: 12px;
-  border-color: rgba(255, 255, 255, 0.65);
-}
-
-/* ==================== COMPACT FILTER PANEL ==================== */
+/* Filter Panel inside Drawer */
 .filter-card {
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
-  padding: 7px 9px;
-  margin-bottom: 7px;
-  box-shadow: var(--shadow);
+  border-radius: 10px;
+  padding: 7px 8px;
 }
 .filter-row {
   display: flex;
@@ -516,62 +615,128 @@ select, input {
   color: var(--ink);
 }
 .crane-lock-notice.show { display: flex; }
+.drawer-foot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 750;
+}
+.btn-collapse-full {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 9px;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  font-size: 12.5px;
+}
+:root[data-theme="dark"] .btn-collapse-full {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #06101e;
+}
 .status-pill.plan-claim {
   background: rgba(124, 58, 237, 0.14);
   color: var(--purple);
 }
 
-/* ==================== COMPACT STATUS TABS ==================== */
-.view-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin-bottom: 8px;
+/* ==================== MAIN FULL-SCREEN JOB CONTAINER ==================== */
+.wrap {
+  max-width: 980px;
+  margin: auto;
+  padding: 6px 8px 26px;
 }
-.view-tabs button {
-  min-height: 38px;
-  padding: 4px 6px;
-  font-size: 11.5px;
-  border-radius: 10px;
-  flex-direction: column;
-  gap: 1px;
-  line-height: 1.15;
+
+/* Spotlight card currently being read aloud / circularly scrolled to */
+.job-card.is-speaking-focus {
+  border: 3px solid #0284c7 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.34), 0 8px 22px rgba(2, 132, 199, 0.26) !important;
+  z-index: 5;
 }
-.view-tabs button .t-cnt {
-  font-size: 10.5px;
-  opacity: 0.88;
+.job-card.state-called.is-speaking-focus {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.4), 0 8px 24px rgba(234, 88, 12, 0.4) !important;
 }
-.view-tabs button.active {
-  background: var(--navy);
+.speaking-now-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: linear-gradient(90deg, #0284c7, #2563eb);
   color: #fff;
-  border-color: var(--navy);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 900;
+  margin-bottom: 6px;
 }
-:root[data-theme="dark"] .view-tabs button.active {
-  background: var(--cyan);
-  color: #06101e;
-  border-color: var(--cyan);
+.state-called .speaking-now-ribbon {
+  background: linear-gradient(90deg, #dc2626, #ea580c);
 }
-.view-tabs button.tab-called.has-hot {
-  border-color: var(--orange);
-  color: var(--orange);
-}
-.view-tabs button.tab-called.has-hot.active {
+
+/* ==================== COMPACT URGENT BANNER ==================== */
+.urgent-banner {
+  display: none;
   background: linear-gradient(135deg, #dc2626, #ea580c);
-  border-color: #dc2626;
   color: #fff;
+  border-radius: 10px;
+  padding: 6px 9px;
+  margin-bottom: 6px;
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
+  border: 1.5px solid #fde047;
+  animation: bannerPulse 0.95s infinite alternate;
+}
+.urgent-banner.show { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+@keyframes bannerPulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 3px 12px rgba(220, 38, 38, 0.35); }
+  100% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.28), 0 5px 16px rgba(234, 88, 12, 0.52); }
+}
+.urgent-compact-info {
+  min-width: 0;
+  flex: 1;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.urgent-compact-head {
+  font-weight: 900;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.urgent-compact-sub {
+  opacity: 0.95;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.urgent-banner-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.urgent-banner-actions button {
+  min-height: 32px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
 /* ==================== COMPACT HIGH-VISIBILITY JOB CARDS ==================== */
 .jobs-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 .job-card {
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: 12px;
-  padding: 9px 10px;
+  padding: 8px 10px;
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
@@ -854,7 +1019,7 @@ select, input {
   color: var(--ink);
 }
 
-/* ==================== EMPTY / FOOTER ==================== */
+/* ==================== EMPTY & FLOATING SCROLL-TOP ==================== */
 .empty-box {
   background: var(--card);
   border: 2px dashed var(--line);
@@ -864,30 +1029,28 @@ select, input {
   color: var(--muted);
   font-size: 13px;
 }
-.bottom-bar {
+.fab-top {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 75;
-  background: var(--card);
-  border-top: 1.5px solid var(--line);
-  padding: 5px 10px calc(5px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.1);
+  right: 10px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 70;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(11, 58, 120, 0.85);
+  color: #fff;
+  border: 1.5px solid rgba(56, 189, 248, 0.7);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  font-size: 15px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 }
-.bottom-inner {
-  max-width: 980px;
-  width: 100%;
-  margin: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
+.fab-top.show {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .truck-claim-banner {
@@ -1039,59 +1202,123 @@ select, input {
 </head>
 <body>
 
-<header class="app-header">
-  <div class="header-top">
-    <div class="brand-box">
-      <div class="brand-ico" id="roleIconHeader">🚛</div>
-      <div style="min-width:0;">
-        <div class="brand-title">LỆNH CONT NỘI BỘ · TÂN VŨ</div>
-        <div class="brand-sub">
-          <span class="live-dot" id="liveDot"></span>
-          <span id="liveStatusText">Đang kết nối hệ thống...</span>
-        </div>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button onclick="manualSyncAll(true)" title="Tải lại dữ liệu mới nhất">🔄</button>
-      <button onclick="toggleTheme()" id="btnTheme" title="Chế độ Sáng / Tối">🌙</button>
+<header class="app-header" id="appHeader">
+  <!-- DÒNG 1 SIÊU GỌN (40px): TÀU + BỘ LỌC ĐANG CHỌN + NÚT NHẬN LỆNH/NGHỈ NGƠI + NÚT MỞ/THU GỌN -->
+  <div class="top-mini-bar">
+    <button type="button" class="mini-brand-btn" onclick="toggleControlsDrawer()" title="Chạm để mở/thu gọn chọn tàu, thiết bị &amp; bãi">
+      <span class="live-dot" id="liveDot"></span>
+      <span id="roleIconHeader" style="font-size:13px;flex-shrink:0;">🚛</span>
+      <span class="mini-vessel-txt" id="miniVesselLabel">Đang tải...</span>
+      <span class="mini-filter-pill" id="miniFilterSummary">Tất cả</span>
+    </button>
+    <div class="mini-right-acts">
+      <button type="button" id="btnMiniDuty" class="btn-mini-duty" onclick="onMiniDutyClick()">🔔 Nhận lệnh</button>
+      <button type="button" id="btnToggleControls" class="btn-drawer-toggle" onclick="toggleControlsDrawer()">⚙️ Lọc ▾</button>
     </div>
   </div>
-  <div class="header-bar2">
-    <div class="vessel-picker">
-      <span style="font-size:12px;font-weight:900;">🚢</span>
-      <select id="vesselSelect" onchange="onSelectVessel(this.value)">
-        <option value="">Đang tải danh sách tàu...</option>
-      </select>
+
+  <!-- DẢI NHỎ HIỆN KHI ĐANG ĐỌC LỆNH GIỌNG NỮ -->
+  <div class="mini-speak-strip" id="miniSpeakStrip">
+    <div class="mini-speak-text">
+      <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="miniSpeakText"></span>
     </div>
-    <div class="role-seg" role="tablist" aria-label="Chọn vai trò">
-      <button id="btnRoleTruck" class="active" onclick="setRole('TRUCK')">🚛 Lái Xe</button>
-      <button id="btnRoleRtg" onclick="setRole('RTG')">🏗️ Lái Giàn</button>
-    </div>
+    <span style="font-size:10px;opacity:0.9;white-space:nowrap;">🔒 Ngầm</span>
+  </div>
+
+  <!-- 3 TAB GỌN 1 HÀNG NGAY TRONG THANH TRÊN -->
+  <div class="header-tabs-wrap">
+    <nav class="view-tabs">
+      <button id="tabCalled" class="tab-called active" onclick="setViewTab('CALLED')">
+        <span>🔔 Gọi</span>
+        <span class="t-cnt" id="cntTabCalled">0</span>
+      </button>
+      <button id="tabReady" onclick="setViewTab('READY')">
+        <span>📋 KH B</span>
+        <span class="t-cnt" id="cntTabReady">0</span>
+      </button>
+      <button id="tabDone" onclick="setViewTab('DONE')">
+        <span>📊 Sản lượng</span>
+        <span class="t-cnt" id="cntTabDone">0</span>
+      </button>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
-  <!-- THANH TỐI GIẢN: 2 NÚT NHẬN LỆNH / NGHỈ NGƠI (MẶC ĐỊNH GIỌNG NỮ CHẬM RÃI, ĐỌC & CUỘN TUẦN HOÀN) -->
-  <section class="duty-bar" id="dutyBar">
-    <div class="duty-btn-grid">
-      <button type="button" id="btnDutyReceive" class="btn-duty-receive" onclick="activateReceiveMode()">🔔 Nhận lệnh</button>
-      <button type="button" id="btnDutyRest" class="btn-duty-rest on" onclick="activateRestMode()">☕ Nghỉ ngơi</button>
-    </div>
-    <div class="duty-status-line">
-      <div class="duty-status-text">
-        <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span id="dutyStatusText">☕ Đang nghỉ ngơi — Bấm <b>Nhận lệnh</b> để nghe đọc &amp; chạy ngầm tắt màn hình.</span>
-      </div>
-      <span class="bg-pill-mini off" id="bgModeBadge">Nghỉ</span>
-    </div>
-  </section>
+<!-- NỀN MỜ CHẠM ĐỂ ĐÓNG NGĂN LỌC -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="setPanelCollapsed(true)"></div>
 
-  <!-- BANNER GỌI GẤP GỌN 1 HÀNG -->
+<!-- NGĂN ĐIỀU KHIỂN & BỘ LỌC CÓ THỂ THU GỌN HOÀN TOÀN -->
+<section class="controls-drawer" id="controlsDrawer" aria-label="Bảng chọn tàu, thiết bị và khu bãi">
+  <div class="drawer-inner">
+    <!-- Hàng chọn Tàu + Vai trò + Làm mới + Sáng/Tối -->
+    <div class="drawer-vessel-row">
+      <div class="vessel-picker">
+        <span style="font-size:12px;font-weight:900;">🚢</span>
+        <select id="vesselSelect" onchange="onSelectVessel(this.value)">
+          <option value="">Đang tải danh sách tàu...</option>
+        </select>
+      </div>
+      <div class="role-seg" role="tablist" aria-label="Chọn vai trò">
+        <button id="btnRoleTruck" class="active" onclick="setRole('TRUCK')">🚛 Lái Xe</button>
+        <button id="btnRoleRtg" onclick="setRole('RTG')">🏗️ Lái Giàn</button>
+      </div>
+      <button type="button" class="drawer-icon-btn" onclick="manualSyncAll(true)" title="Làm mới dữ liệu">🔄</button>
+      <button type="button" class="drawer-icon-btn" onclick="toggleTheme()" id="btnTheme" title="Sáng / Tối">🌙</button>
+    </div>
+
+    <!-- 2 nút lớn: Nhận lệnh / Nghỉ ngơi -->
+    <div class="duty-bar" id="dutyBar">
+      <div class="duty-btn-grid">
+        <button type="button" id="btnDutyReceive" class="btn-duty-receive" onclick="activateReceiveMode()">🔔 Nhận lệnh</button>
+        <button type="button" id="btnDutyRest" class="btn-duty-rest on" onclick="activateRestMode()">☕ Nghỉ ngơi</button>
+      </div>
+      <div class="duty-status-line">
+        <div class="duty-status-text">
+          <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="dutyStatusText">☕ Đang nghỉ ngơi — Bấm <b>Nhận lệnh</b> để nghe đọc &amp; chạy ngầm.</span>
+        </div>
+        <span class="bg-pill-mini off" id="bgModeBadge">☕ Nghỉ</span>
+      </div>
+    </div>
+
+    <!-- Bộ lọc Thiết bị + Size 20/40 + Khu bãi + Tìm kiếm -->
+    <div class="filter-card">
+      <div class="filter-row" id="craneFilterRow">
+        <span class="filter-lbl">🏗️ Thiết bị:</span>
+        <div class="chip-strip" id="craneFilterChips"></div>
+      </div>
+      <div class="crane-lock-notice" id="craneLockNotice"></div>
+      <div class="filter-row" id="sizeFilterRow">
+        <span class="filter-lbl">📦 Cỡ cont:</span>
+        <div class="chip-strip" id="sizeFilterChips"></div>
+      </div>
+      <div class="filter-row" id="rtgBlockFilterRow">
+        <span class="filter-lbl">📍 Khu bãi:</span>
+        <div class="chip-strip" id="blockFilterChips"></div>
+      </div>
+      <div class="filter-row">
+        <input id="searchInput" type="search" placeholder="🔎 4 số cuối cont, bãi, số xe..." oninput="renderJobs()" style="flex:1;min-width:140px;min-height:33px;padding:4px 9px;font-size:12.5px;">
+        <button type="button" class="sm" onclick="clearAllFilters()" style="min-height:33px;" title="Xóa bộ lọc">↺ Tất cả</button>
+      </div>
+    </div>
+
+    <div class="drawer-foot-bar">
+      <span id="liveStatusText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Đang kết nối hệ thống...</span>
+      <span id="wakeLockBadge" style="white-space:nowrap;"></span>
+    </div>
+
+    <button type="button" class="btn-collapse-full" onclick="setPanelCollapsed(true)">▲ Thu gọn — Xem Job toàn màn hình</button>
+  </div>
+</section>
+
+<main class="wrap">
+  <!-- BANNER GỌI GẤP GỌN 1 HÀNG (CHỈ HIỆN KHI CÓ LỆNH GỌI GẤP) -->
   <section class="urgent-banner" id="urgentAlertBanner" aria-live="assertive">
     <div class="urgent-compact-info">
       <div class="urgent-compact-head">
-        <span id="urgentBannerTitle">🚨 ĐANG GỌI GẤP</span>
-        <span id="urgentBannerCount" style="background:#fde047;color:#0f172a;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:900;">0 lệnh</span>
+        <span id="urgentBannerTitle">🚨 GỌI GẤP</span>
+        <span id="urgentBannerCount" style="background:#fde047;color:#0f172a;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:900;">0</span>
       </div>
       <div class="urgent-compact-sub" id="urgentBannerBody"></div>
     </div>
@@ -1100,59 +1327,14 @@ select, input {
     </div>
   </section>
 
-  <!-- BỘ LỌC NHANH GỌN: THIẾT BỊ + SIZE 20/40 + BÃI + TÌM KIẾM -->
-  <section class="filter-card">
-    <div class="filter-row" id="craneFilterRow">
-      <span class="filter-lbl">🏗️ Thiết bị:</span>
-      <div class="chip-strip" id="craneFilterChips"></div>
-    </div>
-    <div class="crane-lock-notice" id="craneLockNotice"></div>
-    <div class="filter-row" id="sizeFilterRow">
-      <span class="filter-lbl">📦 Cỡ cont:</span>
-      <div class="chip-strip" id="sizeFilterChips"></div>
-    </div>
-    <div class="filter-row" id="rtgBlockFilterRow">
-      <span class="filter-lbl">📍 Khu bãi:</span>
-      <div class="chip-strip" id="blockFilterChips"></div>
-    </div>
-    <div class="filter-row">
-      <input id="searchInput" type="search" placeholder="🔎 4 số cuối cont, bãi, số xe..." oninput="renderJobs()" style="flex:1;min-width:140px;min-height:33px;padding:4px 9px;font-size:12.5px;">
-      <button class="sm" onclick="clearAllFilters()" style="min-height:33px;" title="Xóa bộ lọc">↺ Tất cả</button>
-    </div>
-  </section>
-
-  <!-- 3 TAB: ĐANG GỌI / KẾ HOẠCH B / SẢN LƯỢNG XE -->
-  <nav class="view-tabs">
-    <button id="tabCalled" class="tab-called active" onclick="setViewTab('CALLED')">
-      <span>🔔 Đang gọi</span>
-      <span class="t-cnt" id="cntTabCalled">0 lệnh</span>
-    </button>
-    <button id="tabReady" onclick="setViewTab('READY')">
-      <span>📋 Kế hoạch B</span>
-      <span class="t-cnt" id="cntTabReady">0 cont</span>
-    </button>
-    <button id="tabDone" onclick="setViewTab('DONE')">
-      <span>📊 Sản lượng xe</span>
-      <span class="t-cnt" id="cntTabDone">0 xe</span>
-    </button>
-  </nav>
-
-  <!-- DANH SÁCH LỆNH CONTAINER / BẢNG TỔNG HỢP SẢN LƯỢNG XE -->
+  <!-- DANH SÁCH LỆNH CONTAINER / BẢNG TỔNG HỢP SẢN LƯỢNG XE (GẦN FULL MÀN HÌNH) -->
   <section class="jobs-list" id="jobsListContainer">
     <div class="empty-box">Đang tải dữ liệu tàu và lệnh điều độ từ Cloud...</div>
   </section>
 </main>
 
-<!-- THANH TRẠNG THÁI DƯỚI CÙNG -->
-<footer class="bottom-bar">
-  <div class="bottom-inner">
-    <div id="bottomSyncInfo" style="color:var(--muted);font-weight:700;">Liên kết đồng bộ trực tiếp với <b>index-v65</b></div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <span id="wakeLockBadge" style="font-size:11px;font-weight:800;color:var(--muted);"></span>
-      <button class="sm primary" onclick="scrollToTop()">⬆️ Lên đầu</button>
-    </div>
-  </div>
-</footer>
+<!-- NÚT NỔI LÊN ĐẦU TRANG (KHÔNG CHIẾM THANH FOOTER DƯỚI ĐÁY) -->
+<button type="button" class="fab-top" id="btnFabTop" onclick="scrollToTop()" title="Lên đầu trang">⬆️</button>
 
 <!-- MODAL NHẬP SỐ XE KHI LÁI XE ẤN NHẬN JOB VÀO LẤY TẠI GIÀN -->
 <div class="modal-shade" id="truckClaimModal" onclick="if(event.target===this) closeTruckClaimModal()">
@@ -1246,6 +1428,7 @@ const appState = {
   selectedBlocks: new Set(),
   selectedCrane: 'ALL',
   selectedSize: 'ALL', // 'ALL' | '20' | '40'
+  panelCollapsed: localStorage.getItem('tv_field_panel_collapsed') !== '0', // Mặc định thu gọn để màn hình Job gần full
   // Alert / Audio engine (mặc định cố định: Giọng nữ Tiếng Việt + Tốc độ chậm rãi + Đọc & Cuộn tuần hoàn)
   alertsArmed: false,
   soundMode: 'VOICE_BELL',
@@ -2058,6 +2241,7 @@ function smoothScrollToCard(card) {
 
 function isAnyModalOrInputBlocking() {
   if (
+    !appState.panelCollapsed ||
     document.getElementById('truckClaimModal')?.classList.contains('open') ||
     document.getElementById('truckCancelModal')?.classList.contains('open')
   ) return true;
@@ -2194,8 +2378,23 @@ const CircularAnnouncer = {
       btnRest.classList.toggle('on', !appState.alertsArmed);
       btnRest.textContent = appState.alertsArmed ? '☕ Nghỉ ngơi' : '☕ Đang nghỉ ngơi';
     }
+    const btnMini = document.getElementById('btnMiniDuty');
+    if (btnMini) {
+      btnMini.classList.toggle('on', appState.alertsArmed);
+      btnMini.textContent = appState.alertsArmed ? '☕ Nghỉ ngơi' : '🔔 Nhận lệnh';
+      btnMini.title = appState.alertsArmed ? 'Đang nhận lệnh — Bấm để Nghỉ ngơi (tắt chuông & dừng đọc)' : 'Đang nghỉ — Bấm để Nhận lệnh (bật chuông & chạy ngầm)';
+    }
+    const speakStrip = document.getElementById('miniSpeakStrip');
+    const speakText = document.getElementById('miniSpeakText');
+    const isSpeakingNow = Boolean(appState.alertsArmed && this.running && this.speakingNow && item && total > 0);
+    if (speakStrip) {
+      speakStrip.classList.toggle('show', isSpeakingNow);
+      if (isSpeakingNow && speakText) {
+        speakText.innerHTML = `🔊 Đọc <b>${displayIdx}/${total}</b>: <b>${item.cntr.slice(-4)}</b> · ${item.yardPos || 'TV'} ➜ <b>${item.craneDisplay}</b>`;
+      }
+    }
     bar?.classList.toggle('active-duty', appState.alertsArmed);
-    bar?.classList.toggle('speaking', Boolean(appState.alertsArmed && this.running && this.speakingNow && item));
+    bar?.classList.toggle('speaking', isSpeakingNow);
 
     if (txt) {
       if (!appState.alertsArmed) {
@@ -2342,6 +2541,61 @@ function activateRestMode() {
   CircularAnnouncer.updateBarUI();
   showToast('☕ Đã chuyển sang Nghỉ ngơi — Tắt chuông & dừng đọc');
 }
+function onMiniDutyClick() {
+  if (appState.alertsArmed) activateRestMode();
+  else activateReceiveMode();
+}
+
+function setPanelCollapsed(collapsed, savePref = true) {
+  appState.panelCollapsed = Boolean(collapsed);
+  if (savePref) {
+    try { localStorage.setItem('tv_field_panel_collapsed', appState.panelCollapsed ? '1' : '0'); } catch (e) {}
+  }
+  const drawer = document.getElementById('controlsDrawer');
+  const backdrop = document.getElementById('drawerBackdrop');
+  const btn = document.getElementById('btnToggleControls');
+  const topBarH = document.querySelector('.top-mini-bar')?.offsetHeight || 40;
+  if (drawer) {
+    drawer.style.top = `${topBarH}px`;
+    drawer.classList.toggle('open', !appState.panelCollapsed);
+  }
+  if (backdrop) backdrop.classList.toggle('open', !appState.panelCollapsed);
+  if (btn) {
+    btn.classList.toggle('open', !appState.panelCollapsed);
+    btn.textContent = appState.panelCollapsed ? '⚙️ Lọc ▾' : '▲ Gọn';
+  }
+}
+
+function toggleControlsDrawer() {
+  setPanelCollapsed(!appState.panelCollapsed);
+}
+
+function updateMiniTopBarSummary() {
+  const vEl = document.getElementById('miniVesselLabel');
+  if (vEl) vEl.textContent = appState.vesselName || 'Chọn tàu';
+
+  const parts = [];
+  if (appState.selectedCrane !== 'ALL') parts.push(appState.selectedCrane);
+  if (appState.selectedSize !== 'ALL') parts.push(`${appState.selectedSize}'`);
+  if (appState.selectedBlocks.size > 0) {
+    const blks = Array.from(appState.selectedBlocks);
+    parts.push(blks.length <= 2 ? blks.join(',') : `${blks[0]}+${blks.length - 1}`);
+  }
+  const q = (document.getElementById('searchInput')?.value || '').trim();
+  if (q) parts.push(`"${q}"`);
+
+  const sumEl = document.getElementById('miniFilterSummary');
+  if (sumEl) {
+    if (parts.length) {
+      sumEl.textContent = parts.join(' · ');
+      sumEl.classList.add('filtered');
+    } else {
+      sumEl.textContent = 'Tất cả';
+      sumEl.classList.remove('filtered');
+    }
+  }
+}
+
 
 // =========================================================================
 // ĐỒNG BỘ DỮ LIỆU TỪ SUPABASE (KHỚP 100% VỚI INDEX-V65)
@@ -2677,6 +2931,7 @@ function setLiveStatus(text, isErr = false) {
   const dot = document.getElementById('liveDot');
   if (el) el.textContent = text;
   if (dot) dot.classList.toggle('err', Boolean(isErr));
+  updateMiniTopBarSummary();
 }
 
 // =========================================================================
@@ -3628,15 +3883,18 @@ function renderUrgentBanner(filtered, allPool) {
   const bodyEl = document.getElementById('urgentBannerBody');
   const dutyBar = document.getElementById('dutyBar');
 
+  const miniDutyBtn = document.getElementById('btnMiniDuty');
   if (!hotVisible.length) {
     banner?.classList.remove('show');
     dutyBar?.classList.remove('ringing');
+    miniDutyBtn?.classList.remove('ringing');
     stopTitleBlink();
     return;
   }
 
   banner?.classList.add('show');
   dutyBar?.classList.toggle('ringing', Boolean(appState.alertsArmed));
+  miniDutyBtn?.classList.toggle('ringing', Boolean(appState.alertsArmed));
 
   const top = hotVisible[0];
   if (titleEl) titleEl.textContent = appState.role === 'TRUCK' ? '🚨 GỌI XE GẤP' : '🚨 GỌI GIÀN GẤP';
@@ -3922,10 +4180,11 @@ function renderJobs() {
   const elC = document.getElementById('cntTabCalled');
   const elR = document.getElementById('cntTabReady');
   const elD = document.getElementById('cntTabDone');
-  if (elC) elC.textContent = hotCount > 0 ? `🔥 ${hotCount}/${calledList.length}` : `${calledList.length} lệnh`;
-  if (elR) elR.textContent = `${readyList.length} cont`;
-  if (elD) elD.textContent = `${truckSummary.realTruckCount} xe · ${truckSummary.totalAll}`;
+  if (elC) elC.textContent = hotCount > 0 ? `🔥${hotCount}/${calledList.length}` : `${calledList.length}`;
+  if (elR) elR.textContent = `${readyList.length}`;
+  if (elD) elD.textContent = `${truckSummary.realTruckCount}xe`;
   document.getElementById('tabCalled')?.classList.toggle('has-hot', hotCount > 0);
+  updateMiniTopBarSummary();
 
   renderUrgentBanner(filtered, pool);
 
@@ -3997,6 +4256,7 @@ function renderAll() {
   const pool = buildMergedPool();
   renderFilterChips(pool);
   renderJobs();
+  updateMiniTopBarSummary();
 }
 
 async function manualSyncAll(showMsg = false) {
@@ -4050,12 +4310,19 @@ const _firstGestureUnlock = () => {
 document.addEventListener('pointerdown', _firstGestureUnlock, { passive: true });
 document.addEventListener('touchstart', _firstGestureUnlock, { passive: true });
 
+window.addEventListener('scroll', () => {
+  const fab = document.getElementById('btnFabTop');
+  if (fab) fab.classList.toggle('show', window.scrollY > 220);
+}, { passive: true });
+
 window.addEventListener('DOMContentLoaded', () => {
   AlertEngine.initVoices();
   initTheme();
   loadFilterPrefs();
   WavBank.init();
+  setPanelCollapsed(appState.panelCollapsed, false);
   setRole(appState.role, false);
+  updateMiniTopBarSummary();
   CircularAnnouncer.updateBarUI();
   CircularScrollEngine.start();
   loadVesselSessionsList();
