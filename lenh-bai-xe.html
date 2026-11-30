@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3a78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏗️</text></svg>">
+<title>Lệnh Lấy Cont — Lái Giàn & Lái Xe · Cảng Tân Vũ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #eef4fb;
+  --card: #ffffff;
+  --ink: #0e2a47;
+  --muted: #5a6f88;
+  --line: #cbd9e8;
+  --navy: #0b3a78;
+  --navy2: #1558a8;
+  --cyan: #0284c7;
+  --green: #059669;
+  --amber: #d97706;
+  --orange: #ea580c;
+  --red: #dc2626;
+  --purple: #7c3aed;
+  --tint: #e8f2fc;
+  --shadow: 0 2px 10px rgba(11, 58, 120, 0.08);
+  --radius: 14px;
+}
+:root[data-theme="dark"] {
+  --bg: #07111e;
+  --card: #0f2035;
+  --ink: #e8f1fb;
+  --muted: #93abc7;
+  --line: #233c5a;
+  --navy: #06101e;
+  --navy2: #102d52;
+  --cyan: #38bdf8;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --orange: #fb923c;
+  --red: #ef4444;
+  --purple: #a78bfa;
+  --tint: #142c49;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button, select, input { font: inherit; color: var(--ink); }
+button {
+  cursor: pointer;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 800;
+  font-size: 13px;
+  background: var(--card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+}
+button:active { transform: scale(0.97); }
+button.primary { background: var(--cyan); color: #fff; border-color: var(--cyan); }
+button.success { background: var(--green); color: #fff; border-color: var(--green); }
+button.warning { background: var(--amber); color: #fff; border-color: var(--amber); }
+button.danger { background: var(--red); color: #fff; border-color: var(--red); }
+button.sm { min-height: 32px; padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+select, input {
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: var(--card);
+  min-height: 40px;
+  font-weight: 700;
+}
+
+/* ==================== TOP STICKY HEADER ==================== */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  background: linear-gradient(100deg, var(--navy), var(--navy2));
+  color: #fff;
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.25);
+}
+.header-top {
+  max-width: 980px;
+  margin: auto;
+  padding: 10px 12px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.brand-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: 0.2px; line-height: 1.2; }
+.brand-sub { font-size: 11px; opacity: 0.86; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8);
+  animation: livePulse 1.8s infinite;
+}
+.live-dot.err { background: #ef4444; animation: none; }
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8); }
+  70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.header-actions button {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.header-bar2 {
+  max-width: 980px;
+  margin: auto;
+  padding: 0 12px 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.vessel-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 10px;
+  padding: 3px 8px;
+  min-width: 0;
+}
+.vessel-picker select {
+  flex: 1;
+  min-width: 0;
+  background: #082347;
+  color: #fff;
+  border: 0;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-weight: 850;
+}
+.role-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.role-seg button {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.role-seg button.active {
+  background: #fff;
+  color: #0b3a78;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* ==================== MAIN CONTAINER ==================== */
+.wrap {
+  max-width: 980px;
+  margin: auto;
+  padding: 10px 12px 92px;
+}
+
+/* ==================== AUDIO / NOTIFICATION CONTROL STRIP ==================== */
+.alert-ctrl-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-left: 5px solid var(--cyan);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.alert-ctrl-card.armed {
+  border-left-color: var(--green);
+}
+.alert-ctrl-card.ringing {
+  border-color: var(--red);
+  border-left-color: var(--red);
+  animation: cardFlashRed 0.9s infinite;
+}
+.btn-arm-bell {
+  background: linear-gradient(135deg, #ea580c, #dc2626);
+  color: #fff;
+  border-color: #dc2626;
+  font-size: 13px;
+  padding: 8px 14px;
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
+}
+.btn-arm-bell.armed {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: none;
+}
+
+/* ==================== URGENT FLASHING BANNER ==================== */
+.urgent-banner {
+  display: none;
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 24px rgba(220, 38, 38, 0.45);
+  border: 2px solid #fde047;
+  animation: bannerPulse 0.95s infinite alternate;
+}
+.urgent-banner.show { display: block; }
+@keyframes bannerPulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), 0 6px 22px rgba(220, 38, 38, 0.45); transform: scale(1); }
+  100% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.35), 0 8px 28px rgba(234, 88, 12, 0.65); transform: scale(1.006); }
+}
+.urgent-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.urgent-banner-title {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+.urgent-banner-body {
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.urgent-banner-actions {
+  margin-top: 9px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.urgent-banner-actions button {
+  border-color: rgba(255, 255, 255, 0.65);
+  min-height: 38px;
+}
+
+/* ==================== FILTER PANEL ==================== */
+.filter-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.filter-row:last-child { margin-bottom: 0; }
+.filter-lbl {
+  font-size: 11.5px;
+  font-weight: 850;
+  color: var(--muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.chip-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.chip {
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #fff;
+}
+.chip.has-urgent {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(220, 38, 38, 0.08);
+}
+.chip.has-urgent.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.chip .cnt {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.chip.active .cnt { background: rgba(255, 255, 255, 0.28); }
+
+/* ==================== STATUS TABS ==================== */
+.view-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 11px;
+}
+.view-tabs button {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  border-radius: 12px;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.2;
+}
+.view-tabs button .t-cnt {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.view-tabs button.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+:root[data-theme="dark"] .view-tabs button.active {
+  background: var(--cyan);
+  color: #06101e;
+  border-color: var(--cyan);
+}
+.view-tabs button.tab-called.has-hot {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.view-tabs button.tab-called.has-hot.active {
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  border-color: #dc2626;
+  color: #fff;
+}
+
+/* ==================== JOB CARDS (HIGH VISIBILITY FOR CABIN) ==================== */
+.jobs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.job-card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 13px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+/* Flashing Urgent Called Job */
+.job-card.state-called {
+  border: 3px solid #f97316;
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.13) 0%, var(--card) 42%);
+  animation: urgentJobFlash 1.05s infinite ease-in-out;
+}
+@keyframes urgentJobFlash {
+  0% {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 4px 18px rgba(239, 68, 68, 0.28);
+  }
+  50% {
+    border-color: #facc15;
+    box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.28), 0 6px 24px rgba(249, 115, 22, 0.42);
+  }
+  100% {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 4px 18px rgba(239, 68, 68, 0.28);
+  }
+}
+@keyframes cardFlashRed {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); }
+}
+.job-card.state-ack {
+  border: 2.5px solid var(--cyan);
+  border-left: 6px solid var(--cyan);
+}
+.job-card.state-onway {
+  border: 2.5px solid var(--green);
+  border-left: 6px solid var(--green);
+}
+.job-card.state-done {
+  opacity: 0.72;
+  border-left: 6px solid var(--muted);
+}
+
+.job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+.status-pill.hot {
+  background: #dc2626;
+  color: #fff;
+  animation: pillBlink 0.9s infinite;
+}
+@keyframes pillBlink {
+  0%, 100% { background: #dc2626; color: #fff; }
+  50% { background: #f59e0b; color: #0f172a; }
+}
+.status-pill.ack { background: rgba(2, 132, 199, 0.16); color: var(--cyan); }
+.status-pill.onway { background: rgba(5, 150, 105, 0.16); color: var(--green); }
+.status-pill.ready { background: var(--tint); color: var(--ink); }
+.status-pill.holda { background: rgba(217, 119, 6, 0.16); color: var(--amber); }
+.status-pill.done { background: rgba(100, 116, 139, 0.18); color: var(--muted); }
+
+.crane-badge-big {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--navy);
+  color: #fff;
+  padding: 4px 11px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+:root[data-theme="dark"] .crane-badge-big {
+  background: #0284c7;
+}
+.state-called .crane-badge-big {
+  background: #dc2626;
+}
+
+.cntr-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.cntr-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.cntr-no .c-pref {
+  font-size: 18px;
+  color: var(--muted);
+  font-weight: 800;
+}
+.cntr-no .c-last4 {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+.state-called .cntr-no .c-last4 {
+  color: #ea580c;
+}
+.meta-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.mpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 850;
+  background: var(--tint);
+  color: var(--ink);
+}
+.mpill.pod { background: rgba(5, 150, 105, 0.14); color: var(--green); }
+.mpill.wt { background: rgba(2, 132, 199, 0.14); color: var(--cyan); }
+.mpill.spec { background: rgba(220, 38, 38, 0.16); color: var(--red); }
+
+/* Route Grid: Yard -> Vessel Crane/Slot */
+.route-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+.route-box {
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 11px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.route-box.yard-box {
+  border-left: 5px solid var(--green);
+}
+.route-box.yard-box.offdock {
+  border-left-color: var(--amber);
+  background: rgba(217, 119, 6, 0.08);
+}
+.route-box.ship-box {
+  border-left: 5px solid var(--cyan);
+}
+.route-lbl {
+  font-size: 10.5px;
+  font-weight: 850;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.route-val {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  color: var(--ink);
+  word-break: break-word;
+  line-height: 1.2;
+}
+.route-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 700;
+  margin-top: 2px;
+}
+.route-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--cyan);
+}
+@media (max-width: 560px) {
+  .route-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .route-arrow {
+    display: none;
+  }
+  .cntr-no { font-size: 22px; }
+  .route-val { font-size: 18px; }
+  .header-bar2 { grid-template-columns: 1fr; }
+}
+
+.job-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.job-actions .btn-main {
+  flex: 1 1 160px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.job-time-note {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 700;
+  margin-left: auto;
+}
+
+/* ==================== EMPTY / FOOTER ==================== */
+.empty-box {
+  background: var(--card);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 75;
+  background: var(--card);
+  border-top: 1.5px solid var(--line);
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+}
+.bottom-inner {
+  max-width: 980px;
+  width: 100%;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%) translateY(20px);
+  background: #0f172a;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  max-width: 92vw;
+  text-align: center;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-top">
+    <div class="brand-box">
+      <div class="brand-ico" id="roleIconHeader">🏗️</div>
+      <div style="min-width:0;">
+        <div class="brand-title">LỆNH LẤY CONT · CẢNG TÂN VŨ</div>
+        <div class="brand-sub">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveStatusText">Đang kết nối hệ thống điều độ...</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button onclick="manualSyncAll(true)" title="Tải lại dữ liệu mới nhất ngay">🔄 Làm mới</button>
+      <button onclick="toggleTheme()" id="btnTheme" title="Chuyển chế độ Sáng / Tối cho ca đêm">🌙</button>
+    </div>
+  </div>
+  <div class="header-bar2">
+    <div class="vessel-picker">
+      <span style="font-size:13px;font-weight:900;white-space:nowrap;">🚢 Tàu:</span>
+      <select id="vesselSelect" onchange="onSelectVessel(this.value)">
+        <option value="">Đang tải danh sách tàu...</option>
+      </select>
+    </div>
+    <div class="role-seg" role="tablist" aria-label="Chọn vai trò">
+      <button id="btnRoleRtg" class="active" onclick="setRole('RTG')">🏗️ Lái Giàn</button>
+      <button id="btnRoleTruck" onclick="setRole('TRUCK')">🚛 Lái Xe</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- THANH BẬT CHUÔNG, RUNG & ĐẨY THÔNG BÁO -->
+  <section class="alert-ctrl-card" id="alertCtrlCard">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button id="btnArmAlerts" class="btn-arm-bell" onclick="toggleAlertsArmed()">🔔 BẬT CHUÔNG & THÔNG BÁO</button>
+      <select id="soundModeSelect" onchange="onSoundModeChange(this.value)" style="min-height:36px;font-size:12px;">
+        <option value="VOICE_BELL">🗣️ Chuông + Đọc tiếng Việt</option>
+        <option value="SIREN">🚨 Còi báo động cảng</option>
+        <option value="PHONE">📞 Chuông điện thoại</option>
+        <option value="VIBRATE_ONLY">📳 Chỉ Rung (Im lặng)</option>
+      </select>
+      <button class="sm" onclick="testAlertNow()" title="Thử chuông, rung, giọng đọc & thông báo">🔊 Thử chuông</button>
+      <button id="btnSilenceAlarm" class="danger sm" style="display:none;" onclick="silenceCurrentAlarm()">🔇 Tắt chuông đang kêu</button>
+    </div>
+    <div id="alertStatusHint" style="font-size:11.5px;color:var(--muted);font-weight:700;">
+      Bấm <b>BẬT CHUÔNG</b> 1 lần để điện thoại reo, rung, đọc lệnh &amp; giữ sáng màn hình khi điều độ ấn gọi.
+    </div>
+  </section>
+
+  <!-- BANNER KHẨN CẤP NHẤP NHÁY KHI CÓ LỆNH MỚI CHƯA XÁC NHẬN -->
+  <section class="urgent-banner" id="urgentAlertBanner" aria-live="assertive">
+    <div class="urgent-banner-head">
+      <div class="urgent-banner-title" id="urgentBannerTitle">🚨 CÓ LỆNH GỌI CONT GẤP TỪ ĐIỀU ĐỘ!</div>
+      <span id="urgentBannerCount" style="background:#fde047;color:#0f172a;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;">1 lệnh mới</span>
+    </div>
+    <div class="urgent-banner-body" id="urgentBannerBody"></div>
+    <div class="urgent-banner-actions">
+      <button class="success" onclick="ackAllVisibleUrgent()" style="background:#16a34a;color:#fff;">✅ Đã nhận hết lệnh mới</button>
+      <button onclick="readTopUrgentAloud()" style="background:rgba(255,255,255,0.18);color:#fff;">🗣️ Đọc lại lệnh</button>
+      <button onclick="silenceCurrentAlarm()" style="background:rgba(0,0,0,0.28);color:#fff;">🔇 Tạm tắt còi</button>
+    </div>
+  </section>
+
+  <!-- BỘ LỌC NHANH THEO VAI TRÒ (BLOCK CHO LÁI GIÀN / MÁNG CẨU CHO LÁI XE) -->
+  <section class="filter-card">
+    <div class="filter-row" id="rtgBlockFilterRow">
+      <span class="filter-lbl">📍 Khu / Block đang trực:</span>
+      <div class="chip-strip" id="blockFilterChips"></div>
+    </div>
+    <div class="filter-row" id="craneFilterRow">
+      <span class="filter-lbl">🏗️ Máng / Cẩu tàu:</span>
+      <div class="chip-strip" id="craneFilterChips"></div>
+    </div>
+    <div class="filter-row" style="margin-top:6px;">
+      <input id="searchInput" type="search" placeholder="🔎 Tìm nhanh 4 số cuối cont, Block (BA, CA...), Máng (QC12) hoặc số xe..." oninput="renderJobs()" style="flex:1;min-width:200px;min-height:38px;">
+      <button class="sm" onclick="clearAllFilters()">↺ Hiện tất cả</button>
+    </div>
+  </section>
+
+  <!-- 3 TAB TRẠNG THÁI LỆNH -->
+  <nav class="view-tabs">
+    <button id="tabCalled" class="tab-called active" onclick="setViewTab('CALLED')">
+      <span>🔔 Điều độ Đang gọi</span>
+      <span class="t-cnt" id="cntTabCalled">0 lệnh</span>
+    </button>
+    <button id="tabReady" onclick="setViewTab('READY')">
+      <span>📋 Tất cả Job B</span>
+      <span class="t-cnt" id="cntTabReady">0 cont</span>
+    </button>
+    <button id="tabDone" onclick="setViewTab('DONE')">
+      <span>✅ Đã xếp tàu (C)</span>
+      <span class="t-cnt" id="cntTabDone">0 cont</span>
+    </button>
+  </nav>
+
+  <!-- DANH SÁCH LỆNH CONTAINER -->
+  <section class="jobs-list" id="jobsListContainer">
+    <div class="empty-box">Đang tải dữ liệu tàu và lệnh điều độ từ Cloud...</div>
+  </section>
+</main>
+
+<!-- THANH TRẠNG THÁI DƯỚI CÙNG -->
+<footer class="bottom-bar">
+  <div class="bottom-inner">
+    <div id="bottomSyncInfo" style="color:var(--muted);font-weight:700;">Liên kết đồng bộ trực tiếp với <b>index-v65</b></div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="wakeLockBadge" style="font-size:11px;font-weight:800;color:var(--muted);"></span>
+      <button class="sm primary" onclick="scrollToTop()">⬆️ Lên đầu</button>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+// =========================================================================
+// KẾT NỐI CHUNG SUPABASE & STORAGE BUCKET VỚI INDEX-V65
+// =========================================================================
+const APP_CONFIG = {
+  SUPABASE_URL: 'https://tncacmmosygygbplwobr.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL',
+  BUCKET_NAME: 'tos-vessel-plans',
+  POLL_LOGS_MS: 4000,   // Kiểm tra lệnh gọi mới mỗi 4 giây (dự phòng khi chưa bật Realtime)
+  POLL_FILES_MS: 25000, // Kiểm tra cập nhật jobs.json / yard_positions.json mỗi 25 giây
+  REPEAT_BELL_MS: 12000 // Nhắc lại tiếng chuông mỗi 12 giây nếu còn lệnh mới chưa xác nhận
+};
+
+const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_KEY);
+
+const appState = {
+  role: localStorage.getItem('tv_field_role') || 'RTG', // 'RTG' | 'TRUCK'
+  viewTab: 'CALLED', // 'CALLED' | 'READY' | 'DONE'
+  sessionId: '',
+  sessions: [],
+  sessionMeta: null,
+  holdConfig: [],
+  craneConfig: [],
+  deckTierMin: 80,
+  berth: 'TV3',
+  vesselName: '',
+  // Raw datasets synced from index-v65 bucket
+  jobsRows: [],
+  finalRows: [],
+  reservedRows: [],
+  preStowageRows: [],
+  stowageInst: {},
+  yardOverrides: [],
+  fileSigs: {},
+  // Live dispatch_logs from Supabase
+  dispatchMap: new Map(), // cntr -> { container_no, action_type, crane_id, target_slot, created_at }
+  knownDispatchSig: new Map(), // cntr -> "action_type|created_at" for detecting new/re-called alerts
+  hasLoadedFirstLogs: false,
+  // Filters
+  selectedBlocks: new Set(),
+  selectedCrane: 'ALL',
+  // Alert / Audio engine
+  alertsArmed: false,
+  soundMode: localStorage.getItem('tv_field_sound_mode') || 'VOICE_BELL',
+  alarmSilencedUntilSig: '',
+  audioCtx: null,
+  wakeLock: null,
+  realtimeChannel: null,
+  lastSyncAt: '',
+  unreadTitleTimer: null,
+  origTitle: document.title
+};
+
+// =========================================================================
+// TIỆN ÍCH CHUNG & PARSER DỮ LIỆU KHỚP 100% VỚI INDEX-V65
+// =========================================================================
+function normCntr(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function parsePos6(posStr, deckTierMin = 80) {
+  const str = String(posStr ?? '').trim();
+  if (!str || /[A-Za-z]/.test(str)) return null;
+  let raw = '';
+  const sep = str.match(/^(\d{1,2})[-\s\/](\d{1,2})[-\s\/](\d{1,2})$/);
+  if (sep) raw = sep[1].padStart(2,'0') + sep[2].padStart(2,'0') + sep[3].padStart(2,'0');
+  else {
+    const clean = str.replace(/\.\d+$/, '').replace(/\D/g, '');
+    if (!clean || /^0+$/.test(clean) || clean.length < 5 || clean.length > 7) return null;
+    raw = clean.length === 7 ? clean.slice(1) : clean.padStart(6, '0').slice(-6);
+  }
+  if (raw === '000000') return null;
+  const bay = raw.slice(0, 2);
+  const row = raw.slice(2, 4);
+  const tier = raw.slice(4, 6);
+  const bayNum = parseInt(bay, 10);
+  const tierNum = parseInt(tier, 10);
+  return { raw, bay, row, tier, bayNum, tierNum, isDeck: tierNum >= deckTierMin };
+}
+
+function showToast(msg, ms = 2600) {
+  const el = document.getElementById('toastEl');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTmr);
+  window._toastTmr = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function fmtRelativeTime(isoStr) {
+  if (!isoStr) return '';
+  const ts = Date.parse(isoStr);
+  if (isNaN(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 45) return 'Vừa xong';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}p trước`;
+  const h = Math.floor(diffSec / 3600);
+  const m = Math.floor((diffSec % 3600) / 60);
+  return `${h}h${m ? m + 'p' : ''} trước`;
+}
+
+function fmtClock(isoStr) {
+  if (!isoStr) return '--:--';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '--:--';
+  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', cur);
+  localStorage.setItem('tv_field_theme', cur);
+  const btn = document.getElementById('btnTheme');
+  if (btn) btn.textContent = cur === 'dark' ? '☀️' : '🌙';
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('tv_field_theme');
+  const h = new Date().getHours();
+  // Tự gợi ý giao diện tối nếu đang làm ca đêm (19h–05h) và chưa từng tự chọn
+  const theme = saved || ((h >= 19 || h < 6) ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('btnTheme');
+  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+// =========================================================================
+// BỘ ÂM THANH CHUÔNG REO + RUNG + GIỌNG ĐỌC TIẾNG VIỆT + ĐẨY THÔNG BÁO
+// =========================================================================
+const AlertEngine = {
+  ensureAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!appState.audioCtx) appState.audioCtx = new AudioCtx();
+    if (appState.audioCtx.state === 'suspended') {
+      appState.audioCtx.resume().catch(() => {});
+    }
+    return appState.audioCtx;
+  },
+
+  playTone(freq, startOffset, duration, type = 'sine', gainVal = 0.45) {
+    const ctx = this.ensureAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  },
+
+  playSiren() {
+    // 3 hồi còi khẩn cấp rõ nét cho môi trường cabin có tiếng máy
+    [0, 0.42, 0.84].forEach(offset => {
+      this.playTone(920, offset, 0.18, 'sawtooth', 0.36);
+      this.playTone(1320, offset + 0.18, 0.2, 'sawtooth', 0.42);
+    });
+  },
+
+  playPhoneRing() {
+    // Chuông điện thoại reng reng đôi
+    for (let burst = 0; burst < 2; burst++) {
+      const base = burst * 0.55;
+      for (let i = 0; i < 6; i++) {
+        this.playTone(i % 2 === 0 ? 1150 : 1480, base + i * 0.065, 0.06, 'triangle', 0.42);
+      }
+    }
+  },
+
+  vibrateUrgent() {
+    if (navigator.vibrate) {
+      try { navigator.vibrate([320, 120, 320, 120, 520]); } catch (e) {}
+    }
+  },
+
+  speakVietnamese(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'vi-VN';
+      utter.rate = 1.04;
+      utter.pitch = 1.05;
+      utter.volume = 1.0;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const viVoice = voices.find(v => /vi/i.test(v.lang));
+      if (viVoice) utter.voice = viVoice;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  },
+
+  buildVoiceScript(item) {
+    if (!item) return 'Có lệnh gọi container mới từ điều độ!';
+    const last4 = item.cntr.slice(-4).split('').join(' ');
+    const yard = item.isOffDock
+      ? `bãi ngoài ${item.transferPort}`
+      : (item.yardPos && item.yardPos !== '---' ? `vị trí ${item.yardPos.replace(/-/g, ' ')}` : 'bãi Tân Vũ');
+    const crane = item.craneDisplay && item.craneDisplay !== 'Chưa rõ máng'
+      ? `máng ${item.craneDisplay}`
+      : 'cầu tàu';
+    return `Lệnh gọi gấp! Lấy container đuôi ${last4}, tại ${yard}, giao ra ${crane}.`;
+  },
+
+  pushBrowserNotification(items) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const top = items[0];
+    if (!top) return;
+    const countTxt = items.length > 1 ? ` (+${items.length - 1} cont nữa)` : '';
+    const title = `🚨 GỌI GẤP: ${top.cntr}${countTxt}`;
+    const src = top.isOffDock ? `Bãi ngoài ${top.transferPort}` : `TV ${top.yardPos || '---'}`;
+    const body = `📍 Lấy tại: ${src}\n🏗️ Giao máng: ${top.craneDisplay} (${top.holdLabel}${top.bay ? ' · Bay ' + top.bay : ''})\n📦 ${top.size} · ${top.pod} · ${top.weight > 0 ? top.weight.toFixed(1) + 'T' : '—'}`;
+    try {
+      const n = new Notification(title, {
+        body,
+        tag: 'tanvu-dispatch-' + top.cntr,
+        renotify: true,
+        requireInteraction: true
+      });
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    } catch (e) {}
+  },
+
+  triggerForItems(newItems, isRepeat = false) {
+    if (!newItems || !newItems.length) return;
+    this.vibrateUrgent();
+    if (!isRepeat) this.pushBrowserNotification(newItems);
+    if (!appState.alertsArmed) return;
+
+    const mode = appState.soundMode;
+    if (mode === 'VIBRATE_ONLY') return;
+    if (mode === 'SIREN') {
+      this.playSiren();
+    } else if (mode === 'PHONE') {
+      this.playPhoneRing();
+    } else {
+      // VOICE_BELL: Chuông điện thoại + giọng đọc tiếng Việt rõ lệnh
+      this.playPhoneRing();
+      if (!isRepeat || newItems.length <= 2) {
+        setTimeout(() => this.speakVietnamese(this.buildVoiceScript(newItems[0])), 850);
+      }
+    }
+  },
+
+  async requestWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      appState.wakeLock = await navigator.wakeLock.request('screen');
+      const badge = document.getElementById('wakeLockBadge');
+      if (badge) badge.textContent = '💡 Đang giữ sáng màn hình';
+      appState.wakeLock.addEventListener('release', () => {
+        if (badge) badge.textContent = '';
+      });
+    } catch (e) {}
+  }
+};
+
+async function toggleAlertsArmed() {
+  appState.alertsArmed = !appState.alertsArmed;
+  const btn = document.getElementById('btnArmAlerts');
+  const card = document.getElementById('alertCtrlCard');
+  const hint = document.getElementById('alertStatusHint');
+
+  if (appState.alertsArmed) {
+    AlertEngine.ensureAudioCtx();
+    AlertEngine.playTone(880, 0, 0.12, 'sine', 0.3);
+    AlertEngine.playTone(1320, 0.13, 0.16, 'sine', 0.35);
+    AlertEngine.vibrateUrgent();
+    AlertEngine.requestWakeLock();
+
+    let notifTxt = '';
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') {
+        try {
+          const perm = await Notification.requestPermission();
+          notifTxt = perm === 'granted' ? ' · Đã bật Thông báo đẩy' : ' · (Chưa cấp quyền thông báo)';
+        } catch (e) {}
+      } else if (Notification.permission === 'granted') {
+        notifTxt = ' · Đã bật Thông báo đẩy';
+      }
+    }
+    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 CHUÔNG ĐANG BẬT'; }
+    if (card) card.classList.add('armed');
+    if (hint) hint.innerHTML = `✅ <b>Đang trực nhận lệnh tự động</b>${notifTxt}. Giữ trang này mở trên điện thoại để chuông reo ngay khi điều độ ấn gọi.`;
+    showToast('🔔 Đã bật chuông báo & thông báo lệnh!');
+  } else {
+    if (btn) { btn.classList.remove('armed'); btn.textContent = '🔔 BẬT CHUÔNG & THÔNG BÁO'; }
+    if (card) { card.classList.remove('armed'); card.classList.remove('ringing'); }
+    if (hint) hint.innerHTML = 'Bấm <b>BẬT CHUÔNG</b> 1 lần để điện thoại reo, rung, đọc lệnh &amp; giữ sáng màn hình khi điều độ ấn gọi.';
+    if (appState.wakeLock) { try { appState.wakeLock.release(); } catch (e) {} }
+    showToast('🔕 Đã tắt chuông tự động');
+  }
+}
+
+function onSoundModeChange(val) {
+  appState.soundMode = val;
+  localStorage.setItem('tv_field_sound_mode', val);
+  if (appState.alertsArmed) testAlertNow();
+}
+
+function testAlertNow() {
+  if (!appState.alertsArmed) {
+    appState.alertsArmed = true;
+    const btn = document.getElementById('btnArmAlerts');
+    const card = document.getElementById('alertCtrlCard');
+    if (btn) { btn.classList.add('armed'); btn.textContent = '🔔 CHUÔNG ĐANG BẬT'; }
+    if (card) card.classList.add('armed');
+  }
+  const sample = getFilteredItems(buildMergedPool()).find(x => x.isCalled && !x.isLoaded) || {
+    cntr: 'MSKU5915001',
+    yardPos: 'BA-20-06-1',
+    isOffDock: false,
+    transferPort: 'TV',
+    craneDisplay: 'QC12',
+    holdLabel: 'H01',
+    bay: '02',
+    size: '40HC',
+    pod: 'SIN',
+    weight: 16.5
+  };
+  AlertEngine.triggerForItems([sample], false);
+  showToast('🔊 Đang phát chuông & kiểm tra thông báo!');
+}
+
+function silenceCurrentAlarm() {
+  const urgentSig = getUrgentSignature(getFilteredItems(buildMergedPool()));
+  appState.alarmSilencedUntilSig = urgentSig;
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  const btn = document.getElementById('btnSilenceAlarm');
+  if (btn) btn.style.display = 'none';
+  document.getElementById('alertCtrlCard')?.classList.remove('ringing');
+  showToast('🔇 Đã tắt tiếng chuông tạm thời (vẫn nhấp nháy chờ xác nhận)');
+}
+
+// =========================================================================
+// ĐỒNG BỘ DỮ LIỆU TỪ SUPABASE (KHỚP 100% VỚI INDEX-V65)
+// =========================================================================
+async function fetchStorageJson(sessionId, fileName) {
+  try {
+    const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sessionId + '/' + fileName)}?t=${Date.now()}`;
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        apikey: APP_CONFIG.SUPABASE_KEY,
+        Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`
+      }
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) { return null; }
+}
+
+function normalizeJobs(raw) {
+  const rows = Array.isArray(raw) ? raw : (raw?.rows || []);
+  return rows.map(r => {
+    const cntr = normCntr(r.cntr || r['Số Container']);
+    const jobType = String(r.job_type || r['Loại công việc'] || '').trim();
+    const ioRaw = String(r.io || r['Nhập/xuất'] || '').trim();
+    const outPlan = String(r.out_plan || r['Phương án ra'] || '').trim();
+    const isExp = /exp|xuất/i.test(ioRaw) || /xếp\s*tàu/i.test(jobType) || /xuất\s*tàu/i.test(outPlan);
+    const status = String(r.status || r['Trạng thái công việc'] || '').trim().toUpperCase();
+    const p = parsePos6(r.pos ?? r['Vị trí'], appState.deckTierMin);
+    const iso = String(r.iso || r['Kích cỡ ISO'] || r['ISO'] || '').trim().toUpperCase();
+    let size = String(r.size || r['Kích cỡ'] || '').trim();
+    if (!size && iso) size = iso.startsWith('2') ? '20DC' : (iso.startsWith('45') ? '40HC' : '40DC');
+    return {
+      cntr,
+      io: isExp ? 'Export' : 'Import',
+      status,
+      crane: String(r.crane || r['Mã thiết bị'] || '').trim().toUpperCase(),
+      truck: String(r.truck || r['Xe kéo'] || '').trim().toUpperCase(),
+      pos: (isExp && status !== 'C') ? '' : (p ? p.raw : ''),
+      pod: String(r.pod || r['Cảng dỡ'] || '').trim().toUpperCase(),
+      iso, size,
+      done_at: String(r.done_at ?? r['Ngày hoàn tất'] ?? '').trim()
+    };
+  }).filter(x => x.cntr);
+}
+
+function normalizeFinal(raw) {
+  const rows = Array.isArray(raw) ? raw : (raw?.rows || []);
+  const headers = rows.length ? Object.keys(rows[0]) : [];
+  const lastCol = headers.includes('Cảng chuyển') ? 'Cảng chuyển' : (headers[headers.length - 1] || 'transfer_port');
+  return rows.map(r => {
+    const cancelVal = r.cancel ?? r['Cancel'];
+    const cs = String(cancelVal ?? '').trim().toLowerCase();
+    const cancel = cancelVal === true || cancelVal === 1 || cs === 'true' || cs === '1' || cs === 'x';
+    const tp = String(r.transfer_port ?? r[lastCol] ?? '').trim().toUpperCase();
+    const isOffDock = tp !== '' && tp !== 'TV' && tp !== 'VNTVP';
+    return {
+      cancel,
+      cntr: normCntr(r.cntr || r['Số Container']),
+      size: String(r.size || r['Kích cỡ'] || '').trim(),
+      iso: String(r.iso || r['Kích cỡ ISO'] || '').trim().toUpperCase(),
+      weight: parseFloat(r.weight ?? r['TL Hàng'] ?? 0) || 0,
+      yard_pos: String(r.yard_pos || r['Vị trí bãi'] || '').trim().toUpperCase(),
+      pod: String(r.pod || r['Cảng dỡ'] || '').trim().toUpperCase(),
+      ship_pos: String(r.ship_pos || r['Vị trí tàu'] || '').trim(),
+      transfer_port: tp || 'TV',
+      is_off_dock: isOffDock
+    };
+  }).filter(x => x.cntr);
+}
+
+function normalizeReserved(raw) {
+  const rows = Array.isArray(raw) ? raw : (raw?.rows || []);
+  return rows.map(r => {
+    const blk = String(r.block || r['Block'] || '').trim().toUpperCase();
+    const bay = r['Bay'] !== undefined && r['Bay'] !== '' ? String(parseInt(r['Bay'], 10)).padStart(2, '0') : '';
+    const row = r['Row'] !== undefined && r['Row'] !== '' ? String(parseInt(r['Row'], 10)).padStart(2, '0') : '';
+    const tier = r['Tier'] !== undefined && r['Tier'] !== '' ? String(parseInt(r['Tier'], 10)) : '';
+    const yardPos = String(r.yard_pos || (blk ? [blk, bay, row, tier].filter(Boolean).join('-') : '---')).toUpperCase();
+    return {
+      cntr: normCntr(r.cntr || r['Số Container']),
+      size: String(r.size || r['Kích cỡ'] || '').trim(),
+      iso: String(r.iso || r['Kích cỡ ISO'] || '').trim().toUpperCase(),
+      pod: String(r.pod || r['Cảng dỡ'] || '').trim().toUpperCase(),
+      weight: parseFloat(r.weight ?? r['TL Hàng'] ?? 0) || 0,
+      block: blk,
+      yard_pos: yardPos
+    };
+  }).filter(x => x.cntr);
+}
+
+function normalizeYardPos(raw) {
+  const rows = Array.isArray(raw) ? raw : (raw?.rows || []);
+  return rows.map(r => {
+    const cntr = normCntr(r.cntr || r['Số Container'] || r['Container']);
+    if (!cntr) return null;
+    const yp = String(r.yard_pos || r['Vị trí bãi'] || r['Vị trí thực tế'] || r.block || '').trim().toUpperCase();
+    const blk = String(r.block || (yp ? yp.split(/[-\s\/]+/)[0] : '')).trim().toUpperCase();
+    return { cntr, block: blk, yard_pos: yp || blk, size: r.size || '', iso: r.iso || '' };
+  }).filter(Boolean);
+}
+
+async function loadVesselSessionsList() {
+  try {
+    const [sessRes, delJson] = await Promise.all([
+      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, updated_at').order('updated_at', { ascending: false }).limit(40),
+      fetchStorageJson('', '_deleted_vessels.json')
+    ]);
+    const deletedSet = new Set((Array.isArray(delJson) ? delJson : (delJson?.deleted || [])).map(x => String(x).trim().toUpperCase()));
+    const list = (sessRes.data || []).filter(s => s && s.session_id && !deletedSet.has(String(s.session_id).trim().toUpperCase()));
+    appState.sessions = list;
+
+    const sel = document.getElementById('vesselSelect');
+    if (sel) {
+      if (!list.length) {
+        sel.innerHTML = '<option value="">-- Chưa có tàu nào trên Cloud --</option>';
+      } else {
+        sel.innerHTML = list.map(s => {
+          const name = s.vessel_name || s.session_id;
+          const voy = s.voyage ? ` (${s.voyage})` : '';
+          const berth = s.berth ? ` · ${s.berth}` : '';
+          return `<option value="${s.session_id}">${name}${voy}${berth}</option>`;
+        }).join('');
+      }
+    }
+
+    // Ưu tiên URL ?session= -> localStorage -> tàu mới nhất trên Cloud
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramSid = (urlParams.get('session') || '').trim();
+    const savedSid = localStorage.getItem('tv_field_session_id') || '';
+    const pick = [paramSid, savedSid, list[0]?.session_id].find(sid => sid && list.some(s => s.session_id === sid)) || '';
+
+    if (pick && sel) {
+      sel.value = pick;
+      await onSelectVessel(pick, true);
+    } else {
+      setLiveStatus('Chưa có tàu đang hoạt động', false);
+      renderJobs();
+    }
+  } catch (e) {
+    setLiveStatus('Lỗi tải danh sách tàu: ' + e.message, true);
+  }
+}
+
+async function onSelectVessel(sessionId, isInit = false) {
+  if (!sessionId) return;
+  appState.sessionId = sessionId;
+  localStorage.setItem('tv_field_session_id', sessionId);
+  appState.fileSigs = {};
+  appState.dispatchMap.clear();
+  appState.knownDispatchSig.clear();
+  appState.hasLoadedFirstLogs = false;
+  appState.alarmSilencedUntilSig = '';
+
+  const meta = appState.sessions.find(s => s.session_id === sessionId) || null;
+  appState.sessionMeta = meta;
+  appState.vesselName = meta?.vessel_name || sessionId;
+  appState.berth = meta?.berth || 'TV3';
+  appState.deckTierMin = parseInt(meta?.deck_tier_min, 10) || 80;
+  appState.craneConfig = Array.isArray(meta?.crane_config) ? meta.crane_config : [];
+  appState.holdConfig = Array.isArray(meta?.hold_config) ? meta.hold_config : [];
+
+  setLiveStatus(`Đang tải dữ liệu ${appState.vesselName}...`, false);
+  await Promise.all([
+    syncSessionFiles(true),
+    syncDispatchLogs(true)
+  ]);
+  subscribeRealtimeDispatchLogs(sessionId);
+
+  if (!isInit) showToast(`🚢 Đã chuyển sang tàu ${appState.vesselName}`);
+}
+
+async function syncSessionFiles(forceAll = false) {
+  const sid = appState.sessionId;
+  if (!sid) return false;
+  try {
+    const [metaRes, listRes] = await Promise.all([
+      sb.from('vessel_sessions').select('vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, updated_at').eq('session_id', sid).limit(1),
+      sb.storage.from(APP_CONFIG.BUCKET_NAME).list(sid, { limit: 40 })
+    ]);
+    if (metaRes.data && metaRes.data[0]) {
+      const m = metaRes.data[0];
+      appState.sessionMeta = m;
+      appState.vesselName = m.vessel_name || sid;
+      appState.berth = m.berth || 'TV3';
+      appState.deckTierMin = parseInt(m.deck_tier_min, 10) || 80;
+      appState.craneConfig = Array.isArray(m.crane_config) ? m.crane_config : [];
+      appState.holdConfig = Array.isArray(m.hold_config) ? m.hold_config : [];
+    }
+
+    const sigMap = new Map();
+    (listRes.data || []).forEach(it => {
+      if (it && it.name) sigMap.set(it.name, `${it.updated_at || ''}|${it.metadata?.size || ''}`);
+    });
+
+    const targets = ['jobs.json', 'final.json', 'reserved.json', 'edi_stowage.json', 'yard_positions.json'];
+    const toFetch = targets.filter(fn => sigMap.has(fn) && (forceAll || appState.fileSigs[fn] !== sigMap.get(fn)));
+
+    let anyChange = false;
+    if (toFetch.length) {
+      const loaded = await Promise.all(toFetch.map(fn => fetchStorageJson(sid, fn).then(data => ({ fn, data }))));
+      loaded.forEach(({ fn, data }) => {
+        if (!data) return;
+        appState.fileSigs[fn] = sigMap.get(fn);
+        anyChange = true;
+        if (fn === 'jobs.json') appState.jobsRows = normalizeJobs(data);
+        else if (fn === 'final.json') appState.finalRows = normalizeFinal(data);
+        else if (fn === 'reserved.json') appState.reservedRows = normalizeReserved(data);
+        else if (fn === 'yard_positions.json') appState.yardOverrides = normalizeYardPos(data);
+        else if (fn === 'edi_stowage.json') {
+          appState.preStowageRows = Array.isArray(data.preStowage) ? data.preStowage : [];
+          appState.stowageInst = data.instructions || {};
+        }
+      });
+    } else if (forceAll) {
+      appState.jobsRows = [];
+      appState.finalRows = [];
+      appState.reservedRows = [];
+      appState.preStowageRows = [];
+      appState.stowageInst = {};
+      appState.yardOverrides = [];
+    }
+
+    if (anyChange || forceAll) {
+      renderAll();
+    }
+    return anyChange;
+  } catch (e) {
+    setLiveStatus('Mất kết nối tạm tới Cloud', true);
+    return false;
+  }
+}
+
+async function syncDispatchLogs(isInitial = false) {
+  const sid = appState.sessionId;
+  if (!sid) return;
+  try {
+    const { data, error } = await sb
+      .from('dispatch_logs')
+      .select('id, container_no, action_type, crane_id, target_slot, created_at')
+      .eq('session_id', sid)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+
+    const nextMap = new Map();
+    const newlyCalledCntrs = [];
+
+    (data || []).forEach(r => {
+      const cNo = normCntr(r.container_no);
+      if (!cNo) return;
+      const act = String(r.action_type || 'CALLED').toUpperCase();
+      const rec = {
+        id: r.id,
+        container_no: cNo,
+        action_type: act,
+        crane_id: String(r.crane_id || '').trim().toUpperCase(),
+        target_slot: String(r.target_slot || '').trim(),
+        created_at: r.created_at || new Date().toISOString()
+      };
+      nextMap.set(cNo, rec);
+
+      const sig = `${act}|${rec.created_at}|${rec.crane_id}`;
+      const prevSig = appState.knownDispatchSig.get(cNo);
+      if (appState.hasLoadedFirstLogs && !isInitial && act === 'CALLED' && prevSig !== sig) {
+        newlyCalledCntrs.push(cNo);
+      }
+      appState.knownDispatchSig.set(cNo, sig);
+    });
+
+    // Dọn knownDispatchSig cho cont đã bị Điều độ hủy gọi
+    Array.from(appState.knownDispatchSig.keys()).forEach(k => {
+      if (!nextMap.has(k)) appState.knownDispatchSig.delete(k);
+    });
+
+    const changed = nextMap.size !== appState.dispatchMap.size ||
+      newlyCalledCntrs.length > 0 ||
+      Array.from(nextMap.entries()).some(([k, v]) => {
+        const o = appState.dispatchMap.get(k);
+        return !o || o.action_type !== v.action_type || o.crane_id !== v.crane_id || o.target_slot !== v.target_slot;
+      });
+
+    appState.dispatchMap = nextMap;
+    appState.hasLoadedFirstLogs = true;
+    appState.lastSyncAt = new Date().toLocaleTimeString('vi-VN');
+    setLiveStatus(`LIVE · ${appState.vesselName} (${appState.berth}) · ${appState.lastSyncAt}`, false);
+
+    if (changed || isInitial) {
+      renderAll();
+    }
+
+    if (newlyCalledCntrs.length > 0) {
+      appState.alarmSilencedUntilSig = '';
+      const pool = buildMergedPool();
+      const visibleNew = getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded);
+      const alertTargets = visibleNew.length
+        ? visibleNew
+        : pool.filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded);
+      if (alertTargets.length) {
+        AlertEngine.triggerForItems(alertTargets, false);
+      }
+    }
+  } catch (e) {
+    setLiveStatus('Lỗi đọc lệnh gọi: ' + e.message, true);
+  }
+}
+
+function subscribeRealtimeDispatchLogs(sessionId) {
+  if (appState.realtimeChannel) {
+    try { sb.removeChannel(appState.realtimeChannel); } catch (e) {}
+    appState.realtimeChannel = null;
+  }
+  if (!sessionId) return;
+  try {
+    appState.realtimeChannel = sb
+      .channel('field_dispatch_' + sessionId)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${sessionId}` },
+        () => { syncDispatchLogs(false); }
+      )
+      .subscribe();
+  } catch (e) {}
+}
+
+function setLiveStatus(text, isErr = false) {
+  const el = document.getElementById('liveStatusText');
+  const dot = document.getElementById('liveDot');
+  if (el) el.textContent = text;
+  if (dot) dot.classList.toggle('err', Boolean(isErr));
+}
+
+// =========================================================================
+// GHÉP DỮ LIỆU CONTAINER + VỊ TRÍ BÃI + MÁNG CẨU + TRẠNG THÁI LỆNH
+// =========================================================================
+function inferHoldFromBay(bay) {
+  const bStr = String(bay || '').padStart(2, '0');
+  const hObj = (appState.holdConfig || []).find(h => (h.bays || []).includes(bStr));
+  if (hObj) return hObj.hold;
+  const bn = parseInt(bStr, 10);
+  if (!isNaN(bn) && bn > 0) return Math.ceil(bn / 4);
+  return 0;
+}
+
+function inferCraneForHold(holdNo) {
+  if (!holdNo) return '';
+  const c = (appState.craneConfig || []).find(x => x && x.active && Array.isArray(x.holds) && x.holds.includes(holdNo));
+  return c ? String(c.id).toUpperCase() : '';
+}
+
+function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo) {
+  const isRealCrane = s => /^(QC|TK)\d+/i.test(String(s || '').trim());
+  if (isRealCrane(rawLogCrane)) return String(rawLogCrane).trim().toUpperCase();
+  if (isRealCrane(jobCrane)) return String(jobCrane).trim().toUpperCase();
+  // Nếu điều độ bấm gọi từ Sơ đồ 3D (H01_3D), Đóng hầm (TV_CLOSE_H02), Cân bằng (BAL_H03)... -> suy ra đúng cẩu phụ trách hầm đó!
+  let h = holdNo;
+  if (!h && rawLogCrane) {
+    const mH = String(rawLogCrane).match(/H(\d{1,2})/i);
+    if (mH) h = parseInt(mH[1], 10);
+    const mB = String(rawLogCrane).match(/BAY(\d{1,2})/i);
+    if (!h && mB) h = inferHoldFromBay(mB[1]);
+  }
+  const byHold = inferCraneForHold(h);
+  if (byHold) return byHold;
+  if (rawLogCrane && !/^(LOC|PRIO)$/i.test(rawLogCrane)) return rawLogCrane;
+  return 'Chưa rõ máng';
+}
+
+function buildMergedPool() {
+  const map = new Map();
+  const exportJobs = (appState.jobsRows || []).filter(j => j.io === 'Export');
+  const activeJobCntrs = new Set(exportJobs.filter(j => j.status === 'A' || j.status === 'B' || j.status === 'C').map(j => j.cntr));
+  const cancelledSet = new Set((appState.finalRows || []).filter(f => f.cancel && !activeJobCntrs.has(f.cntr)).map(f => f.cntr));
+  const offDockSet = new Set(['GFW', 'HHH', 'SA', 'VNB DV', 'SI', 'KHM']);
+
+  const ensure = (cNo) => {
+    const cntr = normCntr(cNo);
+    if (!cntr) return null;
+    if (!map.has(cntr)) {
+      map.set(cntr, {
+        cntr,
+        size: '40HC',
+        iso: '',
+        weight: 0,
+        pod: '---',
+        yardPos: '---',
+        yardBlock: '',
+        yardPosUpdated: false,
+        transferPort: 'TV',
+        isOffDock: false,
+        plannedPos: '',
+        actualPos: '',
+        jobStatus: exportJobs.length ? 'NO_JOB' : 'B',
+        jobCrane: '',
+        truck: '',
+        inst: ''
+      });
+    }
+    return map.get(cntr);
+  };
+
+  (appState.finalRows || []).forEach(f => {
+    if (f.cancel && cancelledSet.has(f.cntr)) return;
+    const cur = ensure(f.cntr);
+    if (!cur) return;
+    if (f.size) cur.size = f.size;
+    if (f.iso) cur.iso = f.iso;
+    if (f.weight > 0) cur.weight = f.weight;
+    if (f.pod) cur.pod = f.pod;
+    if (f.yard_pos && f.yard_pos !== '---') {
+      cur.yardPos = f.yard_pos;
+      cur.yardBlock = f.yard_pos.split(/[-\s\/]+/)[0];
+    }
+    cur.transferPort = f.transfer_port || 'TV';
+    cur.isOffDock = Boolean(f.is_off_dock);
+    if (f.ship_pos) {
+      const p = parsePos6(f.ship_pos, appState.deckTierMin);
+      if (p) cur.plannedPos = p.raw;
+    }
+  });
+
+  exportJobs.forEach(j => {
+    if (cancelledSet.has(j.cntr)) return;
+    const cur = ensure(j.cntr);
+    if (!cur) return;
+    if (j.status) cur.jobStatus = j.status;
+    if (j.crane) cur.jobCrane = j.crane;
+    if (j.truck) cur.truck = j.truck;
+    if (j.pod && cur.pod === '---') cur.pod = j.pod;
+    if (j.iso && !cur.iso) cur.iso = j.iso;
+    if (j.size && cur.size === '40HC') cur.size = j.size;
+    if (j.status === 'C' && j.pos) cur.actualPos = j.pos;
+  });
+
+  (appState.reservedRows || []).forEach(r => {
+    if (cancelledSet.has(r.cntr) || !map.has(r.cntr)) return;
+    const cur = map.get(r.cntr);
+    if ((!cur.yardPos || cur.yardPos === '---') && r.yard_pos && r.yard_pos !== '---') {
+      cur.yardPos = r.yard_pos;
+      cur.yardBlock = r.block || r.yard_pos.split(/[-\s\/]+/)[0];
+    }
+    if (r.weight > 0 && cur.weight === 0) cur.weight = r.weight;
+    if (r.size && !cur.size) cur.size = r.size;
+    if (r.iso && !cur.iso) cur.iso = r.iso;
+    if (r.pod && cur.pod === '---') cur.pod = r.pod;
+  });
+
+  (appState.preStowageRows || []).forEach(p => {
+    const key = normCntr(p.cntr);
+    if (!key || cancelledSet.has(key) || !map.has(key)) return;
+    const cur = map.get(key);
+    if (p.pos) cur.plannedPos = p.pos;
+    if (p.iso && !cur.iso) cur.iso = p.iso;
+    if (p.weight > 0 && cur.weight === 0) cur.weight = p.weight;
+    if (p.pod && cur.pod === '---') cur.pod = p.pod;
+    if (p.inst) cur.inst = p.inst;
+  });
+
+  Object.entries(appState.stowageInst || {}).forEach(([k, inst]) => {
+    const key = normCntr(k);
+    if (map.has(key) && inst) {
+      const cur = map.get(key);
+      cur.inst = cur.inst && !cur.inst.includes(inst) ? `${cur.inst} / ${inst}` : inst;
+    }
+  });
+
+  // Ghi đè vị trí bãi đảo chuyển thực tế mới nhất (Ô 6 của index-v65)
+  (appState.yardOverrides || []).forEach(yp => {
+    if (!map.has(yp.cntr)) return;
+    const cur = map.get(yp.cntr);
+    if (yp.yard_pos && yp.yard_pos !== cur.yardPos) {
+      cur.yardPos = yp.yard_pos;
+      cur.yardPosUpdated = true;
+    }
+    if (yp.block) {
+      cur.yardBlock = yp.block;
+      if (offDockSet.has(yp.block)) { cur.isOffDock = true; cur.transferPort = yp.block; }
+      else { cur.isOffDock = false; cur.transferPort = 'TV'; }
+    }
+  });
+
+  // Đảm bảo mọi container đang có trong dispatch_logs đều xuất hiện (kể cả khi chưa tải đủ file phụ)
+  appState.dispatchMap.forEach((log, cNo) => {
+    const cur = ensure(cNo);
+    if (cur && log.target_slot && !cur.plannedPos) cur.plannedPos = log.target_slot;
+  });
+
+  const out = [];
+  map.forEach(cur => {
+    const log = appState.dispatchMap.get(cur.cntr) || null;
+    const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
+    const p6 = parsePos6(posStr, appState.deckTierMin);
+    const bay = p6 ? p6.bay : '';
+    const holdNo = bay ? inferHoldFromBay(bay) : 0;
+    const holdLabel = holdNo > 0 ? 'H' + String(holdNo).padStart(2, '0') : 'Hầm —';
+    const craneDisplay = resolveFriendlyCrane(log ? log.crane_id : '', cur.jobCrane, holdNo);
+    const areaKey = cur.isOffDock ? ('NGOÀI:' + cur.transferPort) : (cur.yardBlock || 'CHƯA RÕ');
+    const areaLabel = cur.isOffDock ? `Bãi ngoài ${cur.transferPort}` : (cur.yardBlock ? `Block ${cur.yardBlock}` : 'Chưa rõ bãi');
+    const isLoaded = cur.jobStatus === 'C';
+    const isCalled = Boolean(log);
+    const callAction = log ? log.action_type : '';
+    const isUrgentHot = isCalled && !isLoaded && callAction === 'CALLED';
+    const calledTs = log && log.created_at ? (Date.parse(log.created_at) || 0) : 0;
+
+    out.push({
+      ...cur,
+      posStr,
+      bay,
+      bayNum: p6 ? p6.bayNum : 999,
+      isDeck: p6 ? p6.isDeck : false,
+      holdNo,
+      holdLabel,
+      craneDisplay,
+      areaKey,
+      areaLabel,
+      isLoaded,
+      isCalled,
+      callAction,
+      isUrgentHot,
+      calledAt: log ? log.created_at : '',
+      calledTs
+    });
+  });
+
+  return out;
+}
+
+function getFilteredItems(pool) {
+  const q = (document.getElementById('searchInput')?.value || '').trim().toUpperCase();
+  return pool.filter(it => {
+    if (appState.selectedBlocks.size > 0 && !appState.selectedBlocks.has(it.areaKey)) return false;
+    if (appState.selectedCrane !== 'ALL' && it.craneDisplay !== appState.selectedCrane) return false;
+    if (q) {
+      const hay = `${it.cntr} ${it.yardPos} ${it.yardBlock} ${it.transferPort} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function getUrgentSignature(items) {
+  return items.filter(x => x.isUrgentHot).map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
+}
+
+// =========================================================================
+// XÁC NHẬN LỆNH TỪ LÁI GIÀN / LÁI XE (ĐỒNG BỘ TRỰC TIẾP LÊN DISPATCH_LOGS)
+// =========================================================================
+async function updateCommandProgress(cntr, nextAction, toastMsg) {
+  const log = appState.dispatchMap.get(cntr);
+  if (log) {
+    log.action_type = nextAction;
+    appState.knownDispatchSig.set(cntr, `${nextAction}|${log.created_at}|${log.crane_id}`);
+  }
+  renderAll();
+  showToast(toastMsg);
+  try {
+    await sb.from('dispatch_logs')
+      .update({ action_type: nextAction })
+      .eq('session_id', appState.sessionId)
+      .eq('container_no', cntr);
+  } catch (e) {}
+}
+
+async function ackAllVisibleUrgent() {
+  const pool = buildMergedPool();
+  const visibleHot = getFilteredItems(pool).filter(x => x.isUrgentHot);
+  const targets = visibleHot.length ? visibleHot : pool.filter(x => x.isUrgentHot);
+  if (!targets.length) return;
+
+  const nextAct = appState.role === 'TRUCK' ? 'TRUCK_PICKING' : 'RTG_ACK';
+  const cntrs = targets.map(x => x.cntr);
+  cntrs.forEach(cNo => {
+    const log = appState.dispatchMap.get(cNo);
+    if (log) {
+      log.action_type = nextAct;
+      appState.knownDispatchSig.set(cNo, `${nextAct}|${log.created_at}|${log.crane_id}`);
+    }
+  });
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  renderAll();
+  showToast(`✅ Đã xác nhận ${cntrs.length} lệnh gọi gấp!`);
+  try {
+    await sb.from('dispatch_logs')
+      .update({ action_type: nextAct })
+      .eq('session_id', appState.sessionId)
+      .in('container_no', cntrs);
+  } catch (e) {}
+}
+
+function readTopUrgentAloud() {
+  const pool = buildMergedPool();
+  const list = getFilteredItems(pool).filter(x => x.isUrgentHot);
+  const top = list[0] || pool.find(x => x.isUrgentHot);
+  if (top) AlertEngine.speakVietnamese(AlertEngine.buildVoiceScript(top));
+}
+
+function speakSingleItem(cntr) {
+  const it = buildMergedPool().find(x => x.cntr === cntr);
+  if (it) AlertEngine.speakVietnamese(AlertEngine.buildVoiceScript(it));
+}
+
+function copySingleItem(cntr) {
+  const it = buildMergedPool().find(x => x.cntr === cntr);
+  if (!it) return;
+  const src = it.isOffDock ? `Bãi ngoài ${it.transferPort}` : `TV ${it.yardPos}`;
+  const txt = `${it.cntr} (${it.size} · ${it.pod} · ${it.weight > 0 ? it.weight.toFixed(1) + 'T' : '—'}) | Lấy tại: ${src} → Giao máng: ${it.craneDisplay} (${it.holdLabel}${it.bay ? ' Bay ' + it.bay : ''}${it.posStr ? ' · ' + it.posStr : ''})`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('📋 Đã copy thông tin lệnh!'));
+  } else {
+    prompt('Copy lệnh:', txt);
+  }
+}
+
+// =========================================================================
+// CHUYỂN VAI TRÒ & BỘ LỌC
+// =========================================================================
+function setRole(role) {
+  appState.role = role === 'TRUCK' ? 'TRUCK' : 'RTG';
+  localStorage.setItem('tv_field_role', appState.role);
+  document.getElementById('btnRoleRtg')?.classList.toggle('active', appState.role === 'RTG');
+  document.getElementById('btnRoleTruck')?.classList.toggle('active', appState.role === 'TRUCK');
+  const ico = document.getElementById('roleIconHeader');
+  if (ico) ico.textContent = appState.role === 'TRUCK' ? '🚛' : '🏗️';
+  renderAll();
+}
+
+function setViewTab(tab) {
+  appState.viewTab = tab;
+  document.getElementById('tabCalled')?.classList.toggle('active', tab === 'CALLED');
+  document.getElementById('tabReady')?.classList.toggle('active', tab === 'READY');
+  document.getElementById('tabDone')?.classList.toggle('active', tab === 'DONE');
+  renderJobs();
+}
+
+function toggleBlockChip(areaKey) {
+  if (areaKey === 'ALL') {
+    appState.selectedBlocks.clear();
+  } else {
+    if (appState.selectedBlocks.has(areaKey)) appState.selectedBlocks.delete(areaKey);
+    else appState.selectedBlocks.add(areaKey);
+  }
+  saveFilterPrefs();
+  renderAll();
+}
+
+function selectCraneChip(craneName) {
+  appState.selectedCrane = (appState.selectedCrane === craneName) ? 'ALL' : craneName;
+  saveFilterPrefs();
+  renderAll();
+}
+
+function clearAllFilters() {
+  appState.selectedBlocks.clear();
+  appState.selectedCrane = 'ALL';
+  const inp = document.getElementById('searchInput');
+  if (inp) inp.value = '';
+  saveFilterPrefs();
+  renderAll();
+}
+
+function saveFilterPrefs() {
+  try {
+    localStorage.setItem('tv_field_blocks', JSON.stringify(Array.from(appState.selectedBlocks)));
+    localStorage.setItem('tv_field_crane', appState.selectedCrane);
+  } catch (e) {}
+}
+
+function loadFilterPrefs() {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const roleP = (urlParams.get('role') || '').toUpperCase();
+    if (roleP === 'RTG' || roleP === 'TRUCK') appState.role = roleP;
+    const blockP = (urlParams.get('block') || '').trim().toUpperCase();
+    const craneP = (urlParams.get('crane') || '').trim().toUpperCase();
+    if (blockP) {
+      appState.selectedBlocks = new Set([blockP]);
+    } else {
+      const savedB = JSON.parse(localStorage.getItem('tv_field_blocks') || '[]');
+      if (Array.isArray(savedB)) appState.selectedBlocks = new Set(savedB);
+    }
+    if (craneP) appState.selectedCrane = craneP;
+    else appState.selectedCrane = localStorage.getItem('tv_field_crane') || 'ALL';
+  } catch (e) {}
+}
+
+// =========================================================================
+// HIỂN THỊ GIAO DIỆN (FILTER CHIPS, URGENT BANNER, JOB CARDS)
+// =========================================================================
+function renderFilterChips(pool) {
+  const activePool = pool.filter(x => !x.isLoaded && (x.isCalled || x.jobStatus === 'B'));
+
+  // 1. Block / Bãi chips
+  const areaCounts = new Map();
+  const areaHot = new Map();
+  activePool.forEach(it => {
+    areaCounts.set(it.areaKey, (areaCounts.get(it.areaKey) || 0) + 1);
+    if (it.isUrgentHot) areaHot.set(it.areaKey, (areaHot.get(it.areaKey) || 0) + 1);
+  });
+  const sortedAreas = Array.from(areaCounts.entries()).sort((a, b) => {
+    const hDiff = (areaHot.get(b[0]) || 0) - (areaHot.get(a[0]) || 0);
+    if (hDiff) return hDiff;
+    const aOff = a[0].startsWith('NGOÀI:') ? 1 : 0;
+    const bOff = b[0].startsWith('NGOÀI:') ? 1 : 0;
+    if (aOff !== bOff) return aOff - bOff;
+    return a[0].localeCompare(b[0], 'vi', { numeric: true });
+  });
+
+  const blockEl = document.getElementById('blockFilterChips');
+  if (blockEl) {
+    const allBtn = `<button type="button" class="chip ${appState.selectedBlocks.size === 0 ? 'active' : ''}" onclick="toggleBlockChip('ALL')">Tất cả <span class="cnt">${activePool.length}</span></button>`;
+    const areaBtns = sortedAreas.map(([k, cnt]) => {
+      const hot = areaHot.get(k) || 0;
+      const lbl = k.startsWith('NGOÀI:') ? ('🚛 ' + k.slice(6)) : k;
+      const isAct = appState.selectedBlocks.has(k);
+      return `<button type="button" class="chip ${isAct ? 'active' : ''} ${hot ? 'has-urgent' : ''}" onclick="toggleBlockChip('${k.replace(/'/g, "\\'")}')">
+        ${hot ? '🔥 ' : ''}${lbl} <span class="cnt">${hot ? hot + '/' : ''}${cnt}</span>
+      </button>`;
+    }).join('');
+    blockEl.innerHTML = allBtn + areaBtns;
+  }
+
+  // 2. Crane / Máng chips
+  const craneCounts = new Map();
+  const craneHot = new Map();
+  activePool.forEach(it => {
+    craneCounts.set(it.craneDisplay, (craneCounts.get(it.craneDisplay) || 0) + 1);
+    if (it.isUrgentHot) craneHot.set(it.craneDisplay, (craneHot.get(it.craneDisplay) || 0) + 1);
+  });
+  const sortedCranes = Array.from(craneCounts.entries()).sort((a, b) => {
+    const hDiff = (craneHot.get(b[0]) || 0) - (craneHot.get(a[0]) || 0);
+    if (hDiff) return hDiff;
+    return a[0].localeCompare(b[0], 'vi', { numeric: true });
+  });
+  const craneEl = document.getElementById('craneFilterChips');
+  if (craneEl) {
+    const allC = `<button type="button" class="chip ${appState.selectedCrane === 'ALL' ? 'active' : ''}" onclick="selectCraneChip('ALL')">Tất cả cẩu</button>`;
+    const cBtns = sortedCranes.map(([cId, cnt]) => {
+      const hot = craneHot.get(cId) || 0;
+      const isAct = appState.selectedCrane === cId;
+      return `<button type="button" class="chip ${isAct ? 'active' : ''} ${hot ? 'has-urgent' : ''}" onclick="selectCraneChip('${cId.replace(/'/g, "\\'")}')">
+        ${hot ? '🔥 ' : ''}${cId} <span class="cnt">${hot ? hot + '/' : ''}${cnt}</span>
+      </button>`;
+    }).join('');
+    craneEl.innerHTML = allC + cBtns;
+  }
+}
+
+function renderUrgentBanner(filtered, allPool) {
+  const hotVisible = filtered.filter(x => x.isUrgentHot).sort((a, b) => b.calledTs - a.calledTs);
+  const hotAll = allPool.filter(x => x.isUrgentHot);
+  const banner = document.getElementById('urgentAlertBanner');
+  const titleEl = document.getElementById('urgentBannerTitle');
+  const cntEl = document.getElementById('urgentBannerCount');
+  const bodyEl = document.getElementById('urgentBannerBody');
+  const silenceBtn = document.getElementById('btnSilenceAlarm');
+  const ctrlCard = document.getElementById('alertCtrlCard');
+
+  const showList = hotVisible.length ? hotVisible : [];
+  if (!showList.length) {
+    banner?.classList.remove('show');
+    ctrlCard?.classList.remove('ringing');
+    if (silenceBtn) silenceBtn.style.display = 'none';
+    stopTitleBlink();
+    return;
+  }
+
+  banner?.classList.add('show');
+  const sig = getUrgentSignature(filtered);
+  const isRinging = appState.alertsArmed && appState.alarmSilencedUntilSig !== sig;
+  ctrlCard?.classList.toggle('ringing', isRinging);
+  if (silenceBtn) silenceBtn.style.display = isRinging ? 'inline-flex' : 'none';
+
+  const top = showList[0];
+  if (titleEl) titleEl.textContent = appState.role === 'TRUCK'
+    ? '🚨 ĐIỀU ĐỘ ĐANG GỌI XE GẤP — VÀO LẤY NGAY!'
+    : '🚨 ĐIỀU ĐỘ ĐANG GỌI CONT GẤP — GẮP LÊN XE NGAY!';
+  if (cntEl) cntEl.textContent = `${showList.length} lệnh cần gấp${hotAll.length > showList.length ? ` (Tổng tàu: ${hotAll.length})` : ''}`;
+
+  const src = top.isOffDock ? `Bãi ngoài ${top.transferPort}` : `Bãi TV: ${top.yardPos}`;
+  const previewRows = showList.slice(0, 3).map(it => {
+    const s = it.isOffDock ? `Ngoài ${it.transferPort}` : it.yardPos;
+    return `<div>• <b>${it.cntr}</b> (${it.size} · ${it.pod}) — Lấy <b>${s}</b> ➔ Giao <b>${it.craneDisplay}</b> (${it.holdLabel}${it.bay ? '·B' + it.bay : ''})</div>`;
+  }).join('');
+  if (bodyEl) {
+    bodyEl.innerHTML = previewRows + (showList.length > 3 ? `<div style="opacity:0.9;font-size:12px;margin-top:3px;">...và còn ${showList.length - 3} container đang nhấp nháy bên dưới.</div>` : '');
+  }
+  startTitleBlink(`🚨 (${showList.length}) GỌI ${top.cntr.slice(-4)} → ${top.craneDisplay}`);
+}
+
+function startTitleBlink(alertTitle) {
+  if (appState._blinkText === alertTitle && appState.unreadTitleTimer) return;
+  stopTitleBlink();
+  appState._blinkText = alertTitle;
+  let flip = false;
+  appState.unreadTitleTimer = setInterval(() => {
+    document.title = flip ? alertTitle : appState.origTitle;
+    flip = !flip;
+  }, 1100);
+}
+
+function stopTitleBlink() {
+  if (appState.unreadTitleTimer) {
+    clearInterval(appState.unreadTitleTimer);
+    appState.unreadTitleTimer = null;
+  }
+  appState._blinkText = '';
+  document.title = appState.origTitle;
+}
+
+function renderJobCardHtml(it) {
+  const isTruck = appState.role === 'TRUCK';
+  const cardStateCls = it.isLoaded
+    ? 'state-done'
+    : (it.isUrgentHot
+        ? 'state-called'
+        : (it.callAction === 'TRUCK_ON_WAY'
+            ? 'state-onway'
+            : (it.isCalled ? 'state-ack' : '')));
+
+  let statusPill = '';
+  if (it.isLoaded) {
+    statusPill = `<span class="status-pill done">✅ Đã xếp lên tàu (C)</span>`;
+  } else if (it.isUrgentHot) {
+    statusPill = `<span class="status-pill hot">🔥 ĐANG GỌI GẤP · ${fmtRelativeTime(it.calledAt) || 'Mới gọi'}</span>`;
+  } else if (it.callAction === 'TRUCK_ON_WAY') {
+    statusPill = `<span class="status-pill onway">🚛 Đã lên xe · Đang ra máng ${it.craneDisplay}</span>`;
+  } else if (it.callAction === 'RTG_ACK') {
+    statusPill = `<span class="status-pill ack">🏗️ Lái giàn đã nhận · Đang gắp</span>`;
+  } else if (it.callAction === 'TRUCK_PICKING') {
+    statusPill = `<span class="status-pill ack">🚛 Lái xe đang vào bãi lấy</span>`;
+  } else if (it.jobStatus === 'B') {
+    statusPill = `<span class="status-pill ready">📋 Sẵn sàng (Job B · Chưa gọi)</span>`;
+  } else {
+    statusPill = `<span class="status-pill holda">⏸️ Trạng thái ${it.jobStatus}</span>`;
+  }
+
+  const pref = it.cntr.slice(0, Math.max(0, it.cntr.length - 4));
+  const last4 = it.cntr.slice(-4);
+  const wtTxt = it.weight > 0 ? `${it.weight.toFixed(1)}T` : '—';
+  const zoneTxt = it.posStr ? (it.isDeck ? '⬆️ Boong' : '⬇️ Dưới hầm') : '';
+
+  const yardTitle = isTruck ? '1. VÀO LẤY TẠI BÃI' : '1. VỊ TRÍ LẤY CONT TẠI BÃI';
+  const yardMain = it.isOffDock ? `🚛 Bãi ngoài ${it.transferPort}` : (it.yardPos || '---');
+  const yardSub = it.isOffDock
+    ? `Chuyển từ bãi ngoài ${it.transferPort} về Cầu ${appState.berth}`
+    : `${it.areaLabel}${it.yardPosUpdated ? ' · 🔄 Vị trí đảo chuyển mới' : ''}${it.truck ? ` · Xe kéo: ${it.truck}` : ''}`;
+
+  const shipTitle = isTruck ? '2. CHẠY RA MÁNG / XẾP TÀU' : '2. GIAO RA MÁNG / VỊ TRÍ TÀU';
+  const shipMain = `${it.craneDisplay} · Cầu ${appState.berth}`;
+  const shipSub = `${it.holdLabel}${it.bay ? ' · Bay ' + it.bay : ''}${it.posStr ? ' · Vị trí ' + it.posStr : ''}${zoneTxt ? ' (' + zoneTxt + ')' : ''}`;
+
+  let actionsHtml = '';
+  if (!it.isLoaded && it.isCalled) {
+    if (isTruck) {
+      actionsHtml = `
+        ${it.callAction !== 'TRUCK_PICKING' && it.callAction !== 'TRUCK_ON_WAY'
+          ? `<button class="primary btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_PICKING', '🚛 Đã báo: Đang vào bãi lấy ${it.cntr}')">🚛 Đang vào bãi lấy</button>` : ''}
+        ${it.callAction !== 'TRUCK_ON_WAY'
+          ? `<button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_ON_WAY', '🏁 Đã nhận cont ${it.cntr} · Đang ra máng ${it.craneDisplay}')">🏁 Đã lên xe → Ra máng ${it.craneDisplay}</button>` : ''}
+      `;
+    } else {
+      actionsHtml = `
+        ${it.callAction === 'CALLED'
+          ? `<button class="primary btn-main" onclick="updateCommandProgress('${it.cntr}', 'RTG_ACK', '✅ Lái giàn đã nhận lệnh gắp ${it.cntr}')">✅ Nhận lệnh / Đang gắp</button>` : ''}
+        ${it.callAction !== 'TRUCK_ON_WAY'
+          ? `<button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', 'TRUCK_ON_WAY', '🚛 Đã cẩu ${it.cntr} lên xe ra máng ${it.craneDisplay}')">🚛 Đã cẩu lên xe</button>` : ''}
+      `;
+    }
+  }
+
+  return `
+    <article class="job-card ${cardStateCls}">
+      <div class="job-head">
+        ${statusPill}
+        <span class="crane-badge-big">🏗️ ${it.craneDisplay}</span>
+      </div>
+
+      <div class="cntr-hero">
+        <div class="cntr-no"><span class="c-pref">${pref}</span><span class="c-last4">${last4}</span></div>
+        <div class="meta-pills">
+          <span class="mpill">${it.size}${it.iso ? ' · ' + it.iso : ''}</span>
+          <span class="mpill pod">🌐 ${it.pod}</span>
+          <span class="mpill wt">⚖️ ${wtTxt}</span>
+          ${it.inst ? `<span class="mpill spec">⚠️ ${it.inst}</span>` : ''}
+        </div>
+      </div>
+
+      <div class="route-grid">
+        <div class="route-box yard-box ${it.isOffDock ? 'offdock' : ''}">
+          <div class="route-lbl">${yardTitle}</div>
+          <div class="route-val">${yardMain}</div>
+          <div class="route-sub">${yardSub}</div>
+        </div>
+        <div class="route-arrow">➜</div>
+        <div class="route-box ship-box">
+          <div class="route-lbl">${shipTitle}</div>
+          <div class="route-val">${shipMain}</div>
+          <div class="route-sub">${shipSub}</div>
+        </div>
+      </div>
+
+      <div class="job-actions">
+        ${actionsHtml}
+        <button class="sm" onclick="speakSingleItem('${it.cntr}')" title="Đọc to lệnh bằng tiếng Việt">🗣️ Đọc</button>
+        <button class="sm" onclick="copySingleItem('${it.cntr}')" title="Sao chép lệnh">📋 Copy</button>
+        <span class="job-time-note">${it.isCalled ? `Gọi lúc ${fmtClock(it.calledAt)}` : (it.isLoaded ? 'Hoàn thành xếp tàu' : 'Chờ điều độ ấn gọi')}</span>
+      </div>
+    </article>`;
+}
+
+function renderJobs() {
+  const pool = buildMergedPool();
+  const filtered = getFilteredItems(pool);
+
+  const calledList = filtered.filter(x => x.isCalled && !x.isLoaded);
+  const readyList = filtered.filter(x => !x.isLoaded && (x.jobStatus === 'B' || x.isCalled));
+  const doneList = filtered.filter(x => x.isLoaded && (x.isCalled || appState.viewTab === 'DONE'));
+
+  const hotCount = calledList.filter(x => x.isUrgentHot).length;
+
+  // Cập nhật bộ đếm tab
+  const elC = document.getElementById('cntTabCalled');
+  const elR = document.getElementById('cntTabReady');
+  const elD = document.getElementById('cntTabDone');
+  if (elC) elC.textContent = hotCount > 0 ? `🔥 ${hotCount} gấp / ${calledList.length} gọi` : `${calledList.length} lệnh`;
+  if (elR) elR.textContent = `${readyList.length} cont`;
+  if (elD) elD.textContent = `${doneList.length} cont`;
+  document.getElementById('tabCalled')?.classList.toggle('has-hot', hotCount > 0);
+
+  renderUrgentBanner(filtered, pool);
+
+  let targetList = [];
+  if (appState.viewTab === 'CALLED') {
+    targetList = calledList.sort((a, b) =>
+      (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
+      (b.calledTs - a.calledTs) ||
+      a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
+    );
+  } else if (appState.viewTab === 'READY') {
+    targetList = readyList.sort((a, b) =>
+      (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
+      (Number(b.isCalled) - Number(a.isCalled)) ||
+      (b.calledTs - a.calledTs) ||
+      a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
+    );
+  } else {
+    targetList = doneList.sort((a, b) =>
+      (Number(b.isCalled) - Number(a.isCalled)) ||
+      (b.calledTs - a.calledTs)
+    ).slice(0, 100);
+  }
+
+  const container = document.getElementById('jobsListContainer');
+  if (!container) return;
+
+  if (!targetList.length) {
+    const emptyMsg = appState.viewTab === 'CALLED'
+      ? `<b>Hiện chưa có lệnh gọi nào</b> phù hợp với bộ lọc đang chọn.<br><span style="font-size:12.5px;">Khi điều độ bấm <b>"Gọi xe"</b> trên hệ thống chính (index-v65), container sẽ tự hiện sáng nhấp nháy &amp; đổ chuông ngay tại đây!</span>`
+      : `Không có container nào trong mục này.`;
+    container.innerHTML = `<div class="empty-box">${emptyMsg}</div>`;
+    return;
+  }
+
+  container.innerHTML = targetList.map(renderJobCardHtml).join('');
+
+  const bottomInfo = document.getElementById('bottomSyncInfo');
+  if (bottomInfo) {
+    bottomInfo.innerHTML = `🚢 <b>${appState.vesselName || '—'}</b> · Gọi chờ: <b>${calledList.length}</b> · Cập nhật: <b>${appState.lastSyncAt || '--:--'}</b>`;
+  }
+}
+
+function renderAll() {
+  const pool = buildMergedPool();
+  renderFilterChips(pool);
+  renderJobs();
+}
+
+async function manualSyncAll(showMsg = false) {
+  await Promise.all([syncSessionFiles(true), syncDispatchLogs(false)]);
+  if (showMsg) showToast('✓ Đã cập nhật dữ liệu mới nhất từ điều độ!');
+}
+
+// =========================================================================
+// VÒNG LẶP ĐỒNG BỘ TỰ ĐỘNG + NHẮC CHUÔNG KHI CÒN LỆNH CHƯA XÁC NHẬN
+// =========================================================================
+setInterval(() => {
+  if (appState.sessionId) syncDispatchLogs(false);
+}, APP_CONFIG.POLL_LOGS_MS);
+
+setInterval(() => {
+  if (appState.sessionId) syncSessionFiles(false);
+}, APP_CONFIG.POLL_FILES_MS);
+
+setInterval(() => {
+  if (!appState.alertsArmed || !appState.sessionId) return;
+  const filtered = getFilteredItems(buildMergedPool());
+  const hot = filtered.filter(x => x.isUrgentHot);
+  if (!hot.length) return;
+  const sig = getUrgentSignature(filtered);
+  if (appState.alarmSilencedUntilSig === sig) return;
+  AlertEngine.triggerForItems(hot, true);
+}, APP_CONFIG.REPEAT_BELL_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (appState.sessionId) syncDispatchLogs(false);
+    if (appState.alertsArmed) AlertEngine.requestWakeLock();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  loadFilterPrefs();
+  const sSel = document.getElementById('soundModeSelect');
+  if (sSel) sSel.value = appState.soundMode;
+  setRole(appState.role);
+  loadVesselSessionsList();
+});
+</script>
+</body>
+</html>
