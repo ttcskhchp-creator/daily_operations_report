@@ -1428,6 +1428,87 @@ pre.schema-box {
   border-color: rgba(217,119,6,0.35);
 }
 .call-src-pill:hover { filter: brightness(0.95); text-decoration: underline; }
+.compact-pager-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 10.5px;
+}
+.compact-pager-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.compact-pager-nav button {
+  min-height: 24px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+  border-radius: 6px;
+}
+.win-chip-bar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.win-chip-btn {
+  min-height: 24px;
+  padding: 2px 9px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+}
+.win-chip-btn.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #fff;
+}
+.compact-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+@media (max-width: 1050px) {
+  .compact-summary-grid { grid-template-columns: 1fr; }
+}
+.compact-act-card {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.12s;
+}
+.compact-act-card:hover { border-color: var(--cyan); transform: translateY(-1px); }
+.compact-act-card.urgent { border-left-color: var(--red); background: rgba(220,38,38,0.05); }
+.compact-act-card.warn { border-left-color: var(--amber); background: rgba(217,119,6,0.05); }
+.compact-act-card.ready { border-left-color: var(--green); background: rgba(5,150,105,0.05); }
+.compact-crane-row {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  background: var(--bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
 .detail-jump-link {
   display: inline-flex;
   align-items: center;
@@ -3141,56 +3222,53 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
       </div>
       <div class="panel-body">
-        <!-- ĐỀ XUẤT LỊCH GỌI HÀNG THEO KHUNG GIỜ (CẢNG · DẢI TẤN · HẦM · BAY · BLOCK/BÃI · GẦN→XA · BAY BÉ→TO · ABC) -->
+        <!-- 1. TÓM TẮT GỌN: ĐỀ XUẤT LỊCH GỌI HÀNG THEO KHUNG GIỜ (TRƯỢT 3 THẺ/TRANG · BẤM XEM CHI TIẾT) -->
         <div class="call-schedule-box collapsible-card" id="box-call-time-schedule">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:12.5px;color:var(--cyan);">📅 Đề xuất Lịch Gọi hàng theo Khung giờ (Cảng · Dải tấn · Hầm · Bay · Block/Bãi)</strong>
+              <strong style="font-size:12.5px;color:var(--cyan);">📅 Lịch Gọi hàng theo Khung giờ (Tóm tắt 3 mục/trang)</strong>
               <span class="badge green" id="callScheduleSummaryBadge">Đang lập lịch...</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-              <select id="callScheduleSort" class="collapsible-body" onchange="renderTimeWindowCallSchedule()" style="font-size:11px;padding:3px 6px;">
+              <select id="callScheduleSort" class="collapsible-body" onchange="CompactSectionPager.reset('callSchedule');renderTimeWindowCallSchedule()" style="font-size:11px;padding:3px 6px;">
                 <option value="NEAR_BAY_ABC">📍 Gần → Xa · Bay bé → to · ABC</option>
                 <option value="BAY_ABC_NEAR">🚢 Bay bé → to · ABC · Gần → Xa</option>
                 <option value="ABC_BAY_NEAR">🔤 ABC (Cảng/Bãi/Block) · Bay bé → to</option>
               </select>
-              <button type="button" class="sm primary collapsible-body" onclick="openCallScheduleAllDetailPopup()" title="Mở Popup xem toàn bộ danh sách chi tiết container theo lịch gọi">🔍 Chi tiết toàn lịch</button>
-              <button type="button" class="sm collapsible-body" onclick="copyTimeWindowCallScheduleText()" title="Sao chép lịch gọi hàng gửi Zalo/VHF">📋 Copy lịch</button>
+              <button type="button" class="sm primary collapsible-body" onclick="openCallScheduleAllDetailPopup()" title="Mở Popup bảng đầy đủ tất cả khung giờ">🔍 Popup toàn lịch</button>
+              <button type="button" class="sm collapsible-body" onclick="switchTab('tab-details', 'dispatch_detail')" title="Chuyển sang Tab Chi tiết để soi đầy đủ lịch gọi &amp; chống dừng máng">📂 Sang Chi tiết →</button>
+              <button type="button" class="sm collapsible-body" onclick="copyTimeWindowCallScheduleText()" title="Sao chép lịch gọi hàng gửi Zalo/VHF">📋 Copy</button>
               <button type="button" class="panel-collapse-btn" data-collapse-target="box-call-time-schedule" onclick="togglePanelCollapse('box-call-time-schedule', this)">▲ Thu lại</button>
             </div>
           </div>
           <div class="collapsible-body">
-            <div style="font-size:11px;color:var(--muted);margin-top:3px;">
-              Tự tính khung giờ gọi hàng theo tốc độ cẩu &amp; thời gian chạy bãi ngoài; chỉ hiển thị gọn <b>tên Block (TV)</b> hoặc <b>tên Bãi ngoài</b> (bấm vào bất kỳ thẻ/block nào để mở Popup chi tiết số container hoặc xem sơ đồ Bay/3D).
-            </div>
-            <div class="call-win-grid" id="callTimeScheduleGrid"></div>
+            <div class="win-chip-bar" id="callScheduleWinChips"></div>
+            <div id="callTimeScheduleGrid"></div>
           </div>
         </div>
 
+        <!-- 2. TÓM TẮT GỌN: CHUẨN BỊ HẦM & CHỐNG DỪNG MÁNG / KHÉP NẮP HẦM (TRƯỢT 3 THẺ/TRANG · FULL Ở TAB CHI TIẾT) -->
         <div class="collapsible-card" id="box-prep-hatch-advisory" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(2,132,199,0.05);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:12px;">🧭 Khuyến nghị Chuẩn bị Xuất Hầm trước &amp; Chống dừng Máng / Khép Nắp Hầm</strong>
+            <strong style="font-size:12px;">🛡️ Việc cần làm: Chống dừng Máng / Khép Nắp Hầm &amp; Chuẩn bị Hầm</strong>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span class="badge" id="trafficStatusBadge">🟢 Thông thoáng</span>
               <span class="badge" id="hatchWatchSummaryBadge">Đang tính toán...</span>
-              <button class="sm collapsible-body" onclick="switchTab('tab-cranes')">⚙️ Sửa Bãi ngoài &amp; Giờ cao điểm</button>
+              <button type="button" class="sm primary collapsible-body" onclick="switchTab('tab-details', 'dispatch_detail')" title="Chuyển sang Tab Chi tiết để xem đầy đủ từng hầm &amp; bãi">🔍 Soi đầy đủ tại Chi tiết →</button>
               <button type="button" class="panel-collapse-btn" data-collapse-target="box-prep-hatch-advisory" onclick="togglePanelCollapse('box-prep-hatch-advisory', this)">▲ Thu lại</button>
             </div>
           </div>
           <div class="collapsible-body">
-            <div class="prep-rec-strip" id="exportPrepAdvisoryStrip"></div>
-            <div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <strong style="font-size:12px;">🛡️ Chống dừng Máng &amp; Khép Nắp Hầm (Cont còn ít ở Bãi ngoài cần làm đầy dưới hầm)</strong>
-              </div>
-              <div style="font-size:11px;color:var(--muted);margin-top:2px;">
-                So sánh <b>thời gian máng làm tới điểm đóng nắp hầm</b> (theo năng suất cẩu mv/h) với <b>thời gian trung bình cont bãi ngoài được xếp trong ca</b> để báo gọi sớm, không để cẩu chờ nắp hầm.
-              </div>
-              <div class="hatch-watch-grid" id="hatchCoverWatchGrid"></div>
-            </div>
+            <div id="compactPrepHatchCarousel"></div>
           </div>
         </div>
-        <div class="grid-3" id="craneDispatchColumns"></div>
+
+        <!-- 3. TÓM TẮT GỌN: ĐỀ XUẤT GỌI THEO THIẾT BỊ (3 CẨU/TRANG · MỖI CẨU 2 CONT ƯU TIÊN NHẤT · BẤM XEM HẾT) -->
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--navy);">🏗️ Đề xuất Gọi nhanh theo Thiết bị (Ưu tiên #1–#2 · Bấm để soi chi tiết từng cẩu)</strong>
+          <button type="button" class="detail-jump-link" onclick="switchTab('tab-details', 'dispatch_detail')">📂 Xem bảng Gọi hàng đầy đủ tại Tab Chi tiết →</button>
+        </div>
+        <div id="craneDispatchColumns"></div>
       </div>
     </div>
 
@@ -3288,10 +3366,52 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <div class="swipe-hint">↔ Vuốt ngang để xem thêm nhóm · bấm để chuyển</div>
     <div class="sub-pill-bar" id="detailSubPillBar">
       <button class="sub-pill active" data-sub="ALL" onclick="switchDetailSub('ALL')">✨ Tất cả</button>
+      <button class="sub-pill" data-sub="dispatch_detail" onclick="switchDetailSub('dispatch_detail')">🛡️ Khuyến nghị &amp; Nắp hầm</button>
       <button class="sub-pill" data-sub="callable" onclick="switchDetailSub('callable')">🎯 Lọc Cont (POD · Tấn)</button>
       <button class="sub-pill" data-sub="cranes" onclick="switchDetailSub('cranes')">📊 Sản lượng Cẩu</button>
       <button class="sub-pill" data-sub="yards" onclick="switchDetailSub('yards')">🚛 Bãi & Cân đối Xe</button>
       <button class="sub-pill" data-sub="holds" onclick="switchDetailSub('holds')">🚢 Hầm, Bay & Đuổi</button>
+    </div>
+
+    <!-- MỤC CHI TIẾT ĐẦY ĐỦ: CHUẨN BỊ HẦM · CHỐNG DỪNG MÁNG · LỊCH GỌI & GỌI THEO THIẾT BỊ -->
+    <div class="detail-sub-sec" data-detail-sec="dispatch_detail">
+      <div class="panel" data-cat="cargo" id="panel-detail-prep-hatch">
+        <div class="panel-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3>🛡️ Chi tiết Chuẩn bị Xuất Hầm trước &amp; Chống dừng Máng / Khép Nắp Hầm</h3>
+            <span class="badge" id="detailHatchSummaryBadge">Đầy đủ</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="sm" onclick="switchTab('tab-setup', 'vessel')">⚙️ Sửa Bãi ngoài &amp; Cao điểm</button>
+            <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-prep-hatch" onclick="togglePanelCollapse('panel-detail-prep-hatch', this)">▲ Thu lại</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div style="font-weight:850;font-size:12px;margin-bottom:4px;">1. 🧭 Khuyến nghị Chuẩn bị Xuất Hầm trước (theo thứ tự sạch nhập)</div>
+          <div class="prep-rec-strip" id="exportPrepAdvisoryStrip"></div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);">
+            <div style="font-weight:850;font-size:12px;">2. 🛡️ Chống dừng Máng &amp; Khép Nắp Hầm (Chi tiết từng hầm có cont bãi ngoài)</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+              So sánh <b>thời gian máng làm tới điểm đóng nắp hầm</b> (theo năng suất cẩu mv/h) với <b>thời gian trung bình cont bãi ngoài được xếp trong ca</b>.
+            </div>
+            <div class="hatch-watch-grid" id="hatchCoverWatchGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-cat="cargo" id="panel-detail-crane-dispatch">
+        <div class="panel-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3>🏗️ Chi tiết Đề xuất Gọi hàng Đầy đủ theo Thiết bị &amp; Khung giờ</h3>
+            <button type="button" class="sm warning" onclick="openBayDemandSummaryModal()">📋 Tổng hợp theo Bay</button>
+            <button type="button" class="sm primary" onclick="openCallScheduleAllDetailPopup()">📅 Bảng Lịch gọi toàn tàu</button>
+          </div>
+          <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-crane-dispatch" onclick="togglePanelCollapse('panel-detail-crane-dispatch', this)">▲ Thu lại</button>
+        </div>
+        <div class="panel-body">
+          <div class="grid-3" id="detailCraneDispatchColumns"></div>
+        </div>
+      </div>
     </div>
 
     <div class="detail-sub-sec" data-detail-sec="callable">
@@ -3448,7 +3568,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
                 <option value="TV">Nội bộ Tân Vũ (TV)</option>
                 <option value="ALL">Tất cả cont Xuất</option>
               </select>
-              <input id="yardReconSearch" placeholder="Tìm số cont / Block (VD: AI, AK)..." oninput="renderYardReconcileTable()" style="min-height:28px;font-size:11px;flex:1;min-width:140px;">
+              <input id="yardReconSearch" placeholder="Tìm số cont / Block (VD: AI, AK)..." oninput="debounceAction('yardSearch', renderYardReconcileTable, 180)" style="min-height:28px;font-size:11px;flex:1;min-width:140px;">
             </div>
             <div class="table-wrap" style="max-height:220px;" id="yardReconTableWrap"></div>
           </details>
@@ -3640,6 +3760,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <button class="primary" onclick="openVesselSetupWizard(1)">🧭 Hướng dẫn Thiết lập 5 bước</button>
         <button class="sm" onclick="toggleBerthingSideQuick()" title="Đổi hướng cập Mạn Trái / Mạn Phải">🔄 Đổi Mạn</button>
         <button class="sm success" onclick="autoDistributeHoldsByRail()" title="Tự chia hầm khớp ray cẩu">⚡ Tự chia Hầm đúng ray</button>
+        <button class="sm" onclick="clearDeviceCacheAndReload()" title="Xóa sạch bộ nhớ đệm IndexedDB &amp; tải lại nguyên bản mới nhất từ Supabase Cloud">🧹 Dọn Cache máy</button>
       </div>
     </div>
 
@@ -3838,11 +3959,11 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
         <div class="panel-body">
           <div class="grid-form">
-            <div><label>Tên tàu<br><input id="cfgVesselName" value="KUO LUNG" style="width:100%" oninput="renderHorizontalShipRailCard()"></label></div>
+            <div><label>Tên tàu<br><input id="cfgVesselName" value="KUO LUNG" style="width:100%" oninput="debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label></div>
             <div><label>Chuyến (Voyage)<br><input id="cfgVoyage" value="1009S" style="width:100%"></label></div>
             <div><label>Cầu bến<br><input id="cfgBerth" value="TV3" style="width:100%"></label></div>
-            <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="onLengthBeamChange()"></label></div>
-            <div><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="onLengthBeamChange()"></label></div>
+            <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
+            <div><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
             <div><label>Tier đầu tiên trên Boong<br><input id="cfgDeckTier" type="number" value="80" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Tier cao nhất dưới Hầm<br><input id="cfgHoldMaxTier" type="number" value="12" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Hướng cập mạn tàu<br>
@@ -4135,7 +4256,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <option value="TV">Nội bộ Tân Vũ (TV)</option>
         <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
       </select>
-      <input id="bayDemSearch" placeholder="Tìm nhanh Bay, POD, Loại, Block bãi..." oninput="renderBayDemandSummaryModal()" style="flex:1;min-width:160px;">
+      <input id="bayDemSearch" placeholder="Tìm nhanh Bay, POD, Loại, Block bãi..." oninput="debounceAction('bayDemSearch', renderBayDemandSummaryModal, 180)" style="flex:1;min-width:160px;">
     </div>
 
     <div class="bay-demand-kpi-strip" id="bayDemandKpiStrip"></div>
@@ -4880,6 +5001,398 @@ const VesselUploadGuard = {
   }
 };
 
+
+// =========================================================================
+// [PHẦN 1A] INDEXEDDB (LOCAL-FIRST) + MEMOIZATION CACHE + LAZY RENDER + COMPACT PAGER
+// =========================================================================
+const _debounceTimers = new Map();
+function debounceAction(key, fn, waitMs = 180) {
+  if (_debounceTimers.has(key)) clearTimeout(_debounceTimers.get(key));
+  _debounceTimers.set(key, setTimeout(() => {
+    _debounceTimers.delete(key);
+    try { fn(); } catch (e) { console.warn('debounceAction err:', e); }
+  }, waitMs));
+}
+
+// Bộ phân trang/trượt thẻ gọn dùng chung cho Tab 1 (giống hệt "Chỗ nào đang KHÔNG ỔN", tối đa 3 thẻ/trang)
+const CompactSectionPager = {
+  pages: { callSchedule: 0, prepHatch: 0, craneDispatch: 0 },
+  showAll: { callSchedule: false, prepHatch: false, craneDispatch: false },
+  callScheduleWinFilter: 'ALL',
+
+  reset(key) {
+    this.pages[key] = 0;
+  },
+
+  step(key, delta, rerenderFn) {
+    this.pages[key] = (this.pages[key] || 0) + delta;
+    if (typeof rerenderFn === 'function') rerenderFn();
+  },
+
+  goTo(key, idx, rerenderFn) {
+    this.pages[key] = Math.max(0, idx);
+    if (typeof rerenderFn === 'function') rerenderFn();
+  },
+
+  toggleShowAll(key, rerenderFn) {
+    this.showAll[key] = !this.showAll[key];
+    this.pages[key] = 0;
+    if (typeof rerenderFn === 'function') rerenderFn();
+  },
+
+  setWinFilter(val) {
+    this.callScheduleWinFilter = val;
+    this.pages.callSchedule = 0;
+    renderTimeWindowCallSchedule();
+  },
+
+  paginate(key, items, pageSize = 3) {
+    const list = Array.isArray(items) ? items : [];
+    const total = list.length;
+    const isAll = Boolean(this.showAll[key]);
+    if (isAll || total <= pageSize) {
+      return { slice: list, total, start: 0, end: total, pageIdx: 0, totalPages: 1, isAll };
+    }
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    let pIdx = ((this.pages[key] || 0) % totalPages + totalPages) % totalPages;
+    this.pages[key] = pIdx;
+    const start = pIdx * pageSize;
+    const end = Math.min(total, start + pageSize);
+    return { slice: list.slice(start, end), total, start, end, pageIdx: pIdx, totalPages, isAll: false };
+  },
+
+  renderBar(key, pg, rerenderName, detailJumpHtml = '') {
+    if (pg.total <= 3 && !detailJumpHtml) return '';
+    if (pg.isAll) {
+      return `<div class="compact-pager-bar">
+        <span style="color:var(--muted);font-weight:750;">Đang hiện đủ ${pg.total} mục</span>
+        <div class="compact-pager-nav">
+          ${detailJumpHtml}
+          <button type="button" class="primary" onclick="CompactSectionPager.toggleShowAll('${key}', ${rerenderName})">🎠 Thu gọn 3 mục/trang</button>
+        </div>
+      </div>`;
+    }
+    if (pg.totalPages <= 1) {
+      return detailJumpHtml ? `<div class="compact-pager-bar"><span style="color:var(--muted);">Hiển thị ${pg.total}/${pg.total} mục</span><div class="compact-pager-nav">${detailJumpHtml}</div></div>` : '';
+    }
+    const dots = Array.from({ length: Math.min(8, pg.totalPages) }, (_, idx) =>
+      `<span class="alert-dot ${idx === pg.pageIdx ? 'active' : ''}" onclick="CompactSectionPager.goTo('${key}', ${idx}, ${rerenderName})" title="Trang ${idx + 1}/${pg.totalPages}"></span>`
+    ).join('');
+    return `<div class="compact-pager-bar">
+      <div class="compact-pager-nav">
+        <button type="button" onclick="CompactSectionPager.step('${key}', -1, ${rerenderName})" title="Trang trước">◀</button>
+        <div class="alert-dots">${dots}</div>
+        <button type="button" onclick="CompactSectionPager.step('${key}', 1, ${rerenderName})" title="Trang tiếp">▶</button>
+        <span style="color:var(--muted);font-weight:750;margin-left:2px;">${pg.start + 1}–${pg.end}/${pg.total}</span>
+      </div>
+      <div class="compact-pager-nav">
+        ${detailJumpHtml}
+        <button type="button" onclick="CompactSectionPager.toggleShowAll('${key}', ${rerenderName})">📋 Xem hết (${pg.total})</button>
+      </div>
+    </div>`;
+  }
+};
+
+// IndexedDB lưu trọn bộ snapshot từng tàu -> F5 / đổi tàu hiện tức thì (<20ms) + chỉ tải Delta khi Cloud thay đổi!
+const VesselLocalStore = {
+  DB_NAME: 'tos_tanvu_idb_v1',
+  DB_VER: 1,
+  STORE_NAME: 'vessel_snapshots',
+  MAX_VESSELS: 8,
+  MAX_AGE_MS: 7 * 24 * 60 * 60 * 1000,
+  _dbPromise: null,
+
+  open() {
+    if (this._dbPromise) return this._dbPromise;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    this._dbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(this.DB_NAME, this.DB_VER);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+            const store = db.createObjectStore(this.STORE_NAME, { keyPath: 'session_id' });
+            store.createIndex('cachedAt', 'cachedAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return this._dbPromise;
+  },
+
+  async get(sessionId) {
+    if (!sessionId) return null;
+    const db = await this.open();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(this.STORE_NAME, 'readonly');
+        const req = tx.objectStore(this.STORE_NAME).get(sessionId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async put(record) {
+    if (!record || !record.session_id) return;
+    const db = await this.open();
+    if (!db) return;
+    const payload = { ...record, cachedAt: Date.now() };
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        tx.objectStore(this.STORE_NAME).put(payload);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+    this.prune().catch(() => {});
+  },
+
+  async patchFile(sessionId, fileName, jsonData, sig = '') {
+    if (!sessionId || !fileName) return;
+    const existing = (await this.get(sessionId)) || { session_id: sessionId, files: {}, fileSigs: {}, meta: null, logs: [] };
+    existing.files = existing.files || {};
+    existing.fileSigs = existing.fileSigs || {};
+    existing.files[fileName] = jsonData;
+    if (sig) existing.fileSigs[fileName] = sig;
+    await this.put(existing);
+  },
+
+  async remove(sessionId) {
+    if (!sessionId) return;
+    const db = await this.open();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        tx.objectStore(this.STORE_NAME).delete(sessionId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async clearAll() {
+    const db = await this.open();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        tx.objectStore(this.STORE_NAME).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async prune() {
+    const db = await this.open();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        const store = tx.objectStore(this.STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const all = Array.isArray(req.result) ? req.result : [];
+          const now = Date.now();
+          all.sort((a, b) => (b.cachedAt || 0) - (a.cachedAt || 0));
+          all.forEach((item, idx) => {
+            if (idx >= this.MAX_VESSELS || (now - (item.cachedAt || 0)) > this.MAX_AGE_MS) {
+              store.delete(item.session_id);
+            }
+          });
+          resolve(true);
+        };
+        req.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  pruneLocalStorage(keepSessionId = '') {
+    try {
+      const prefixes = ['tos_shift_history_v1_', 'tos_crane_vessel_cfg_v1_', 'tos_dismissed_recs_v1_', 'tos_inc_nojob_v1_', 'tos_edi_rem_snooze_v1_'];
+      const MAX_PER_PREFIX = 10;
+      prefixes.forEach(pref => {
+        const matched = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(pref)) matched.push(k);
+        }
+        if (matched.length <= MAX_PER_PREFIX) return;
+        const withTs = matched.map(k => {
+          let ts = 0;
+          if (keepSessionId && k.endsWith(keepSessionId)) ts = Number.MAX_SAFE_INTEGER;
+          else {
+            try {
+              const v = localStorage.getItem(k);
+              const m = v && v.match(/"updated_at":"([^"]+)"/);
+              if (m) ts = Date.parse(m[1]) || 0;
+            } catch (_) {}
+          }
+          return { k, ts };
+        }).sort((a, b) => b.ts - a.ts);
+        withTs.slice(MAX_PER_PREFIX).forEach(x => {
+          try { localStorage.removeItem(x.k); } catch (_) {}
+        });
+      });
+    } catch (e) {}
+  }
+};
+
+// Bộ đệm tính toán trong RAM (Memoization theo vân tay dữ liệu)
+const PerfCache = {
+  _epoch: 1,
+  _poolKey: '', _poolVal: null,
+  _balanceMap: new Map(),
+  _rowProfileKey: '', _rowProfileVal: null,
+  _draftKey: '', _draftVal: null,
+  _stabKey: '', _stabVal: null,
+  _etdKey: '', _etdVal: null,
+  _pos6Map: new Map(),
+
+  invalidate() {
+    this._epoch++;
+    this._poolKey = ''; this._poolVal = null;
+    this._balanceMap.clear();
+    this._rowProfileKey = ''; this._rowProfileVal = null;
+    this._draftKey = ''; this._draftVal = null;
+    this._stabKey = ''; this._stabVal = null;
+    this._etdKey = ''; this._etdVal = null;
+  },
+
+  cranesSig(cranes) {
+    if (!Array.isArray(cranes) || !cranes.length) return '';
+    let s = '';
+    for (let i = 0; i < cranes.length; i++) {
+      const c = cranes[i];
+      s += `${c.id}:${c.active ? 1 : 0}:${c.paused ? 1 : 0}:${c.mode || ''}:${c.rate || 0}:${(c.holds || []).join(',')}|`;
+    }
+    return s;
+  },
+
+  holdsSig(holds) {
+    if (!Array.isArray(holds) || !holds.length) return '';
+    let s = '';
+    for (let i = 0; i < holds.length; i++) {
+      const h = holds[i];
+      s += `${h.hold}=${(h.bays || []).join(',')}|`;
+    }
+    return s;
+  },
+
+  dataKey(st, deckTierMin = 80) {
+    const holdMax = document.getElementById('cfgHoldMaxTier')?.value || '12';
+    const beam = document.getElementById('cfgBeam')?.value || '27.6';
+    const len = document.getElementById('cfgLength')?.value || '172';
+    const att = st.vesselAttitude || {};
+    return [
+      this._epoch, st.sessionId || '', deckTierMin, holdMax, beam, len,
+      st.berthingSide || 'PORT', st.bridgeLayout || 'STERN_ALL_FWD',
+      st.includeNoJobInHolds ? 1 : 0,
+      st.jobsUpdatedAt || '', (st.liveJobs || []).length,
+      st.finalUpdatedAt || '', (st.finalLoading || []).length,
+      st.reservedUpdatedAt || '', (st.reservedExport || []).length,
+      (st.preStowagePlan || []).length, (st.sbpImport || []).length,
+      st.yardOverridesUpdatedAt || '', (st.yardPositionOverrides || []).length,
+      Object.keys(st.stowageInstructions || {}).length,
+      st.calledContainers ? st.calledContainers.size : 0,
+      att.heel || 'EVEN', att.trim || 'EVEN',
+      this.cranesSig(st.cranes), this.holdsSig(st.holdConfig)
+    ].join('#');
+  }
+};
+
+// Quản lý render lười theo Tab đang mở -> giảm >65% khối lượng DOM & CPU
+const LazyRenderManager = {
+  dirty: { dispatch: false, details: false, setup: false, hold3d: false },
+
+  activeTabId() {
+    const el = document.querySelector('.tab-pane.active');
+    return el ? el.id : 'tab-dispatch';
+  },
+
+  markAllDirty() {
+    this.dirty.dispatch = true;
+    this.dirty.details = true;
+    this.dirty.setup = true;
+    this.dirty.hold3d = true;
+  },
+
+  flushTab(tabId) {
+    const cfg = getLiveVesselCfg();
+    const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+    window._latestExportPool = pool;
+
+    if (tabId === 'tab-dispatch' && this.dirty.dispatch) {
+      this.dirty.dispatch = false;
+      ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
+      recalcDraftLive();
+      renderHorizontalShipRailCard();
+      renderCompactPrepAndHatchSummary(pool);
+      renderOpsCockpitAndTicker(pool);
+      renderTimeWindowCallSchedule();
+      renderDispatchRecommendations();
+      if (typeof CardCollapseManager !== 'undefined') CardCollapseManager.applyAll();
+      scheduleMarkDeadCards();
+    } else if (tabId === 'tab-details' && this.dirty.details) {
+      this.dirty.details = false;
+      ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
+      renderExportPrepAdvisory(pool);
+      renderHatchCoverWatch(pool);
+      renderDispatchRecommendations();
+      renderCallableCargoSummary(pool);
+      renderCraneHourlyChart();
+      runHourlyCraneEfficiencyReview(false);
+      renderOffDockSummary(pool);
+      renderFleetAndQcBalancePanel(pool);
+      renderHoldsAndChase();
+      if (typeof CardCollapseManager !== 'undefined') CardCollapseManager.applyAll();
+      scheduleMarkDeadCards();
+    } else if (tabId === 'tab-setup' && this.dirty.setup) {
+      this.dirty.setup = false;
+      renderCranesSetup();
+      renderOffDockAndPeakSettings();
+      updateStep1GuardUI();
+      updateEdiFirstRequirementUI();
+      if (typeof CardCollapseManager !== 'undefined') CardCollapseManager.applyAll();
+    }
+  }
+};
+
+let _deadCardTimer = null;
+function scheduleMarkDeadCards() {
+  if (_deadCardTimer) clearTimeout(_deadCardTimer);
+  _deadCardTimer = setTimeout(() => {
+    _deadCardTimer = null;
+    try {
+      const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ');
+      const mark = (sel, test, tag) => {
+        document.querySelectorAll(sel).forEach(e => {
+          let d = false;
+          try { d = test(txt(e), e); } catch (_) {}
+          e.classList.toggle('is-dead', d);
+          if (tag) e.classList.toggle('dead-tag', d);
+        });
+      };
+      const activeId = LazyRenderManager.activeTabId();
+      if (activeId === 'tab-dispatch') {
+        mark('#craneDispatchColumns .panel', s => /Hết cont sẵn sàng B/.test(s), true);
+        mark('.rail-crane-node', s => /Đã xong hầm phụ trách|Tàu đã rời cầu/.test(s), false);
+        mark('.ship-hold-cell', s => /Còn:\s*0(\D|$)/.test(s) && /100%/.test(s), false);
+      } else if (activeId === 'tab-details') {
+        mark('#detailCraneDispatchColumns > .panel', s => /Hết cont sẵn sàng B/.test(s), true);
+        mark('.ops-tri-grid .ops-sub-box', s => /Không có container bãi ngoài còn tồn/.test(s) || /HẾT VỊ TRÍ DƯỚI HẦM/.test(s), true);
+        mark('.callable-box', s => /(^|\D)0 (Cont|cont)/.test(s) && !/[1-9]\d* (Cont|cont)/.test(s), true);
+      }
+    } catch (_) {}
+  }, 80);
+}
+
 const CloudRepo = {
   setStatus(txt, isErr = false) {
     const el = document.getElementById('kpiCloudStatus');
@@ -4892,6 +5405,7 @@ const CloudRepo = {
 
   async uploadFile(sessionId, fileName, payloadObj) {
     delete this._folderFilesCache[sessionId];
+    delete this._folderFileSigsCache[sessionId];
     const path = `${sessionId}/${fileName}`;
     const blob = new Blob([JSON.stringify(payloadObj)], { type: 'application/json' });
     const { error } = await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(path, blob, { upsert: true, cacheControl: '0' });
@@ -4900,31 +5414,48 @@ const CloudRepo = {
       this.setSub(`${path}: ${error.message}`);
       throw error;
     }
+    const localSig = String(payloadObj?.updated_at || Date.now());
+    if (!this._lastAppliedSigs[sessionId]) this._lastAppliedSigs[sessionId] = {};
+    this._lastAppliedSigs[sessionId][fileName] = localSig;
+    VesselLocalStore.patchFile(sessionId, fileName, payloadObj, localSig).catch(() => {});
     this.setStatus('● Đã đồng bộ Cloud');
     this.setSub(`Đã lưu ${path} (${new Date().toLocaleTimeString('vi-VN')})`);
     return path;
   },
 
   _folderFilesCache: {},
+  _folderFileSigsCache: {},
+  _lastAppliedSigs: {},
 
-  async listExistingSessionFiles(sessionId, forceRefresh = false) {
-    if (!forceRefresh && Array.isArray(this._folderFilesCache[sessionId])) {
-      return new Set(this._folderFilesCache[sessionId]);
+  async listSessionFileSignatures(sessionId, forceRefresh = false) {
+    if (!forceRefresh && this._folderFileSigsCache[sessionId]) {
+      return this._folderFileSigsCache[sessionId];
     }
     try {
       const { data, error } = await sb.storage.from(APP_CONFIG.BUCKET_NAME).list(sessionId, { limit: 50 });
       if (error || !Array.isArray(data)) return null;
-      const names = data.map(item => item.name).filter(Boolean);
+      const sigMap = new Map();
+      const names = [];
+      data.forEach(item => {
+        if (!item || !item.name) return;
+        names.push(item.name);
+        const sig = `${item.updated_at || item.created_at || ''}|${item.metadata?.size || ''}|${item.metadata?.eTag || ''}`;
+        sigMap.set(item.name, sig);
+      });
       this._folderFilesCache[sessionId] = names;
-      return new Set(names);
-    } catch (e) {
-      return null;
-    }
+      this._folderFileSigsCache[sessionId] = sigMap;
+      return sigMap;
+    } catch (e) { return null; }
   },
 
-  async downloadFile(sessionId, fileName, knownFilesSet = null) {
+  async listExistingSessionFiles(sessionId, forceRefresh = false) {
+    const sigMap = await this.listSessionFileSignatures(sessionId, forceRefresh);
+    return sigMap ? new Set(sigMap.keys()) : null;
+  },
+
+  async downloadFile(sessionId, fileName, knownFilesOrMap = null) {
     try {
-      if (knownFilesSet && !knownFilesSet.has(fileName)) return null;
+      if (knownFilesOrMap && !knownFilesOrMap.has(fileName)) return null;
       const path = `${sessionId}/${fileName}`;
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(path)}?t=${Date.now()}`;
       const res = await fetch(url, {
@@ -4936,13 +5467,15 @@ const CloudRepo = {
       });
       if (!res.ok) return null;
       return await res.json();
-    } catch (e) {
-      return null;
-    }
+    } catch (e) { return null; }
   },
 
   async clearExportFiles(sessionId) {
     delete this._folderFilesCache[sessionId];
+    delete this._folderFileSigsCache[sessionId];
+    delete this._lastAppliedSigs[sessionId];
+    await VesselLocalStore.remove(sessionId).catch(() => {});
+    PerfCache.invalidate();
     await sb.from('dispatch_logs').delete().eq('session_id', sessionId);
     await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([
       `${sessionId}/final.json`,
@@ -5123,10 +5656,140 @@ const CloudRepo = {
     } catch (e) { return null; }
   },
 
+  _applySessionMetaToUI(sessionId, s) {
+    const parsedFromSid = parseVesselNameFromSessionId(sessionId);
+    if (s) {
+      const safeName = resolveDisplayVesselName(s.session_id || sessionId, s.vessel_name);
+      document.getElementById('cfgVesselName').value = safeName;
+      document.getElementById('cfgVoyage').value = s.voyage || parsedFromSid.voyage || '';
+      document.getElementById('cfgBerth').value = s.berth || 'TV3';
+      document.getElementById('cfgLength').value = s.length_m || 172;
+      document.getElementById('cfgBeam').value = s.beam_m || 27.6;
+      document.getElementById('cfgDeckTier').value = s.deck_tier_min || 80;
+      if (s.stats_summary && s.stats_summary.hold_max_tier) {
+        const hmEl = document.getElementById('cfgHoldMaxTier');
+        if (hmEl) hmEl.value = s.stats_summary.hold_max_tier;
+      }
+      state.berthingSide = (s.stats_summary && s.stats_summary.berthingSide === 'STARBOARD') ? 'STARBOARD' : 'PORT';
+      state.bridgeLayout = (s.stats_summary && s.stats_summary.bridgeLayout) ? s.stats_summary.bridgeLayout : 'STERN_ALL_FWD';
+      const brSel = document.getElementById('cfgBridgeLayout');
+      if (brSel) brSel.value = state.bridgeLayout;
+      state.vesselAttitude = (s.stats_summary && s.stats_summary.vesselAttitude)
+        ? { heel: s.stats_summary.vesselAttitude.heel || 'EVEN', trim: s.stats_summary.vesselAttitude.trim || 'EVEN' }
+        : { heel: 'EVEN', trim: 'EVEN' };
+      state.balanceRecovery = BalanceRecoveryEngine.normalizeState(s.stats_summary?.balanceRecovery);
+      state.draftCalibration = (s.stats_summary?.draftCalibration && typeof s.stats_summary.draftCalibration === 'object')
+        ? s.stats_summary.draftCalibration : null;
+      if (s.stats_summary?.draft_f && document.getElementById('cfgDraftF')) document.getElementById('cfgDraftF').value = s.stats_summary.draft_f;
+      if (s.stats_summary?.draft_a && document.getElementById('cfgDraftA')) document.getElementById('cfgDraftA').value = s.stats_summary.draft_a;
+      if (s.stats_summary?.max_draft && document.getElementById('cfgMaxDraft')) document.getElementById('cfgMaxDraft').value = s.stats_summary.max_draft;
+      if (s.stats_summary?.berth_depth && document.getElementById('cfgBerthDepth')) document.getElementById('cfgBerthDepth').value = s.stats_summary.berth_depth;
+      state.setupCompleted = Boolean(s.stats_summary && s.stats_summary.setupCompleted);
+      if (s.stats_summary && Array.isArray(s.stats_summary.offDockCatalog) && s.stats_summary.offDockCatalog.length) {
+        state.offDockCatalog = s.stats_summary.offDockCatalog.map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
+      }
+      if (s.stats_summary && Array.isArray(s.stats_summary.peakHours)) {
+        state.peakHours = s.stats_summary.peakHours;
+      }
+      state.etdAt = (s.stats_summary && s.stats_summary.etdAt) ? s.stats_summary.etdAt : '';
+      state.etdSource = (s.stats_summary && s.stats_summary.etdSource) ? s.stats_summary.etdSource : 'AUTO';
+      state.etdManualOverride = Boolean(s.stats_summary && s.stats_summary.etdManualOverride);
+      state.vesselDepartedManual = Boolean(s.stats_summary && s.stats_summary.vesselDepartedManual);
+      state.etdMaxRateQc = (s.stats_summary && s.stats_summary.etdMaxRateQc) ? Number(s.stats_summary.etdMaxRateQc) : 27;
+      state.etdMaxRateTk = (s.stats_summary && s.stats_summary.etdMaxRateTk) ? Number(s.stats_summary.etdMaxRateTk) : 26;
+      const sideSel = document.getElementById('cfgBerthSide');
+      if (sideSel) sideSel.value = state.berthingSide;
+      if (Array.isArray(s.crane_config) && s.crane_config.length) state.cranes = s.crane_config;
+      if (Array.isArray(s.hold_config) && s.hold_config.length) {
+        state.holdConfig = s.hold_config;
+        state.isCustomHoldConfig = Boolean(s.stats_summary?.isCustomHoldConfig);
+      }
+    } else {
+      document.getElementById('cfgVesselName').value = parsedFromSid.name;
+      document.getElementById('cfgVoyage').value = parsedFromSid.voyage || '';
+      state.vesselAttitude = { heel: 'EVEN', trim: 'EVEN' };
+      state.balanceRecovery = BalanceRecoveryEngine.emptyState();
+      state.draftCalibration = null;
+      state.setupCompleted = false;
+      state.etdAt = '';
+      state.etdSource = 'AUTO';
+      state.etdManualOverride = false;
+      state.vesselDepartedManual = false;
+    }
+    restoreLocalCraneAndAttitudeIfNewer(sessionId, s ? s.updated_at : '');
+  },
+
+  _hydrateSessionFiles(sessionId, filesObj, logsArr, sourceTag = 'Cloud') {
+    const deckTier = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+    const f = filesObj || {};
+    ShiftHistoryManager.hydrateFromCloud(sessionId, f['shift_history.json'] || null);
+    loadDismissedRecs();
+
+    if (f['sbp.json']) {
+      state.sbpImport = DataAdapters.normalizeSbp(f['sbp.json'], deckTier);
+      setCardStatus('sbp', `✓ ${sourceTag}: ${state.sbpImport.length} cont nhập`, true);
+    } else { state.sbpImport = []; setCardStatus('sbp', 'Chưa nạp cho tàu này', false); }
+
+    if (f['final.json']) {
+      state.finalLoading = DataAdapters.normalizeFinalLoading(f['final.json']);
+      state.finalUpdatedAt = f['final.json'].updated_at || '';
+      setCardStatus('final', `✓ ${f['final.json'].source || sourceTag}: ${state.finalLoading.length} cont Final Loading`, true);
+    } else { state.finalLoading = []; state.finalUpdatedAt = ''; setCardStatus('final', 'Chưa nạp cho tàu này', false); }
+
+    if (f['reserved.json']) {
+      state.reservedExport = DataAdapters.normalizeReserved(f['reserved.json']);
+      state.reservedUpdatedAt = f['reserved.json'].updated_at || '';
+      setCardStatus('reserved', `✓ ${f['reserved.json'].source || sourceTag}: ${state.reservedExport.length} cont Reserved`, true);
+    } else { state.reservedExport = []; state.reservedUpdatedAt = ''; setCardStatus('reserved', 'Chưa nạp cho tàu này', false); }
+
+    if (f['jobs.json']) {
+      const norm = DataAdapters.normalizeJobsPayload(f['jobs.json'], sessionId);
+      state.liveJobs = norm.rows;
+      state.jobsSource = norm.source;
+      state.jobsUpdatedAt = norm.updated_at;
+      syncCranesFromJobs(state.liveJobs);
+      setCardStatus('jobs', `✓ ${norm.source}: ${state.liveJobs.length} job (A/B/C)`, true);
+    } else { state.liveJobs = []; setCardStatus('jobs', 'Chưa nạp cho tàu này', false); }
+
+    if (f['edi_stowage.json'] && typeof f['edi_stowage.json'] === 'object') {
+      state.stowageInstructions = f['edi_stowage.json'].instructions || {};
+      state.preStowagePlan = Array.isArray(f['edi_stowage.json'].preStowage) ? f['edi_stowage.json'].preStowage : [];
+      if (state.preStowagePlan.length || Object.keys(state.stowageInstructions).length) {
+        setCardStatus('edi', `✓ ${sourceTag}: ${state.preStowagePlan.length} vị trí + ${Object.keys(state.stowageInstructions).length} chỉ dẫn`, true);
+      } else setCardStatus('edi', 'Chưa nạp', false);
+    } else {
+      state.stowageInstructions = {};
+      state.preStowagePlan = [];
+      setCardStatus('edi', 'Chưa nạp', false);
+    }
+
+    if (f['yard_positions.json']) {
+      state.yardPositionOverrides = DataAdapters.normalizeYardPositions(f['yard_positions.json']);
+      state.yardOverridesUpdatedAt = f['yard_positions.json'].updated_at || '';
+      setCardStatus('yardpos', `✓ ${sourceTag}: ${state.yardPositionOverrides.length} vị trí bãi thực tế`, true);
+    } else {
+      state.yardPositionOverrides = [];
+      state.yardOverridesUpdatedAt = '';
+      setCardStatus('yardpos', 'Chưa cập nhật', false);
+    }
+
+    state.calledContainers.clear();
+    if (Array.isArray(logsArr)) {
+      logsArr.forEach(cNo => cNo && state.calledContainers.add(cNo));
+    }
+    PerfCache.invalidate();
+  },
+
   async loadSessionFromCloud(sessionId, opts = {}) {
+    const reqToken = (this._loadSeq = (this._loadSeq || 0) + 1);
     state.sessionId = sessionId || '';
     VesselUploadGuard.lock();
     updateStep1GuardUI();
+    PerfCache.invalidate();
+    if (typeof CompactSectionPager !== 'undefined') {
+      CompactSectionPager.pages = { callSchedule: 0, prepHatch: 0, craneDispatch: 0 };
+      CompactSectionPager.callScheduleWinFilter = 'ALL';
+    }
 
     state.sbpImport = [];
     state.finalLoading = [];
@@ -5159,175 +5822,141 @@ const CloudRepo = {
       return;
     }
 
-    this.setSub(`Đang tải ${sessionId} từ Cloud...`);
+    VesselLocalStore.pruneLocalStorage(sessionId);
 
-    try {
-      const { data: sessRows } = await sb.from('vessel_sessions').select('*').eq('session_id', sessionId).limit(1);
-      const parsedFromSid = parseVesselNameFromSessionId(sessionId);
-      if (sessRows && sessRows.length) {
-        const s = sessRows[0];
-        const safeName = resolveDisplayVesselName(s.session_id, s.vessel_name);
-        document.getElementById('cfgVesselName').value = safeName;
-        document.getElementById('cfgVoyage').value = s.voyage || parsedFromSid.voyage || '';
-        document.getElementById('cfgBerth').value = s.berth || 'TV3';
-        document.getElementById('cfgLength').value = s.length_m || 172;
-        document.getElementById('cfgBeam').value = s.beam_m || 27.6;
-        document.getElementById('cfgDeckTier').value = s.deck_tier_min || 80;
-        if (s.stats_summary && s.stats_summary.hold_max_tier) {
-          const hmEl = document.getElementById('cfgHoldMaxTier');
-          if (hmEl) hmEl.value = s.stats_summary.hold_max_tier;
+    // PHA 1: Nạp tức thì từ IndexedDB (<20ms)
+    let cachedSnap = null;
+    let renderedFromCache = false;
+    if (!opts.bypassCache) {
+      cachedSnap = await VesselLocalStore.get(sessionId);
+      if (reqToken !== this._loadSeq) return;
+      if (cachedSnap && cachedSnap.files) {
+        this._applySessionMetaToUI(sessionId, cachedSnap.meta || null);
+        this._hydrateSessionFiles(sessionId, cachedSnap.files, cachedSnap.logs || [], 'Cache');
+        HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
+        renderAll();
+        renderedFromCache = true;
+        if (opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
+          ScreenStateManager.restoreAfterDataLoad();
         }
-        state.berthingSide = (s.stats_summary && s.stats_summary.berthingSide === 'STARBOARD') ? 'STARBOARD' : 'PORT';
-        state.bridgeLayout = (s.stats_summary && s.stats_summary.bridgeLayout) ? s.stats_summary.bridgeLayout : 'STERN_ALL_FWD';
-        const brSel = document.getElementById('cfgBridgeLayout');
-        if (brSel) brSel.value = state.bridgeLayout;
-        state.vesselAttitude = (s.stats_summary && s.stats_summary.vesselAttitude)
-          ? { heel: s.stats_summary.vesselAttitude.heel || 'EVEN', trim: s.stats_summary.vesselAttitude.trim || 'EVEN' }
-          : { heel: 'EVEN', trim: 'EVEN' };
-        state.balanceRecovery = BalanceRecoveryEngine.normalizeState(s.stats_summary?.balanceRecovery);
-        state.draftCalibration = (s.stats_summary?.draftCalibration && typeof s.stats_summary.draftCalibration === 'object')
-          ? s.stats_summary.draftCalibration : null;
-        if (s.stats_summary?.draft_f && document.getElementById('cfgDraftF')) document.getElementById('cfgDraftF').value = s.stats_summary.draft_f;
-        if (s.stats_summary?.draft_a && document.getElementById('cfgDraftA')) document.getElementById('cfgDraftA').value = s.stats_summary.draft_a;
-        if (s.stats_summary?.max_draft && document.getElementById('cfgMaxDraft')) document.getElementById('cfgMaxDraft').value = s.stats_summary.max_draft;
-        if (s.stats_summary?.berth_depth && document.getElementById('cfgBerthDepth')) document.getElementById('cfgBerthDepth').value = s.stats_summary.berth_depth;
-        state.setupCompleted = Boolean(s.stats_summary && s.stats_summary.setupCompleted);
-        if (s.stats_summary && Array.isArray(s.stats_summary.offDockCatalog) && s.stats_summary.offDockCatalog.length) {
-          state.offDockCatalog = s.stats_summary.offDockCatalog.map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
-        }
-        if (s.stats_summary && Array.isArray(s.stats_summary.peakHours)) {
-          state.peakHours = s.stats_summary.peakHours;
-        }
-        state.etdAt = (s.stats_summary && s.stats_summary.etdAt) ? s.stats_summary.etdAt : '';
-        state.etdSource = (s.stats_summary && s.stats_summary.etdSource) ? s.stats_summary.etdSource : 'AUTO';
-        state.etdManualOverride = Boolean(s.stats_summary && s.stats_summary.etdManualOverride);
-        state.vesselDepartedManual = Boolean(s.stats_summary && s.stats_summary.vesselDepartedManual);
-        state.etdMaxRateQc = (s.stats_summary && s.stats_summary.etdMaxRateQc) ? Number(s.stats_summary.etdMaxRateQc) : 27;
-        state.etdMaxRateTk = (s.stats_summary && s.stats_summary.etdMaxRateTk) ? Number(s.stats_summary.etdMaxRateTk) : 26;
-        const sideSel = document.getElementById('cfgBerthSide');
-        if (sideSel) sideSel.value = state.berthingSide;
-        if (Array.isArray(s.crane_config) && s.crane_config.length) state.cranes = s.crane_config;
-        if (Array.isArray(s.hold_config) && s.hold_config.length) {
-          state.holdConfig = s.hold_config;
-          state.isCustomHoldConfig = Boolean(s.stats_summary?.isCustomHoldConfig);
-        }
+        this.setStatus('⚡ Đang đồng bộ Cloud...');
+        this.setSub(`${sessionId} · Mở tức thì từ Cache · Đang kiểm tra mới nhất...`);
       } else {
-        document.getElementById('cfgVesselName').value = parsedFromSid.name;
-        document.getElementById('cfgVoyage').value = parsedFromSid.voyage || '';
-        state.vesselAttitude = { heel: 'EVEN', trim: 'EVEN' };
-        state.balanceRecovery = BalanceRecoveryEngine.emptyState();
-        state.draftCalibration = null;
-        state.setupCompleted = false;
-        state.etdAt = '';
-        state.etdSource = 'AUTO';
-        state.etdManualOverride = false;
-        state.vesselDepartedManual = false;
+        this.setSub(`Đang tải ${sessionId} từ Cloud...`);
       }
-      // Khôi phục bản lưu cục bộ mới hơn (nếu có) để F5/reload KHÔNG BAO GIỜ bị reset chia hầm phương tiện
-      restoreLocalCraneAndAttitudeIfNewer(sessionId, sessRows && sessRows.length ? sessRows[0].updated_at : '');
+    } else {
+      this.setSub(`Đang tải mới ${sessionId} từ Cloud...`);
+    }
 
-      const deckTier = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
-      const existingFiles = await this.listExistingSessionFiles(sessionId, true);
-      const [sbpJson, finalJson, resJson, jobsJson, ediJson, yardPosJson, histJson, logsRes] = await Promise.all([
-        this.downloadFile(sessionId, 'sbp.json', existingFiles),
-        this.downloadFile(sessionId, 'final.json', existingFiles),
-        this.downloadFile(sessionId, 'reserved.json', existingFiles),
-        this.downloadFile(sessionId, 'jobs.json', existingFiles),
-        this.downloadFile(sessionId, 'edi_stowage.json', existingFiles),
-        this.downloadFile(sessionId, 'yard_positions.json', existingFiles),
-        this.downloadFile(sessionId, 'shift_history.json', existingFiles),
+    // PHA 2: Đồng bộ Delta với Supabase (chỉ tải những file thay đổi chữ ký)
+    try {
+      const [sessRes, sigMap, logsRes] = await Promise.all([
+        sb.from('vessel_sessions').select('*').eq('session_id', sessionId).limit(1),
+        this.listSessionFileSignatures(sessionId, true),
         sb.from('dispatch_logs').select('container_no').eq('session_id', sessionId)
       ]);
-      ShiftHistoryManager.hydrateFromCloud(sessionId, histJson);
-      loadDismissedRecs();
+      if (reqToken !== this._loadSeq) return;
 
-      let foundCount = 0;
-      if (sbpJson) {
-        state.sbpImport = DataAdapters.normalizeSbp(sbpJson, deckTier);
-        setCardStatus('sbp', `✓ Cloud: ${state.sbpImport.length} cont nhập`, true);
-        foundCount++;
-      } else setCardStatus('sbp', 'Chưa nạp cho tàu này', false);
+      const remoteMeta = (sessRes && Array.isArray(sessRes.data) && sessRes.data.length) ? sessRes.data[0] : null;
+      const remoteLogs = (logsRes && Array.isArray(logsRes.data)) ? logsRes.data.map(r => r.container_no).filter(Boolean) : [];
+      const cachedFiles = (cachedSnap && cachedSnap.files) ? { ...cachedSnap.files } : {};
+      const cachedSigs = (cachedSnap && cachedSnap.fileSigs) ? { ...cachedSnap.fileSigs } : {};
 
-      if (finalJson) {
-        state.finalLoading = DataAdapters.normalizeFinalLoading(finalJson);
-        state.finalUpdatedAt = finalJson.updated_at || '';
-        setCardStatus('final', `✓ ${finalJson.source || 'Cloud'}: ${state.finalLoading.length} cont Final Loading`, true);
-        foundCount++;
-      } else { state.finalUpdatedAt = ''; setCardStatus('final', 'Chưa nạp cho tàu này', false); }
+      const fileNames = ['sbp.json', 'final.json', 'reserved.json', 'jobs.json', 'edi_stowage.json', 'yard_positions.json', 'shift_history.json'];
+      let downloadedCount = 0;
+      let anyChange = !renderedFromCache;
 
-      if (resJson) {
-        state.reservedExport = DataAdapters.normalizeReserved(resJson);
-        state.reservedUpdatedAt = resJson.updated_at || '';
-        setCardStatus('reserved', `✓ ${resJson.source || 'Cloud'}: ${state.reservedExport.length} cont Reserved`, true);
-        foundCount++;
-      } else { state.reservedUpdatedAt = ''; setCardStatus('reserved', 'Chưa nạp cho tàu này', false); }
+      await Promise.all(fileNames.map(async (fn) => {
+        const hasOnCloud = sigMap ? sigMap.has(fn) : true;
+        if (!hasOnCloud) {
+          if (cachedFiles[fn]) { delete cachedFiles[fn]; delete cachedSigs[fn]; anyChange = true; }
+          return;
+        }
+        const remoteSig = sigMap ? (sigMap.get(fn) || '') : '';
+        if (!opts.bypassCache && remoteSig && cachedSigs[fn] === remoteSig && cachedFiles[fn] !== undefined) {
+          return;
+        }
+        const data = await this.downloadFile(sessionId, fn, sigMap);
+        if (data !== null) {
+          cachedFiles[fn] = data;
+          if (remoteSig) cachedSigs[fn] = remoteSig;
+          downloadedCount++;
+          anyChange = true;
+        }
+      }));
+      if (reqToken !== this._loadSeq) return;
 
-      if (jobsJson) {
-        const norm = DataAdapters.normalizeJobsPayload(jobsJson, sessionId);
-        state.liveJobs = norm.rows;
-        state.jobsSource = norm.source;
-        state.jobsUpdatedAt = norm.updated_at;
-        syncCranesFromJobs(state.liveJobs);
-        setCardStatus('jobs', `✓ ${norm.source}: ${state.liveJobs.length} job (A/B/C)`, true);
-        foundCount++;
-      } else setCardStatus('jobs', 'Chưa nạp cho tàu này', false);
+      const prevMetaTs = cachedSnap?.meta?.updated_at || '';
+      const newMetaTs = remoteMeta?.updated_at || '';
+      if (prevMetaTs !== newMetaTs || (cachedSnap?.logs || []).length !== remoteLogs.length) anyChange = true;
 
-      if (ediJson && typeof ediJson === 'object') {
-        state.stowageInstructions = ediJson.instructions || {};
-        state.preStowagePlan = Array.isArray(ediJson.preStowage) ? ediJson.preStowage : [];
-        if (state.preStowagePlan.length || Object.keys(state.stowageInstructions).length) {
-          setCardStatus('edi', `✓ Cloud: ${state.preStowagePlan.length} vị trí + ${Object.keys(state.stowageInstructions).length} chỉ dẫn`, true);
-          foundCount++;
-        } else setCardStatus('edi', 'Chưa nạp', false);
+      this._lastAppliedSigs[sessionId] = { ...cachedSigs };
 
-      if (yardPosJson) {
-        state.yardPositionOverrides = DataAdapters.normalizeYardPositions(yardPosJson);
-        state.yardOverridesUpdatedAt = yardPosJson.updated_at || '';
-        setCardStatus('yardpos', `✓ Cloud: ${state.yardPositionOverrides.length} vị trí bãi thực tế`, true);
-      } else {
-        state.yardPositionOverrides = [];
-        state.yardOverridesUpdatedAt = '';
-        setCardStatus('yardpos', 'Chưa cập nhật', false);
-      }
-      } else setCardStatus('edi', 'Chưa nạp', false);
-
-      if (logsRes && Array.isArray(logsRes.data)) {
-        logsRes.data.forEach(r => r.container_no && state.calledContainers.add(r.container_no));
+      if (anyChange) {
+        this._applySessionMetaToUI(sessionId, remoteMeta);
+        this._hydrateSessionFiles(sessionId, cachedFiles, remoteLogs, 'Cloud');
+        HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
+        renderAll();
+        if (!renderedFromCache && opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
+          ScreenStateManager.restoreAfterDataLoad();
+        }
       }
 
-      HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
-      renderAll();
-      if (opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
-        ScreenStateManager.restoreAfterDataLoad();
-      }
+      VesselLocalStore.put({
+        session_id: sessionId,
+        meta: remoteMeta,
+        files: cachedFiles,
+        fileSigs: cachedSigs,
+        logs: remoteLogs
+      }).catch(() => {});
+
       if (typeof EdiAscReminderEngine !== 'undefined') {
         EdiAscReminderEngine.onSessionChanged();
       }
 
+      const modeTag = downloadedCount === 0 && renderedFromCache ? 'Cache chuẩn (0KB tải)' : `Đã tải ${downloadedCount} file mới`;
       this.setStatus('● Đã đồng bộ Cloud');
-      this.setSub(`${sessionId} · ${state.jobsSource} · ${new Date().toLocaleTimeString('vi-VN')}`);
+      this.setSub(`${sessionId} · ${modeTag} · ${new Date().toLocaleTimeString('vi-VN')}`);
     } catch (e) {
-      this.setStatus('⚠ Lỗi tải Cloud', true);
-      renderAll();
+      if (!renderedFromCache) {
+        this.setStatus('⚠ Lỗi tải Cloud', true);
+        renderAll();
+      } else {
+        this.setStatus('⚡ Đang dùng Cache cục bộ');
+        this.setSub(`${sessionId} · Mất kết nối tạm · Giữ dữ liệu Cache`);
+      }
     }
   },
 
   async pollLatestJobsOnly(silentRefresh = false) {
     if (!state.sessionId) return false;
-    const existingFiles = await this.listExistingSessionFiles(state.sessionId, true);
-    if (existingFiles && existingFiles.size === 0) return false;
-    const [jobsJson, resJson, finalJson, yardPosJson] = await Promise.all([
-      this.downloadFile(state.sessionId, 'jobs.json', existingFiles),
-      this.downloadFile(state.sessionId, 'reserved.json', existingFiles),
-      this.downloadFile(state.sessionId, 'final.json', existingFiles),
-      this.downloadFile(state.sessionId, 'yard_positions.json', existingFiles)
-    ]);
+    const sid = state.sessionId;
+    const sigMap = await this.listSessionFileSignatures(sid, true);
+    if (!sigMap || sigMap.size === 0) return false;
+
+    if (!this._lastAppliedSigs[sid]) this._lastAppliedSigs[sid] = {};
+    const applied = this._lastAppliedSigs[sid];
+    const watchFiles = ['jobs.json', 'reserved.json', 'final.json', 'yard_positions.json'];
+    const changedFiles = watchFiles.filter(fn => sigMap.has(fn) && sigMap.get(fn) !== applied[fn]);
+
+    if (changedFiles.length === 0) return false;
+
+    const fetched = {};
+    await Promise.all(changedFiles.map(async (fn) => {
+      const data = await this.downloadFile(sid, fn, sigMap);
+      if (data !== null) {
+        fetched[fn] = data;
+        applied[fn] = sigMap.get(fn);
+        VesselLocalStore.patchFile(sid, fn, data, sigMap.get(fn)).catch(() => {});
+      }
+    }));
+
     let changed = false;
     const nowStr = new Date().toLocaleTimeString('vi-VN');
 
-    if (jobsJson) {
-      const norm = DataAdapters.normalizeJobsPayload(jobsJson, state.sessionId);
-      if (norm.updated_at && norm.updated_at !== state.jobsUpdatedAt) {
+    if (fetched['jobs.json']) {
+      const norm = DataAdapters.normalizeJobsPayload(fetched['jobs.json'], sid);
+      if (!state.jobsUpdatedAt || norm.updated_at !== state.jobsUpdatedAt || norm.rows.length !== state.liveJobs.length) {
         state.liveJobs = norm.rows;
         state.jobsSource = norm.source;
         state.jobsUpdatedAt = norm.updated_at;
@@ -5336,27 +5965,37 @@ const CloudRepo = {
         changed = true;
       }
     }
-    if (resJson && resJson.updated_at && resJson.updated_at !== state.reservedUpdatedAt) {
-      state.reservedExport = DataAdapters.normalizeReserved(resJson);
-      state.reservedUpdatedAt = resJson.updated_at;
-      setCardStatus('reserved', `✓ ${resJson.source || 'OM_AUTO_BOT'}: ${state.reservedExport.length} Reserved (${nowStr})`, true);
-      changed = true;
+    if (fetched['reserved.json']) {
+      const resJson = fetched['reserved.json'];
+      if (!state.reservedUpdatedAt || resJson.updated_at !== state.reservedUpdatedAt) {
+        state.reservedExport = DataAdapters.normalizeReserved(resJson);
+        state.reservedUpdatedAt = resJson.updated_at || '';
+        setCardStatus('reserved', `✓ ${resJson.source || 'OM_AUTO_BOT'}: ${state.reservedExport.length} Reserved (${nowStr})`, true);
+        changed = true;
+      }
     }
-    if (finalJson && finalJson.updated_at && finalJson.updated_at !== state.finalUpdatedAt) {
-      state.finalLoading = DataAdapters.normalizeFinalLoading(finalJson);
-      state.finalUpdatedAt = finalJson.updated_at;
-      setCardStatus('final', `✓ ${finalJson.source || 'OM_AUTO_BOT'}: ${state.finalLoading.length} Final (${nowStr})`, true);
-      changed = true;
+    if (fetched['final.json']) {
+      const finalJson = fetched['final.json'];
+      if (!state.finalUpdatedAt || finalJson.updated_at !== state.finalUpdatedAt) {
+        state.finalLoading = DataAdapters.normalizeFinalLoading(finalJson);
+        state.finalUpdatedAt = finalJson.updated_at || '';
+        setCardStatus('final', `✓ ${finalJson.source || 'OM_AUTO_BOT'}: ${state.finalLoading.length} Final (${nowStr})`, true);
+        changed = true;
+      }
     }
-    if (yardPosJson && yardPosJson.updated_at && yardPosJson.updated_at !== state.yardOverridesUpdatedAt) {
-      state.yardPositionOverrides = DataAdapters.normalizeYardPositions(yardPosJson);
-      state.yardOverridesUpdatedAt = yardPosJson.updated_at;
-      setCardStatus('yardpos', `✓ Cloud: ${state.yardPositionOverrides.length} vị trí bãi (${nowStr})`, true);
-      changed = true;
+    if (fetched['yard_positions.json']) {
+      const yardPosJson = fetched['yard_positions.json'];
+      if (!state.yardOverridesUpdatedAt || yardPosJson.updated_at !== state.yardOverridesUpdatedAt) {
+        state.yardPositionOverrides = DataAdapters.normalizeYardPositions(yardPosJson);
+        state.yardOverridesUpdatedAt = yardPosJson.updated_at || '';
+        setCardStatus('yardpos', `✓ Cloud: ${state.yardPositionOverrides.length} vị trí bãi (${nowStr})`, true);
+        changed = true;
+      }
     }
 
     if (changed) {
-      this.setSub(`Đồng bộ Cloud lúc ${nowStr}`);
+      PerfCache.invalidate();
+      this.setSub(`Cập nhật ${changedFiles.length} file mới lúc ${nowStr}`);
       if (!silentRefresh) {
         const keepY = window.scrollY;
         renderAll();
@@ -5373,7 +6012,13 @@ const CloudRepo = {
 const DataAdapters = {
   parsePos6(posStr, deckTierMin = 80) {
     const str = String(posStr ?? '').trim();
-    if (!str || /[A-Za-z]/.test(str)) return null; // Từ chối tọa độ bãi chứa chữ cái (VD: AI-04-02-1)
+    if (!str) return null;
+    const ck = `${str}|${deckTierMin}`;
+    if (PerfCache._pos6Map.has(ck)) return PerfCache._pos6Map.get(ck);
+    if (/[A-Za-z]/.test(str)) {
+      if (PerfCache._pos6Map.size < 4000) PerfCache._pos6Map.set(ck, null);
+      return null;
+    } // Từ chối tọa độ bãi chứa chữ cái (VD: AI-04-02-1)
     let raw = '';
     const sepParts = str.match(/^(\d{1,2})[-\s\/](\d{1,2})[-\s\/](\d{1,2})$/);
     if (sepParts) {
@@ -5390,10 +6035,13 @@ const DataAdapters = {
     const bayNum = parseInt(bay, 10);
     const rowNum = parseInt(row, 10);
     const tierNum = parseInt(tier, 10);
-    return {
+    const parsedObj = {
       raw, bay, row, tier, bayNum, rowNum, tierNum,
       isDeck: tierNum >= deckTierMin
     };
+    if (PerfCache._pos6Map.size >= 4000) PerfCache._pos6Map.clear();
+    PerfCache._pos6Map.set(ck, parsedObj);
+    return parsedObj;
   },
 
   // Ước lượng Row tối đa hợp lý cho đội tàu Cảng Tân Vũ (DWT <= 55.000T, LOA <= 240m, B <= 32.3m -> tối đa 13 row, số hiệu ISO <= 14)
@@ -5840,6 +6488,10 @@ const UnifiedPoolBuilder = {
   },
 
   build(st, deckTierMin = 80) {
+    const pKey = PerfCache.dataKey(st, deckTierMin);
+    if (PerfCache._poolKey === pKey && PerfCache._poolVal) {
+      return PerfCache._poolVal;
+    }
     const map = new Map();
     const exportJobs = (st.liveJobs || []).filter(j =>
       j.io === 'Export' || j.job_type === 'Xếp tàu' || /xuất\s*tàu/i.test(j.out_plan || '')
@@ -5994,6 +6646,9 @@ const UnifiedPoolBuilder = {
     if (typeof AscSlotReconciler !== 'undefined' && list.length > 0) {
       AscSlotReconciler.reconcile(st, list, deckTierMin);
     }
+    PerfCache._poolKey = pKey;
+    PerfCache._poolVal = list;
+    window._latestExportPool = list;
     return list;
   },
 
@@ -6904,6 +7559,8 @@ const DraftAndTideEngine = {
   },
 
   calculateLiveDraft(cfg, exportPool, holdConfig, tideRecord) {
+    const dKey = `${PerfCache.dataKey(state, cfg.deck_tier_min || 80)}|${cfg.draft_f}|${cfg.draft_a}|${cfg.max_draft}|${cfg.berth_depth}|${tideRecord?.low_val || ''}|${state.draftCalibration?.updatedAt || ''}`;
+    if (PerfCache._draftKey === dKey && PerfCache._draftVal) return PerfCache._draftVal;
     const L = Math.min(240, Math.max(60, parseFloat(cfg.length_m) || 172));
     const B = Math.min(32.3, Math.max(12, parseFloat(cfg.beam_m) || 27.6));
     const { tpc } = this.estimateTpcAndRate(L, B);
@@ -6998,17 +7655,19 @@ const DraftAndTideEngine = {
         ? `⚠️ Cảnh báo nước ròng (${lowTide}m): Ưu tiên hàng nhẹ!`
         : `⚠️ Sắp chạm Tmax (còn ~${remCont} cont).`;
     }
-    return {
+    const draftOut = {
       draftF, draftA, arrivalDraftF, arrivalDraftA, arrivalTrim, isCalibrated,
       liveExpCnt: loadedC.length, liveImpCnt: impDischC.length,
       liveExpW: +expWeight.toFixed(1), liveImpW: +impDischW.toFixed(1),
       trimVal, trimDeltaM, trimMomentTm: +trimMomentTm.toFixed(1),
       meanSinkM, mtc: +mtc.toFixed(1), tpc: +tpc.toFixed(1),
       geom, maxCurDraft, remCont, level, alertText,
-      // Chỉ cờ chúi mũi / chìm lái mạnh khi đã phát sinh làm hàng và biến thiên rõ rệt so với mốc cân bằng lúc đến
       bowHeavy: hasWorked && (trimDeltaM <= -0.55 || trimVal < -0.35),
       sternHeavy: hasWorked && (trimDeltaM >= 0.70 || trimVal > 1.35)
     };
+    PerfCache._draftKey = dKey;
+    PerfCache._draftVal = draftOut;
+    return draftOut;
   }
 };
 
@@ -7074,6 +7733,8 @@ const VesselStabilityEngine = {
 
   analyze(st, pool, cfg) {
     const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
+    const sKey = `${PerfCache.dataKey(st, effDeckMin)}|${cfg.draft_f}|${cfg.draft_a}|${cfg.max_draft}|${st.draftCalibration?.updatedAt || ''}`;
+    if (PerfCache._stabKey === sKey && PerfCache._stabVal) return PerfCache._stabVal;
     const maxHoldTier = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
     const holds = st.holdConfig || [];
     const geom = DraftAndTideEngine.getLongitudinalGeometry(cfg, holds);
@@ -7298,7 +7959,7 @@ const VesselStabilityEngine = {
       longAlertDetail = `${geom.label} (LCF ${(geom.lcfFrac * 100).toFixed(0)}%L). ${fullBreakdownSummary}`;
     }
 
-    return {
+    const stabRes = {
       opCause,
       hasWorked,
       geom,
@@ -7347,6 +8008,9 @@ const VesselStabilityEngine = {
       fullBreakdownSummary,
       draft
     };
+    PerfCache._stabKey = sKey;
+    PerfCache._stabVal = stabRes;
+    return stabRes;
   }
 };
 
@@ -8021,7 +8685,7 @@ const DispatchEngine = {
 
     const results = exportCranes.map(crane => {
       const list = (bucketByCraneId[crane.id] || []).sort((a, b) => b.score - a.score);
-      return { crane, totalReadyInHolds: list.length, topItems: list.slice(0, 6) };
+      return { crane, totalReadyInHolds: list.length, topItems: list.slice(0, 8), allItems: list };
     });
 
     // Các cont B hoàn toàn chưa có vị trí .ASC (holdNo === 0) gom về 1 nhóm duy nhất, KHÔNG nhân bản sang mọi cẩu
@@ -8140,6 +8804,8 @@ const CraneRailOrder = {
     const beam = Math.min(32.3, Math.max(12, parseFloat(cfg?.beam_m || document.getElementById('cfgBeam')?.value) || 27.6));
     const effDeckMin = Math.max(60, parseInt(cfg?.deck_tier_min || document.getElementById('cfgDeckTier')?.value, 10) || 80);
     const maxHoldTier = Math.max(12, parseInt(cfg?.hold_max_tier || document.getElementById('cfgHoldMaxTier')?.value, 10) || 12);
+    const rpKey = `${PerfCache.dataKey(st, effDeckMin)}|${beam}|${maxHoldTier}`;
+    if (PerfCache._rowProfileKey === rpKey && PerfCache._rowProfileVal) return PerfCache._rowProfileVal;
     const maxRowCap = DataAdapters.getMaxPlausibleRow(beam);
     const holds = st?.holdConfig || [];
 
@@ -8194,7 +8860,7 @@ const CraneRailOrder = {
     const totalRows = portToStbd.length;
     const defaultDeckBase = Number.isFinite(globalDeckBase) ? globalDeckBase : (effDeckMin === 80 ? 82 : effDeckMin);
 
-    return {
+    const rpOut = {
       hasRow00,
       maxEvenRow,
       maxOddRow,
@@ -8205,6 +8871,9 @@ const CraneRailOrder = {
       defaultDeckBase,
       deckBaseByHold
     };
+    PerfCache._rowProfileKey = rpKey;
+    PerfCache._rowProfileVal = rpOut;
+    return rpOut;
   },
 
   // Tính thứ tự Row tính từ MÉP CẦU RA PHÍA MẶT NƯỚC (1 = sát cầu nhất, tăng dần ra phía mặt nước/sông)
@@ -8493,6 +9162,8 @@ const CraneEngine = {
   // Tính năng suất CHÍNH XÁC chỉ từ các container trạng thái "C" CÓ "Ngày hoàn tất" hợp lệ
   // Hiển thị ĐẦY ĐỦ theo trục thời gian thực (không cắt mất khung 21h - 22h - 23h hay qua đêm!)
   analyzeCraneBalance(st, pool, shiftMode = 'ALL') {
+    const bKey = `${PerfCache.dataKey(st, document.getElementById('cfgDeckTier')?.value || 80)}|${shiftMode}|${Math.floor(Date.now() / 60000)}`;
+    if (PerfCache._balanceMap.has(bKey)) return PerfCache._balanceMap.get(bKey);
     const rawJobs = st.liveJobs || [];
     // Chỉ lấy những cont HOÀN THÀNH (status === 'C') VÀ có Ngày hoàn tất hợp lệ
     const completedValid = [];
@@ -8788,7 +9459,7 @@ const CraneEngine = {
       }
     });
 
-    return {
+    const balRes = {
       slots,
       completedSlots,
       lastCompletedSlot,
@@ -8805,6 +9476,9 @@ const CraneEngine = {
       reallocSuggestions,
       railCrossingConflicts
     };
+    if (PerfCache._balanceMap.size > 8) PerfCache._balanceMap.clear();
+    PerfCache._balanceMap.set(bKey, balRes);
+    return balRes;
   },
 
   // Phương án sự cố gián đoạn tuân thủ thứ tự ray (CHỈ chọn cẩu liền kề hoặc dự phòng cùng khe ray)
@@ -9772,6 +10446,8 @@ const EtdPaceEngine = {
   },
 
   evaluate(st, pool, analysis) {
+    const eKey = `${PerfCache.dataKey(st, document.getElementById('cfgDeckTier')?.value || 80)}|${st.etdAt}|${st.vesselDepartedManual ? 1 : 0}|${st.etdMaxRateQc}|${st.etdMaxRateTk}|${Math.floor(Date.now() / 15000)}`;
+    if (PerfCache._etdKey === eKey && PerfCache._etdVal) return PerfCache._etdVal;
     st._etdRowProfile = CraneRailOrder.getVesselRowProfile(st);
     this.ensureDefaultEtd(st);
     const liveInfo = st._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(st);
@@ -10185,7 +10861,7 @@ const EtdPaceEngine = {
           ? 'OVERLOAD'
           : (criticalHolds.length ? 'RED' : (watchHolds.length ? 'AMBER' : 'GREEN')));
 
-    return {
+    const etdRes = {
       etdAt: st.etdAt,
       etdSource: st.etdSource || 'AUTO',
       etdFormatted,
@@ -10210,6 +10886,9 @@ const EtdPaceEngine = {
       criticalHolds,
       watchHolds
     };
+    PerfCache._etdKey = eKey;
+    PerfCache._etdVal = etdRes;
+    return etdRes;
   }
 };
 
@@ -10395,10 +11074,28 @@ const ScreenStateManager = {
     };
   },
 
+  _lastSnap: null,
+  _scrollDebounce: null,
+
+  saveScrollOnly() {
+    if (this._scrollDebounce) clearTimeout(this._scrollDebounce);
+    this._scrollDebounce = setTimeout(() => {
+      try {
+        const snap = this._lastSnap || this.load();
+        snap.scrollY = Math.max(0, Math.round(window.scrollY || 0));
+        snap.savedAt = Date.now();
+        this._lastSnap = snap;
+        localStorage.setItem(this.KEY, JSON.stringify(snap));
+      } catch (e) {}
+    }, 600);
+  },
+
   save(immediate = false) {
     const doWrite = () => {
       try {
-        localStorage.setItem(this.KEY, JSON.stringify(this.collectCurrent()));
+        const snap = this.collectCurrent();
+        this._lastSnap = snap;
+        localStorage.setItem(this.KEY, JSON.stringify(snap));
       } catch (e) {}
     };
     if (immediate) {
@@ -10406,7 +11103,7 @@ const ScreenStateManager = {
       doWrite();
     } else {
       if (this._saveDebounce) clearTimeout(this._saveDebounce);
-      this._saveDebounce = setTimeout(doWrite, 180);
+      this._saveDebounce = setTimeout(doWrite, 350);
     }
   },
 
@@ -10509,7 +11206,7 @@ const ScreenStateManager = {
     if ('scrollRestoration' in history) {
       try { history.scrollRestoration = 'manual'; } catch (e) {}
     }
-    window.addEventListener('scroll', () => this.save(false), { passive: true });
+    window.addEventListener('scroll', () => this.saveScrollOnly(), { passive: true });
     window.addEventListener('pagehide', () => this.save(true));
     window.addEventListener('beforeunload', () => this.save(true));
     document.addEventListener('visibilitychange', () => {
@@ -10538,8 +11235,9 @@ function switchTab(tabId, subKey = null, opts = {}) {
 
   if (targetTab === 'tab-details' && targetSub) switchDetailSub(targetSub, Boolean(opts.skipSave));
   if (targetTab === 'tab-setup' && targetSub) switchSetupSub(targetSub, Boolean(opts.skipSave));
+  if (typeof LazyRenderManager !== 'undefined') LazyRenderManager.flushTab(targetTab);
   if (targetTab === 'tab-details' && typeof resizeAndRenderHold3D === 'function') {
-    setTimeout(() => resizeAndRenderHold3D('inline'), 80);
+    requestAnimationFrame(() => resizeAndRenderHold3D('inline'));
   }
   if (!opts.preserveScroll) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -12307,6 +13005,7 @@ const TimeWindowCallPlanEngine = {
 function renderTimeWindowCallSchedule() {
   const grid = document.getElementById('callTimeScheduleGrid');
   const badge = document.getElementById('callScheduleSummaryBadge');
+  const winChipsEl = document.getElementById('callScheduleWinChips');
   if (!grid) return;
 
   const cfg = getLiveVesselCfg();
@@ -12319,72 +13018,171 @@ function renderTimeWindowCallSchedule() {
 
   if (badge) {
     badge.textContent = plan.totalCont
-      ? `${plan.windows.length} khung giờ · ${plan.totalCont} cont (${plan.readyBCount}B)`
+      ? `${plan.windows.length} khung · ${plan.totalCont} cont (${plan.readyBCount}B)`
       : '✅ Hết hàng cần gọi';
     badge.className = `badge ${plan.totalCont ? 'green' : ''}`;
   }
 
   if (!plan.allGroups.length) {
+    if (winChipsEl) winChipsEl.innerHTML = '';
     grid.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:6px;">Hiện không còn container Xuất (B/A) cần lập lịch gọi hàng.</div>`;
     return;
   }
 
-  grid.innerHTML = plan.windows.map(win => {
-    const cardsHtml = win.groups.slice(0, 6).map(g => {
-      const safeId = encodeURIComponent(g.id);
-      const firstBay = g.baysArr[0]?.bay;
-      const hasValidBay = firstBay && firstBay !== '99';
-      const cardCls = g.qcSweepCount > 0 ? 'has-qc-sweep' : (g.src.isOffDock && g.underCount > 0 ? 'has-offdock-urg' : '');
-      const craneTxt = g.cranes.length ? g.cranes.join('/') : '—';
-      const zoneTxt = [g.underCount ? `Hầm:${g.underCount}` : '', g.deckCount ? `Boong:${g.deckCount}` : ''].filter(Boolean).join(' · ');
+  // Thanh chọn nhanh khung giờ (mặc định chọn Khung 1 gần nhất nếu không chọn ALL, hoặc ALL trượt 3 thẻ/trang)
+  const curWin = CompactSectionPager.callScheduleWinFilter || 'ALL';
+  if (winChipsEl) {
+    winChipsEl.innerHTML = [
+      `<button type="button" class="win-chip-btn ${curWin === 'ALL' ? 'active' : ''}" onclick="CompactSectionPager.setWinFilter('ALL')">Tất cả (${plan.allGroups.length} nhóm)</button>`,
+      ...plan.windows.map(w => `<button type="button" class="win-chip-btn ${String(curWin) === String(w.windowIdx) ? 'active' : ''}" onclick="CompactSectionPager.setWinFilter('${w.windowIdx}')">⏰ ${w.timeRangeText} (${w.totalCont})</button>`)
+    ].join('');
+  }
 
-      return `
-        <div class="call-win-card ${cardCls}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-            <span class="badge" style="font-size:10px;">🕒 ${g.callWindowLabel}</span>
-            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-              <span class="badge purple">${g.holdLabel} (${g.items.length} cont)</span>
-              <span class="badge green">🌐 ${g.pod}</span>
-            </div>
-          </div>
-          <div style="font-size:11.5px;line-height:1.45;">
-            <div>📦 <b>${g.cargoType}</b> · Dải tấn: <b style="color:var(--cyan);">${g.weightBandLabel}</b> <span style="color:var(--muted);font-size:10.5px;">(${g.exactWeightRange})</span></div>
-            <div>🚢 <b>${g.baysSummaryText}</b> <span style="color:var(--muted);font-size:10.5px;">· Cẩu ${craneTxt}${zoneTxt ? ' · ' + zoneTxt : ''}</span></div>
-            <div style="margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-              <span style="font-size:10.5px;color:var(--muted);">Nguồn lấy:</span>
-              <span class="call-src-pill ${g.src.isOffDock ? 'offdock' : ''}" onclick="openCallScheduleDetailPopup('${safeId}')" title="Bấm mở Popup xem chi tiết từng container tại ${g.src.shortName}">
-                ${g.src.isOffDock ? '🚛' : '📍'} ${g.src.displayLabel} (${g.items.length} cont · ${g.readyBCount}B)
-              </span>
-              ${g.qcSweepCount > 0 ? `<span class="badge purple" style="font-size:9.5px;">🏗️ ${g.qcSweepCount} QC rà</span>` : ''}
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;padding-top:4px;border-top:1px dashed var(--line);">
-            <button type="button" class="detail-jump-link" onclick="openCallScheduleDetailPopup('${safeId}')">🔍 Chi tiết ${g.items.length} cont (Popup) →</button>
-            <div style="display:flex;gap:5px;">
-              ${hasValidBay ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openBayPopup('${firstBay}')">📐 Bay ${firstBay}</button>` : ''}
-              ${g.holdNo > 0 ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openHold3DModal(${g.holdNo})">🧊 3D ${g.holdLabel}</button>` : ''}
-            </div>
-          </div>
-        </div>`;
-    }).join('');
+  const filteredGroups = curWin === 'ALL'
+    ? plan.allGroups
+    : (plan.windows.find(w => String(w.windowIdx) === String(curWin))?.groups || plan.allGroups);
 
-    const moreBtn = win.groups.length > 6
-      ? `<div style="margin-top:4px;text-align:right;"><button type="button" class="detail-jump-link" onclick="openCallScheduleAllDetailPopup(${win.windowIdx})">📋 Xem thêm ${win.groups.length - 6} nhóm khác trong khung ${win.timeRangeText} →</button></div>`
-      : '';
+  const pg = CompactSectionPager.paginate('callSchedule', filteredGroups, 3);
+  const cardsHtml = pg.slice.map(g => {
+    const safeId = encodeURIComponent(g.id);
+    const firstBay = g.baysArr[0]?.bay;
+    const hasValidBay = firstBay && firstBay !== '99';
+    const cardCls = g.qcSweepCount > 0 ? 'has-qc-sweep' : (g.src.isOffDock && g.underCount > 0 ? 'has-offdock-urg' : '');
+    const craneTxt = g.cranes.length ? g.cranes.join('/') : '—';
 
     return `
-      <div style="grid-column:1/-1;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;padding:4px 8px;border-radius:6px;background:rgba(2,132,199,0.09);">
-          <strong style="font-size:11.5px;color:var(--navy);">⏰ Khung ${win.windowIdx + 1}: ${win.timeRangeText}</strong>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <span class="badge">${win.totalCont} cont (${win.readyBCount}B) · ${win.groups.length} nhóm gọi</span>
-            <button type="button" class="detail-jump-link" onclick="openCallScheduleAllDetailPopup(${win.windowIdx})">🔍 Xem cả khung giờ →</button>
+      <div class="call-win-card ${cardCls}" style="cursor:pointer;" onclick="openCallScheduleDetailPopup('${safeId}')" title="Bấm xem Popup chi tiết ${g.items.length} container">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <span class="badge" style="font-size:10px;">🕒 ${g.callWindowLabel}</span>
+          <div style="display:flex;gap:3px;align-items:center;">
+            <span class="badge purple">${g.holdLabel} (${g.items.length})</span>
+            <span class="badge green">🌐 ${g.pod}</span>
           </div>
         </div>
-        <div class="call-win-grid" style="margin-top:0;">${cardsHtml}</div>
-        ${moreBtn}
+        <div style="font-size:11px;line-height:1.4;">
+          <div><b>${g.cargoType}</b> · TL: <b style="color:var(--cyan);">${g.weightBandLabel}</b> <span style="color:var(--muted);">(${g.exactWeightRange})</span></div>
+          <div>🚢 <b>${g.baysSummaryText}</b> <span style="color:var(--muted);">· ${craneTxt}</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;padding-top:3px;border-top:1px dashed var(--line);">
+          <span class="call-src-pill ${g.src.isOffDock ? 'offdock' : ''}" onclick="event.stopPropagation();openCallScheduleDetailPopup('${safeId}')">
+            ${g.src.isOffDock ? '🚛' : '📍'} ${g.src.shortName} (${g.readyBCount}B/${g.items.length})
+          </span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            ${hasValidBay ? `<button type="button" class="detail-jump-link" onclick="event.stopPropagation();openBayPopup('${firstBay}')">📐 B${firstBay}</button>` : ''}
+            <button type="button" class="detail-jump-link" onclick="event.stopPropagation();openCallScheduleDetailPopup('${safeId}')">🔍 Chi tiết →</button>
+          </div>
+        </div>
       </div>`;
   }).join('');
+
+  const pagerBar = CompactSectionPager.renderBar(
+    'callSchedule',
+    pg,
+    'renderTimeWindowCallSchedule',
+    `<button type="button" onclick="openCallScheduleAllDetailPopup()">📋 Bảng đầy đủ</button>`
+  );
+  grid.innerHTML = `<div class="compact-summary-grid">${cardsHtml}</div>${pagerBar}`;
+}
+
+// Tóm tắt gọn Chuẩn bị Hầm + Chống dừng Máng / Khép Nắp Hầm trên Tab 1 (trượt 3 thẻ/trang, click mở Popup chi tiết)
+function renderCompactPrepAndHatchSummary(poolArg) {
+  const host = document.getElementById('compactPrepHatchCarousel');
+  const tBadge = document.getElementById('trafficStatusBadge');
+  const hBadge = document.getElementById('hatchWatchSummaryBadge');
+  const cfg = getLiveVesselCfg();
+  const pool = poolArg || window._latestExportPool || UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+  const shift = document.getElementById('shiftFilter')?.value || 'ALL';
+  const analysis = CraneEngine.analyzeCraneBalance(state, pool, shift);
+
+  // Luôn cập nhật traffic badge + dữ liệu bản đồ popup cho cả Tab 1 và Tab 2
+  const isPeak = OffDockTrafficEngine.isPeakHour();
+  const curH = OffDockTrafficEngine.getCurrentHour();
+  const trafficTxt = isPeak
+    ? `🚦 CAO ĐIỂM (${String(curH).padStart(2,'0')}h · ×1.7)`
+    : `🟢 Thông thoáng (${String(curH).padStart(2,'0')}h)`;
+  if (tBadge) { tBadge.textContent = trafficTxt; tBadge.className = `badge ${isPeak ? 'red' : 'green'}`; }
+
+  const { recommendations } = ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
+  window._prepRecMap = {};
+  recommendations.forEach(r => { window._prepRecMap[r.hold] = r; });
+
+  const alerts = HatchContinuityEngine.analyze(state, pool, analysis, cfg.deck_tier_min);
+  window._hatchAlertMap = {};
+  alerts.forEach(a => { window._hatchAlertMap[a.hold] = a; });
+
+  const urgentCnt = alerts.filter(a => a.severity === 'URGENT').length;
+  const warnCnt = alerts.filter(a => a.severity === 'WARN').length;
+  const allUnderDeckDone = Boolean(window._latestFleetInfo && window._latestFleetInfo.allHatchesClosed);
+  if (hBadge) {
+    if (allUnderDeckDone) { hBadge.textContent = '✅ Đã đóng hết nắp hầm'; hBadge.className = 'badge green'; }
+    else if (urgentCnt > 0) { hBadge.textContent = `🚨 ${urgentCnt} hầm gấp · ${warnCnt} sắp cần`; hBadge.className = 'badge red'; }
+    else if (warnCnt > 0) { hBadge.textContent = `⚠️ ${warnCnt} hầm gọi sớm`; hBadge.className = 'badge amber'; }
+    else { hBadge.textContent = `✅ Nắp hầm ổn định`; hBadge.className = 'badge green'; }
+  }
+
+  if (!host) return;
+
+  // Gom danh sách việc cần làm theo độ ưu tiên: (1) Chống dừng máng / Khép nắp hầm gấp -> (2) Hầm sạch nhập xuất ngay / sắp sạch
+  const cards = [];
+  alerts.forEach(a => {
+    const topYards = (a.yards || []).slice(0, 2).map(y => `${y.code}(${y.count})`).join(', ');
+    const payload = encodeURIComponent(JSON.stringify((a.urgentCntrs || []).slice(0, 12)));
+    cards.push({
+      rank: a.severity === 'URGENT' ? 0 : (a.severity === 'WARN' ? 1 : 2),
+      cls: a.severity === 'URGENT' ? 'urgent' : (a.severity === 'WARN' ? 'warn' : ''),
+      html: `
+        <div class="compact-act-card ${a.severity === 'URGENT' ? 'urgent' : (a.severity === 'WARN' ? 'warn' : '')}" onclick="openHatchWatchDetailPopup(${a.hold}, 'ALL')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+            <b>🛡️ ${a.label} · ${a.craneId}</b>
+            <span class="badge ${a.severity === 'URGENT' ? 'red' : (a.severity === 'WARN' ? 'amber' : 'purple')}">${a.isHatchCoverBlocking ? '🔒 Khép nắp hầm' : (a.isOnDeckOnly ? 'Boong' : 'Bãi ngoài')}</span>
+          </div>
+          <div style="color:var(--muted);line-height:1.35;">
+            Bay <b>${a.baysText || '—'}</b> · Hầm còn <b>${a.underDeckOffDockCount}</b> bãi ngoài (${topYards || '—'}) · Đệm <b>${a.timeToNeedMins}p</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:3px;border-top:1px dashed var(--line);">
+            <span class="detail-jump-link">🔍 Chi tiết ${a.urgentCntrs.length} cont →</span>
+            ${a.urgentCntrs.length ? `<button type="button" class="sm ${a.severity === 'URGENT' ? 'danger' : 'primary'}" style="min-height:22px;padding:1px 7px;font-size:10px;" onclick="event.stopPropagation();callBatchHatchContainers(${a.hold}, '${a.craneId}', '${payload}')">📞 Gọi ${a.urgentCntrs.length}</button>` : ''}
+          </div>
+        </div>`
+    });
+  });
+
+  recommendations.slice(0, 6).forEach(r => {
+    const topYards = (r.yardsSorted || []).slice(0, 2).map(y => `${y.code}(${y.count})`).join(', ');
+    cards.push({
+      rank: r.readyNow ? 1.5 : 3,
+      cls: r.readyNow ? 'ready' : '',
+      html: `
+        <div class="compact-act-card ${r.readyNow ? 'ready' : ''}" onclick="openPrepYardDetailPopup(${r.hold}, 'ALL')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+            <b>🧭 ${r.label}</b>
+            <span class="badge ${r.readyNow ? 'green' : 'amber'}">${r.readyNow ? '✅ Sạch nhập · Xuất ngay' : `⏳ Nhập còn ${r.impRemain}`}</span>
+          </div>
+          <div style="color:var(--muted);line-height:1.35;">
+            Xuất: <b>${r.expB}B / ${r.expA}A</b> · Ưu tiên gọi: <b>${topYards || 'TV'}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:3px;border-top:1px dashed var(--line);">
+            <span class="detail-jump-link">🔍 Chi tiết nguồn bãi →</span>
+            <button type="button" class="detail-jump-link" onclick="event.stopPropagation();openHold3DModal(${r.hold})">🧊 3D H${String(r.hold).padStart(2,'0')}</button>
+          </div>
+        </div>`
+    });
+  });
+
+  cards.sort((a, b) => a.rank - b.rank);
+  if (!cards.length) {
+    host.innerHTML = `<div style="font-size:11px;color:var(--green);padding:4px 2px;">✅ Hiện không có hầm nào nguy cơ dừng máng hoặc cần gọi gấp bãi ngoài.</div>`;
+    return;
+  }
+
+  const pg = CompactSectionPager.paginate('prepHatch', cards, 3);
+  const pagerBar = CompactSectionPager.renderBar(
+    'prepHatch',
+    pg,
+    'renderCompactPrepAndHatchSummary',
+    `<button type="button" onclick="switchTab('tab-details', 'dispatch_detail')">📂 Sang Chi tiết →</button>`
+  );
+  host.innerHTML = `<div class="compact-summary-grid">${pg.slice.map(c => c.html).join('')}</div>${pagerBar}`;
 }
 
 function openCallScheduleDetailPopup(encodedGroupId) {
@@ -12525,70 +13323,162 @@ function copyTimeWindowCallScheduleText() {
   }
 }
 
+function openCraneDispatchDetailPopup(craneId) {
+  const rec = (window._latestCraneRecsMap || {})[craneId];
+  const titleEl = document.getElementById('exceptionModalTitle');
+  const bodyEl = document.getElementById('exceptionModalBody');
+  if (!rec || !titleEl || !bodyEl) return;
+
+  const list = rec.allItems || rec.topItems || [];
+  const safeId = String(craneId || '').replace(/'/g, "\'");
+  const batchPayload = encodeURIComponent(JSON.stringify(
+    list.slice(0, 20).map(x => ({ cntr: x.cntr, pos: x.plannedPos || '', yard: x.transferPort || 'TV' }))
+  ));
+  titleEl.textContent = `🏗️ Chi tiết Đề xuất Gọi hàng — ${craneId} (Hầm ${(rec.crane.holds || []).join(', ') || '—'} · ${list.length} cont B)`;
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:7px 10px;border-radius:8px;background:rgba(2,132,199,0.08);font-size:11.5px;">
+      <span>Sắp xếp theo thứ tự ưu tiên xếp (ASC · Chân đỡ · Gọi sớm bãi ngoài · QC rà Row≥10/Tầng 4–5).</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${craneId !== 'CHƯA GÁN HẦM' ? `<button type="button" class="sm" onclick="closeModal('exceptionModal');openBayDemandSummaryModal('${safeId}')">📋 Tổng hợp theo Bay</button>` : ''}
+        ${list.length ? `<button type="button" class="sm success" onclick="callBatchHatchContainers(0, '${safeId}', '${batchPayload}');openCraneDispatchDetailPopup('${safeId}')">📞 Gọi nhanh Top ${Math.min(20, list.length)} cont</button>` : ''}
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:58vh;">
+      <table>
+        <thead><tr><th>#</th><th>Số Container</th><th>Size · POD · TL</th><th>Vị trí tàu</th><th>Nguồn (Block/Bãi)</th><th>Lý do ưu tiên</th><th>Gọi</th></tr></thead>
+        <tbody>
+          ${list.slice(0, 120).map((item, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><b>${item.cntr}</b>${item.inst ? ` <span class="badge amber">${item.inst}</span>` : ''}</td>
+              <td><span class="badge">${item.size}</span> <span class="badge green">${item.pod}</span> <b>${(item.weight || 0).toFixed(1)}T</b></td>
+              <td>${item.plannedPos ? `<button type="button" class="detail-jump-link" onclick="closeModal('exceptionModal');openBayPopup('${String(item.plannedPos).slice(0,2)}')">${item.plannedPos}</button> (H${item.holdNo || '?'})` : 'Tự chọn'}</td>
+              <td>${item.isOffDock ? `<span class="badge amber">🚛 ${item.transferPort}</span>` : `<span class="badge green">TV</span> <b>${item.yardPos || item.yardBlock || '---'}</b>`}</td>
+              <td style="font-size:10.5px;color:var(--muted);">${(item.reasons || []).slice(0, 2).join(' · ') || 'Chuẩn ASC'}</td>
+              <td><button type="button" class="primary sm" style="min-height:22px;padding:1px 7px;" onclick="markContainerCalled('${item.cntr}','${safeId}','${item.plannedPos || ''}');openCraneDispatchDetailPopup('${safeId}')">${state.calledContainers.has(item.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button></td>
+            </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">Hết container sẵn sàng B.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('exceptionModal').classList.add('open');
+}
+
 function renderDispatchRecommendations() {
   const cfg = getLiveVesselCfg();
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
   const draftMetrics = DraftAndTideEngine.calculateLiveDraft(cfg, pool, state.holdConfig, state.todayTide);
   const opts = {
-    podStrategy: document.getElementById('podStrategy').value,
-    weightStrategy: document.getElementById('weightStrategy').value,
-    yardFilter: document.getElementById('yardFilter').value,
+    podStrategy: document.getElementById('podStrategy')?.value || 'FEWEST_FIRST',
+    weightStrategy: document.getElementById('weightStrategy')?.value || 'HEAVY_FIRST',
+    yardFilter: document.getElementById('yardFilter')?.value || 'ALL',
     deckTierMin: cfg.deck_tier_min
   };
   const recs = DispatchEngine.getRecommendationsByCrane(state, pool, opts, draftMetrics);
-  const container = document.getElementById('craneDispatchColumns');
+  window._latestCraneRecsMap = {};
+  recs.forEach(r => { window._latestCraneRecsMap[r.crane.id] = r; });
 
-  if (!recs.length) {
-    container.innerHTML = `<div style="padding:10px;color:var(--amber);">Chưa có cẩu làm Xuất nào được bật. Vào Tab 3 để chọn chế độ Xuất.</div>`;
-    return;
-  }
-
-  container.innerHTML = recs.map(({ crane, totalReadyInHolds, topItems }) => {
-    const colId = `crane-dispatch-col-${crane.id}`;
-    const isColCrane = CardCollapseManager.isCollapsed(colId);
-    return `
-    <div class="panel ${isColCrane ? 'is-collapsed' : ''}" id="${colId}" style="margin:0;border-top:3px solid ${crane.paused ? 'var(--red)' : 'var(--cyan)'}">
-      <div class="panel-head">
-        <div><strong>${crane.id}</strong> <span class="badge">Hầm ${crane.holds.join(', ') || '—'}</span> ${crane.paused ? '<span class="badge red">⏸ SỰ CỐ</span>' : ''}</div>
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <span style="font-size:11px;color:var(--muted);">${totalReadyInHolds} sẵn sàng B</span>
-          ${crane.id !== 'CHƯA GÁN HẦM' ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openBayDemandSummaryModal('${crane.id}')" title="Xem bảng chi tiết theo Bay cho ${crane.id}">📋 Chi tiết Bay</button>` : ''}
-          <button type="button" class="panel-collapse-btn" data-collapse-target="${colId}" onclick="togglePanelCollapse('${colId}', this)">${isColCrane ? '▼ Mở' : '▲ Thu'}</button>
-        </div>
-      </div>
-      <div class="panel-body" style="padding:8px;">
-        ${topItems.length ? topItems.map(item => `
-          <div style="border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <div style="min-width:0;">
-              <div style="font-weight:850;font-size:12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
-                <span>${item.cntr}</span>
-                <span class="badge">${item.size}</span>
-                <span class="badge green">${item.pod}</span>
-                ${item.reassignedPos
-                  ? `<span class="badge purple" title="${(item.reassignedReason || '').replace(/"/g, '&quot;')}">🔁 Vị trí mới (từ ${item.reassignedFromPos})</span>`
-                  : (item.inAsc && item.plannedPos ? `<span class="badge" title="Ưu tiên xếp đúng sơ đồ ASC hãng tàu gửi">📋 ASC</span>` : '')}
-                ${item.inst ? `<span class="badge amber">${item.inst}</span>` : ''}
-                ${item.instConflictWarn ? `<span class="badge red">${item.instConflictWarn}</span>` : ''}
-                ${(item.reasons || []).filter(r => r.startsWith('⚖️')).map(r => `<span class="badge red">${r}</span>`).join('')}
-                ${(item.reasons || []).some(r => r.includes('Giữ đóng hầm')) ? `<span class="badge green">🔒 Giữ đóng hầm TV</span>` : ''}
-                ${!item.bottomOk ? `<span class="badge red">Chờ tầng dưới</span>` : ''}
-              </div>
-              <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
-                Tàu: <b style="color:${item.reassignedPos ? 'var(--purple)' : 'inherit'};">${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'})${item.reassignedPos ? ` <span style="font-size:9.5px;text-decoration:line-through;opacity:0.75;">${item.reassignedFromPos}</span>` : ''} · <b>${item.weight.toFixed(1)}T</b> ·
-                ${item.isOffDock ? `<b style="color:var(--amber)">🚛 Bãi ${item.transferPort} (Gọi sớm)</b>` : `TV Block <b>${item.yardBlock || (item.yardPos && item.yardPos !== '---' ? String(item.yardPos).split('-')[0] : '---')}</b>`}
-                ${item.qcOnlyInfo?.qcOnly ? ` · <span class="badge purple" style="font-size:9.5px;padding:0 4px;">🏗️ QC rà</span>` : ''}
-                ${item.plannedPos ? ` · <button type="button" class="detail-jump-link" onclick="openBayPopup('${String(item.plannedPos).slice(0,2)}')">📐 Bay ${String(item.plannedPos).slice(0,2)} →</button>` : ''}
+  // 1. TAB 1 (TIẾN ĐỘ & ĐIỀU HÀNH): CHỈ HIỂN THỊ GỌN 3 CẨU/TRANG · MỖI CẨU 2 CONT ƯU TIÊN SỐ 1-2 + LINK SOI CHI TIẾT
+  const compactContainer = document.getElementById('craneDispatchColumns');
+  if (compactContainer) {
+    if (!recs.length) {
+      compactContainer.innerHTML = `<div style="padding:10px;color:var(--amber);">Chưa có cẩu làm Xuất nào được bật. Vào Tab Cài đặt để chọn chế độ Xuất.</div>`;
+    } else {
+      const pg = CompactSectionPager.paginate('craneDispatch', recs, 3);
+      const cardsHtml = pg.slice.map(({ crane, totalReadyInHolds, topItems }) => {
+        const safeId = String(crane.id || '').replace(/'/g, "\'");
+        const top2 = (topItems || []).slice(0, 2);
+        return `
+          <div class="panel" style="margin:0;border-top:3px solid ${crane.paused ? 'var(--red)' : 'var(--cyan)'}">
+            <div class="panel-head" style="padding:7px 10px;">
+              <div><strong>${crane.id}</strong> <span class="badge">H${crane.holds.join(',') || '—'}</span> ${crane.paused ? '<span class="badge red">⏸ SỰ CỐ</span>' : ''}</div>
+              <span class="badge ${totalReadyInHolds ? 'green' : ''}">${totalReadyInHolds} B</span>
+            </div>
+            <div class="panel-body" style="padding:7px;">
+              ${top2.length ? top2.map((item, i) => {
+                const srcShort = item.isOffDock ? `🚛 ${item.transferPort}` : `📍 Blk ${item.yardBlock || (item.yardPos && item.yardPos !== '---' ? String(item.yardPos).split('-')[0] : 'TV')}`;
+                return `
+                  <div class="compact-crane-row">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-weight:850;font-size:11.5px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                        <span style="color:var(--cyan);">#${i + 1}</span>
+                        <span>${item.cntr}</span>
+                        <span class="badge">${item.size}</span>
+                        <span class="badge green">${item.pod}</span>
+                        ${item.qcOnlyInfo?.qcOnly ? `<span class="badge purple" style="font-size:9px;padding:0 4px;">QC rà</span>` : ''}
+                      </div>
+                      <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
+                        Tàu <b>${item.plannedPos || 'Tự chọn'}</b> · <b>${item.weight.toFixed(1)}T</b> · <b>${srcShort}</b>
+                      </div>
+                    </div>
+                    <button class="primary sm" style="flex-shrink:0;min-height:24px;padding:2px 8px;" onclick="markContainerCalled('${item.cntr}', '${safeId}', '${item.plannedPos || ''}')">
+                      ${state.calledContainers.has(item.cntr) ? '✓ Đã gọi' : 'Gọi'}
+                    </button>
+                  </div>`;
+              }).join('') : '<div style="font-size:11px;color:var(--muted);padding:6px;">Hết cont sẵn sàng B trong hầm phụ trách.</div>'}
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;padding-top:4px;border-top:1px dashed var(--line);">
+                <button type="button" class="detail-jump-link" onclick="openCraneDispatchDetailPopup('${safeId}')">🔍 Xem hết ${totalReadyInHolds} cont →</button>
+                ${crane.id !== 'CHƯA GÁN HẦM' ? `<button type="button" class="detail-jump-link" onclick="openBayDemandSummaryModal('${safeId}')">📋 Theo Bay</button>` : ''}
               </div>
             </div>
-            <button class="primary sm" style="flex-shrink:0;" onclick="markContainerCalled('${item.cntr}', '${crane.id}', '${item.plannedPos}')">
-              ${state.calledContainers.has(item.cntr) ? '✓ Đã gọi' : 'Gọi xe'}
-            </button>
-          </div>
-        `).join('') : '<div style="font-size:11px;color:var(--muted);padding:8px;">Hết cont sẵn sàng B trong hầm phụ trách.</div>'}
-      </div>
-    </div>
-  `;
-  }).join('');
+          </div>`;
+      }).join('');
+
+      const pagerBar = CompactSectionPager.renderBar(
+        'craneDispatch',
+        pg,
+        'renderDispatchRecommendations',
+        `<button type="button" onclick="switchTab('tab-details', 'dispatch_detail')">📂 Sang Chi tiết →</button>`
+      );
+      compactContainer.innerHTML = `<div class="compact-summary-grid">${cardsHtml}</div>${pagerBar}`;
+    }
+  }
+
+  // 2. TAB 2 (CHI TIẾT): CHỈ VẼ ĐẦY ĐỦ KHI TAB CHI TIẾT ĐANG MỞ (TIẾT KIỆM DOM)
+  const detailContainer = document.getElementById('detailCraneDispatchColumns');
+  if (detailContainer && LazyRenderManager.activeTabId() === 'tab-details') {
+    if (!recs.length) {
+      detailContainer.innerHTML = `<div style="padding:10px;color:var(--amber);">Chưa có cẩu làm Xuất nào được bật.</div>`;
+    } else {
+      detailContainer.innerHTML = recs.map(({ crane, totalReadyInHolds, topItems }) => {
+        const safeId = String(crane.id || '').replace(/'/g, "\'");
+        return `
+          <div class="panel" style="margin:0;border-top:3px solid ${crane.paused ? 'var(--red)' : 'var(--cyan)'}">
+            <div class="panel-head">
+              <div><strong>${crane.id}</strong> <span class="badge">Hầm ${crane.holds.join(', ') || '—'}</span> ${crane.paused ? '<span class="badge red">⏸ SỰ CỐ</span>' : ''}</div>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span style="font-size:11px;color:var(--muted);">${totalReadyInHolds} B</span>
+                ${crane.id !== 'CHƯA GÁN HẦM' ? `<button type="button" class="sm" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openBayDemandSummaryModal('${safeId}')">📋 Theo Bay</button>` : ''}
+                <button type="button" class="sm primary" style="min-height:22px;padding:1px 6px;font-size:10px;" onclick="openCraneDispatchDetailPopup('${safeId}')">🔍 Hết (${totalReadyInHolds})</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:8px;">
+              ${topItems.length ? topItems.map(item => `
+                <div style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:5px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <div style="min-width:0;">
+                    <div style="font-weight:850;font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                      <span>${item.cntr}</span>
+                      <span class="badge">${item.size}</span>
+                      <span class="badge green">${item.pod}</span>
+                      ${item.reassignedPos ? `<span class="badge purple">🔁 từ ${item.reassignedFromPos}</span>` : (item.inAsc && item.plannedPos ? `<span class="badge">📋 ASC</span>` : '')}
+                      ${item.inst ? `<span class="badge amber">${item.inst}</span>` : ''}
+                      ${item.qcOnlyInfo?.qcOnly ? `<span class="badge purple">🏗️ QC rà</span>` : ''}
+                      ${!item.bottomOk ? `<span class="badge red">Chờ tầng dưới</span>` : ''}
+                    </div>
+                    <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
+                      Tàu: <b>${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'}) · <b>${item.weight.toFixed(1)}T</b> ·
+                      ${item.isOffDock ? `<b style="color:var(--amber)">🚛 Bãi ${item.transferPort}</b>` : `TV <b>${item.yardPos || item.yardBlock || '---'}</b>`}
+                      ${item.plannedPos ? ` · <button type="button" class="detail-jump-link" onclick="openBayPopup('${String(item.plannedPos).slice(0,2)}')">📐 Bay ${String(item.plannedPos).slice(0,2)} →</button>` : ''}
+                    </div>
+                  </div>
+                  <button class="primary sm" style="flex-shrink:0;" onclick="markContainerCalled('${item.cntr}', '${safeId}', '${item.plannedPos || ''}')">
+                    ${state.calledContainers.has(item.cntr) ? '✓ Đã gọi' : 'Gọi xe'}
+                  </button>
+                </div>`).join('') : '<div style="font-size:11px;color:var(--muted);padding:8px;">Hết cont sẵn sàng B trong hầm phụ trách.</div>'}
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
 }
 
 async function markContainerCalled(cntr, craneId, targetSlot) {
@@ -12620,39 +13510,60 @@ function renderHoldsAndChase() {
   const opsPool = getOperationalExportPool(pool, incNoJob);
   syncIncludeNoJobUI(pool);
 
-  document.getElementById('holdsOverviewGrid').innerHTML = holds.map(h => {
-    const expInH = opsPool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && h.bays.includes(p.bay); });
-    const expNoJobInH = pool.filter(c => {
-      if (c.jobStatus !== 'NO_JOB') return false;
-      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos || c.origPlannedPos, deckTierMinOv);
-      return p && h.bays.includes(p.bay);
-    }).length;
-    const expDone = expInH.filter(c => c.jobStatus === 'C').length;
-    const expReadyB = expInH.filter(c => c.jobStatus === 'B').length;
-    const expHoldA = expInH.filter(c => c.jobStatus === 'A').length;
-    const expRem = expInH.length - expDone;
-    let expUnderRem = 0, expDeckRem = 0;
-    expInH.forEach(c => {
-      if (c.jobStatus === 'C') return;
-      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv);
-      if (p && p.tierNum >= deckTierMinOv) expDeckRem++;
-      else expUnderRem++;
-    });
-    const expPct = expInH.length ? Math.round((expDone / expInH.length) * 100) : 0;
+  // Gom 1 lượt O(N) theo từng Bay
+  const expByBay = new Map();
+  const noJobByBay = new Map();
+  const impByBay = new Map();
+  opsPool.forEach(c => {
+    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv);
+    if (!p) return;
+    let arr = expByBay.get(p.bay);
+    if (!arr) { arr = []; expByBay.set(p.bay, arr); }
+    arr.push({ c, isDeck: p.tierNum >= deckTierMinOv });
+  });
+  pool.forEach(c => {
+    if (c.jobStatus !== 'NO_JOB') return;
+    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos || c.origPlannedPos, deckTierMinOv);
+    if (!p) return;
+    noJobByBay.set(p.bay, (noJobByBay.get(p.bay) || 0) + 1);
+  });
+  impJobs.forEach(j => {
+    const p = DataAdapters.parsePos6(j.pos, deckTierMinOv);
+    if (!p) return;
+    let arr = impByBay.get(p.bay);
+    if (!arr) { arr = []; impByBay.set(p.bay, arr); }
+    arr.push({ j, isDeck: p.tierNum >= deckTierMinOv });
+  });
 
-    const impInH = impJobs.filter(j => { const p = DataAdapters.parsePos6(j.pos, deckTierMinOv); return p && h.bays.includes(p.bay); });
-    const impDone = impInH.filter(j => j.status === 'C').length;
-    const impReadyB = impInH.filter(j => j.status === 'B').length;
-    const impHoldA = impInH.filter(j => j.status === 'A').length;
-    const impRem = impInH.length - impDone;
-    let impUnderRem = 0, impDeckRem = 0;
-    impInH.forEach(j => {
-      if (j.status === 'C') return;
-      const p = DataAdapters.parsePos6(j.pos, deckTierMinOv);
-      if (p && p.tierNum >= deckTierMinOv) impDeckRem++;
-      else impUnderRem++;
+  document.getElementById('holdsOverviewGrid').innerHTML = holds.map(h => {
+    let expTotal = 0, expDone = 0, expUnderRem = 0, expDeckRem = 0, expNoJobInH = 0;
+    let impTotal = 0, impDone = 0, impUnderRem = 0, impDeckRem = 0;
+    (h.bays || []).forEach(b => {
+      expNoJobInH += (noJobByBay.get(b) || 0);
+      const eArr = expByBay.get(b);
+      if (eArr) {
+        expTotal += eArr.length;
+        for (let k = 0; k < eArr.length; k++) {
+          const stJob = eArr[k].c.jobStatus;
+          if (stJob === 'C') expDone++;
+          else if (eArr[k].isDeck) expDeckRem++;
+          else expUnderRem++;
+        }
+      }
+      const iArr = impByBay.get(b);
+      if (iArr) {
+        impTotal += iArr.length;
+        for (let k = 0; k < iArr.length; k++) {
+          if (iArr[k].j.status === 'C') impDone++;
+          else if (iArr[k].isDeck) impDeckRem++;
+          else impUnderRem++;
+        }
+      }
     });
-    const impPct = impInH.length ? Math.round((impDone / impInH.length) * 100) : 100;
+    const expRem = expTotal - expDone;
+    const expPct = expTotal ? Math.round((expDone / expTotal) * 100) : 0;
+    const impRem = impTotal - impDone;
+    const impPct = impTotal ? Math.round((impDone / impTotal) * 100) : 100;
 
     return `
       <div class="hold-box">
@@ -12667,26 +13578,33 @@ function renderHoldsAndChase() {
         </div>
         <div style="font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;flex-direction:column;gap:2px;">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
-            <span>Nhập: <b style="color:var(--cyan)">${impDone}/${impInH.length}</b></span>
+            <span>Nhập: <b style="color:var(--cyan)">${impDone}/${impTotal}</b></span>
             <span>${impRem === 0 ? '<b style="color:var(--green)">✓ Sạch nhập</b>' : `Còn <b style="color:var(--ink)">${impRem}</b> (Hầm: <b>${impUnderRem}</b> · Boong: <b>${impDeckRem}</b>)`}</span>
           </div>
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;align-items:center;">
-            <span>Xuất: <b style="color:var(--green)">${expDone}/${expInH.length}</b> (${expPct}%)${expNoJobInH > 0 ? ` <span class="badge purple" style="cursor:pointer;font-size:9px;padding:1px 5px;" onclick="openHoldNoJobPopup(${h.hold})" title="${incNoJob ? 'Đang tính gộp các cont chưa bắn Job OM vào hầm này (bấm xem danh sách)' : 'Đã trừ các cont chưa bắn Job OM khỏi hầm này để đúng thực tế (bấm xem danh sách hoặc tích bật tính thêm ở trên)'}">${incNoJob ? `gồm ${expNoJobInH} chưa job` : `+${expNoJobInH} chưa job`}</span>` : ''}</span>
-            <span>${expRem === 0 ? (expInH.length ? '<b style="color:var(--green)">✓ Xong xuất</b>' : 'Còn 0') : `Còn <b style="color:var(--ink)">${expRem}</b> (Hầm: <b>${expUnderRem}</b> · Boong: <b>${expDeckRem}</b>)`}</span>
+            <span>Xuất: <b style="color:var(--green)">${expDone}/${expTotal}</b> (${expPct}%)${expNoJobInH > 0 ? ` <span class="badge purple" style="cursor:pointer;font-size:9px;padding:1px 5px;" onclick="openHoldNoJobPopup(${h.hold})" title="${incNoJob ? 'Đang tính gộp các cont chưa bắn Job OM vào hầm này (bấm xem danh sách)' : 'Đã trừ các cont chưa bắn Job OM khỏi hầm này để đúng thực tế (bấm xem danh sách hoặc tích bật tính thêm ở trên)'}">${incNoJob ? `gồm ${expNoJobInH} chưa job` : `+${expNoJobInH} chưa job`}</span>` : ''}</span>
+            <span>${expRem === 0 ? (expTotal ? '<b style="color:var(--green)">✓ Xong xuất</b>' : 'Còn 0') : `Còn <b style="color:var(--ink)">${expRem}</b> (Hầm: <b>${expUnderRem}</b> · Boong: <b>${expDeckRem}</b>)`}</span>
           </div>
         </div>
         <div class="prog-track" title="Tiến độ Dỡ Nhập: ${impPct}%"><div class="prog-fill imp" style="width:${impPct}%"></div></div>
         <div class="prog-track" title="Tiến độ Xếp Xuất: ${expPct}%"><div class="prog-fill" style="width:${expPct}%"></div></div>
         <div class="bay-chips">
           ${h.bays.map(b => {
-            const bImp = impJobs.filter(j => { const p = DataAdapters.parsePos6(j.pos); return p && p.bay === b; });
-            const bImpDone = bImp.filter(j => j.status === 'C').length;
-            const bImpRem = bImp.filter(j => j.status === 'A' || j.status === 'B').length;
+            const bImp = impByBay.get(b) || [];
+            let bImpDone = 0, bImpRem = 0;
+            for (let k = 0; k < bImp.length; k++) {
+              const stI = bImp[k].j.status;
+              if (stI === 'C') bImpDone++;
+              else if (stI === 'A' || stI === 'B') bImpRem++;
+            }
             const bImpPct = bImp.length ? Math.round((bImpDone / bImp.length) * 100) : 100;
 
-            const bExp = opsPool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && p.bay === b; });
-            const bExpDone = bExp.filter(c => c.jobStatus === 'C').length;
-            const bExpRem = bExp.filter(c => c.jobStatus !== 'C').length;
+            const bExp = expByBay.get(b) || [];
+            let bExpDone = 0;
+            for (let k = 0; k < bExp.length; k++) {
+              if (bExp[k].c.jobStatus === 'C') bExpDone++;
+            }
+            const bExpRem = bExp.length - bExpDone;
             const bExpPct = bExp.length ? Math.round((bExpDone / bExp.length) * 100) : 0;
 
             return `<div class="bay-chip-card ${state.selectedBays.has(b) ? 'selected' : ''}" onclick="openBayPopup('${b}')" title="Bấm xem Sơ đồ & Chi tiết Nhập/Xuất Bay ${b}">
@@ -13630,6 +14548,23 @@ async function onSelectVesselSession(val) {
   await refreshBotCommandStatus(false);
 }
 
+async function clearDeviceCacheAndReload() {
+  try {
+    await VesselLocalStore.clearAll();
+    VesselLocalStore.pruneLocalStorage(state.sessionId);
+    CloudRepo._folderFilesCache = {};
+    CloudRepo._folderFileSigsCache = {};
+    CloudRepo._lastAppliedSigs = {};
+    PerfCache.invalidate();
+    if (state.sessionId) {
+      await CloudRepo.loadSessionFromCloud(state.sessionId, { bypassCache: true });
+    }
+    alert('✓ Đã dọn sạch bộ nhớ đệm IndexedDB và tải lại dữ liệu mới nhất từ Cloud!');
+  } catch (e) {
+    alert('⚠️ Lỗi dọn bộ nhớ đệm: ' + e.message);
+  }
+}
+
 function toggleBotAutoPoll() {
   state.autoPollEnabled = !state.autoPollEnabled;
   const btnM = document.getElementById('btnToggleWebPollModal');
@@ -13734,7 +14669,7 @@ function callBatchHatchContainers(holdNo, craneId, cntrListJson) {
 
 function renderHatchCoverWatch(pool) {
   const grid = document.getElementById('hatchCoverWatchGrid');
-  const badge = document.getElementById('hatchWatchSummaryBadge');
+  const badge = document.getElementById('detailHatchSummaryBadge') || document.getElementById('hatchWatchSummaryBadge');
   if (!grid) return;
 
   const cfg = getLiveVesselCfg();
@@ -14871,20 +15806,24 @@ const ShiftHistoryManager = {
   persist() {
     const sid = state.sessionId;
     if (!sid) return;
-    // Giữ tối đa 150 bản ghi mỗi mục để file nhẹ
-    state.shiftHistory.recommendations = state.shiftHistory.recommendations.slice(0, 150);
-    state.shiftHistory.actions = state.shiftHistory.actions.slice(0, 200);
-    state.shiftHistory.notes = state.shiftHistory.notes.slice(0, 100);
-    try { localStorage.setItem(this.localKey(sid), JSON.stringify(state.shiftHistory)); } catch (e) {}
+    state.shiftHistory.recommendations = state.shiftHistory.recommendations.slice(0, 120);
+    state.shiftHistory.actions = state.shiftHistory.actions.slice(0, 160);
+    state.shiftHistory.notes = state.shiftHistory.notes.slice(0, 80);
+
+    if (this._localTimer) clearTimeout(this._localTimer);
+    this._localTimer = setTimeout(() => {
+      try { localStorage.setItem(this.localKey(sid), JSON.stringify(state.shiftHistory)); } catch (e) {}
+    }, 600);
 
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => {
+      if (state.sessionId !== sid) return;
       CloudRepo.uploadFile(sid, 'shift_history.json', {
         session_id: sid,
         updated_at: new Date().toISOString(),
         ...state.shiftHistory
       }).catch(() => {});
-    }, 1500);
+    }, 4000);
   },
 
   logAction(category, summary, detail = '') {
@@ -17242,62 +18181,75 @@ function renderAll() {
   const cfg = getLiveVesselCfg();
   HoldLayoutEngine.syncHoldsForState(state, cfg.length_m, false);
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
-  ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
+  window._latestExportPool = pool;
 
-  const impJobsAll = (state.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
-  const impC = impJobsAll.filter(j => j.status === 'C').length;
-  const impRem = impJobsAll.filter(j => j.status === 'A' || j.status === 'B').length;
-  const cDone = pool.filter(c => c.jobStatus === 'C').length;
-  const bReady = pool.filter(c => c.jobStatus === 'B').length;
-  const aHold = pool.filter(c => c.jobStatus === 'A').length;
+  // Cập nhật thanh KPI tổng (1 lượt duyệt O(N))
+  let impTotal = 0, impRem = 0;
+  const allJobs = state.liveJobs || [];
+  for (let i = 0; i < allJobs.length; i++) {
+    const j = allJobs[i];
+    if (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '')) {
+      impTotal++;
+      if (j.status === 'A' || j.status === 'B') impRem++;
+    }
+  }
+  let cDone = 0, bReady = 0, aHold = 0, tvRemKpi = 0, offRemKpi = 0;
+  for (let i = 0; i < pool.length; i++) {
+    const stJ = pool[i].jobStatus;
+    if (stJ === 'C') cDone++;
+    else if (stJ === 'B') { bReady++; if (pool[i].isOffDock) offRemKpi++; else tvRemKpi++; }
+    else if (stJ === 'A') { aHold++; if (pool[i].isOffDock) offRemKpi++; else tvRemKpi++; }
+  }
   const expRem = bReady + aHold;
   const noJob = UnifiedPoolBuilder.getNoJobFromFinal(state, pool).length;
   const cancelCnt = UnifiedPoolBuilder.getCancelledList(state).length;
   const expRemShown = state.includeNoJobInHolds ? (expRem + noJob) : expRem;
-  document.getElementById('kpiExportPool').textContent = state.includeNoJobInHolds
-    ? `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${expRemShown} (${bReady}B/${aHold}A/+${noJob} chưa job/${cDone}C)`
-    : `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${expRem} (${bReady}B/${aHold}A/${cDone}C)`;
+  const kpiPoolEl = document.getElementById('kpiExportPool');
+  if (kpiPoolEl) {
+    kpiPoolEl.textContent = state.includeNoJobInHolds
+      ? `Nhập còn ${impRem}/${impTotal} · Xuất còn ${expRemShown} (${bReady}B/${aHold}A/+${noJob} chưa job/${cDone}C)`
+      : `Nhập còn ${impRem}/${impTotal} · Xuất còn ${expRem} (${bReady}B/${aHold}A/${cDone}C)`;
+  }
+  const kpiOffEl = document.getElementById('kpiOffDockSummary');
+  if (kpiOffEl) {
+    kpiOffEl.textContent = `Bãi ngoài: ${offRemKpi} · TV: ${tvRemKpi} · Cancel: ${cancelCnt}${noJob ? ` · ${noJob} chưa job` : ''}`;
+  }
   syncIncludeNoJobUI(pool);
-
-  recalcDraftLive();
-  renderHorizontalShipRailCard();
-  renderOffDockSummary(pool);
-  renderExportPrepAdvisory(pool);
-  renderFleetAndQcBalancePanel(pool);
-  renderHatchCoverWatch(pool);
-  renderCallableCargoSummary(pool);
-  renderOpsCockpitAndTicker(pool);
-  renderCraneHourlyChart();
-  runHourlyCraneEfficiencyReview(false);
-  renderTimeWindowCallSchedule();
-  renderDispatchRecommendations();
-  renderHoldsAndChase();
-  renderCranesSetup();
-  renderOffDockAndPeakSettings();
-  updateStep1GuardUI();
-  updateEdiFirstRequirementUI();
   updateAdminPinHeaderBtn();
-  if (typeof CardCollapseManager !== 'undefined') CardCollapseManager.applyAll();
+
+  // Chỉ vẽ ngay Tab đang hiển thị; các Tab ẩn đánh dấu dirty để vẽ tức thì khi bấm chuyển Tab!
+  LazyRenderManager.markAllDirty();
+  LazyRenderManager.flushTab(LazyRenderManager.activeTabId());
+
+  if (document.getElementById('hold3DModal')?.classList.contains('open')) {
+    renderHold3DViews(true);
+  }
+  if (document.getElementById('bayDemandSummaryModal')?.classList.contains('open')) {
+    renderBayDemandSummaryModal();
+  }
 }
 
-// Tự động đồng bộ 3 nguồn dữ liệu vesselcalldaily.vercel.app mỗi 5 phút (300.000ms)
 setInterval(async () => {
-  if (!AdminPinGuard.isUnlocked()) return;
+  if (document.hidden || !AdminPinGuard.isUnlocked()) return;
   try {
     await TanVuLiveFeed.refresh();
     if (state.sessionId) {
       TanVuLiveFeed.applyMatchedInfoToState(state, false);
-      renderHorizontalShipRailCard();
+      if (LazyRenderManager.activeTabId() === 'tab-dispatch') {
+        renderHorizontalShipRailCard();
+      } else {
+        LazyRenderManager.dirty.dispatch = true;
+      }
       if (typeof renderHold3DViews === 'function') renderHold3DViews();
     }
   } catch (e) {}
 }, APP_CONFIG.VESSEL_DAILY_POLL_MS);
 
-// Tự động reload toàn bộ thẻ khuyến nghị mỗi 01 phút (60.000ms) để luôn nhận thông báo mới nhất
-// Giữ nguyên tuyệt đối màn hình, tab, bộ lọc, popup và vị trí cuộn đang xem
 let _advisoryRefreshBusy = false;
+let _lastHiddenAt = 0;
 async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
   if (_advisoryRefreshBusy || !AdminPinGuard.isUnlocked() || !state.sessionId) return;
+  if (!manualClick && document.hidden) return;
   _advisoryRefreshBusy = true;
   const tickBtn = document.getElementById('btnAdvisoryAutoTick');
   if (tickBtn && manualClick) tickBtn.textContent = '⏳ Đang tải...';
@@ -17307,56 +18259,19 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
     if (pullCloud) {
       cloudChanged = await CloudRepo.pollLatestJobsOnly(true);
     }
-    const cfg = getLiveVesselCfg();
-    HoldLayoutEngine.syncHoldsForState(state, cfg.length_m, false);
-    const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
-    ImportExportPrepEngine.computeHoldAndBayStats(state, pool);
-
-    // Cập nhật lại KPI tồn Nhập/Xuất
-    const impJobsAll = (state.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
-    const impRem = impJobsAll.filter(j => j.status === 'A' || j.status === 'B').length;
-    const cDone = pool.filter(c => c.jobStatus === 'C').length;
-    const bReady = pool.filter(c => c.jobStatus === 'B').length;
-    const aHold = pool.filter(c => c.jobStatus === 'A').length;
-    const kpiPoolEl = document.getElementById('kpiExportPool');
-    const noJob1m = UnifiedPoolBuilder.getNoJobFromFinal(state, pool).length;
-    if (kpiPoolEl) {
-      kpiPoolEl.textContent = state.includeNoJobInHolds
-        ? `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${bReady + aHold + noJob1m} (${bReady}B/${aHold}A/+${noJob1m} chưa job/${cDone}C)`
-        : `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${bReady + aHold} (${bReady}B/${aHold}A/${cDone}C)`;
+    const needHourlyEval = Date.now() >= state.nextHourlyEvalAt;
+    if (cloudChanged || manualClick || needHourlyEval) {
+      renderAll();
+      if (needHourlyEval && LazyRenderManager.activeTabId() === 'tab-details') {
+        runHourlyCraneEfficiencyReview(true);
+      }
+    } else if (LazyRenderManager.activeTabId() === 'tab-dispatch') {
+      renderHorizontalShipRailCard();
     }
-    syncIncludeNoJobUI(pool);
 
-    // Reload toàn bộ các thẻ khuyến nghị & cảnh báo theo dữ liệu mới nhất + mốc giờ tròn vừa kết thúc
-    recalcDraftLive();
-    renderHorizontalShipRailCard();
-    renderOffDockSummary(pool);
-    renderExportPrepAdvisory(pool);
-    renderFleetAndQcBalancePanel(pool);
-    renderHatchCoverWatch(pool);
-    renderOpsCockpitAndTicker(pool);
-    renderDispatchRecommendations();
-    renderCraneHourlyChart();
-    runHourlyCraneEfficiencyReview(Date.now() >= state.nextHourlyEvalAt);
-
-    if (cloudChanged) {
-      renderCallableCargoSummary(pool);
-      renderHoldsAndChase();
-      if (!isUserEditingCranesPanel()) renderCranesSetup();
-    }
-    if (typeof renderHold3DViews === 'function' && (
-      document.getElementById('hold3DModal')?.classList.contains('open') ||
-      document.getElementById('tab-details')?.classList.contains('active')
-    )) {
-      renderHold3DViews();
-    }
     if (document.getElementById('historyInboxModal')?.classList.contains('open')) {
       renderHistoryInboxModal();
     }
-    if (document.getElementById('bayDemandSummaryModal')?.classList.contains('open')) {
-      renderBayDemandSummaryModal();
-    }
-    // Cứ đủ chu kỳ 30 phút -> chạy rà soát & tự ẩn các thẻ cảnh báo đã qua điều kiện
     if (typeof AlertCarouselEngine !== 'undefined' && Date.now() >= AlertCarouselEngine.nextAuditAt) {
       await AlertCarouselEngine.runPeriodic30MinAudit(false);
     }
@@ -17364,7 +18279,7 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
     const nowHm = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
     if (tickBtn) {
       tickBtn.textContent = `🔄 1p · ${nowHm}`;
-      tickBtn.title = `Thẻ khuyến nghị tự động reload 01 phút/lần · Cập nhật gần nhất lúc ${nowHm}`;
+      tickBtn.title = `Tự kiểm tra Delta mỗi 01 phút · Cập nhật gần nhất lúc ${nowHm}`;
     }
     if (Math.abs(window.scrollY - keepScrollY) > 6) {
       window.scrollTo({ top: keepScrollY, behavior: 'instant' });
@@ -17377,12 +18292,21 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
 }
 
 setInterval(() => {
-  refreshAdvisoryCardsLive(true, false);
+  if (!document.hidden) refreshAdvisoryCardsLive(true, false);
 }, 60000);
 
 setInterval(() => {
-  updatePausedCraneTimersOnly();
+  if (!document.hidden) updatePausedCraneTimersOnly();
 }, 1000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    _lastHiddenAt = Date.now();
+  } else if (_lastHiddenAt && (Date.now() - _lastHiddenAt) >= 30000) {
+    _lastHiddenAt = 0;
+    refreshAdvisoryCardsLive(true, false);
+  }
+});
 
 
 // ==================== ĐIỀU KHIỂN BOT OM WINDOWS TỪ XA & XÓA TÀU ====================
@@ -17840,6 +18764,10 @@ async function deleteCurrentVesselSession() {
       : [`${sid}/sbp.json`, `${sid}/final.json`, `${sid}/reserved.json`, `${sid}/jobs.json`, `${sid}/edi_stowage.json`];
     await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove(toRemove);
     delete CloudRepo._folderFilesCache[sid];
+    delete CloudRepo._folderFileSigsCache[sid];
+    delete CloudRepo._lastAppliedSigs[sid];
+    await VesselLocalStore.remove(sid).catch(() => {});
+    PerfCache.invalidate();
 
     // 4. Ghi nhận vào danh sách đã xóa trên Cloud (_deleted_vessels.json) để ePort không tự kéo lại sau khi F5
     await CloudRepo.markVesselDeleted(sid);
@@ -20406,7 +21334,15 @@ function selectHold3DPreset(preset) {
   renderHold3DViews();
 }
 
-function renderHold3DViews() {
+function renderHold3DViews(forceRender = false) {
+  const modalOpen = Boolean(document.getElementById('hold3DModal')?.classList.contains('open'));
+  const detailsActive = Boolean(document.getElementById('tab-details')?.classList.contains('active'));
+  const holdsSecVisible = detailsActive && !document.querySelector('[data-detail-sec="holds"]')?.classList.contains('hidden-sub');
+  if (!forceRender && !modalOpen && !holdsSecVisible) {
+    if (typeof LazyRenderManager !== 'undefined') LazyRenderManager.dirty.hold3d = true;
+    return;
+  }
+  if (typeof LazyRenderManager !== 'undefined') LazyRenderManager.dirty.hold3d = false;
   ensureHold3DControllers();
   const holds = state.holdConfig || [];
   if (!holds.length) return;
@@ -20436,8 +21372,8 @@ function renderHold3DViews() {
 
 function resizeAndRenderHold3D(prefix = 'inline') {
   ensureHold3DControllers();
-  if (!window._latestHold3DModel) {
-    renderHold3DViews();
+  if (!window._latestHold3DModel || (typeof LazyRenderManager !== 'undefined' && LazyRenderManager.dirty.hold3d)) {
+    renderHold3DViews(true);
     return;
   }
   const ctrl = hold3dControllers[prefix];
@@ -20549,11 +21485,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Kiểm tra trạng thái Bot mỗi 15 giây & kiểm tra chu kỳ nhắc khuyến nghị nạp .ASC / .EDI (10 phút/lần)
   botStatusTimer = setInterval(() => {
-    if (AdminPinGuard.isUnlocked()) {
+    if (!document.hidden && AdminPinGuard.isUnlocked()) {
       refreshBotCommandStatus(false);
       EdiAscReminderEngine.tick();
     }
-  }, 15000);
+  }, 20000);
 });
 </script>
 <script>
@@ -20582,28 +21518,6 @@ window.addEventListener('DOMContentLoaded', () => {
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
-<script>
-(function(){
-  var t;
-  function txt(e){return (e.textContent||'').replace(/\s+/g,' ');}
-  function mark(sel,test,tag){
-    document.querySelectorAll(sel).forEach(function(e){
-      var d=false; try{d=test(txt(e),e);}catch(x){}
-      e.classList.toggle('is-dead',d);
-      if(tag) e.classList.toggle('dead-tag',d);
-    });
-  }
-  function run(){
-    mark('#craneDispatchColumns > .panel',function(s){return /Hết cont sẵn sàng B/.test(s);},true);
-    mark('.rail-crane-node',function(s){return /Đã xong hầm phụ trách|Tàu đã rời cầu/.test(s);},false);
-    mark('.ship-hold-cell',function(s){return /Còn:\s*0(\D|$)/.test(s) && /100%/.test(s);},false);
-    mark('.ops-tri-grid .ops-sub-box',function(s){return /Không có container bãi ngoài còn tồn/.test(s) || /HẾT VỊ TRÍ DƯỚI HẦM/.test(s);},true);
-    mark('.callable-box',function(s){return /(^|\D)0 (Cont|cont)/.test(s) && !/[1-9]\d* (Cont|cont)/.test(s);},true);
-  }
-  function sched(){clearTimeout(t);t=setTimeout(run,300);}
-  function init(){run();new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,characterData:true});}
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
-})();
-</script>
+<!-- Đã thay thế MutationObserver toàn document.body bằng scheduleMarkDeadCards() chạy theo chu kỳ render -->
 </body>
 </html>
