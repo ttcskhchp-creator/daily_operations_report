@@ -584,10 +584,6 @@ select, input {
 .route-box.yard-box {
   border-left: 5px solid var(--green);
 }
-.route-box.yard-box.offdock {
-  border-left-color: var(--amber);
-  background: rgba(217, 119, 6, 0.08);
-}
 .route-box.ship-box {
   border-left: 5px solid var(--cyan);
 }
@@ -720,7 +716,7 @@ select, input {
     <div class="brand-box">
       <div class="brand-ico" id="roleIconHeader">🏗️</div>
       <div style="min-width:0;">
-        <div class="brand-title">LỆNH LẤY CONT · CẢNG TÂN VŨ</div>
+        <div class="brand-title">LỆNH LẤY CONT NỘI BỘ · TÂN VŨ</div>
         <div class="brand-sub">
           <span class="live-dot" id="liveDot"></span>
           <span id="liveStatusText">Đang kết nối hệ thống điều độ...</span>
@@ -782,7 +778,7 @@ select, input {
   <!-- BỘ LỌC NHANH THEO VAI TRÒ (BLOCK CHO LÁI GIÀN / MÁNG CẨU CHO LÁI XE) -->
   <section class="filter-card">
     <div class="filter-row" id="rtgBlockFilterRow">
-      <span class="filter-lbl">📍 Khu / Block đang trực:</span>
+      <span class="filter-lbl">📍 Block nội bộ TV đang trực:</span>
       <div class="chip-strip" id="blockFilterChips"></div>
     </div>
     <div class="filter-row" id="craneFilterRow">
@@ -1034,9 +1030,9 @@ const AlertEngine = {
   buildVoiceScript(item) {
     if (!item) return 'Có lệnh gọi container mới từ điều độ!';
     const last4 = item.cntr.slice(-4).split('').join(' ');
-    const yard = item.isOffDock
-      ? `bãi ngoài ${item.transferPort}`
-      : (item.yardPos && item.yardPos !== '---' ? `vị trí ${item.yardPos.replace(/-/g, ' ')}` : 'bãi Tân Vũ');
+    const yard = item.yardPos && item.yardPos !== '---'
+      ? `vị trí ${item.yardPos.replace(/-/g, ' ')}`
+      : 'bãi nội bộ Tân Vũ';
     const crane = item.craneDisplay && item.craneDisplay !== 'Chưa rõ máng'
       ? `máng ${item.craneDisplay}`
       : 'cầu tàu';
@@ -1049,7 +1045,7 @@ const AlertEngine = {
     if (!top) return;
     const countTxt = items.length > 1 ? ` (+${items.length - 1} cont nữa)` : '';
     const title = `🚨 GỌI GẤP: ${top.cntr}${countTxt}`;
-    const src = top.isOffDock ? `Bãi ngoài ${top.transferPort}` : `TV ${top.yardPos || '---'}`;
+    const src = `Bãi TV: ${top.yardPos || '---'}`;
     const body = `📍 Lấy tại: ${src}\n🏗️ Giao máng: ${top.craneDisplay} (${top.holdLabel}${top.bay ? ' · Bay ' + top.bay : ''})\n📦 ${top.size} · ${top.pod} · ${top.weight > 0 ? top.weight.toFixed(1) + 'T' : '—'}`;
     try {
       const n = new Notification(title, {
@@ -1153,8 +1149,6 @@ function testAlertNow() {
   const sample = getFilteredItems(buildMergedPool()).find(x => x.isCalled && !x.isLoaded) || {
     cntr: 'MSKU5915001',
     yardPos: 'BA-20-06-1',
-    isOffDock: false,
-    transferPort: 'TV',
     craneDisplay: 'QC12',
     holdLabel: 'H01',
     bay: '02',
@@ -1280,7 +1274,7 @@ function normalizeYardPos(raw) {
 async function loadVesselSessionsList() {
   try {
     const [sessRes, delJson] = await Promise.all([
-      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, updated_at').order('updated_at', { ascending: false }).limit(40),
+      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(40),
       fetchStorageJson('', '_deleted_vessels.json')
     ]);
     const deletedSet = new Set((Array.isArray(delJson) ? delJson : (delJson?.deleted || [])).map(x => String(x).trim().toUpperCase()));
@@ -1352,7 +1346,7 @@ async function syncSessionFiles(forceAll = false) {
   if (!sid) return false;
   try {
     const [metaRes, listRes] = await Promise.all([
-      sb.from('vessel_sessions').select('vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, updated_at').eq('session_id', sid).limit(1),
+      sb.from('vessel_sessions').select('vessel_name, voyage, berth, deck_tier_min, crane_config, hold_config, stats_summary, updated_at').eq('session_id', sid).limit(1),
       sb.storage.from(APP_CONFIG.BUCKET_NAME).list(sid, { limit: 40 })
     ]);
     if (metaRes.data && metaRes.data[0]) {
@@ -1542,12 +1536,24 @@ function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo) {
   return 'Chưa rõ máng';
 }
 
+function getOffDockCodeSet() {
+  const set = new Set(['GFW', 'HHH', 'SA', 'VNB DV', 'SI', 'KHM']);
+  const cat = appState.sessionMeta?.stats_summary?.offDockCatalog;
+  if (Array.isArray(cat)) {
+    cat.forEach(x => {
+      const code = String(x?.code || '').trim().toUpperCase();
+      if (code && code !== 'TV' && code !== 'VNTVP') set.add(code);
+    });
+  }
+  return set;
+}
+
 function buildMergedPool() {
   const map = new Map();
   const exportJobs = (appState.jobsRows || []).filter(j => j.io === 'Export');
   const activeJobCntrs = new Set(exportJobs.filter(j => j.status === 'A' || j.status === 'B' || j.status === 'C').map(j => j.cntr));
   const cancelledSet = new Set((appState.finalRows || []).filter(f => f.cancel && !activeJobCntrs.has(f.cntr)).map(f => f.cntr));
-  const offDockSet = new Set(['GFW', 'HHH', 'SA', 'VNB DV', 'SI', 'KHM']);
+  const offDockSet = getOffDockCodeSet();
 
   const ensure = (cNo) => {
     const cntr = normCntr(cNo);
@@ -1562,6 +1568,7 @@ function buildMergedPool() {
         yardPos: '---',
         yardBlock: '',
         yardPosUpdated: false,
+        inFinal: false,
         transferPort: 'TV',
         isOffDock: false,
         plannedPos: '',
@@ -1579,6 +1586,7 @@ function buildMergedPool() {
     if (f.cancel && cancelledSet.has(f.cntr)) return;
     const cur = ensure(f.cntr);
     if (!cur) return;
+    cur.inFinal = true;
     if (f.size) cur.size = f.size;
     if (f.iso) cur.iso = f.iso;
     if (f.weight > 0) cur.weight = f.weight;
@@ -1614,6 +1622,10 @@ function buildMergedPool() {
     if ((!cur.yardPos || cur.yardPos === '---') && r.yard_pos && r.yard_pos !== '---') {
       cur.yardPos = r.yard_pos;
       cur.yardBlock = r.block || r.yard_pos.split(/[-\s\/]+/)[0];
+    }
+    if (!cur.inFinal && r.block && offDockSet.has(r.block)) {
+      cur.isOffDock = true;
+      cur.transferPort = r.block;
     }
     if (r.weight > 0 && cur.weight === 0) cur.weight = r.weight;
     if (r.size && !cur.size) cur.size = r.size;
@@ -1664,14 +1676,19 @@ function buildMergedPool() {
   const out = [];
   map.forEach(cur => {
     const log = appState.dispatchMap.get(cur.cntr) || null;
+    const calledAsOffDock = Boolean(log && /^OFF_/i.test(log.crane_id || '') && !cur.yardPosUpdated);
+    const blockIsOffDock = Boolean(cur.yardBlock && offDockSet.has(cur.yardBlock));
+    // Bỏ toàn bộ container bãi ngoài — lái giàn & xe đầu kéo chỉ chạy nội bộ Cảng Tân Vũ (TV)
+    if (cur.isOffDock || blockIsOffDock || calledAsOffDock) return;
+
     const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
     const p6 = parsePos6(posStr, appState.deckTierMin);
     const bay = p6 ? p6.bay : '';
     const holdNo = bay ? inferHoldFromBay(bay) : 0;
     const holdLabel = holdNo > 0 ? 'H' + String(holdNo).padStart(2, '0') : 'Hầm —';
     const craneDisplay = resolveFriendlyCrane(log ? log.crane_id : '', cur.jobCrane, holdNo);
-    const areaKey = cur.isOffDock ? ('NGOÀI:' + cur.transferPort) : (cur.yardBlock || 'CHƯA RÕ');
-    const areaLabel = cur.isOffDock ? `Bãi ngoài ${cur.transferPort}` : (cur.yardBlock ? `Block ${cur.yardBlock}` : 'Chưa rõ bãi');
+    const areaKey = cur.yardBlock || 'CHƯA RÕ';
+    const areaLabel = cur.yardBlock ? `Block ${cur.yardBlock}` : 'Chưa rõ vị trí bãi TV';
     const isLoaded = cur.jobStatus === 'C';
     const isCalled = Boolean(log);
     const callAction = log ? log.action_type : '';
@@ -1707,7 +1724,7 @@ function getFilteredItems(pool) {
     if (appState.selectedBlocks.size > 0 && !appState.selectedBlocks.has(it.areaKey)) return false;
     if (appState.selectedCrane !== 'ALL' && it.craneDisplay !== appState.selectedCrane) return false;
     if (q) {
-      const hay = `${it.cntr} ${it.yardPos} ${it.yardBlock} ${it.transferPort} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
+      const hay = `${it.cntr} ${it.yardPos} ${it.yardBlock} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1778,7 +1795,7 @@ function speakSingleItem(cntr) {
 function copySingleItem(cntr) {
   const it = buildMergedPool().find(x => x.cntr === cntr);
   if (!it) return;
-  const src = it.isOffDock ? `Bãi ngoài ${it.transferPort}` : `TV ${it.yardPos}`;
+  const src = `TV ${it.yardPos || '---'}`;
   const txt = `${it.cntr} (${it.size} · ${it.pod} · ${it.weight > 0 ? it.weight.toFixed(1) + 'T' : '—'}) | Lấy tại: ${src} → Giao máng: ${it.craneDisplay} (${it.holdLabel}${it.bay ? ' Bay ' + it.bay : ''}${it.posStr ? ' · ' + it.posStr : ''})`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(txt).then(() => showToast('📋 Đã copy thông tin lệnh!'));
@@ -1852,7 +1869,9 @@ function loadFilterPrefs() {
       appState.selectedBlocks = new Set([blockP]);
     } else {
       const savedB = JSON.parse(localStorage.getItem('tv_field_blocks') || '[]');
-      if (Array.isArray(savedB)) appState.selectedBlocks = new Set(savedB);
+      if (Array.isArray(savedB)) {
+        appState.selectedBlocks = new Set(savedB.filter(b => b && !String(b).startsWith('NGOÀI:')));
+      }
     }
     if (craneP) appState.selectedCrane = craneP;
     else appState.selectedCrane = localStorage.getItem('tv_field_crane') || 'ALL';
@@ -1875,18 +1894,15 @@ function renderFilterChips(pool) {
   const sortedAreas = Array.from(areaCounts.entries()).sort((a, b) => {
     const hDiff = (areaHot.get(b[0]) || 0) - (areaHot.get(a[0]) || 0);
     if (hDiff) return hDiff;
-    const aOff = a[0].startsWith('NGOÀI:') ? 1 : 0;
-    const bOff = b[0].startsWith('NGOÀI:') ? 1 : 0;
-    if (aOff !== bOff) return aOff - bOff;
     return a[0].localeCompare(b[0], 'vi', { numeric: true });
   });
 
   const blockEl = document.getElementById('blockFilterChips');
   if (blockEl) {
-    const allBtn = `<button type="button" class="chip ${appState.selectedBlocks.size === 0 ? 'active' : ''}" onclick="toggleBlockChip('ALL')">Tất cả <span class="cnt">${activePool.length}</span></button>`;
+    const allBtn = `<button type="button" class="chip ${appState.selectedBlocks.size === 0 ? 'active' : ''}" onclick="toggleBlockChip('ALL')">Tất cả TV <span class="cnt">${activePool.length}</span></button>`;
     const areaBtns = sortedAreas.map(([k, cnt]) => {
       const hot = areaHot.get(k) || 0;
-      const lbl = k.startsWith('NGOÀI:') ? ('🚛 ' + k.slice(6)) : k;
+      const lbl = k;
       const isAct = appState.selectedBlocks.has(k);
       return `<button type="button" class="chip ${isAct ? 'active' : ''} ${hot ? 'has-urgent' : ''}" onclick="toggleBlockChip('${k.replace(/'/g, "\\'")}')">
         ${hot ? '🔥 ' : ''}${lbl} <span class="cnt">${hot ? hot + '/' : ''}${cnt}</span>
@@ -1952,10 +1968,8 @@ function renderUrgentBanner(filtered, allPool) {
     : '🚨 ĐIỀU ĐỘ ĐANG GỌI CONT GẤP — GẮP LÊN XE NGAY!';
   if (cntEl) cntEl.textContent = `${showList.length} lệnh cần gấp${hotAll.length > showList.length ? ` (Tổng tàu: ${hotAll.length})` : ''}`;
 
-  const src = top.isOffDock ? `Bãi ngoài ${top.transferPort}` : `Bãi TV: ${top.yardPos}`;
   const previewRows = showList.slice(0, 3).map(it => {
-    const s = it.isOffDock ? `Ngoài ${it.transferPort}` : it.yardPos;
-    return `<div>• <b>${it.cntr}</b> (${it.size} · ${it.pod}) — Lấy <b>${s}</b> ➔ Giao <b>${it.craneDisplay}</b> (${it.holdLabel}${it.bay ? '·B' + it.bay : ''})</div>`;
+    return `<div>• <b>${it.cntr}</b> (${it.size} · ${it.pod}) — Lấy <b>${it.yardPos || '---'}</b> ➔ Giao <b>${it.craneDisplay}</b> (${it.holdLabel}${it.bay ? '·B' + it.bay : ''})</div>`;
   }).join('');
   if (bodyEl) {
     bodyEl.innerHTML = previewRows + (showList.length > 3 ? `<div style="opacity:0.9;font-size:12px;margin-top:3px;">...và còn ${showList.length - 3} container đang nhấp nháy bên dưới.</div>` : '');
@@ -2015,11 +2029,9 @@ function renderJobCardHtml(it) {
   const wtTxt = it.weight > 0 ? `${it.weight.toFixed(1)}T` : '—';
   const zoneTxt = it.posStr ? (it.isDeck ? '⬆️ Boong' : '⬇️ Dưới hầm') : '';
 
-  const yardTitle = isTruck ? '1. VÀO LẤY TẠI BÃI' : '1. VỊ TRÍ LẤY CONT TẠI BÃI';
-  const yardMain = it.isOffDock ? `🚛 Bãi ngoài ${it.transferPort}` : (it.yardPos || '---');
-  const yardSub = it.isOffDock
-    ? `Chuyển từ bãi ngoài ${it.transferPort} về Cầu ${appState.berth}`
-    : `${it.areaLabel}${it.yardPosUpdated ? ' · 🔄 Vị trí đảo chuyển mới' : ''}${it.truck ? ` · Xe kéo: ${it.truck}` : ''}`;
+  const yardTitle = isTruck ? '1. VÀO LẤY TẠI BÃI TÂN VŨ' : '1. VỊ TRÍ LẤY CONT TẠI BÃI TV';
+  const yardMain = it.yardPos || '---';
+  const yardSub = `${it.areaLabel}${it.yardPosUpdated ? ' · 🔄 Vị trí đảo chuyển mới' : ''}${it.truck ? ` · Xe kéo: ${it.truck}` : ''}`;
 
   const shipTitle = isTruck ? '2. CHẠY RA MÁNG / XẾP TÀU' : '2. GIAO RA MÁNG / VỊ TRÍ TÀU';
   const shipMain = `${it.craneDisplay} · Cầu ${appState.berth}`;
@@ -2062,7 +2074,7 @@ function renderJobCardHtml(it) {
       </div>
 
       <div class="route-grid">
-        <div class="route-box yard-box ${it.isOffDock ? 'offdock' : ''}">
+        <div class="route-box yard-box">
           <div class="route-lbl">${yardTitle}</div>
           <div class="route-val">${yardMain}</div>
           <div class="route-sub">${yardSub}</div>
@@ -2141,7 +2153,7 @@ function renderJobs() {
 
   const bottomInfo = document.getElementById('bottomSyncInfo');
   if (bottomInfo) {
-    bottomInfo.innerHTML = `🚢 <b>${appState.vesselName || '—'}</b> · Gọi chờ: <b>${calledList.length}</b> · Cập nhật: <b>${appState.lastSyncAt || '--:--'}</b>`;
+    bottomInfo.innerHTML = `🚢 <b>${appState.vesselName || '—'}</b> · Nội bộ TV · Gọi chờ: <b>${calledList.length}</b> · ${appState.lastSyncAt || '--:--'}`;
   }
 }
 
