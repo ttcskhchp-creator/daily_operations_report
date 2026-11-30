@@ -2749,6 +2749,61 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   background: rgba(217, 119, 6, 0.10);
   color: var(--amber);
 }
+
+/* ==================== INCLUDE NO-JOB TOGGLE (CÂN ĐỐI TƯ VẤN HÃNG) ==================== */
+.nojob-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  min-height: 29px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(124, 58, 237, 0.45);
+  background: rgba(124, 58, 237, 0.08);
+  color: var(--purple);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.nojob-toggle-pill:hover {
+  border-color: var(--purple);
+  background: rgba(124, 58, 237, 0.14);
+}
+.nojob-toggle-pill.active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.28);
+}
+.nojob-toggle-pill input {
+  width: 13px;
+  height: 13px;
+  min-height: auto;
+  margin: 0;
+  accent-color: #fff;
+  cursor: pointer;
+}
+.nojob-mode-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  margin-bottom: 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--purple);
+  border-left: 5px solid var(--purple);
+  background: rgba(124, 58, 237, 0.09);
+  font-size: 11.5px;
+}
+.nojob-mode-banner.show {
+  display: flex;
+}
+
 .bay-yard-pill.urgent {
   border-color: var(--red);
   background: rgba(220, 38, 38, 0.10);
@@ -3086,6 +3141,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <span class="badge" id="etdCountdownBadge">Còn —</span>
           </div>
           <div style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <label class="nojob-toggle-pill" id="lblIncludeNoJobRail" title="Mặc định trừ cont chưa có Job OM. Tích chọn để tính thêm vào tiến độ ETD &amp; các hầm nhằm cân đối tư vấn lại với hãng tàu.">
+              <input type="checkbox" id="chkIncludeNoJobRail" onchange="toggleIncludeNoJobInHolds(this.checked)">
+              <span id="txtIncludeNoJobRail">+ Chưa Job (0)</span>
+            </label>
             <span id="etdCriticalSummaryBadge" class="badge green">✅ Đang tính tiến độ ETD...</span>
             <button type="button" class="sm primary" onclick="openCriticalHoldsIn3D()" title="Mở thẳng các hầm trọng điểm trên màn hình 3D">🧊 Soi 3D Trọng điểm</button>
           </div>
@@ -3404,6 +3463,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <label class="hold3d-check" title="Hiển thị thêm container nhập đã dỡ (C)">
             <input type="checkbox" id="inline3dShowImpDone" onchange="onHold3DControlChange('showDischargedImp', this.checked)"> Nhập đã dỡ
           </label>
+          <label class="hold3d-check" id="lblIncludeNoJob3dInline" title="Mặc định ẩn cont chưa bắn Job OM. Tích chọn để hiển thị cả cont chưa có Job nhằm cân đối tư vấn hãng tàu.">
+            <input type="checkbox" id="chkIncludeNoJob3dInline" onchange="toggleIncludeNoJobInHolds(this.checked)"> <span id="txtIncludeNoJob3dInline">+ Chưa Job (0)</span>
+          </label>
         </div>
         <div class="hold3d-stage-wrap" id="inline3dStageWrap">
           <canvas class="hold3d-canvas" id="inline3dCanvas"></canvas>
@@ -3439,6 +3501,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div class="panel-head">
         <h3>🚢 Cấu trúc Hầm hàng Động (<span id="holdCountBadge" style="color:var(--cyan);">0 Hầm</span>) & Tiến độ Dỡ/Xếp</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <label class="nojob-toggle-pill" id="lblIncludeNoJobHolds" title="Mặc định ĐÃ TRỪ các cont chưa có Job OM để hiển thị đúng thực tế. Tích chọn để tính thêm cont chưa có Job nhằm cân đối &amp; tư vấn lại với hãng tàu.">
+            <input type="checkbox" id="chkIncludeNoJobHolds" onchange="toggleIncludeNoJobInHolds(this.checked)">
+            <span id="txtIncludeNoJobHolds">Tính thêm cont chưa Job (0)</span>
+          </label>
           <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;">
             Số hầm mục tiêu:
             <input id="desiredHoldCountInput" type="number" min="0" max="15" value="0" style="width:58px;min-height:30px;" title="Để 0 = Tự chia theo số Bay & chiều dài tàu">
@@ -3455,6 +3521,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
           💡 Mặc định chia chuẩn <b>2 bay lẻ + 1 bay chẵn = 1 Hầm</b> (<code>01-02-03</code>, <code>05-06-07</code>, <code>09-10-11</code>...). Chỉ đạo viên có thể sửa trực tiếp dãy số Bay ngay dưới mỗi thẻ Hầm (VD: <code>01, 02, 03</code>) rồi bấm <b>Lưu sơ đồ Hầm</b> lên Cloud. Bấm vào từng nút <b>Bay</b> để mở Popup sơ đồ <b>Row × Tier</b>.
         </div>
+        <div class="nojob-mode-banner" id="holdsNoJobModeBanner"></div>
         <div class="holds-grid" id="holdsOverviewGrid"></div>
       </div>
     </div>
@@ -3904,6 +3971,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </label>
       <label class="hold3d-check">
         <input type="checkbox" id="modal3dShowImpDone" onchange="onHold3DControlChange('showDischargedImp', this.checked)"> Nhập đã dỡ
+      </label>
+      <label class="hold3d-check" id="lblIncludeNoJob3dModal" title="Mặc định ẩn cont chưa bắn Job OM. Tích chọn để hiển thị cả cont chưa có Job nhằm cân đối tư vấn hãng tàu.">
+        <input type="checkbox" id="chkIncludeNoJob3dModal" onchange="toggleIncludeNoJobInHolds(this.checked)"> <span id="txtIncludeNoJob3dModal">+ Chưa Job (0)</span>
       </label>
     </div>
     <div class="hold3d-stage-wrap" id="modal3dStageWrap">
@@ -4563,6 +4633,7 @@ const state = {
   },
   draftCalibration: null, // { obsDraftF, obsDraftA, baseExpCnt, baseImpCnt, baseExpW, baseImpW, baseTrimMomentTm, updatedAt }
   setupCompleted: false,
+  includeNoJobInHolds: false, // Mặc định FALSE: trừ các cont chưa có Job OM để hiển thị đúng thực tế; bật TRUE khi cần cân đối tư vấn lại với hãng
   dismissedRecs: new Set(),
   shiftHistory: { recommendations: [], actions: [], notes: [] },
   hold3d: {
@@ -4985,6 +5056,9 @@ const CloudRepo = {
     state.isCustomHoldConfig = false;
     state.selectedBays = new Set();
     state.calledContainers.clear();
+    try {
+      state.includeNoJobInHolds = localStorage.getItem('tos_inc_nojob_v1_' + (sessionId || 'DEFAULT')) === '1';
+    } catch (e) { state.includeNoJobInHolds = false; }
     if (typeof AlertCarouselEngine !== 'undefined') {
       AlertCarouselEngine.pageIdx = 0;
       AlertCarouselEngine.allIssueKeys = new Set();
@@ -5832,6 +5906,117 @@ const UnifiedPoolBuilder = {
   }
 };
 
+function getOperationalExportPool(pool, includeNoJob = Boolean(state.includeNoJobInHolds)) {
+  if (includeNoJob) return pool || [];
+  return (pool || []).filter(c => c.jobStatus !== 'NO_JOB');
+}
+
+function toggleIncludeNoJobInHolds(flag) {
+  state.includeNoJobInHolds = Boolean(flag);
+  try {
+    localStorage.setItem('tos_inc_nojob_v1_' + (state.sessionId || 'DEFAULT'), state.includeNoJobInHolds ? '1' : '0');
+  } catch (e) {}
+  ShiftHistoryManager.logAction(
+    'CHẾ ĐỘ CHƯA JOB',
+    state.includeNoJobInHolds ? 'Bật tính thêm cont chưa có Job OM (cân đối tư vấn hãng)' : 'Tắt cont chưa có Job OM (chỉ hiện đúng thực tế có Job A/B/C)',
+    ''
+  );
+  renderAll();
+}
+
+function syncIncludeNoJobUI(pool) {
+  const noJobList = UnifiedPoolBuilder.getNoJobFromFinal(state, pool);
+  const cnt = noJobList.length;
+  const inc = Boolean(state.includeNoJobInHolds);
+
+  const pairs = [
+    ['chkIncludeNoJobHolds', 'lblIncludeNoJobHolds', 'txtIncludeNoJobHolds', inc ? `Đang tính gộp ${cnt} cont chưa Job` : `Tính thêm cont chưa Job (${cnt})`],
+    ['chkIncludeNoJobRail', 'lblIncludeNoJobRail', 'txtIncludeNoJobRail', inc ? `Gộp +${cnt} chưa Job` : `+ Chưa Job (${cnt})`],
+    ['chkIncludeNoJob3dInline', 'lblIncludeNoJob3dInline', 'txtIncludeNoJob3dInline', `+ Chưa Job (${cnt})`],
+    ['chkIncludeNoJob3dModal', 'lblIncludeNoJob3dModal', 'txtIncludeNoJob3dModal', `+ Chưa Job (${cnt})`]
+  ];
+  pairs.forEach(([chkId, lblId, txtId, labelText]) => {
+    const chk = document.getElementById(chkId);
+    const lbl = document.getElementById(lblId);
+    const txt = document.getElementById(txtId);
+    if (chk) chk.checked = inc;
+    if (txt) txt.textContent = labelText;
+    if (lbl) {
+      if (lbl.classList.contains('nojob-toggle-pill')) {
+        lbl.classList.toggle('active', inc);
+      } else {
+        lbl.style.borderColor = inc ? 'var(--purple)' : '';
+        lbl.style.background = inc ? 'rgba(124, 58, 237, 0.14)' : '';
+        lbl.style.color = inc ? 'var(--purple)' : '';
+      }
+    }
+  });
+
+  const banner = document.getElementById('holdsNoJobModeBanner');
+  if (banner) {
+    if (cnt > 0 && inc) {
+      const noJobW = noJobList.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+      banner.classList.add('show');
+      banner.innerHTML = `
+        <div>
+          <b style="color:var(--purple);">🧮 CHẾ ĐỘ TƯ VẤN HÃNG TÀU: Đang tính gộp thêm ${cnt} container CHƯA CÓ JOB OM (~${noJobW.toFixed(0)}T)</b> vào số lượng các Hầm, Bay, 3D và tiến độ ETD để cân đối kế hoạch xếp thêm với hãng.
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="sm" onclick="openExceptionModal('NO_JOB')">📋 Xem DS ${cnt} cont chưa Job</button>
+          <button type="button" class="sm primary" onclick="toggleIncludeNoJobInHolds(false)">✓ Quay về chỉ hiện thực tế (trừ chưa Job)</button>
+        </div>`;
+    } else {
+      banner.classList.remove('show');
+      banner.innerHTML = '';
+    }
+  }
+}
+
+function openHoldNoJobPopup(holdNo) {
+  const h = (state.holdConfig || []).find(x => x.hold === holdNo);
+  if (!h) return;
+  const cfg = getLiveVesselCfg();
+  const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+  const baySet = new Set(h.bays || []);
+  const list = pool.filter(c => {
+    if (c.jobStatus !== 'NO_JOB') return false;
+    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos || c.origPlannedPos, cfg.deck_tier_min);
+    return p && baySet.has(p.bay);
+  });
+  const titleEl = document.getElementById('exceptionModalTitle');
+  const bodyEl = document.getElementById('exceptionModalBody');
+  if (!titleEl || !bodyEl) return;
+
+  const totalW = list.reduce((s, x) => s + (Number(x.weight) || 0), 0);
+  titleEl.textContent = `⚠️ ${h.label} (Bay ${h.bays.join(', ')}) — ${list.length} cont Final CHƯA CÓ JOB OM (~${totalW.toFixed(1)}T)`;
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:rgba(124,58,237,0.08);border:1px solid var(--purple);margin-bottom:9px;font-size:11.5px;">
+      <span>Các container dưới đây nằm trong <b>Final Loading List</b> (dự kiến thuộc ${h.label}) nhưng <b>chưa được bắn Job (A/B/C) trên OM</b>.</span>
+      <button type="button" class="sm ${state.includeNoJobInHolds ? '' : 'primary'}" onclick="toggleIncludeNoJobInHolds(${!state.includeNoJobInHolds});closeModal('exceptionModal');">
+        ${state.includeNoJobInHolds ? '✓ Tắt gộp (chỉ xem thực tế có Job)' : '🧮 Bật tính gộp vào Hầm & ETD để tư vấn hãng'}
+      </button>
+    </div>
+    <div class="table-wrap" style="max-height:380px;">
+      <table>
+        <thead><tr><th>#</th><th>Số Container</th><th>Size / ISO</th><th>POD</th><th>TL (T)</th><th>Bãi / Vị trí</th><th>Vị trí .ASC</th><th>Thanh lý HQ</th></tr></thead>
+        <tbody>
+          ${list.map((x, i) => `<tr>
+            <td>${i + 1}</td>
+            <td><b>${x.cntr}</b>${x.inst ? ` <span class="badge amber">${x.inst}</span>` : ''}</td>
+            <td>${x.size || '—'} ${x.iso ? `(${x.iso})` : ''}</td>
+            <td><span class="badge">${x.pod || '—'}</span></td>
+            <td><b>${(Number(x.weight) || 0).toFixed(2)}</b></td>
+            <td>${x.isOffDock ? `<span class="badge amber">🚛 ${x.transferPort}</span>` : `<span class="badge green">TV</span> <b>${x.yardPos || '---'}</b>`}</td>
+            <td><b>${x.origPlannedPos || x.plannedPos || '---'}</b></td>
+            <td>${x.customs ? '<span class="badge green">Đã TL</span>' : '<span class="badge red">Chưa TL</span>'}</td>
+          </tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">Không có container nào chưa có Job trong hầm này.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('exceptionModal').classList.add('open');
+}
+
+
 const AscSlotReconciler = {
   getBayBlockMeta(bayStr, holdConfig) {
     const bNum = parseInt(bayStr, 10);
@@ -5981,7 +6166,9 @@ const AscSlotReconciler = {
       }
     });
 
+    const includeNoJobRec = Boolean(st.includeNoJobInHolds);
     list.forEach(c => {
+      if (!includeNoJobRec && c.jobStatus === 'NO_JOB') return;
       const p = DataAdapters.parsePos6(c.actualPos || c.origPlannedPos, effDeckMin);
       if (!p) return;
       const meta = this.getBayBlockMeta(p.bay, holdConfig);
@@ -6052,8 +6239,8 @@ const AscSlotReconciler = {
     });
     st._closedHatchHoldSet = closedHoldSet;
 
-    // 3. Phân loại các cont Xuất còn lại (A/B/NO_JOB): giữ nguyên vị trí hợp lệ vs cần gán vị trí MỚI
-    const remainingExports = list.filter(c => c.jobStatus !== 'C');
+    // 3. Phân loại các cont Xuất còn lại (mặc định chỉ A/B; tính thêm NO_JOB khi bật chế độ tư vấn hãng)
+    const remainingExports = list.filter(c => c.jobStatus !== 'C' && (includeNoJobRec || c.jobStatus !== 'NO_JOB'));
     const keptValidSlots = new Set();
     const needsReassign = [];
 
@@ -8022,12 +8209,14 @@ const CraneEngine = {
       .filter(m => m.moves > 0 || (st.cranes || []).some(c => c.id === m.id && c.active))
       .sort((a, b) => a.moves - b.moves);
 
+    const opsPoolForHp = getOperationalExportPool(pool, Boolean(st.includeNoJobInHolds));
     const holdProgress = {};
     (st.holdConfig || []).forEach(h => {
-      const inH = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && h.bays.includes(p.bay); });
+      const inH = opsPoolForHp.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && h.bays.includes(p.bay); });
       const doneC = inH.filter(c => c.jobStatus === 'C').length;
       const readyB = inH.filter(c => c.jobStatus === 'B').length;
-      holdProgress[h.hold] = { total: inH.length, doneC, readyB, pct: inH.length ? Math.round((doneC / inH.length) * 100) : 0 };
+      const noJobInH = (pool || []).filter(c => c.jobStatus === 'NO_JOB' && (() => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && h.bays.includes(p.bay); })()).length;
+      holdProgress[h.hold] = { total: inH.length, doneC, readyB, noJobInH, pct: inH.length ? Math.round((doneC / inH.length) * 100) : 100 };
     });
 
     // ===== GỢI Ý CHUYỂN HẦM TUÂN THỦ LUẬT RAY VẬT LÝ (THƯỢNG LƯU -> HẠ LƯU, KHÔNG VƯỢT MẶT CẨU KHÁC) =====
@@ -8432,7 +8621,8 @@ const HatchContinuityEngine = {
     const alerts = [];
     (st.holdConfig || []).forEach(h => {
       const imp = holdImportStats[h.hold] || { remain: 0 };
-      const expInHold = (pool || []).filter(c => {
+      const opsPoolHatch = getOperationalExportPool(pool, Boolean(st.includeNoJobInHolds));
+      const expInHold = opsPoolHatch.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMin);
         return p && (h.bays || []).includes(p.bay);
       });
@@ -8621,7 +8811,8 @@ const OffDockFleetAndQcEngine = {
 
     (st.holdConfig || []).forEach(h => {
       const baySet = new Set(h.bays || []);
-      const expInH = (pool || []).filter(c => {
+      const opsPoolFleet = getOperationalExportPool(pool, Boolean(st.includeNoJobInHolds));
+      const expInH = opsPoolFleet.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMin);
         return p && baySet.has(p.bay);
       });
@@ -9112,7 +9303,8 @@ const EtdPaceEngine = {
       const impDone = impInH.filter(j => j.status === 'C').length;
       const impRem = impInH.length - impDone;
 
-      const expInH = (pool || []).filter(c => {
+      const opsPoolEtd = getOperationalExportPool(pool, Boolean(st.includeNoJobInHolds));
+      const expInH = opsPoolEtd.filter(c => {
         const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos);
         return p && baySet.has(p.bay);
       });
@@ -9141,8 +9333,9 @@ const EtdPaceEngine = {
       };
     });
 
-    // Bổ sung cont chưa có vị trí bay vào tổng tồn toàn tàu để không bỏ sót
-    const unmappedRem = (pool || []).filter(c => c.jobStatus !== 'C' && !DataAdapters.parsePos6(c.actualPos || c.plannedPos)).length;
+    // Bổ sung cont chưa có vị trí bay vào tổng tồn toàn tàu để không bỏ sót (theo đúng chế độ có/không tính chưa Job)
+    const opsPoolEtdAll = getOperationalExportPool(pool, Boolean(st.includeNoJobInHolds));
+    const unmappedRem = opsPoolEtdAll.filter(c => c.jobStatus !== 'C' && !DataAdapters.parsePos6(c.actualPos || c.plannedPos)).length;
     const vesselTotalRem = totalShipRem + unmappedRem;
 
     // 2. XÁC ĐỊNH CHÍNH XÁC TÀU ĐÃ RỜI CẦU HAY CHƯA (KHÔNG BAO GIỜ BÁO "QUÁ ETD" KHI TÀU ĐÃ RỜI!)
@@ -11393,8 +11586,17 @@ function renderHoldsAndChase() {
   chaseFilter.value = holds.some(h => String(h.hold) === prevVal) ? prevVal : 'ALL';
 
   const deckTierMinOv = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+  const incNoJob = Boolean(state.includeNoJobInHolds);
+  const opsPool = getOperationalExportPool(pool, incNoJob);
+  syncIncludeNoJobUI(pool);
+
   document.getElementById('holdsOverviewGrid').innerHTML = holds.map(h => {
-    const expInH = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && h.bays.includes(p.bay); });
+    const expInH = opsPool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && h.bays.includes(p.bay); });
+    const expNoJobInH = pool.filter(c => {
+      if (c.jobStatus !== 'NO_JOB') return false;
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos || c.origPlannedPos, deckTierMinOv);
+      return p && h.bays.includes(p.bay);
+    }).length;
     const expDone = expInH.filter(c => c.jobStatus === 'C').length;
     const expReadyB = expInH.filter(c => c.jobStatus === 'B').length;
     const expHoldA = expInH.filter(c => c.jobStatus === 'A').length;
@@ -11438,8 +11640,8 @@ function renderHoldsAndChase() {
             <span>Nhập: <b style="color:var(--cyan)">${impDone}/${impInH.length}</b></span>
             <span>${impRem === 0 ? '<b style="color:var(--green)">✓ Sạch nhập</b>' : `Còn <b style="color:var(--ink)">${impRem}</b> (Hầm: <b>${impUnderRem}</b> · Boong: <b>${impDeckRem}</b>)`}</span>
           </div>
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
-            <span>Xuất: <b style="color:var(--green)">${expDone}/${expInH.length}</b> (${expPct}%)</span>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;align-items:center;">
+            <span>Xuất: <b style="color:var(--green)">${expDone}/${expInH.length}</b> (${expPct}%)${expNoJobInH > 0 ? ` <span class="badge purple" style="cursor:pointer;font-size:9px;padding:1px 5px;" onclick="openHoldNoJobPopup(${h.hold})" title="${incNoJob ? 'Đang tính gộp các cont chưa bắn Job OM vào hầm này (bấm xem danh sách)' : 'Đã trừ các cont chưa bắn Job OM khỏi hầm này để đúng thực tế (bấm xem danh sách hoặc tích bật tính thêm ở trên)'}">${incNoJob ? `gồm ${expNoJobInH} chưa job` : `+${expNoJobInH} chưa job`}</span>` : ''}</span>
             <span>${expRem === 0 ? (expInH.length ? '<b style="color:var(--green)">✓ Xong xuất</b>' : 'Còn 0') : `Còn <b style="color:var(--ink)">${expRem}</b> (Hầm: <b>${expUnderRem}</b> · Boong: <b>${expDeckRem}</b>)`}</span>
           </div>
         </div>
@@ -11452,9 +11654,9 @@ function renderHoldsAndChase() {
             const bImpRem = bImp.filter(j => j.status === 'A' || j.status === 'B').length;
             const bImpPct = bImp.length ? Math.round((bImpDone / bImp.length) * 100) : 100;
 
-            const bExp = pool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos); return p && p.bay === b; });
+            const bExp = opsPool.filter(c => { const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, deckTierMinOv); return p && p.bay === b; });
             const bExpDone = bExp.filter(c => c.jobStatus === 'C').length;
-            const bExpRem = bExp.filter(c => c.jobStatus === 'A' || c.jobStatus === 'B').length;
+            const bExpRem = bExp.filter(c => c.jobStatus !== 'C').length;
             const bExpPct = bExp.length ? Math.round((bExpDone / bExp.length) * 100) : 0;
 
             return `<div class="bay-chip-card ${state.selectedBays.has(b) ? 'selected' : ''}" onclick="openBayPopup('${b}')" title="Bấm xem Sơ đồ & Chi tiết Nhập/Xuất Bay ${b}">
@@ -11561,7 +11763,7 @@ function openBayPopup(bay) {
   const effDeckMin = Math.max(60, parseInt(cfg.deck_tier_min, 10) || 80);
   const cfgHoldMax = Math.max(2, parseInt(cfg.hold_max_tier, 10) || 12);
   const maxRowAllowed = DataAdapters.getMaxPlausibleRow(cfg.beam_m);
-  const pool = UnifiedPoolBuilder.build(state, effDeckMin);
+  const pool = getOperationalExportPool(UnifiedPoolBuilder.build(state, effDeckMin));
   const holdNo = HoldLayoutEngine.getHoldByBay(bay, state.holdConfig);
   const holdObj = (state.holdConfig || []).find(h => h.hold === holdNo);
   const holdBays = holdObj ? holdObj.bays : [bay];
@@ -11857,14 +12059,20 @@ function openHoldDetailPopup(holdNo) {
   const impList = Array.from(impMap.values());
   const impRem = impList.filter(x => x.status === 'A' || x.status === 'B').length;
 
-  const expList = pool.filter(c => {
-    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos);
+  const opsPoolHd = getOperationalExportPool(pool);
+  const expList = opsPoolHd.filter(c => {
+    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, cfg.deck_tier_min);
     return p && baySet.has(p.bay);
   });
-  const expRem = expList.filter(x => x.jobStatus === 'A' || x.jobStatus === 'B').length;
+  const expNoJobHold = pool.filter(c => {
+    if (c.jobStatus !== 'NO_JOB') return false;
+    const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos || c.origPlannedPos, cfg.deck_tier_min);
+    return p && baySet.has(p.bay);
+  }).length;
+  const expRem = expList.filter(x => x.jobStatus !== 'C').length;
 
   document.getElementById('exceptionModalTitle').textContent =
-    `🚢 Chi tiết ${h.label} (Bay ${h.bays.join(', ')}) · Nhập còn ${impRem}/${impList.length} · Xuất còn ${expRem}/${expList.length}`;
+    `🚢 Chi tiết ${h.label} (Bay ${h.bays.join(', ')}) · Nhập còn ${impRem}/${impList.length} · Xuất còn ${expRem}/${expList.length}${expNoJobHold ? (state.includeNoJobInHolds ? ` (gồm ${expNoJobHold} chưa Job)` : ` (đã trừ ${expNoJobHold} chưa Job)`) : ''}`;
   document.getElementById('exceptionModalBody').innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px;">
       <div>
@@ -12620,10 +12828,10 @@ function classifyCargoTypes(item) {
   const f = item.instFlags || DataAdapters.parseInstructionFlags(inst);
   const types = [];
   if (f.isReefer || iso.includes('R') || /RF|RH|REEF/.test(sz)) types.push('RF');
-  if (f.isDanger || / DG |IMDG|DANGER/.test(inst)) types.push('DG');
-  if (f.isOog || / OOG | OH | OG | AK /.test(inst)) types.push('OOG');
-  if (iso.includes('U') || / OT |OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
-  if (iso.includes('P') || / FR |FLAT/.test(sz + ' ' + inst)) types.push('FR');
+  if (f.isDanger || /DG|IMDG|DANGER/.test(inst)) types.push('DG');
+  if (f.isOog || /OOG|OH|OG|AK/.test(inst)) types.push('OOG');
+  if (iso.includes('U') || /OT|OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
+  if (iso.includes('P') || /FR|FLAT/.test(sz + ' ' + inst)) types.push('FR');
   if (types.length === 0) types.push('GP');
   return types;
 }
@@ -12675,7 +12883,7 @@ function getFilteredCallablePool(pool) {
   const scope = document.getElementById('callableScopeFilter')?.value || 'READY_B';
   return (pool || []).filter(c => {
     if (scope === 'READY_B') return c.jobStatus === 'B' && !c.instFlags?.isStandby;
-    if (scope === 'REMAIN_BA') return c.jobStatus === 'B' || c.jobStatus === 'A' || c.jobStatus === 'NO_JOB';
+    if (scope === 'REMAIN_BA') return c.jobStatus === 'B' || c.jobStatus === 'A' || (Boolean(state.includeNoJobInHolds) && c.jobStatus === 'NO_JOB');
     return true;
   });
 }
@@ -14299,6 +14507,10 @@ const BayDemandSummaryEngine = {
 function openBayDemandSummaryModal(preCraneFilter = '') {
   const modal = document.getElementById('bayDemandSummaryModal');
   if (!modal) return;
+  const scopeSel = document.getElementById('bayDemScope');
+  if (scopeSel) {
+    scopeSel.value = state.includeNoJobInHolds ? 'ALL_UNLOADED' : 'REMAIN_BA';
+  }
   const craneSel = document.getElementById('bayDemCrane');
   if (craneSel) {
     const prevVal = preCraneFilter || craneSel.value || 'ALL';
@@ -15988,8 +16200,11 @@ function renderAll() {
   const expRem = bReady + aHold;
   const noJob = UnifiedPoolBuilder.getNoJobFromFinal(state, pool).length;
   const cancelCnt = UnifiedPoolBuilder.getCancelledList(state).length;
-  document.getElementById('kpiExportPool').textContent =
-    `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${expRem} (${bReady}B/${aHold}A/${cDone}C)`;
+  const expRemShown = state.includeNoJobInHolds ? (expRem + noJob) : expRem;
+  document.getElementById('kpiExportPool').textContent = state.includeNoJobInHolds
+    ? `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${expRemShown} (${bReady}B/${aHold}A/+${noJob} chưa job/${cDone}C)`
+    : `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${expRem} (${bReady}B/${aHold}A/${cDone}C)`;
+  syncIncludeNoJobUI(pool);
 
   recalcDraftLive();
   renderHorizontalShipRailCard();
@@ -16050,9 +16265,13 @@ async function refreshAdvisoryCardsLive(pullCloud = true, manualClick = false) {
     const bReady = pool.filter(c => c.jobStatus === 'B').length;
     const aHold = pool.filter(c => c.jobStatus === 'A').length;
     const kpiPoolEl = document.getElementById('kpiExportPool');
+    const noJob1m = UnifiedPoolBuilder.getNoJobFromFinal(state, pool).length;
     if (kpiPoolEl) {
-      kpiPoolEl.textContent = `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${bReady + aHold} (${bReady}B/${aHold}A/${cDone}C)`;
+      kpiPoolEl.textContent = state.includeNoJobInHolds
+        ? `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${bReady + aHold + noJob1m} (${bReady}B/${aHold}A/+${noJob1m} chưa job/${cDone}C)`
+        : `Nhập còn ${impRem}/${impJobsAll.length} · Xuất còn ${bReady + aHold} (${bReady}B/${aHold}A/${cDone}C)`;
     }
+    syncIncludeNoJobUI(pool);
 
     // Reload toàn bộ các thẻ khuyến nghị & cảnh báo theo dữ liệu mới nhất + mốc giờ tròn vừa kết thúc
     recalcDraftLive();
@@ -16678,7 +16897,7 @@ const Hold3DEngine = {
     const maxHoldTier = Math.max(cfgHoldMaxQ, 16);
     const maxRowAllowed = DataAdapters.getMaxPlausibleRow(cfg.beam_m);
     const holds = state.holdConfig || [];
-    const pool = UnifiedPoolBuilder.build(state, effDeckMin);
+    const pool = getOperationalExportPool(UnifiedPoolBuilder.build(state, effDeckMin));
     const impJobs = (state.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
     const activeCranes = CraneRailOrder.sortCranesOnRail((state.cranes || []).filter(c => c.active));
 
@@ -16743,7 +16962,8 @@ const Hold3DEngine = {
       };
     }
 
-    const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+    const fullPool3d = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+    const pool = getOperationalExportPool(fullPool3d);
     const impJobsAll = (state.liveJobs || []).filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
     const activeCranes = CraneRailOrder.sortCranesOnRail((state.cranes || []).filter(c => c.active));
 
@@ -16861,8 +17081,8 @@ const Hold3DEngine = {
         });
       });
 
-      // Chặn vẽ lại bóng ASC cũ của cont đã được xếp C chỗ khác hoặc đã tự tính gán sang vị trí mới!
-      const handledPoolCntrs = new Set(pool.map(c => UnifiedPoolBuilder.normCntr(c.cntr)).filter(Boolean));
+      // Chặn vẽ lại bóng ASC cũ của cont đã xếp C, đã gán vị trí mới, hoặc cont NO_JOB đang được trừ ra!
+      const handledPoolCntrs = new Set(fullPool3d.map(c => UnifiedPoolBuilder.normCntr(c.cntr)).filter(Boolean));
       const cancelledCntrs3d = new Set(UnifiedPoolBuilder.getCancelledList(state).map(f => UnifiedPoolBuilder.normCntr(f.cntr)).filter(Boolean));
       const holdHasClosedHatch = Boolean(state._closedHatchHoldSet && state._closedHatchHoldSet.has(h.hold));
 
