@@ -2467,6 +2467,7 @@ function setFilterDrawerOpen(open) {
     btn.classList.toggle('open', appState.drawerOpen);
     btn.textContent = appState.drawerOpen ? '▲ Gọn' : '▼ Lọc';
   }
+  if (!appState.drawerOpen) blurActiveControl();
 }
 
 function toggleFilterDrawer() {
@@ -2834,9 +2835,13 @@ const BackgroundAudioKeeper = {
 
 const AlertEngine = {
   mediaUnlocked: false,
+  speechSynthUnlocked: false,
   speakSeq: 0,
   cachedVoices: [],
   speechTimer: null,
+  _cancelPendingSpeech: null,
+  onlineTtsFailCount: 0,
+  onlineTtsCooldownUntil: 0,
 
   initVoices() {
     if (!('speechSynthesis' in window)) return;
@@ -2851,14 +2856,22 @@ const AlertEngine = {
   },
 
   pickVietnameseFemaleVoice() {
-    const voices = (this.cachedVoices && this.cachedVoices.length)
-      ? this.cachedVoices
-      : (window.speechSynthesis && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : []);
+    let voices = [];
+    try {
+      const live = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+      if (live && live.length) {
+        this.cachedVoices = live;
+        voices = live;
+      } else if (this.cachedVoices && this.cachedVoices.length) {
+        voices = this.cachedVoices;
+      }
+    } catch (e) {}
     if (!voices || !voices.length) return null;
+
     const viVoices = voices.filter(v => {
       const lang = String(v.lang || '').toLowerCase();
       const name = String(v.name || '').toLowerCase();
-      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|linh/.test(name);
+      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|\blinh\b/.test(name);
     });
     if (!viVoices.length) return null;
 
@@ -2867,10 +2880,10 @@ const AlertEngine = {
       const lang = String(v.lang || '').toLowerCase();
       let score = 0;
       if (lang === 'vi-vn' || lang === 'vi_vn') score += 15;
-      if (/hoai\s*my|hoài\s*my|linh|lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
+      if (/hoai\s*my|hoài\s*my|\blinh\b|lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
       if (/google/.test(name)) score += 25;
       if (/natural|online|enhanced|premium/.test(name)) score += 15;
-      if (/nam\s*minh|namminh|male|nam|vid/.test(name)) score -= 120;
+      if (/nam\s*minh|namminh|\bmale\b|\bnam\b|vid/.test(name)) score -= 120;
       return score;
     };
 
@@ -2882,16 +2895,25 @@ const AlertEngine = {
     WavBank.init();
     this.ensureAudioCtx();
     this.initVoices();
+
+    // 1. Mở khóa thẻ <audio> an toàn (tuyệt đối không pause đè âm thanh thật đang phát)
     ['ttsAudioPlayer', 'bellAudioPlayer'].forEach(id => {
       const el = document.getElementById(id);
       if (!el || el.dataset.unlocked === '1') return;
+      if (el.src && el.src !== SILENT_WAV_URI && !el.paused) {
+        el.dataset.unlocked = '1';
+        this.mediaUnlocked = true;
+        return;
+      }
       try {
         el.muted = true;
         el.src = SILENT_WAV_URI;
         const p = el.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
-            el.pause();
+            if (el.src === SILENT_WAV_URI) {
+              el.pause();
+            }
             el.muted = false;
             el.dataset.unlocked = '1';
             this.mediaUnlocked = true;
@@ -2903,6 +2925,21 @@ const AlertEngine = {
         }
       } catch (e) {}
     });
+
+    // 2. Mở khóa Web SpeechSynthesis ngay trong cử chỉ chạm (bắt buộc trên iOS Safari / Android WebView)
+    if (!this.speechSynthUnlocked && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.resume();
+        if (!window.speechSynthesis.speaking) {
+          const warm = new SpeechSynthesisUtterance(' ');
+          warm.lang = 'vi-VN';
+          warm.volume = 0;
+          warm.rate = 2;
+          window.speechSynthesis.speak(warm);
+        }
+        this.speechSynthUnlocked = true;
+      } catch (e) {}
+    }
   },
 
   playWavBell(url, fallbackFn) {
@@ -2929,6 +2966,7 @@ const AlertEngine = {
         fin();
       };
       try {
+        bellEl.dataset.unlocked = '1';
         bellEl.muted = false;
         bellEl.volume = 1.0;
         bellEl.src = url;
@@ -3025,11 +3063,17 @@ const AlertEngine = {
       clearTimeout(this.speechTimer);
       this.speechTimer = null;
     }
+    if (typeof this._cancelPendingSpeech === 'function') {
+      const cancelFn = this._cancelPendingSpeech;
+      this._cancelPendingSpeech = null;
+      try { cancelFn(); } catch (e) {}
+    }
     const audioEl = document.getElementById('ttsAudioPlayer');
     if (audioEl) {
       try {
         audioEl.onended = null;
         audioEl.onerror = null;
+        audioEl.onplaying = null;
         audioEl.pause();
       } catch (e) {}
     }
@@ -3071,32 +3115,36 @@ const AlertEngine = {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
+        if (this._cancelPendingSpeech === cancelSelf) this._cancelPendingSpeech = null;
         audioEl.onended = null;
         audioEl.onerror = null;
         audioEl.onplaying = null;
         resolve(ok);
       };
 
+      const cancelSelf = () => finish(false);
+      this._cancelPendingSpeech = cancelSelf;
+
       const tryNext = () => {
         if (seqId !== this.speakSeq) return finish(false);
         if (urlIdx >= urls.length) return finish(false);
         const targetUrl = urls[urlIdx++];
         if (timer) clearTimeout(timer);
-        // Nếu sau 4 giây không tải/phát được thì chuyển nguồn dự phòng ngay
+        // Rút ngắn timeout xuống 2.8s để nếu Google TTS bị giới hạn thì chuyển ngay sang giọng máy không bị treo im
         timer = setTimeout(() => {
           try { audioEl.pause(); } catch (e) {}
           tryNext();
-        }, 4200);
+        }, 2800);
 
         audioEl.onplaying = () => {
           if (timer) clearTimeout(timer);
-          // Khi đã bắt đầu phát thì cho phép thời gian đọc đủ dài (tối đa 18s/đoạn)
           timer = setTimeout(() => finish(true), 18000);
         };
         audioEl.onended = () => finish(true);
         audioEl.onerror = () => tryNext();
 
         try {
+          audioEl.dataset.unlocked = '1';
           audioEl.muted = false;
           audioEl.volume = 1.0;
           audioEl.playbackRate = 0.86;
@@ -3117,32 +3165,61 @@ const AlertEngine = {
   speakLocalVietnameseFemale(text, seqId) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window) || !text) return resolve(false);
+      if (seqId !== this.speakSeq) return resolve(false);
+
       const viFemale = this.pickVietnameseFemaleVoice();
-      // Tuyệt đối không đọc bằng giọng tiếng Anh nếu máy không có giọng Tiếng Việt!
-      if (!viFemale) return resolve(false);
+      let done = false;
+      let tmr = null;
+      let resumeTick = null;
+
+      const fin = (ok) => {
+        if (done) return;
+        done = true;
+        if (tmr) clearTimeout(tmr);
+        if (resumeTick) clearInterval(resumeTick);
+        if (this._cancelPendingSpeech === cancelSelf) this._cancelPendingSpeech = null;
+        resolve(ok);
+      };
+      const cancelSelf = () => fin(false);
+      this._cancelPendingSpeech = cancelSelf;
+
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'vi-VN';
-        utter.voice = viFemale;
-        utter.rate = 0.84;
-        utter.pitch = 1.08;
-        utter.volume = 1.0;
-        let done = false;
-        const fin = (ok) => {
-          if (done) return;
-          done = true;
-          clearTimeout(tmr);
-          resolve(ok);
-        };
-        const tmr = setTimeout(() => fin(true), 16000);
-        utter.onend = () => fin(true);
-        utter.onerror = () => fin(false);
-        if (seqId !== this.speakSeq) return fin(false);
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        resolve(false);
-      }
+      } catch (e) {}
+
+      // Chờ 60ms sau cancel() để tránh lỗi nuốt câu trên Chrome/Android
+      setTimeout(() => {
+        if (done || seqId !== this.speakSeq) return fin(false);
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'vi-VN';
+          if (viFemale) utter.voice = viFemale;
+          utter.rate = 0.85;
+          utter.pitch = 1.06;
+          utter.volume = 1.0;
+
+          const estMs = Math.max(9000, Math.min(20000, text.length * 145));
+          tmr = setTimeout(() => fin(true), estMs);
+          // Khắc phục lỗi Chrome tự pause giọng sau ~10-15s
+          resumeTick = setInterval(() => {
+            try {
+              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            } catch (e) {}
+          }, 4000);
+
+          utter.onend = () => fin(true);
+          utter.onerror = (ev) => {
+            const errType = String(ev?.error || '').toLowerCase();
+            if (errType === 'interrupted' || errType === 'canceled') fin(false);
+            else fin(false);
+          };
+
+          try { window.speechSynthesis.resume(); } catch (e) {}
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          fin(false);
+        }
+      }, 60);
     });
   },
 
@@ -3152,9 +3229,10 @@ const AlertEngine = {
     this.stopSpeaking();
     const mySeq = this.speakSeq;
 
-    // Ưu tiên 1: Giọng nữ Tiếng Việt chuẩn trực tuyến (100% tiếng Việt giọng nữ trên mọi Android / iPhone / PC)
+    // Ưu tiên 1: Giọng nữ Tiếng Việt trực tuyến (tự tạm nghỉ 3 phút nếu Google TTS chặn/lỗi liên tiếp để không bị trễ 6s)
     const audioEl = document.getElementById('ttsAudioPlayer');
-    if (audioEl) {
+    const canTryOnline = Boolean(audioEl && navigator.onLine !== false && Date.now() >= this.onlineTtsCooldownUntil);
+    if (canTryOnline) {
       const chunks = this.splitTextForTts(clean, 155);
       let allOk = true;
       for (const ch of chunks) {
@@ -3165,15 +3243,24 @@ const AlertEngine = {
           break;
         }
       }
-      if (allOk) return true;
+      if (allOk) {
+        this.onlineTtsFailCount = 0;
+        return true;
+      }
+      if (mySeq === this.speakSeq) {
+        this.onlineTtsFailCount++;
+        if (this.onlineTtsFailCount >= 2) {
+          this.onlineTtsCooldownUntil = Date.now() + 3 * 60000;
+        }
+      }
     }
 
     if (mySeq !== this.speakSeq) return false;
 
-    // Ưu tiên 2: Dự phòng giọng nữ Tiếng Việt cài sẵn trên máy (Linh / Hoài My / Google Tiếng Việt)
+    // Ưu tiên 2: Giọng nữ Tiếng Việt trên thiết bị (hỗ trợ cả Android/iOS khi getVoices() trả về rỗng)
     const localOk = await this.speakLocalVietnameseFemale(clean, mySeq);
     if (!localOk && !opts.silentWarn) {
-      showToast('⚠️ Hãy bấm "BẬT CHUÔNG & PHÁT NGẦM" hoặc bật mạng để phát giọng nữ Tiếng Việt!');
+      showToast('⚠️ Hãy bấm "🔔 Nhận lệnh" hoặc kiểm tra âm lượng loa điện thoại để nghe đọc!');
     }
     return localOk;
   },
@@ -3237,7 +3324,6 @@ const AlertEngine = {
     } else if (mode === 'PHONE') {
       this.playPhoneRing();
     } else {
-      // VOICE_BELL: Chuông điện thoại + giọng nữ Tiếng Việt đọc rõ lệnh
       this.playPhoneRing();
       if (!isRepeat || newItems.length <= 2) {
         if (this.speechTimer) clearTimeout(this.speechTimer);
@@ -3277,6 +3363,16 @@ function smoothScrollToCard(card) {
   }
 }
 
+function blurActiveControl() {
+  try {
+    const ae = document.activeElement;
+    if (ae && typeof ae.blur === 'function' && ae !== document.body) {
+      ae.blur();
+    }
+  } catch (e) {}
+}
+
+// Dùng cho tự động CUỘN màn hình (chỉ chặn khi modal/drawer mở hoặc ô nhập ĐANG HIỂN THỊ được focus)
 function isAnyModalOrInputBlocking() {
   if (
     appState.drawerOpen ||
@@ -3286,8 +3382,21 @@ function isAnyModalOrInputBlocking() {
     document.getElementById('truckCancelModal')?.classList.contains('open')
   ) return true;
   const ae = document.activeElement;
-  if (ae && (ae.id === 'searchInput' || ae.id === 'driverMsgInput' || ae.id === 'inpStartupTruckNo' || ae.tagName === 'SELECT')) return true;
+  if (
+    ae &&
+    ae.offsetParent !== null &&
+    (ae.id === 'searchInput' || ae.id === 'driverMsgInput' || ae.id === 'inpStartupTruckNo')
+  ) return true;
   return false;
+}
+
+// Dùng riêng cho ĐỌC LOA TỰ ĐỘNG (chỉ tạm nghỉ khi modal chọn tàu / nhận lệnh / hủy lệnh đang mở — KHÔNG bị treo bởi <select> giữ focus!)
+function isVoiceReadingBlocked() {
+  return Boolean(
+    document.getElementById('driverStartupModal')?.classList.contains('open') ||
+    document.getElementById('truckClaimModal')?.classList.contains('open') ||
+    document.getElementById('truckCancelModal')?.classList.contains('open')
+  );
 }
 
 const CircularAnnouncer = {
@@ -3297,6 +3406,7 @@ const CircularAnnouncer = {
   cursorIdx: 0,
   gapTimer: null,
   priorityCntrs: [],
+  lastActivityTs: 0,
 
   getQueue() {
     const pool = buildMergedPool();
@@ -3334,6 +3444,8 @@ const CircularAnnouncer = {
   start(withFreshBell = true) {
     if (!appState.alertsArmed) return;
     this.running = true;
+    this.speakingNow = false;
+    this.lastActivityTs = Date.now();
     this.runToken++;
     if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
     BackgroundAudioKeeper.start();
@@ -3354,6 +3466,8 @@ const CircularAnnouncer = {
     AlertEngine.unlockMedia();
     if (!appState.alertsArmed) return;
     this.running = true;
+    this.speakingNow = false;
+    this.lastActivityTs = Date.now();
     this.runToken++;
     if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = null; }
     AlertEngine.stopSpeaking();
@@ -3445,11 +3559,12 @@ const CircularAnnouncer = {
 
   async step(token, isFreshAlert = false) {
     if (!this.running || token !== this.runToken || !appState.alertsArmed) return;
+    this.lastActivityTs = Date.now();
 
-    if (isAnyModalOrInputBlocking()) {
+    if (isVoiceReadingBlocked()) {
       this.speakingNow = false;
       this.updateBarUI();
-      this.gapTimer = setTimeout(() => this.step(token, isFreshAlert), 1500);
+      this.gapTimer = setTimeout(() => this.step(token, isFreshAlert), 1200);
       return;
     }
 
@@ -3459,7 +3574,7 @@ const CircularAnnouncer = {
       this.cursorIdx = 0;
       this.updateBarUI(null, 0, 0);
       BackgroundAudioKeeper.updateMediaSession(null);
-      this.gapTimer = setTimeout(() => this.step(token, false), 4500);
+      this.gapTimer = setTimeout(() => this.step(token, false), 3500);
       return;
     }
 
@@ -3476,28 +3591,35 @@ const CircularAnnouncer = {
     this.cursorIdx = (pickedIdx + 1) % total;
 
     this.speakingNow = true;
+    this.lastActivityTs = Date.now();
     if (appState.viewTab === 'CALLED') {
       this.applySpotlight(item, displayIdx, total, '🔊 ĐANG ĐỌC LỆNH');
     }
     this.updateBarUI(item, displayIdx, total);
     BackgroundAudioKeeper.updateMediaSession(item, displayIdx, total);
 
-    // Mặc định cố định: Chuông báo + Giọng nữ Tiếng Việt đọc chậm rãi từng lệnh
-    if (isFreshAlert || displayIdx === 1) {
-      AlertEngine.vibrateUrgent();
-      await AlertEngine.playPhoneRing();
-    } else {
-      await AlertEngine.playSoftBell();
+    try {
+      if (isFreshAlert || displayIdx === 1) {
+        AlertEngine.vibrateUrgent();
+        await AlertEngine.playPhoneRing();
+      } else {
+        await AlertEngine.playSoftBell();
+      }
+      if (!this.running || token !== this.runToken) return;
+      const script = AlertEngine.buildVoiceScript(item, displayIdx, total);
+      await AlertEngine.speakVietnamese(script, { silentWarn: true });
+    } catch (e) {
+      // Không để lỗi âm thanh làm chết vòng đọc
+    } finally {
+      if (token === this.runToken) {
+        this.speakingNow = false;
+        this.lastActivityTs = Date.now();
+      }
     }
-    if (!this.running || token !== this.runToken) return;
-    const script = AlertEngine.buildVoiceScript(item, displayIdx, total);
-    await AlertEngine.speakVietnamese(script, { silentWarn: true });
 
     if (!this.running || token !== this.runToken) return;
-    this.speakingNow = false;
     this.updateBarUI(null, 0, total);
 
-    // Tốc độ nghỉ chậm rãi cố định: 3.2s giữa 2 lệnh, 5.0s khi hết vòng
     const endOfCycle = (displayIdx >= total);
     const delayMs = endOfCycle ? 5000 : 3200;
     this.gapTimer = setTimeout(() => this.step(token, false), delayMs);
@@ -3544,26 +3666,38 @@ const CircularScrollEngine = {
   }
 };
 
-async function activateReceiveMode() {
+function activateReceiveMode(opts = {}) {
+  const { silentToast = false } = opts;
+  blurActiveControl();
   AlertEngine.unlockMedia();
   appState.alertsArmed = true;
   appState.alarmSilencedUntilSig = '';
+  try { localStorage.setItem('tv_field_receive_pref', '1'); } catch (e) {}
   BackgroundAudioKeeper.start();
-  AlertEngine.playConfirmChime();
   AlertEngine.vibrateUrgent();
   AlertEngine.requestWakeLock();
 
+  // Xin quyền Notification chạy song song (KHÔNG await để tránh phá user-gesture của âm thanh!)
   if ('Notification' in window && Notification.permission === 'default') {
-    try { await Notification.requestPermission(); } catch (e) {}
+    try { Notification.requestPermission().catch(() => {}); } catch (e) {}
   }
 
+  const hasQueue = CircularAnnouncer.getQueue().length > 0;
+  if (!hasQueue) {
+    AlertEngine.playConfirmChime();
+  }
   CircularAnnouncer.start(true);
   CircularAnnouncer.updateBarUI();
-  showToast('🔔 Đã bật Nhận lệnh — Tự đổ chuông, đọc giọng nữ & chạy ngầm!');
+  if (!silentToast) {
+    showToast(hasQueue
+      ? '🔔 Đã bật Nhận lệnh — Đang đổ chuông & tự đọc lệnh!'
+      : '🔔 Đã bật Nhận lệnh — Có lệnh gọi sẽ tự đổ chuông & đọc giọng nữ!');
+  }
 }
 
 function activateRestMode() {
   appState.alertsArmed = false;
+  try { localStorage.setItem('tv_field_receive_pref', '0'); } catch (e) {}
   CircularAnnouncer.stop();
   BackgroundAudioKeeper.stop();
   document.getElementById('dutyBar')?.classList.remove('ringing');
@@ -3778,6 +3912,11 @@ async function onSelectVessel(sessionId, isInit = false) {
   ]);
   subscribeRealtimeDispatchLogs(sessionId);
 
+  if (appState.alertsArmed && !isVoiceReadingBlocked()) {
+    CircularAnnouncer.cursorIdx = 0;
+    CircularAnnouncer.priorityCntrs = [];
+    CircularAnnouncer.start(false);
+  }
   if (!isInit) showToast(`🚢 Đã chuyển sang tàu ${appState.vesselName}`);
 }
 
@@ -4746,15 +4885,17 @@ function openDriverStartupModal(isFirstEntry = false, autoClaimCntr = '') {
 function closeDriverStartupModal() {
   appState.pendingAutoClaimCntr = '';
   document.getElementById('driverStartupModal')?.classList.remove('open');
+  blurActiveControl();
 }
 
 function enterWatchOnlyMode() {
   appState.startupCompleted = true;
   appState.pendingAutoClaimCntr = '';
   document.getElementById('driverStartupModal')?.classList.remove('open');
+  blurActiveControl();
   renderHeaderSummaryPills();
   renderJobs();
-  showToast('👁️ Đang xem danh sách — Bấm "🚛 Chọn xe" trên góc để chọn số xe khi cần nhận lệnh.');
+  showToast('👁️ Đang xem danh sách — Bấm "🔔 Nhận lệnh" để bật tự đọc hoặc "🚛 Chọn xe" để chọn số xe.');
 }
 
 async function confirmDriverStartup() {
@@ -4787,6 +4928,18 @@ async function confirmDriverStartup() {
   appState.pendingAutoClaimCntr = '';
   appState.startupCompleted = true;
   document.getElementById('driverStartupModal')?.classList.remove('open');
+  blurActiveControl();
+
+  // Mở khóa luồng giữ chạy ngầm & tự bật chế độ Nhận lệnh ngay trong thao tác bấm nút
+  const wantAutoRead = localStorage.getItem('tv_field_receive_pref') !== '0';
+  if (wantAutoRead) {
+    appState.alertsArmed = true;
+    BackgroundAudioKeeper.start();
+    AlertEngine.requestWakeLock();
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+    }
+  }
 
   if (pickedSid && pickedSid !== appState.sessionId) {
     const mainSel = document.getElementById('vesselSelect');
@@ -4799,12 +4952,28 @@ async function confirmDriverStartup() {
   if (appState.role === 'TRUCK' && cleanTruck) {
     if (autoClaimCntr) {
       await claimJobWithTruck(autoClaimCntr, cleanTruck, { fromModal: false });
+    } else if (appState.alertsArmed) {
+      CircularAnnouncer.cursorIdx = 0;
+      if (CircularAnnouncer.getQueue().length === 0) {
+        AlertEngine.playConfirmChime();
+      }
+      CircularAnnouncer.start(true);
+      CircularAnnouncer.updateBarUI();
+      showToast(`🔔 Xe ${cleanTruck} đã sẵn sàng nhận lệnh & tự đọc (${appState.vesselName})!`);
     } else {
       AlertEngine.playConfirmChime();
       showToast(`🚛 Đã chọn tàu ${appState.vesselName} · Xe ${cleanTruck} — Bấm Job là tự ăn luôn!`);
     }
   } else {
-    showToast(`🏗️ Đã chọn tàu ${appState.vesselName} (Lái Giàn)`);
+    if (appState.alertsArmed) {
+      CircularAnnouncer.cursorIdx = 0;
+      if (CircularAnnouncer.getQueue().length === 0) {
+        AlertEngine.playConfirmChime();
+      }
+      CircularAnnouncer.start(true);
+      CircularAnnouncer.updateBarUI();
+    }
+    showToast(`🏗️ Đã chọn tàu ${appState.vesselName} (Lái Giàn${appState.alertsArmed ? ' · Đang tự đọc lệnh' : ''})`);
   }
 }
 
@@ -5018,6 +5187,7 @@ function openTruckClaimModal(cntr) {
 function closeTruckClaimModal() {
   appState.pendingClaimCntr = '';
   document.getElementById('truckClaimModal')?.classList.remove('open');
+  blurActiveControl();
 }
 
 function onClaimTruckInput(el) {
@@ -5079,6 +5249,7 @@ function openTruckCancelModal(cntr) {
 function closeTruckCancelModal() {
   appState.pendingCancelCntr = '';
   document.getElementById('truckCancelModal')?.classList.remove('open');
+  blurActiveControl();
 }
 
 async function confirmTruckCancel() {
@@ -6227,8 +6398,10 @@ setInterval(() => {
   if (appState.userScrollPausedUntil > 0 && Date.now() >= appState.userScrollPausedUntil) {
     appState.userScrollPausedUntil = 0;
   }
-  if (appState.alertsArmed && appState.sessionId && !CircularAnnouncer.running) {
-    if (CircularAnnouncer.getQueue().length > 0) {
+  if (appState.alertsArmed && appState.sessionId && !isVoiceReadingBlocked()) {
+    const qLen = CircularAnnouncer.getQueue().length;
+    const stalled = CircularAnnouncer.running && CircularAnnouncer.lastActivityTs > 0 && (Date.now() - CircularAnnouncer.lastActivityTs > 26000);
+    if ((!CircularAnnouncer.running && qLen > 0) || stalled) {
       CircularAnnouncer.start(false);
     }
   }
@@ -6245,12 +6418,21 @@ window.addEventListener('wheel', _pauseAutoScrollBriefly, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     if (appState.sessionId) syncDispatchLogs(false);
-    if (appState.alertsArmed) AlertEngine.requestWakeLock();
+    if (appState.alertsArmed) {
+      AlertEngine.requestWakeLock();
+      try { window.speechSynthesis?.resume(); } catch (e) {}
+      if (!CircularAnnouncer.running && !isVoiceReadingBlocked() && CircularAnnouncer.getQueue().length > 0) {
+        CircularAnnouncer.start(false);
+      }
+    }
   }
 });
 
 const _firstGestureUnlock = () => {
   AlertEngine.unlockMedia();
+  if (appState.startupCompleted && !appState.alertsArmed && localStorage.getItem('tv_field_receive_pref') !== '0' && !isVoiceReadingBlocked()) {
+    activateReceiveMode({ silentToast: true });
+  }
   document.removeEventListener('pointerdown', _firstGestureUnlock);
   document.removeEventListener('touchstart', _firstGestureUnlock);
 };
