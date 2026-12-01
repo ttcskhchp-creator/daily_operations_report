@@ -4422,9 +4422,21 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
         <div class="panel-body">
           <div class="grid-form">
-            <div><label>Tên tàu<br><input id="cfgVesselName" value="KUO LUNG" style="width:100%" oninput="debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label></div>
-            <div><label>Chuyến (Voyage)<br><input id="cfgVoyage" value="1009S" style="width:100%"></label></div>
-            <div><label>Cầu bến<br><input id="cfgBerth" value="TV3" style="width:100%"></label></div>
+            <div><label>Tên tàu<br><input id="cfgVesselName" value="" placeholder="Nhập tên tàu..." style="width:100%" oninput="debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label></div>
+            <div>
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span>Cầu bến <span id="cfgBerthModeBadge" class="badge" style="font-size:9.5px;padding:1px 6px;vertical-align:middle;">📡 Tự động</span></span>
+                <button type="button" class="sm" style="min-height:20px;padding:0 6px;font-size:10px;" onclick="resetBerthToAuto(true)" title="Bỏ ghi tay & lấy lại cầu bến tự động từ vesselcalldaily / ePort">🔄 Lấy tự động</button>
+              </label>
+              <input id="cfgBerth" list="tvBerthOptionsList" value="" placeholder="Tự lấy vesselcalldaily / ePort hoặc gõ tay..." style="width:100%;margin-top:2px;" onchange="onManualBerthInput(this.value)">
+              <datalist id="tvBerthOptionsList">
+                <option value="TV1">Cầu TV1 (B1 - Thượng lưu)</option>
+                <option value="TV2">Cầu TV2 (B2)</option>
+                <option value="TV3">Cầu TV3 (B3)</option>
+                <option value="TV4">Cầu TV4 (B4)</option>
+                <option value="TV5">Cầu TV5 (B5 - Hạ lưu)</option>
+              </datalist>
+            </div>
             <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
             <div><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
             <div><label>Tier đầu tiên trên Boong<br><input id="cfgDeckTier" type="number" value="80" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
@@ -5032,8 +5044,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div class="grid-form" style="grid-template-columns:repeat(2, minmax(0, 1fr));gap:9px;">
         <div class="form-field" style="margin:0;"><label>Tên tàu</label><input id="wizVesselName"></div>
-        <div class="form-field" style="margin:0;"><label>Chuyến (Voyage)</label><input id="wizVoyage"></div>
-        <div class="form-field" style="margin:0;"><label>Cầu bến</label><input id="wizBerth"></div>
+        <div class="form-field" style="margin:0;"><label>Cầu bến (Tự lấy ePort · Gõ tay để đè)</label><input id="wizBerth" list="tvBerthOptionsList" placeholder="Tự lấy vesselcalldaily / ePort..."></div>
         <div class="form-field" style="margin:0;"><label>Hướng cập mạn</label>
           <select id="wizBerthSide" style="width:100%;">
             <option value="PORT">⬅️ Mạn Trái (Port · Mũi hướng Thượng lưu)</option>
@@ -5173,18 +5184,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <input id="nvVesselName" placeholder="VD: SITC HAI PHONG" autocomplete="off">
         </div>
         <div class="form-field" style="margin:0;">
-          <label>Số chuyến / Voyage (*)</label>
-          <input id="nvVoyage" placeholder="VD: 2612S" value="001S" autocomplete="off">
-        </div>
-        <div class="form-field" style="margin:0;">
-          <label>Cầu bến dự kiến</label>
-          <select id="nvBerth" style="width:100%;">
-            <option value="TV1">Cầu TV1 (Thượng lưu)</option>
-            <option value="TV2">Cầu TV2</option>
-            <option value="TV3" selected>Cầu TV3</option>
-            <option value="TV4">Cầu TV4</option>
-            <option value="TV5">Cầu TV5 (Hạ lưu / Cửa biển)</option>
-          </select>
+          <label>Cầu bến (Tự lấy ePort · Gõ tay đè)</label>
+          <input id="nvBerth" list="tvBerthOptionsList" placeholder="Tự lấy vesselcalldaily / ePort..." autocomplete="off" oninput="window._nvBerthEditedManually = Boolean(this.value.trim());">
         </div>
         <div class="form-field" style="margin:0;">
           <label>Chiều dài LOA (m)</label>
@@ -5327,6 +5328,8 @@ const state = {
   etdAt: '', // ISO datetime rời tàu dự kiến (ETD)
   etdSource: 'AUTO', // 'EPORT' | 'CANGVU' | 'MANUAL' | 'AUTO'
   etdManualOverride: false,
+  berthManualOverride: false,
+  berthSource: 'AUTO', // 'EPORT' | 'CANGVU' | 'MANUAL' | 'AUTO'
   vesselDepartedManual: false,
   etdRedThreshold: 25, // Ngưỡng cảnh báo đỏ (mv/h)
   etdMaxRateQc: 27, // Năng suất tối đa 1 QC (25–27 mv/h)
@@ -6124,13 +6127,15 @@ const CloudRepo = {
   },
 
   async saveSessionMeta() {
-    const vName = (document.getElementById('cfgVesselName')?.value || 'KUO LUNG').trim().toUpperCase();
-    const voy = (document.getElementById('cfgVoyage')?.value || '1009S').trim().toUpperCase();
-    const { error } = await sb.from('vessel_sessions').upsert({
+    if (!state.sessionId) return null;
+    const parsedSid = parseVesselNameFromSessionId(state.sessionId);
+    const vName = (document.getElementById('cfgVesselName')?.value || parsedSid.name || state.sessionId).trim().toUpperCase();
+    const berth = getEffectiveBerth(state);
+    const metaPayload = {
       session_id: state.sessionId,
       vessel_name: vName,
-      voyage: voy,
-      berth: document.getElementById('cfgBerth')?.value || 'TV3',
+      voyage: '',
+      berth: berth,
       length_m: parseFloat(document.getElementById('cfgLength')?.value) || 172,
       beam_m: parseFloat(document.getElementById('cfgBeam')?.value) || 27.6,
       deck_tier_min: parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80,
@@ -6154,13 +6159,24 @@ const CloudRepo = {
         etdAt: state.etdAt || '',
         etdSource: state.etdSource || 'AUTO',
         etdManualOverride: Boolean(state.etdManualOverride),
+        berthManualOverride: Boolean(state.berthManualOverride),
+        berthSource: state.berthManualOverride ? 'MANUAL' : (state.berthSource || 'AUTO'),
         vesselDepartedManual: Boolean(state.vesselDepartedManual),
         etdMaxRateQc: state.etdMaxRateQc || 27,
         etdMaxRateTk: state.etdMaxRateTk || 26
       },
       updated_at: new Date().toISOString()
-    }, { onConflict: 'session_id' });
+    };
+    const { error } = await sb.from('vessel_sessions').upsert(metaPayload, { onConflict: 'session_id' });
     if (error) throw error;
+    try {
+      const existingSnap = await VesselLocalStore.get(state.sessionId);
+      if (existingSnap) {
+        existingSnap.meta = metaPayload;
+        await VesselLocalStore.put(existingSnap);
+      }
+    } catch (e) {}
+    return metaPayload;
   },
 
   async getDeletedVessels() {
@@ -6215,7 +6231,7 @@ const CloudRepo = {
 
   async listAllVessels() {
     const [dbRes, liveFeedRes, deletedSet] = await Promise.allSettled([
-      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, updated_at').order('updated_at', { ascending: false }).limit(50),
+      sb.from('vessel_sessions').select('session_id, vessel_name, berth, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(50),
       TanVuLiveFeed.refresh(),
       this.getDeletedVessels()
     ]);
@@ -6298,8 +6314,7 @@ const CloudRepo = {
     if (s) {
       const safeName = resolveDisplayVesselName(s.session_id || sessionId, s.vessel_name);
       document.getElementById('cfgVesselName').value = safeName;
-      document.getElementById('cfgVoyage').value = s.voyage || parsedFromSid.voyage || '';
-      document.getElementById('cfgBerth').value = s.berth || 'TV3';
+      document.getElementById('cfgBerth').value = TanVuLiveFeed.normalizeBerth(s.berth || '') || '';
       document.getElementById('cfgLength').value = s.length_m || 172;
       document.getElementById('cfgBeam').value = s.beam_m || 27.6;
       document.getElementById('cfgDeckTier').value = s.deck_tier_min || 80;
@@ -6333,6 +6348,8 @@ const CloudRepo = {
       state.etdAt = (s.stats_summary && s.stats_summary.etdAt) ? s.stats_summary.etdAt : '';
       state.etdSource = (s.stats_summary && s.stats_summary.etdSource) ? s.stats_summary.etdSource : 'AUTO';
       state.etdManualOverride = Boolean(s.stats_summary && s.stats_summary.etdManualOverride);
+      state.berthManualOverride = Boolean(s.stats_summary && s.stats_summary.berthManualOverride);
+      state.berthSource = state.berthManualOverride ? 'MANUAL' : ((s.stats_summary && s.stats_summary.berthSource) || 'AUTO');
       state.vesselDepartedManual = Boolean(s.stats_summary && s.stats_summary.vesselDepartedManual);
       state.etdMaxRateQc = (s.stats_summary && s.stats_summary.etdMaxRateQc) ? Number(s.stats_summary.etdMaxRateQc) : 27;
       state.etdMaxRateTk = (s.stats_summary && s.stats_summary.etdMaxRateTk) ? Number(s.stats_summary.etdMaxRateTk) : 26;
@@ -6345,7 +6362,7 @@ const CloudRepo = {
       }
     } else {
       document.getElementById('cfgVesselName').value = parsedFromSid.name;
-      document.getElementById('cfgVoyage').value = parsedFromSid.voyage || '';
+      document.getElementById('cfgBerth').value = '';
       state.vesselAttitude = { heel: 'EVEN', trim: 'EVEN' };
       state.balanceRecovery = BalanceRecoveryEngine.emptyState();
       state.draftCalibration = null;
@@ -6353,9 +6370,13 @@ const CloudRepo = {
       state.etdAt = '';
       state.etdSource = 'AUTO';
       state.etdManualOverride = false;
+      state.berthManualOverride = false;
+      state.berthSource = 'AUTO';
       state.vesselDepartedManual = false;
     }
     restoreLocalCraneAndAttitudeIfNewer(sessionId, s ? s.updated_at : '');
+    TanVuLiveFeed.applyMatchedInfoToState(state, false);
+    if (typeof updateBerthModeBadgeUI === 'function') updateBerthModeBadgeUI();
   },
 
   _hydrateSessionFiles(sessionId, filesObj, logsArr, sourceTag = 'Cloud') {
@@ -6558,6 +6579,7 @@ const CloudRepo = {
         this._applySessionMetaToUI(sessionId, remoteMeta);
         this._hydrateSessionFiles(sessionId, cachedFiles, remoteLogs, 'Cloud');
         HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
+        updateEportBanner(sessionId);
         renderAll();
         if (!renderedFromCache && opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
           ScreenStateManager.restoreAfterDataLoad();
@@ -8739,7 +8761,7 @@ const LowTideAlertEngine = {
   evaluateForVessel(st, etdEval, cfg, draft) {
     const now = Date.now();
     const vesselName = (document.getElementById('cfgVesselName')?.value || st.sessionId || 'Tàu hiện tại').trim().toUpperCase();
-    const berth = (document.getElementById('cfgBerth')?.value || 'TV3').trim().toUpperCase();
+    const berth = getEffectiveBerth(st) || 'TV';
     const allEvents = this.parseLowTideEvents(st.tideSchedule?.length ? st.tideSchedule : (st.todayTide ? [st.todayTide] : []));
     const lowSub05 = allEvents.filter(ev => ev.val < this.THRESHOLD_M);
 
@@ -10869,8 +10891,12 @@ const TanVuLiveFeed = {
   normalizeBerth(b) {
     const s = String(b || '').trim().toUpperCase();
     if (!s) return '';
-    const m = s.match(/(?:B|TV|CAU|CẦU)\s*([1-5])/);
-    if (m) return `TV${m[1]}`;
+    // Chỉ chuẩn hóa khi là mã cầu chuẩn của Tân Vũ (B1-B5, TV1-TV5, TV01-TV05, BẾN 5, CẦU 5, hoặc số 1-5 đứng riêng)
+    // Giữ nguyên nếu người dùng gõ tay tên tùy chỉnh (VD: TV5-NAM, KHU B...)
+    const mFull = s.match(/^(?:(?:CẦU|CAU|BẾN|BEN)\s*)?(?:TÀU\s*)?(?:B|TV)?[\s\-_]*0*([1-5])$/);
+    if (mFull) return `TV${mFull[1]}`;
+    const mStrict = s.match(/\b(?:B|TV)[\s\-_]*0*([1-5])\b/);
+    if (mStrict && !/[A-Z0-9]\s*-\s*[A-Z]/.test(s)) return `TV${mStrict[1]}`;
     return s;
   },
 
@@ -10923,7 +10949,7 @@ const TanVuLiveFeed = {
         const spec = catalog[name] || {};
         merged.set(name, {
           vessel: name,
-          berth: c.berth || 'B1',
+          berth: this.normalizeBerth(c.berth || ''),
           operator: c.operator || spec.agent || '',
           vessel_type: spec.type || 'Container',
           imo: spec.imo || '',
@@ -10960,7 +10986,7 @@ const TanVuLiveFeed = {
       };
       merged.set(name, {
         ...cur,
-        berth: ep.berth || cur.berth || 'B1',
+        berth: this.normalizeBerth(ep.berth || cur.berth || ''),
         etb: ep.atb || cur.etb || '',
         etd: ep.etd || cur.etd || '',
         progress_pct: typeof ep.pct === 'number' ? ep.pct : null,
@@ -11042,11 +11068,18 @@ const TanVuLiveFeed = {
     const etbDate = this.parseDateTime(etbRaw);
     const etdSource = (eportRec && eportRec.etd) ? 'EPORT' : ((cvRec && cvRec.etd) ? 'CANGVU' : '');
 
+    const eportBerth = this.normalizeBerth(eportRec?.berth || eportRec?.berthNo || eportRec?.berth_name || '');
+    const cvBerth = this.normalizeBerth(cvRec?.berth || cvRec?.berthNo || cvRec?.to_berth || '');
+    const liveBerth = eportBerth || cvBerth || '';
+    const berthSource = eportBerth ? 'EPORT' : (cvBerth ? 'CANGVU' : '');
+
     return {
       vessel: eportKey || (cvRec?.vessel ? String(cvRec.vessel).trim().toUpperCase() : rawTarget),
       onBerthEport: Boolean(eportRec),
       inCangVu: Boolean(cvRec),
-      berth: (eportRec?.berth) || (cvRec?.berth) || '',
+      berth: liveBerth,
+      berthSource,
+      eportRec,
       operator: (cvRec?.operator) || (eportRec?.cargoType) || (specRec?.agent) || '',
       vesselType: specRec?.type || 'Container',
       imo: specRec?.imo || '',
@@ -11091,15 +11124,102 @@ const TanVuLiveFeed = {
     if (beamEl && info.beam >= 10 && (!beamEl.value || Number(beamEl.value) === 27.6)) {
       beamEl.value = info.beam;
     }
+    // 3. Tự động lấy Cầu bến theo vesselcalldaily / ePort khi chưa bị ghi tay đè (hoặc khi người dùng bấm đồng bộ lại)
     const berthEl = document.getElementById('cfgBerth');
-    if (berthEl && info.berth) {
-      const normB = this.normalizeBerth(info.berth);
-      if (normB && (!berthEl.value || berthEl.value === 'TV3')) berthEl.value = normB;
+    const normB = this.normalizeBerth(info.berth || '');
+    if (berthEl && normB && (forceOverrideEtd || !st.berthManualOverride)) {
+      berthEl.value = normB;
+      st.berthSource = info.berthSource || 'EPORT';
+      if (forceOverrideEtd) st.berthManualOverride = false;
     }
+    if (typeof updateBerthModeBadgeUI === 'function') updateBerthModeBadgeUI();
+    if (typeof syncCurrentVesselOptionLabel === 'function') syncCurrentVesselOptionLabel();
 
     return info;
   }
 };
+
+function getEffectiveBerth(st = state) {
+  const cfgVal = TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || '');
+  const liveInfo = st?._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(st || state);
+  const liveVal = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
+  if (st?.berthManualOverride && cfgVal) return cfgVal;
+  return liveVal || cfgVal || '';
+}
+
+function updateBerthModeBadgeUI() {
+  const badge = document.getElementById('cfgBerthModeBadge');
+  if (!badge) return;
+  const cfgVal = (document.getElementById('cfgBerth')?.value || '').trim();
+  const liveInfo = state._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(state);
+  const liveB = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
+  if (state.berthManualOverride && cfgVal) {
+    badge.className = 'badge amber';
+    badge.textContent = liveB && liveB !== cfgVal ? `✏️ Ghi tay (ePort: ${liveB})` : '✏️ Ghi tay đè';
+  } else if (liveB) {
+    badge.className = 'badge green';
+    badge.textContent = state.berthSource === 'CANGVU' ? '📋 Tự động (Cảng vụ)' : '📡 Tự động (vesselcalldaily/ePort)';
+  } else {
+    badge.className = 'badge';
+    badge.textContent = '📡 Tự động';
+  }
+}
+
+function syncCurrentVesselOptionLabel() {
+  const sel = document.getElementById('vesselSelect');
+  if (!sel || !state.sessionId) return;
+  const opt = Array.from(sel.options).find(o => o.value === state.sessionId);
+  if (!opt) return;
+  const vName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(state.sessionId).name || state.sessionId).trim().toUpperCase();
+  const effB = getEffectiveBerth(state);
+  const liveInfo = state._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(state);
+  const ePct = (liveInfo && liveInfo.eportPct !== null && liveInfo.eportPct !== undefined)
+    ? ` · ePort ${liveInfo.eportPct}%`
+    : ((opt.textContent.match(/(·\s*ePort\s*\d+%)/i) || [])[1] ? ` ${opt.textContent.match(/(·\s*ePort\s*\d+%)/i)[1]}` : '');
+  opt.textContent = `${vName}${effB ? ` - ${effB}` : ''}${ePct}`;
+}
+
+function onManualBerthInput(rawVal) {
+  const inp = document.getElementById('cfgBerth');
+  const norm = TanVuLiveFeed.normalizeBerth(rawVal);
+  if (inp) inp.value = norm;
+  if (norm) {
+    state.berthManualOverride = true;
+    state.berthSource = 'MANUAL';
+  } else {
+    state.berthManualOverride = false;
+    state.berthSource = 'AUTO';
+    TanVuLiveFeed.applyMatchedInfoToState(state, false);
+  }
+  updateBerthModeBadgeUI();
+  syncCurrentVesselOptionLabel();
+  updateEportBanner(state.sessionId);
+  saveCraneAndVesselConfigPersist(false);
+  renderHorizontalShipRailCard();
+}
+
+async function resetBerthToAuto(showMsg = false) {
+  state.berthManualOverride = false;
+  state.berthSource = 'AUTO';
+  const inp = document.getElementById('cfgBerth');
+  if (inp) inp.value = '';
+  try { await TanVuLiveFeed.refresh(); } catch (e) {}
+  const matched = TanVuLiveFeed.applyMatchedInfoToState(state, false);
+  const effB = getEffectiveBerth(state);
+  if (inp && effB) inp.value = effB;
+  updateBerthModeBadgeUI();
+  syncCurrentVesselOptionLabel();
+  updateEportBanner(state.sessionId);
+  saveCraneAndVesselConfigPersist(false);
+  renderHorizontalShipRailCard();
+  if (showMsg) {
+    if (matched && matched.berth) {
+      if (typeof toast === 'function') toast(`📡 Đã lấy cầu bến tự động: ${effB} (${matched.berthSource === 'CANGVU' ? 'Lịch Cảng vụ' : 'vesselcalldaily / ePort'})`);
+    } else {
+      if (typeof toast === 'function') toast('ℹ️ Chưa tìm thấy tàu này trên vesselcalldaily / ePort hôm nay — bạn có thể gõ tay cầu bến.');
+    }
+  }
+}
 
 const EtdPaceEngine = {
   toLocalInputValue(isoStr) {
@@ -13108,7 +13228,10 @@ function renderHorizontalShipRailCard() {
       liveMetaBar.style.display = 'flex';
       liveMetaBar.innerHTML = `
         <span class="badge ${etdEval.isDeparted ? '' : 'green'}">${etdEval.isDeparted ? '🚢 ĐÃ RỜI CẦU' : (lv.onBerthEport ? '🟢 Đang làm tại cầu (ePort)' : '🟡 Theo lịch Cảng vụ')}</span>
-        <span><b>${lv.vessel}</b>${lv.berth ? ` · Bến <b>${lv.berth}</b>` : ''}${lv.operator ? ` · ${lv.operator}` : ''}</span>
+        <span><b>${lv.vessel}</b>${(() => {
+          const effB = getEffectiveBerth(state);
+          return effB ? ` · Bến <b>${effB}</b>${state.berthManualOverride ? ' <span style="font-size:10px;color:var(--amber);">(ghi tay)</span>' : ''}` : '';
+        })()}${lv.operator ? ` · ${lv.operator}` : ''}</span>
         ${lv.loa ? `<span>· LOA <b>${lv.loa}m</b>${lv.beam ? ` × ${lv.beam}m` : ''}${lv.dwt ? ` · ${lv.dwt}T` : ''}</span>` : ''}
         ${lv.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
         ${lv.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
@@ -13347,7 +13470,7 @@ function renderHorizontalShipRailCard() {
   }).join('');
 
   const vName = (document.getElementById('cfgVesselName')?.value || state.sessionId).trim();
-  const berth = (document.getElementById('cfgBerth')?.value || 'TV3').trim();
+  const berth = getEffectiveBerth(state) || 'TV';
   const totalJobs = state.liveJobs.length;
   const totalDoneC = state.liveJobs.filter(j => j.status === 'C').length;
   const overallPct = totalJobs ? Math.round((totalDoneC / totalJobs) * 100) : 0;
@@ -15570,12 +15693,40 @@ function swapBackupCrane(oldId) {
 // ==================== PROTECTED ADMIN ACTIONS ====================
 async function saveVesselSessionToCloud() {
   if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình Tàu, Mớn & Cẩu lên Supabase'))) return;
-  const vName = document.getElementById('cfgVesselName').value.trim().toUpperCase() || 'KUO LUNG';
-  const voy = document.getElementById('cfgVoyage').value.trim().toUpperCase() || '1009S';
-  state.sessionId = `${vName.replace(/\s+/g, '_')}_${voy}`;
+  const parsedCur = parseVesselNameFromSessionId(state.sessionId);
+  const vName = (document.getElementById('cfgVesselName')?.value || parsedCur.name || '').trim().toUpperCase();
+  if (!vName) { alert('Vui lòng nhập Tên tàu trước khi lưu!'); return; }
+  const typedBerth = TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || '');
+  const liveInfo = state._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(state);
+  const liveBerth = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
+
+  // Giữ nguyên session_id hiện tại để không tách rời khỏi các file đã nạp (jobs/final/reserved/edi)
+  if (!state.sessionId) {
+    state.sessionId = vName.replace(/\s+/g, '_');
+  }
+  if (!typedBerth) {
+    state.berthManualOverride = false;
+    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = liveBerth;
+  } else if (state.berthManualOverride || (liveBerth && typedBerth !== liveBerth)) {
+    state.berthManualOverride = true;
+    state.berthSource = 'MANUAL';
+    if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = typedBerth;
+  } else {
+    state.berthManualOverride = false;
+    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = typedBerth;
+  }
+
+  const effBerth = getEffectiveBerth(state);
   try {
     await CloudRepo.saveSessionMeta();
-    alert(`✓ Đã lưu cấu hình tàu ${state.sessionId} lên Supabase!`);
+    saveCraneAndVesselConfigPersist(false, true);
+    updateBerthModeBadgeUI();
+    syncCurrentVesselOptionLabel();
+    updateEportBanner(state.sessionId);
+    renderAll();
+    alert(`✓ Đã lưu cấu hình tàu ${vName}${effBerth ? ' - Bến ' + effBerth : ''} (${state.berthManualOverride ? 'Ghi tay' : 'Tự động vesselcalldaily/ePort'}) lên Supabase!`);
   } catch (e) { alert('Lỗi lưu: ' + e.message); }
 }
 
@@ -15596,10 +15747,13 @@ async function clearExportDataOnly() {
 }
 
 async function createNewVesselSession() {
-  if (!(await AdminPinGuard.requireAuth('chọn hoặc tạo chuyến tàu mới'))) return;
+  if (!(await AdminPinGuard.requireAuth('chọn hoặc tạo tàu mới'))) return;
   document.getElementById('nvModalMsg').textContent = '';
   document.getElementById('nvVesselName').value = '';
-  document.getElementById('nvVoyage').value = '001S';
+  document.getElementById('nvBerth').value = '';
+  window._nvPickedBerthAuto = '';
+  window._nvBerthEditedManually = false;
+  window._nvPickedEtdRaw = '';
   selectNvBerthSide(state.berthingSide || 'PORT');
   document.getElementById('newVesselModal').classList.add('open');
   await refreshNewVesselSuggestions(false);
@@ -15612,21 +15766,19 @@ function selectNvBerthSide(side) {
   document.getElementById('btnNvSideStarboard')?.classList.toggle('active', clean === 'STARBOARD');
 }
 
-function pickSuggestedVessel(vName, voyage, berth, loa, beam = 0, etdRaw = '') {
+function pickSuggestedVessel(vName, berth, loa, beam = 0, etdRaw = '') {
   document.getElementById('nvVesselName').value = String(vName || '').trim().toUpperCase();
-  document.getElementById('nvVoyage').value = String(voyage || '001S').trim().toUpperCase();
-  const bSel = document.getElementById('nvBerth');
-  if (bSel && berth) {
-    const normB = TanVuLiveFeed.normalizeBerth(berth);
-    const matchOpt = Array.from(bSel.options).find(o => normB.includes(o.value));
-    if (matchOpt) bSel.value = matchOpt.value;
-  }
+  const normB = TanVuLiveFeed.normalizeBerth(berth || '');
+  const bInp = document.getElementById('nvBerth');
+  if (bInp) bInp.value = normB;
+  window._nvPickedBerthAuto = normB;
+  window._nvBerthEditedManually = false;
   if (loa && loa >= 40) document.getElementById('nvLength').value = Math.round(loa);
   if (beam && beam >= 10) document.getElementById('nvBeam').value = beam;
   window._nvPickedEtdRaw = etdRaw || '';
   const msg = document.getElementById('nvModalMsg');
   msg.style.color = 'var(--cyan)';
-  msg.textContent = `Đã điền tàu [${vName}]${etdRaw ? ` · ETD: ${TanVuLiveFeed.fmtVN(etdRaw)}` : ''} — chọn Hướng cập mạn Trái/Phải rồi bấm "Khởi tạo & Mở tàu này".`;
+  msg.textContent = `Đã điền tàu [${vName}]${normB ? ` · Cầu ${normB} (tự động)` : ''}${etdRaw ? ` · ETD: ${TanVuLiveFeed.fmtVN(etdRaw)}` : ''} — chọn Hướng cập mạn Trái/Phải rồi bấm "Khởi tạo & Mở tàu này".`;
 }
 
 async function refreshNewVesselSuggestions(forceFetch = false) {
@@ -15644,13 +15796,13 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
   if (atBerthEl) {
     atBerthEl.innerHTML = atBerth.length ? atBerth.map(v => {
       const safeName = v.vessel.replace(/'/g, "\\'");
-      const safeBerth = String(v.berth || 'TV3').replace(/'/g, "\\'");
+      const safeBerth = TanVuLiveFeed.normalizeBerth(v.berth || '').replace(/'/g, "\\'");
       const safeEtd = String(v.etd || '').replace(/'/g, "\\'");
       return `
-        <div class="vessel-suggest-card" onclick="pickSuggestedVessel('${safeName}', '001S', '${safeBerth}', ${v.loa || 172}, ${v.beam || 0}, '${safeEtd}')">
+        <div class="vessel-suggest-card" onclick="pickSuggestedVessel('${safeName}', '${safeBerth}', ${v.loa || 172}, ${v.beam || 0}, '${safeEtd}')">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
             <strong style="font-size:12px;">🚢 ${v.vessel}</strong>
-            <span class="badge green">${v.berth || 'TV'}</span>
+            <span class="badge green">${safeBerth || 'TV'}</span>
           </div>
           <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
             ePort: <b>${v.progress_pct !== null ? v.progress_pct + '%' : '—'}</b> ${v.done_plan ? `(${v.done_plan})` : ''} · Rời: <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(v.etd)}</b>
@@ -15664,13 +15816,13 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
   if (upcomingEl) {
     upcomingEl.innerHTML = upcoming.length ? upcoming.map(v => {
       const safeName = v.vessel.replace(/'/g, "\\'");
-      const safeBerth = String(v.berth || 'TV3').replace(/'/g, "\\'");
+      const safeBerth = TanVuLiveFeed.normalizeBerth(v.berth || '').replace(/'/g, "\\'");
       const safeEtd = String(v.etd || '').replace(/'/g, "\\'");
       return `
-        <div class="vessel-suggest-card upcoming" onclick="pickSuggestedVessel('${safeName}', '001S', '${safeBerth}', ${v.loa || 172}, ${v.beam || 0}, '${safeEtd}')">
+        <div class="vessel-suggest-card upcoming" onclick="pickSuggestedVessel('${safeName}', '${safeBerth}', ${v.loa || 172}, ${v.beam || 0}, '${safeEtd}')">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
             <strong style="font-size:12px;">⚓ ${v.vessel}</strong>
-            <span class="badge amber">${v.berth || 'TV'}</span>
+            <span class="badge amber">${safeBerth || 'TV'}</span>
           </div>
           <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
             Cập: <b>${TanVuLiveFeed.fmtVN(v.etb)}</b> · Rời: <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(v.etd)}</b>${v.loa ? ` · ${v.loa}m` : ''}
@@ -15682,10 +15834,9 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
 }
 
 async function submitNewVesselModal() {
-  if (!(await AdminPinGuard.requireAuth('khởi tạo chuyến tàu mới trên Cloud'))) return;
+  if (!(await AdminPinGuard.requireAuth('khởi tạo tàu mới trên Cloud'))) return;
   const rawName = (document.getElementById('nvVesselName').value || '').trim().toUpperCase();
-  const rawVoy = (document.getElementById('nvVoyage').value || '').trim().toUpperCase() || '001S';
-  const berth = document.getElementById('nvBerth').value || 'TV3';
+  const berth = TanVuLiveFeed.normalizeBerth(document.getElementById('nvBerth').value || '');
   const loa = parseFloat(document.getElementById('nvLength').value) || 172;
   const beam = parseFloat(document.getElementById('nvBeam').value) || 27.6;
   const side = document.getElementById('nvBerthSide').value === 'STARBOARD' ? 'STARBOARD' : 'PORT';
@@ -15698,28 +15849,29 @@ async function submitNewVesselModal() {
     return;
   }
 
-  const id = `${rawName.replace(/\s+/g, '_')}_${rawVoy}`;
+  const isManualBerth = Boolean(berth && window._nvBerthEditedManually && berth !== (window._nvPickedBerthAuto || ''));
+  const id = rawName.replace(/\s+/g, '_');
   const sel = document.getElementById('vesselSelect');
   if (!Array.from(sel.options).some(o => o.value === id)) {
     const opt = document.createElement('option');
     opt.value = id;
-    opt.textContent = `${rawName} (${rawVoy}) - ${berth}`;
+    opt.textContent = `${rawName}${berth ? ` - ${berth}` : ''}`;
     sel.appendChild(opt);
   }
   sel.value = id;
 
   document.getElementById('cfgVesselName').value = rawName;
-  document.getElementById('cfgVoyage').value = rawVoy;
   document.getElementById('cfgBerth').value = berth;
   document.getElementById('cfgLength').value = loa;
   document.getElementById('cfgBeam').value = beam;
   document.getElementById('cfgBerthSide').value = side;
 
-
   await CloudRepo.unmarkVesselDeleted(id);
 
   state.sessionId = id;
   state.berthingSide = side;
+  state.berthManualOverride = isManualBerth;
+  state.berthSource = isManualBerth ? 'MANUAL' : 'AUTO';
   state.isCustomHoldConfig = false;
   const pickedEtdDt = window._nvPickedEtdRaw ? TanVuLiveFeed.parseDateTime(window._nvPickedEtdRaw) : null;
   if (pickedEtdDt) {
@@ -15797,30 +15949,46 @@ async function syncAllCloudData(opts = {}) {
       return !u || deleted.has(u);
     };
 
-    // 1. Ưu tiên tuyệt đối các tàu đã khởi tạo trên Supabase (vessel_sessions), lọc trùng theo tên tàu chuẩn
+    // Helper tìm tàu khớp chính xác trong ePort / vesselcalldaily (không bao giờ nhầm PEGASUS HOPE với PEGASUS DREAM)
+    const findLiveBerthAndPct = (dispName, sid) => {
+      const nDisp = normVesselCoreName(dispName);
+      const nSid = normVesselCoreName(sid);
+      const matchCore = (cand) => {
+        const nc = normVesselCoreName(cand);
+        if (!nc || !nDisp) return false;
+        if (nc === nDisp) return true;
+        if (nc.length >= 5 && nDisp.length >= 5 && (nc.includes(nDisp) || nDisp.includes(nc))) return true;
+        if (nc.length >= 5 && nSid.length >= 5 && nSid.includes(nc)) return true;
+        return false;
+      };
+      const eKey = Object.keys(eportMap).find(k => matchCore(k));
+      const ej = eKey ? eportMap[eKey] : null;
+      const liveRec = (state.tanVuLiveVessels || []).find(v => matchCore(v.vessel));
+      const liveBerth = TanVuLiveFeed.normalizeBerth(ej?.berth || liveRec?.berth || '');
+      const pct = (ej && ej.pct !== undefined) ? ej.pct : null;
+      return { liveBerth, pct };
+    };
+
+    // 1. Ưu tiên tuyệt đối các tàu đã khởi tạo trên Supabase (vessel_sessions), lọc trùng theo tên tàu chuẩn (bỏ số chuyến)
     sessions.forEach(s => {
       const sid = String(s.session_id || '').trim();
       if (!sid || addedIds.has(sid) || isDeletedId(sid)) return;
       const dispName = resolveDisplayVesselName(sid, s.vessel_name);
-      const parsedSid = parseVesselNameFromSessionId(sid);
-      const voy = String(s.voyage || parsedSid.voyage || '').trim().toUpperCase();
-      const coreKey = normVesselCoreName(dispName) + '_' + normVesselCoreName(voy);
-      if (addedVesselNames.has(coreKey)) return;
+      const coreDisp = normVesselCoreName(dispName);
+      if (coreDisp && addedVesselNames.has(coreDisp)) return;
 
       addedIds.add(sid);
-      addedVesselNames.add(coreKey);
-      addedVesselNames.add(normVesselCoreName(dispName));
+      if (coreDisp) addedVesselNames.add(coreDisp);
 
-      // Ghép thêm tiến độ ePort nếu trùng tên tàu
-      const eKey = Object.keys(eportMap).find(k => {
-        const nk = normVesselCoreName(k);
-        return nk && (nk === normVesselCoreName(dispName) || normVesselCoreName(sid).includes(nk));
-      });
-      const ePct = (eKey && eportMap[eKey] && eportMap[eKey].pct !== undefined) ? ` · ePort ${eportMap[eKey].pct}%` : '';
+      const { liveBerth, pct } = findLiveBerthAndPct(dispName, sid);
+      const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
+      const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
+      const effBerth = isManualB ? dbBerth : (liveBerth || dbBerth);
+      const ePct = (pct !== null && pct !== undefined) ? ` · ePort ${pct}%` : '';
 
       const opt = document.createElement('option');
       opt.value = sid;
-      opt.textContent = `${dispName}${voy ? ` (${voy})` : ''} - ${s.berth || 'TV'}${ePct}`;
+      opt.textContent = `${dispName}${effBerth ? ` - ${effBerth}` : ''}${ePct}`;
       sel.appendChild(opt);
     });
 
@@ -15837,7 +16005,8 @@ async function syncAllCloudData(opts = {}) {
       addedVesselNames.add(coreName);
       const opt = document.createElement('option');
       opt.value = sid;
-      opt.textContent = `${vKey.trim().toUpperCase()} (${ej.berth || 'TV'}) · ePort ${ej.pct || 0}%`;
+      const normEjBerth = TanVuLiveFeed.normalizeBerth(ej.berth || '');
+      opt.textContent = `${vKey.trim().toUpperCase()}${normEjBerth ? ` - ${normEjBerth}` : ''} · ePort ${ej.pct || 0}%`;
       sel.appendChild(opt);
     });
 
@@ -15867,11 +16036,26 @@ async function syncAllCloudData(opts = {}) {
 }
 
 function updateEportBanner(sessionId) {
-  const key = Object.keys(state.eportJobs).find(k => sessionId.includes(k.replace(/\s+/g, '_')) || k.includes(sessionId.split('_')[0]));
+  const sid = String(sessionId || state.sessionId || '');
+  if (!sid) return;
+  const targetName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(sid).name || sid).trim().toUpperCase();
+  const nTarget = normVesselCoreName(targetName);
+  const key = Object.keys(state.eportJobs || {}).find(k => {
+    const nk = normVesselCoreName(k);
+    if (!nk || !nTarget) return false;
+    return nk === nTarget || (nk.length >= 5 && nTarget.length >= 5 && (nk.includes(nTarget) || nTarget.includes(nk)));
+  });
   if (key && state.eportJobs[key]) {
     const ej = state.eportJobs[key];
+    const cfgB = TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || '');
+    const liveB = TanVuLiveFeed.normalizeBerth(ej.berth || '');
+    const effB = (state.berthManualOverride && cfgB) ? cfgB : (liveB || cfgB || 'TV');
     document.getElementById('kpiEportProgress').textContent = `${ej.doneCont} / ${ej.totalCont} ${ej.cargoUnit} (${ej.pct}%)`;
-    document.getElementById('kpiEportSub').textContent = `Cầu ${ej.berth} · Còn lại: ${ej.remCont} ${ej.cargoUnit}`;
+    document.getElementById('kpiEportSub').textContent = `Cầu ${effB} · Còn lại: ${ej.remCont} ${ej.cargoUnit}`;
+  } else {
+    const effB = getEffectiveBerth(state);
+    document.getElementById('kpiEportProgress').textContent = 'Chưa có tiến độ ePort';
+    document.getElementById('kpiEportSub').textContent = effB ? `Cầu ${effB} · Chưa lên ePort Live` : 'Bot ePort Live';
   }
 }
 
@@ -16127,10 +16311,10 @@ function classifyCargoTypes(item) {
   const f = item.instFlags || DataAdapters.parseInstructionFlags(inst);
   const types = [];
   if (f.isReefer || iso.includes('R') || /RF|RH|REEF/.test(sz)) types.push('RF');
-  if (f.isDanger || /DG|IMDG|DANGER/.test(inst)) types.push('DG');
-  if (f.isOog || /OOG|OH|OG|AK/.test(inst)) types.push('OOG');
-  if (iso.includes('U') || /OT|OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
-  if (iso.includes('P') || /FR|FLAT/.test(sz + ' ' + inst)) types.push('FR');
+  if (f.isDanger || /\bDG\b|IMDG|DANGER/.test(inst)) types.push('DG');
+  if (f.isOog || /\bOOG\b|\bOH\b|\bOG\b|\bAK\b/.test(inst)) types.push('OOG');
+  if (iso.includes('U') || /\bOT\b|OPEN\s*TOP/.test(sz + ' ' + inst)) types.push('OT');
+  if (iso.includes('P') || /\bFR\b|FLAT/.test(sz + ' ' + inst)) types.push('FR');
   if (types.length === 0) types.push('GP');
   return types;
 }
@@ -18860,11 +19044,14 @@ async function callHoldNeedBatch(list, holdNo) {
 let _craneSaveDebounce = null;
 function localCraneCfgKey(sid) { return `tos_crane_vessel_cfg_v1_${sid || 'DEFAULT'}`; }
 
-function saveCraneAndVesselConfigPersist(showToast = false) {
+function saveCraneAndVesselConfigPersist(showToast = false, skipCloud = false) {
   const sid = state.sessionId;
   if (!sid) return;
   const snap = {
     updated_at: new Date().toISOString(),
+    berth: TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || ''),
+    berthManualOverride: Boolean(state.berthManualOverride),
+    berthSource: state.berthManualOverride ? 'MANUAL' : (state.berthSource || 'AUTO'),
     cranes: state.cranes,
     holdConfig: state.holdConfig,
     isCustomHoldConfig: state.isCustomHoldConfig,
@@ -18888,6 +19075,7 @@ function saveCraneAndVesselConfigPersist(showToast = false) {
     etdMaxRateTk: state.etdMaxRateTk || 26
   };
   try { localStorage.setItem(localCraneCfgKey(sid), JSON.stringify(snap)); } catch (e) {}
+  if (skipCloud) return;
 
   if (_craneSaveDebounce) clearTimeout(_craneSaveDebounce);
   _craneSaveDebounce = setTimeout(async () => {
@@ -18907,6 +19095,13 @@ function restoreLocalCraneAndAttitudeIfNewer(sessionId, dbUpdatedAt) {
     const localTs = Date.parse(raw.updated_at) || 0;
     const dbTs = dbUpdatedAt ? (Date.parse(dbUpdatedAt) || 0) : 0;
     if (localTs > dbTs) {
+      if (raw.berthManualOverride !== undefined) {
+        state.berthManualOverride = Boolean(raw.berthManualOverride);
+        state.berthSource = state.berthManualOverride ? 'MANUAL' : (raw.berthSource || 'AUTO');
+        if (state.berthManualOverride && raw.berth && document.getElementById('cfgBerth')) {
+          document.getElementById('cfgBerth').value = TanVuLiveFeed.normalizeBerth(raw.berth);
+        }
+      }
       if (Array.isArray(raw.cranes) && raw.cranes.length) state.cranes = raw.cranes;
       if (Array.isArray(raw.holdConfig) && raw.holdConfig.length) {
         state.holdConfig = raw.holdConfig;
@@ -19410,8 +19605,7 @@ function goWizardStep(stepNo) {
     renderWizardCranes();
   } else if (stepNo === 4) {
     document.getElementById('wizVesselName').value = document.getElementById('cfgVesselName')?.value || '';
-    document.getElementById('wizVoyage').value = document.getElementById('cfgVoyage')?.value || '';
-    document.getElementById('wizBerth').value = document.getElementById('cfgBerth')?.value || 'TV3';
+    document.getElementById('wizBerth').value = getEffectiveBerth(state) || '';
     document.getElementById('wizBerthSide').value = state.berthingSide || 'PORT';
     document.getElementById('wizLength').value = document.getElementById('cfgLength')?.value || 172;
     document.getElementById('wizBeam').value = document.getElementById('cfgBeam')?.value || 27.6;
@@ -19500,8 +19694,23 @@ function renderWizardCranes() {
 
 function applyWizardStep4() {
   document.getElementById('cfgVesselName').value = (document.getElementById('wizVesselName').value || '').trim().toUpperCase();
-  document.getElementById('cfgVoyage').value = (document.getElementById('wizVoyage').value || '').trim().toUpperCase();
-  document.getElementById('cfgBerth').value = (document.getElementById('wizBerth').value || 'TV3').trim().toUpperCase();
+  const wizB = TanVuLiveFeed.normalizeBerth(document.getElementById('wizBerth')?.value || '');
+  const liveInfo = state._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(state);
+  const liveB = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
+  if (!wizB) {
+    state.berthManualOverride = false;
+    state.berthSource = liveB ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    document.getElementById('cfgBerth').value = liveB;
+  } else if (liveB && wizB !== liveB) {
+    state.berthManualOverride = true;
+    state.berthSource = 'MANUAL';
+    document.getElementById('cfgBerth').value = wizB;
+  } else {
+    if (!liveB) { state.berthManualOverride = true; state.berthSource = 'MANUAL'; }
+    document.getElementById('cfgBerth').value = wizB;
+  }
+  updateBerthModeBadgeUI();
+  syncCurrentVesselOptionLabel();
   document.getElementById('cfgLength').value = parseFloat(document.getElementById('wizLength').value) || 172;
   document.getElementById('cfgBeam').value = parseFloat(document.getElementById('wizBeam').value) || 27.6;
   document.getElementById('cfgDeckTier').value = parseInt(document.getElementById('wizFirstDeckTier').value, 10) || 80;
@@ -19567,7 +19776,7 @@ async function finishVesselSetupWizard() {
   ShiftHistoryManager.logAction('HOÀN TẤT THIẾT LẬP', `Hoàn tất 5 bước thiết lập tàu ${vName}`, `Cẩu: ${activeCranes.map(c => c.id + '(H' + c.holds.join(',') + ')').join(', ')}`);
 
   document.getElementById('wizWelcomeSummary').innerHTML = `
-    <div>🚢 Tàu: <b>${vName}</b> (${document.getElementById('cfgBerth')?.value || 'TV3'}) · <b>${state.berthingSide === 'STARBOARD' ? 'Cập Mạn Phải' : 'Cập Mạn Trái'}</b></div>
+    <div>🚢 Tàu: <b>${vName}</b> (${getEffectiveBerth(state) || 'TV'}) · <b>${state.berthingSide === 'STARBOARD' ? 'Cập Mạn Phải' : 'Cập Mạn Trái'}</b></div>
     <div>🏗️ Thiết bị đã lưu: <b>${activeCranes.map(c => `${c.id} [H${c.holds.join(',')}]`).join(' · ') || 'Chưa chọn'}</b></div>
     <div>🔒 Nắp hầm: Dưới hầm ≤ <b>Tier ${String(holdMax).padStart(2,'0')}</b> · Trên boong ≥ <b>Tier ${deckMin}</b> · Bãi ngoài: <b>${state.offDockCatalog.length} bãi</b></div>
   `;
@@ -24081,7 +24290,7 @@ const AdminMessenger = {
   async announceUrgentDispatch(items, scope = 'ALL', customNote = '') {
     const list = Array.isArray(items) ? items.filter(x => x && x.cntr) : [];
     if (!list.length) return false;
-    const berthTxt = (document.getElementById('cfgBerth')?.value || '').trim();
+    const berthTxt = (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : (document.getElementById('cfgBerth')?.value || '').trim());
     const segments = list.map(x => {
       const pos = (x.yardPos && x.yardPos !== '---') ? x.yardPos : 'Bãi TV';
       const dest = x.craneId ? `${x.craneId}${berthTxt ? ' (' + berthTxt + ')' : ''}` : (berthTxt || 'Cầu tàu');
