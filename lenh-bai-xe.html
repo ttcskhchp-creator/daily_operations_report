@@ -194,6 +194,162 @@ select, input {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+.btn-top-plate {
+  min-height: 36px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 900;
+  border-radius: 10px;
+  background: #fde047;
+  border-color: #facc15;
+  color: #0f172a;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.3px;
+}
+.btn-top-plate.unset {
+  background: #fb923c;
+  border-color: #f97316;
+  color: #fff;
+  font-family: inherit;
+  animation: plateNeedPulse 1.3s infinite alternate;
+}
+@keyframes plateNeedPulse {
+  0% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.7); }
+  100% { box-shadow: 0 0 0 5px rgba(251, 146, 60, 0.15); }
+}
+
+/* ==================== STARTUP MODAL: CHỌN TÀU & SỐ XE NGAY KHI VÀO WEB ==================== */
+.startup-box {
+  width: min(480px, 100%);
+  max-height: 92dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--card);
+  border: 2.5px solid var(--cyan);
+  border-radius: 18px;
+  padding: 16px 15px 15px;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.5);
+}
+.startup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.startup-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.startup-step {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 11px;
+  margin-bottom: 10px;
+}
+.startup-step-lbl {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.startup-vessel-select {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 900;
+  border: 2px solid var(--cyan);
+  border-radius: 11px;
+  padding: 8px 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+.startup-truck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 156px;
+  overflow-y: auto;
+  padding: 2px 1px;
+}
+.startup-truck-chip {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+.startup-truck-chip.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+}
+.startup-truck-chip.from-recent {
+  border-color: var(--cyan);
+}
+.startup-tip {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--muted);
+  line-height: 1.38;
+  margin-top: 6px;
+}
+.startup-role-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.startup-role-row button {
+  min-height: 38px;
+  font-size: 13px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.startup-role-row button.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+:root[data-theme="dark"] .startup-role-row button.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #06101e;
+}
+.btn-startup-go {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15.5px;
+  font-weight: 900;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #059669, #10b981);
+  border-color: #059669;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+}
+
 .btn-top-drawer.open {
   background: #e2e8f0;
   color: #0f172a;
@@ -1818,6 +1974,7 @@ select, input {
         <span class="hdr-vessel-name" id="hdrVesselName">Đang kết nối...</span>
         <span class="hdr-filter-pills" id="hdrFilterPills"></span>
       </button>
+      <button type="button" id="btnTopPlate" class="btn-top-plate unset" onclick="openDriverStartupModal(false)" title="Chạm để đổi Tàu hoặc Số xe của bạn">🚛 Chọn xe</button>
       <button type="button" id="btnTopReceive" class="btn-top-receive" onclick="toggleReceiveQuick()">🔔 Nhận lệnh</button>
       <button type="button" id="btnToggleDrawer" class="btn-top-drawer" onclick="toggleFilterDrawer()">▼ Lọc</button>
     </div>
@@ -1986,6 +2143,51 @@ select, input {
   </div>
 </section>
 
+<!-- MODAL CHỌN TÀU & SỐ XE NGAY KHI VÀO WEB (ĐỂ BẤM CHỌN JOB ĂN LUÔN 1 CHẠM) -->
+<div class="modal-shade" id="driverStartupModal" onclick="if(event.target===this && appState.startupCompleted) closeDriverStartupModal()">
+  <div class="startup-box">
+    <div class="startup-head">
+      <h2>🚢 Chọn Tàu &amp; Số Xe của bạn</h2>
+      <button type="button" class="sm" id="btnCloseStartupModal" onclick="closeDriverStartupModal()" style="display:none;">✕</button>
+    </div>
+
+    <div class="startup-role-row">
+      <button type="button" id="btnStartupRoleTruck" class="active" onclick="setStartupRole('TRUCK')">🚛 Lái Xe đầu kéo</button>
+      <button type="button" id="btnStartupRoleRtg" onclick="setStartupRole('RTG')">🏗️ Lái Giàn (RTG)</button>
+    </div>
+
+    <div class="startup-step">
+      <div class="startup-step-lbl">
+        <span>1️⃣ Chọn chuyến tàu đang làm</span>
+        <span id="startupVesselCount" style="color:var(--cyan);"></span>
+      </div>
+      <select id="startupVesselSelect" class="startup-vessel-select" onchange="onStartupVesselChange(this.value)">
+        <option value="">Đang tải danh sách tàu...</option>
+      </select>
+    </div>
+
+    <div class="startup-step" id="startupTruckStep">
+      <div class="startup-step-lbl">
+        <span>2️⃣ Chọn hoặc gõ Số Xe của bạn</span>
+        <span style="color:var(--green);">⚡ Chọn 1 lần — Bấm Job ăn luôn</span>
+      </div>
+      <input id="inpStartupTruckNo" class="truck-no-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters"
+        placeholder="VD: TV08 hoặc 15C-12345"
+        oninput="onStartupTruckInput(this)"
+        onkeydown="if(event.key==='Enter') confirmDriverStartup()">
+      <div class="startup-truck-chips" id="startupTruckChips"></div>
+      <div class="startup-tip" id="startupTruckTip">Chạm nhanh vào số xe ở danh sách trên hoặc gõ số xe của bạn. Khi vào màn hình chính, chỉ cần bấm 1 lần vào Job là tự ăn luôn!</div>
+    </div>
+
+    <div class="modal-err-msg" id="startupModalErr"></div>
+
+    <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+      <button type="button" class="btn-startup-go" id="btnConfirmDriverStartup" onclick="confirmDriverStartup()">✅ Vào màn hình Nhận Lệnh ngay</button>
+      <button type="button" class="sm" id="btnStartupWatchOnly" onclick="enterWatchOnlyMode()" style="width:100%;min-height:36px;color:var(--muted);">👁️ Chỉ xem danh sách (Chưa chọn số xe)</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL NHẬP SỐ XE KHI LÁI XE ẤN NHẬN JOB VÀO LẤY TẠI GIÀN -->
 <div class="modal-shade" id="truckClaimModal" onclick="if(event.target===this) closeTruckClaimModal()">
   <div class="modal-box">
@@ -2051,6 +2253,10 @@ const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPA
 const appState = {
   role: localStorage.getItem('tv_field_role_v2') || 'TRUCK', // 'TRUCK' | 'RTG'
   myTruckNo: localStorage.getItem('tv_field_my_truck') || '',
+  startupCompleted: false,
+  startupShownOnce: false,
+  pendingAutoClaimCntr: '',
+  claimingCntrs: new Set(),
   pendingClaimCntr: '',
   pendingCancelCntr: '',
   viewTab: 'CALLED', // 'CALLED' | 'READY' | 'DONE'
@@ -2293,6 +2499,23 @@ function renderHeaderSummaryPills() {
     parts.push(`<span class="hfp block">${lbl}</span>`);
   }
   pillsEl.innerHTML = parts.join('');
+
+  const plateBtn = document.getElementById('btnTopPlate');
+  if (plateBtn) {
+    if (appState.role === 'RTG') {
+      plateBtn.className = 'btn-top-plate';
+      plateBtn.textContent = '🏗️ Giàn';
+      plateBtn.title = 'Chạm để đổi Tàu hoặc chuyển sang Lái Xe';
+    } else if (appState.myTruckNo) {
+      plateBtn.className = 'btn-top-plate';
+      plateBtn.textContent = '🚛 ' + appState.myTruckNo;
+      plateBtn.title = `Đang dùng số xe ${appState.myTruckNo} (1 chạm nhận lệnh) · Chạm để đổi Tàu / Số xe`;
+    } else {
+      plateBtn.className = 'btn-top-plate unset';
+      plateBtn.textContent = '🚛 Chọn xe';
+      plateBtn.title = 'Chạm để chọn Tàu & Số xe của bạn';
+    }
+  }
   syncDrawerTop();
 }
 
@@ -3058,11 +3281,12 @@ function isAnyModalOrInputBlocking() {
   if (
     appState.drawerOpen ||
     (typeof DriverMessenger !== 'undefined' && DriverMessenger.open) ||
+    document.getElementById('driverStartupModal')?.classList.contains('open') ||
     document.getElementById('truckClaimModal')?.classList.contains('open') ||
     document.getElementById('truckCancelModal')?.classList.contains('open')
   ) return true;
   const ae = document.activeElement;
-  if (ae && (ae.id === 'searchInput' || ae.id === 'driverMsgInput' || ae.tagName === 'SELECT')) return true;
+  if (ae && (ae.id === 'searchInput' || ae.id === 'driverMsgInput' || ae.id === 'inpStartupTruckNo' || ae.tagName === 'SELECT')) return true;
   return false;
 }
 
@@ -3500,12 +3724,25 @@ async function loadVesselSessionsList() {
     const savedSid = localStorage.getItem('tv_field_session_id') || '';
     const pick = [paramSid, savedSid, list[0]?.session_id].find(sid => sid && list.some(s => s.session_id === sid)) || '';
 
+    syncStartupVesselOptions(pick);
+
     if (pick && sel) {
       sel.value = pick;
       await onSelectVessel(pick, true);
     } else {
       setLiveStatus('Chưa có tàu đang hoạt động', false);
       renderJobs();
+    }
+
+    if (!appState.startupShownOnce) {
+      appState.startupShownOnce = true;
+      const hasUrlBoth = Boolean(paramSid && (urlParams.get('truck') || '').trim());
+      if (hasUrlBoth) {
+        appState.startupCompleted = true;
+        renderHeaderSummaryPills();
+      } else {
+        openDriverStartupModal(true);
+      }
     }
   } catch (e) {
     setLiveStatus('Lỗi tải danh sách tàu: ' + e.message, true);
@@ -4342,6 +4579,399 @@ async function updateCommandProgress(cntr, nextActionRaw, toastMsg) {
   }
 }
 
+
+// =========================================================================
+// CHỌN TÀU & SỐ XE NGAY KHI VÀO WEB + NHẬN JOB 1 CHẠM TỰ ĂN LUÔN
+// =========================================================================
+function getSavedTruckHistory() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('tv_field_truck_history') || '[]');
+    return Array.isArray(arr) ? arr.map(sanitizeTruckNo).filter(Boolean) : [];
+  } catch (e) { return []; }
+}
+
+function recordTruckHistory(plate) {
+  const clean = sanitizeTruckNo(plate);
+  if (!clean) return;
+  const hist = [clean, ...getSavedTruckHistory().filter(x => x !== clean)].slice(0, 12);
+  try { localStorage.setItem('tv_field_truck_history', JSON.stringify(hist)); } catch (e) {}
+}
+
+function isValidTruckPlate(plate) {
+  const clean = sanitizeTruckNo(plate);
+  return Boolean(clean && clean.replace(/[^A-Z0-9]/g, '').length >= 2);
+}
+
+function getAvailableVesselTrucks() {
+  const recentSet = new Set();
+  const ordered = [];
+  const push = (raw, source) => {
+    const p = sanitizeTruckNo(raw);
+    if (!isValidTruckPlate(p) || recentSet.has(p)) return;
+    recentSet.add(p);
+    ordered.push({ plate: p, source });
+  };
+
+  if (appState.myTruckNo) push(appState.myTruckNo, 'recent');
+  getSavedTruckHistory().forEach(p => push(p, 'recent'));
+
+  const vesselPlates = new Set();
+  (appState.jobsRows || []).forEach(j => {
+    const p = sanitizeTruckNo(j.truck);
+    if (isValidTruckPlate(p)) vesselPlates.add(p);
+  });
+  appState.dispatchMap.forEach(rec => {
+    const p = sanitizeTruckNo(rec.claimed_truck);
+    if (isValidTruckPlate(p)) vesselPlates.add(p);
+  });
+  Array.from(vesselPlates)
+    .sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }))
+    .forEach(p => push(p, 'vessel'));
+
+  return ordered;
+}
+
+function syncStartupVesselOptions(selectedSid) {
+  const sel = document.getElementById('startupVesselSelect');
+  const cntEl = document.getElementById('startupVesselCount');
+  const list = appState.sessions || [];
+  if (cntEl) cntEl.textContent = list.length ? `${list.length} tàu đang mở` : '';
+  if (!sel) return;
+  if (!list.length) {
+    sel.innerHTML = '<option value="">-- Chưa có tàu nào trên Cloud --</option>';
+    return;
+  }
+  sel.innerHTML = list.map(s => {
+    const name = s.vessel_name || s.session_id;
+    const voy = s.voyage ? ` (${s.voyage})` : '';
+    const berth = s.berth ? ` · ${s.berth}` : '';
+    return `<option value="${s.session_id}">${name}${voy}${berth}</option>`;
+  }).join('');
+  const pick = selectedSid || appState.sessionId || list[0]?.session_id || '';
+  if (pick) sel.value = pick;
+}
+
+function renderStartupTruckChips() {
+  const wrap = document.getElementById('startupTruckChips');
+  if (!wrap) return;
+  const inp = document.getElementById('inpStartupTruckNo');
+  const curVal = sanitizeTruckNo(inp ? inp.value : appState.myTruckNo);
+  const trucks = getAvailableVesselTrucks();
+  if (!trucks.length) {
+    wrap.innerHTML = '<span style="font-size:12px;color:var(--muted);font-weight:700;">Chưa có danh sách xe trên chuyến tàu này — Hãy gõ trực tiếp số xe của bạn vào ô trên.</span>';
+    return;
+  }
+  wrap.innerHTML = trucks.map(t => {
+    const isAct = curVal && curVal === t.plate;
+    const safe = t.plate.replace(/'/g, "\\'");
+    return `<button type="button" class="startup-truck-chip ${isAct ? 'active' : ''} ${t.source === 'recent' ? 'from-recent' : ''}" onclick="pickStartupTruckChip('${safe}')">
+      ${isAct ? '✓ ' : '🚛 '}${t.plate}
+    </button>`;
+  }).join('');
+}
+
+function pickStartupTruckChip(plate) {
+  const inp = document.getElementById('inpStartupTruckNo');
+  const errEl = document.getElementById('startupModalErr');
+  if (inp) {
+    inp.value = plate;
+    inp.classList.remove('err');
+  }
+  if (errEl) errEl.textContent = '';
+  renderStartupTruckChips();
+}
+
+function onStartupTruckInput(el) {
+  if (!el) return;
+  el.classList.remove('err');
+  const errEl = document.getElementById('startupModalErr');
+  if (errEl) errEl.textContent = '';
+  renderStartupTruckChips();
+}
+
+function setStartupRole(role) {
+  const next = role === 'RTG' ? 'RTG' : 'TRUCK';
+  setRole(next, true);
+  document.getElementById('btnStartupRoleTruck')?.classList.toggle('active', next === 'TRUCK');
+  document.getElementById('btnStartupRoleRtg')?.classList.toggle('active', next === 'RTG');
+  const truckStep = document.getElementById('startupTruckStep');
+  if (truckStep) truckStep.style.display = next === 'RTG' ? 'none' : 'block';
+  const watchBtn = document.getElementById('btnStartupWatchOnly');
+  if (watchBtn) watchBtn.style.display = next === 'RTG' ? 'none' : 'inline-flex';
+  const errEl = document.getElementById('startupModalErr');
+  if (errEl) errEl.textContent = '';
+}
+
+async function onStartupVesselChange(sessionId) {
+  if (!sessionId) return;
+  const mainSel = document.getElementById('vesselSelect');
+  if (mainSel) mainSel.value = sessionId;
+  await onSelectVessel(sessionId, true);
+  renderStartupTruckChips();
+}
+
+function openDriverStartupModal(isFirstEntry = false, autoClaimCntr = '') {
+  appState.pendingAutoClaimCntr = autoClaimCntr || '';
+  if (appState.drawerOpen) setFilterDrawerOpen(false);
+  syncStartupVesselOptions(appState.sessionId);
+
+  const isRtg = appState.role === 'RTG';
+  document.getElementById('btnStartupRoleTruck')?.classList.toggle('active', !isRtg);
+  document.getElementById('btnStartupRoleRtg')?.classList.toggle('active', isRtg);
+  const truckStep = document.getElementById('startupTruckStep');
+  if (truckStep) truckStep.style.display = isRtg ? 'none' : 'block';
+  const watchBtn = document.getElementById('btnStartupWatchOnly');
+  if (watchBtn) watchBtn.style.display = isRtg ? 'none' : 'inline-flex';
+
+  const inp = document.getElementById('inpStartupTruckNo');
+  const errEl = document.getElementById('startupModalErr');
+  const closeBtn = document.getElementById('btnCloseStartupModal');
+  const goBtn = document.getElementById('btnConfirmDriverStartup');
+  if (inp) {
+    inp.value = appState.myTruckNo || '';
+    inp.classList.remove('err');
+  }
+  if (errEl) errEl.textContent = '';
+  if (closeBtn) closeBtn.style.display = (appState.startupCompleted && !isFirstEntry) ? 'inline-flex' : 'none';
+  if (goBtn) {
+    goBtn.textContent = autoClaimCntr
+      ? `✅ Lưu số xe & Nhận ngay cont ${autoClaimCntr.slice(-4)}`
+      : '✅ Vào màn hình Nhận Lệnh ngay';
+  }
+
+  renderStartupTruckChips();
+  document.getElementById('driverStartupModal')?.classList.add('open');
+}
+
+function closeDriverStartupModal() {
+  appState.pendingAutoClaimCntr = '';
+  document.getElementById('driverStartupModal')?.classList.remove('open');
+}
+
+function enterWatchOnlyMode() {
+  appState.startupCompleted = true;
+  appState.pendingAutoClaimCntr = '';
+  document.getElementById('driverStartupModal')?.classList.remove('open');
+  renderHeaderSummaryPills();
+  renderJobs();
+  showToast('👁️ Đang xem danh sách — Bấm "🚛 Chọn xe" trên góc để chọn số xe khi cần nhận lệnh.');
+}
+
+async function confirmDriverStartup() {
+  AlertEngine.unlockMedia();
+  const vesselSel = document.getElementById('startupVesselSelect');
+  const pickedSid = vesselSel ? vesselSel.value : appState.sessionId;
+  const errEl = document.getElementById('startupModalErr');
+
+  if (appState.sessions.length > 0 && !pickedSid) {
+    if (errEl) errEl.textContent = '⚠️ Vui lòng chọn chuyến tàu trước!';
+    return;
+  }
+
+  let cleanTruck = '';
+  if (appState.role === 'TRUCK') {
+    const inp = document.getElementById('inpStartupTruckNo');
+    cleanTruck = sanitizeTruckNo(inp ? inp.value : '');
+    if (!isValidTruckPlate(cleanTruck)) {
+      inp?.classList.add('err');
+      if (errEl) errEl.textContent = '⚠️ Vui lòng chọn hoặc gõ Số xe của bạn (tối thiểu 2 ký tự, VD: TV08 hoặc 15C-12345)!';
+      inp?.focus();
+      return;
+    }
+    appState.myTruckNo = cleanTruck;
+    try { localStorage.setItem('tv_field_my_truck', cleanTruck); } catch (e) {}
+    recordTruckHistory(cleanTruck);
+  }
+
+  const autoClaimCntr = appState.pendingAutoClaimCntr;
+  appState.pendingAutoClaimCntr = '';
+  appState.startupCompleted = true;
+  document.getElementById('driverStartupModal')?.classList.remove('open');
+
+  if (pickedSid && pickedSid !== appState.sessionId) {
+    const mainSel = document.getElementById('vesselSelect');
+    if (mainSel) mainSel.value = pickedSid;
+    await onSelectVessel(pickedSid, true);
+  } else {
+    renderAll();
+  }
+
+  if (appState.role === 'TRUCK' && cleanTruck) {
+    if (autoClaimCntr) {
+      await claimJobWithTruck(autoClaimCntr, cleanTruck, { fromModal: false });
+    } else {
+      AlertEngine.playConfirmChime();
+      showToast(`🚛 Đã chọn tàu ${appState.vesselName} · Xe ${cleanTruck} — Bấm Job là tự ăn luôn!`);
+    }
+  } else {
+    showToast(`🏗️ Đã chọn tàu ${appState.vesselName} (Lái Giàn)`);
+  }
+}
+
+async function handleTruckJobClaim(cntr, btnEl = null) {
+  AlertEngine.unlockMedia();
+  const it = buildMergedPool().find(x => x.cntr === cntr);
+  if (!it) return;
+  if ((it.callAction === 'TRUCK_PICKING' || it.callAction === 'TRUCK_ON_WAY') && it.claimedTruck) {
+    showToast(`⚠️ Cont ${cntr} đã có xe ${it.claimedTruck} nhận vào lấy!`);
+    return;
+  }
+  if (!isValidTruckPlate(appState.myTruckNo)) {
+    openDriverStartupModal(false, cntr);
+    return;
+  }
+  await claimJobWithTruck(cntr, appState.myTruckNo, { fromModal: false, triggerBtn: btnEl });
+}
+
+async function claimJobWithTruck(cntr, rawTruckNo, opts = {}) {
+  const { fromModal = false, triggerBtn = null, errEl = null } = opts;
+  const cleanTruck = sanitizeTruckNo(rawTruckNo);
+  if (!cntr || !isValidTruckPlate(cleanTruck)) {
+    if (errEl) errEl.textContent = '⚠️ Bắt buộc phải gõ số xe (tối thiểu 2 ký tự, VD: TV08 hoặc 15C-12345)!';
+    return false;
+  }
+  if (appState.claimingCntrs.has(cntr)) return false;
+  appState.claimingCntrs.add(cntr);
+
+  AlertEngine.unlockMedia();
+  const origBtnText = triggerBtn ? triggerBtn.textContent : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = '⏳ Đang nhận...';
+  }
+
+  const curItem = buildMergedPool().find(x => x.cntr === cntr);
+  const targetCraneId = (curItem && curItem.craneDisplay && curItem.craneDisplay !== 'Chưa rõ máng')
+    ? curItem.craneDisplay
+    : (appState.selectedCranes.size === 1 ? Array.from(appState.selectedCranes)[0] : '');
+  const targetSlot = curItem ? (curItem.plannedPos || curItem.posStr || '') : '';
+
+  const reportConflict = (msg) => {
+    if (errEl) errEl.textContent = msg;
+    else showToast(msg, 3400);
+  };
+
+  try {
+    const { data: existingRows, error: checkErr } = await sb.from('dispatch_logs')
+      .select('id, container_no, action_type, crane_id, target_slot, created_at')
+      .eq('session_id', appState.sessionId)
+      .eq('container_no', cntr)
+      .limit(1);
+    if (checkErr) throw checkErr;
+
+    let savedRow = null;
+    let finalAct = '';
+    let isSelfPlan = false;
+
+    if (existingRows && existingRows.length > 0) {
+      const ex = existingRows[0];
+      const exMeta = parseActionMeta(ex.action_type);
+      if (exMeta.code !== 'CALLED' && exMeta.code !== 'RTG_ACK') {
+        await syncDispatchLogs(false);
+        reportConflict(exMeta.truckNo
+          ? `⚠️ Rất tiếc! Cont này vừa có xe ${exMeta.truckNo} nhận vào lấy trước rồi.`
+          : '⚠️ Lệnh này vừa có xe khác nhận trước rồi.');
+        return false;
+      }
+      finalAct = `TRUCK_PICKING|${cleanTruck}`;
+      const { data: updData, error: updErr } = await sb.from('dispatch_logs')
+        .update({ action_type: finalAct, crane_id: targetCraneId || ex.crane_id || '' })
+        .eq('session_id', appState.sessionId)
+        .eq('container_no', cntr)
+        .in('action_type', ['CALLED', 'RTG_ACK'])
+        .select('id, container_no, action_type, crane_id, target_slot, created_at');
+      if (updErr) throw updErr;
+      if (!updData || !updData.length) {
+        await syncDispatchLogs(false);
+        const latestLog = appState.dispatchMap.get(cntr);
+        const takenBy = latestLog ? parseActionMeta(latestLog.action_type).truckNo : '';
+        reportConflict(takenBy
+          ? `⚠️ Rất tiếc! Cont này vừa có xe ${takenBy} nhận vào lấy trước rồi.`
+          : '⚠️ Lệnh này vừa thay đổi hoặc điều độ đã hủy gọi.');
+        return false;
+      }
+      savedRow = updData[0];
+    } else {
+      isSelfPlan = true;
+      finalAct = `TRUCK_PICKING|${cleanTruck}|PLAN`;
+      const { data: insData, error: insErr } = await sb.from('dispatch_logs')
+        .insert({
+          session_id: appState.sessionId,
+          container_no: cntr,
+          action_type: finalAct,
+          crane_id: targetCraneId,
+          target_slot: targetSlot
+        })
+        .select('id, container_no, action_type, crane_id, target_slot, created_at');
+      if (insErr) {
+        if (insErr.code === '23505' || /duplicate|unique/i.test(insErr.message || '')) {
+          await syncDispatchLogs(false);
+          const latestLog = appState.dispatchMap.get(cntr);
+          const takenBy = latestLog ? parseActionMeta(latestLog.action_type).truckNo : '';
+          reportConflict(takenBy
+            ? `⚠️ Rất tiếc! Cont này vừa có xe ${takenBy} nhận vào lấy trước rồi.`
+            : '⚠️ Cont này vừa có người nhận trước rồi.');
+          return false;
+        }
+        throw insErr;
+      }
+      savedRow = (insData && insData[0]) ? insData[0] : {
+        id: null,
+        container_no: cntr,
+        action_type: finalAct,
+        crane_id: targetCraneId,
+        target_slot: targetSlot,
+        created_at: new Date().toISOString()
+      };
+    }
+
+    appState.myTruckNo = cleanTruck;
+    try { localStorage.setItem('tv_field_my_truck', cleanTruck); } catch (e) {}
+    recordTruckHistory(cleanTruck);
+
+    const rec = {
+      id: savedRow.id,
+      container_no: cntr,
+      action_type: finalAct,
+      action_code: 'TRUCK_PICKING',
+      claimed_truck: cleanTruck,
+      is_self_plan: isSelfPlan,
+      crane_id: String(savedRow.crane_id || targetCraneId || '').trim().toUpperCase(),
+      target_slot: String(savedRow.target_slot || targetSlot || '').trim(),
+      created_at: savedRow.created_at || new Date().toISOString()
+    };
+    appState.dispatchMap.set(cntr, rec);
+    appState.knownDispatchSig.set(cntr, `${finalAct}|${rec.created_at}|${rec.crane_id}`);
+
+    const wasArmed = appState.alertsArmed;
+    CircularAnnouncer.stop();
+    if (fromModal) closeTruckClaimModal();
+    renderAll();
+    showToast(`⚡ Xe ${cleanTruck} đã nhận lệnh ${cntr}!`);
+
+    const claimedItem = buildMergedPool().find(x => x.cntr === cntr);
+    if (claimedItem) {
+      await AlertEngine.playConfirmChime();
+      await AlertEngine.speakVietnamese(AlertEngine.buildTruckConfirmedScript(claimedItem, cleanTruck));
+    }
+    if (wasArmed && appState.alertsArmed) {
+      CircularAnnouncer.start(false);
+    } else {
+      CircularAnnouncer.updateBarUI();
+    }
+    return true;
+  } catch (e) {
+    reportConflict('❌ Lỗi kết nối Cloud: ' + e.message);
+    return false;
+  } finally {
+    appState.claimingCntrs.delete(cntr);
+    if (triggerBtn && document.body.contains(triggerBtn)) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = origBtnText || '✅ Xác nhận vào lấy';
+    }
+  }
+}
+
 function openTruckClaimModal(cntr) {
   AlertEngine.unlockMedia();
   const it = buildMergedPool().find(x => x.cntr === cntr);
@@ -4415,150 +5045,13 @@ async function confirmTruckClaim() {
   if (!cntr || !inp) return;
 
   const cleanTruck = sanitizeTruckNo(inp.value);
-  const alphaNumLen = cleanTruck.replace(/[^A-Z0-9]/g, '').length;
-  if (!cleanTruck || alphaNumLen < 2) {
+  if (!isValidTruckPlate(cleanTruck)) {
     inp.classList.add('err');
     if (errEl) errEl.textContent = '⚠️ Bắt buộc phải gõ số xe (tối thiểu 2 ký tự, VD: TV08 hoặc 15C-12345)!';
     inp.focus();
     return;
   }
-
-  // Mở khóa loa & phần tử phát giọng đọc NGAY trong thao tác bấm nút (trước khi await Supabase)
-  AlertEngine.unlockMedia();
-
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang giữ lệnh...'; }
-
-  const curItem = buildMergedPool().find(x => x.cntr === cntr);
-  const targetCraneId = (curItem && curItem.craneDisplay && curItem.craneDisplay !== 'Chưa rõ máng')
-    ? curItem.craneDisplay
-    : (appState.selectedCranes.size === 1 ? Array.from(appState.selectedCranes)[0] : '');
-  const targetSlot = curItem ? (curItem.plannedPos || curItem.posStr || '') : '';
-
-  try {
-    // 1. Kiểm tra trạng thái thực tế trên Supabase để hỗ trợ cả Lệnh Đã Gọi lẫn Lệnh Kế Hoạch B (chưa gọi)
-    const { data: existingRows, error: checkErr } = await sb.from('dispatch_logs')
-      .select('id, container_no, action_type, crane_id, target_slot, created_at')
-      .eq('session_id', appState.sessionId)
-      .eq('container_no', cntr)
-      .limit(1);
-    if (checkErr) throw checkErr;
-
-    let savedRow = null;
-    let finalAct = '';
-    let isSelfPlan = false;
-
-    if (existingRows && existingRows.length > 0) {
-      const ex = existingRows[0];
-      const exMeta = parseActionMeta(ex.action_type);
-      if (exMeta.code !== 'CALLED' && exMeta.code !== 'RTG_ACK') {
-        await syncDispatchLogs(false);
-        if (errEl) {
-          errEl.textContent = exMeta.truckNo
-            ? `⚠️ Rất tiếc! Cont này vừa có xe ${exMeta.truckNo} nhận vào lấy trước rồi.`
-            : '⚠️ Lệnh này vừa có xe khác nhận trước rồi.';
-        }
-        if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
-        return;
-      }
-      finalAct = `TRUCK_PICKING|${cleanTruck}`;
-      const { data: updData, error: updErr } = await sb.from('dispatch_logs')
-        .update({ action_type: finalAct, crane_id: targetCraneId || ex.crane_id || '' })
-        .eq('session_id', appState.sessionId)
-        .eq('container_no', cntr)
-        .in('action_type', ['CALLED', 'RTG_ACK'])
-        .select('id, container_no, action_type, crane_id, target_slot, created_at');
-      if (updErr) throw updErr;
-      if (!updData || !updData.length) {
-        await syncDispatchLogs(false);
-        const latestLog = appState.dispatchMap.get(cntr);
-        const takenBy = latestLog ? parseActionMeta(latestLog.action_type).truckNo : '';
-        if (errEl) {
-          errEl.textContent = takenBy
-            ? `⚠️ Rất tiếc! Cont này vừa có xe ${takenBy} nhận vào lấy trước rồi.`
-            : '⚠️ Lệnh này vừa thay đổi hoặc điều độ đã hủy gọi.';
-        }
-        if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
-        return;
-      }
-      savedRow = updData[0];
-    } else {
-      // Lệnh kế hoạch B (chưa gọi) -> tạo bản ghi tự nhận theo kế hoạch kèm khóa unique (session_id, container_no) chống 2 xe nhận trùng!
-      isSelfPlan = true;
-      finalAct = `TRUCK_PICKING|${cleanTruck}|PLAN`;
-      const { data: insData, error: insErr } = await sb.from('dispatch_logs')
-        .insert({
-          session_id: appState.sessionId,
-          container_no: cntr,
-          action_type: finalAct,
-          crane_id: targetCraneId,
-          target_slot: targetSlot
-        })
-        .select('id, container_no, action_type, crane_id, target_slot, created_at');
-      if (insErr) {
-        if (insErr.code === '23505' || /duplicate|unique/i.test(insErr.message || '')) {
-          await syncDispatchLogs(false);
-          const latestLog = appState.dispatchMap.get(cntr);
-          const takenBy = latestLog ? parseActionMeta(latestLog.action_type).truckNo : '';
-          if (errEl) {
-            errEl.textContent = takenBy
-              ? `⚠️ Rất tiếc! Cont này vừa có xe ${takenBy} nhận vào lấy trước rồi.`
-              : '⚠️ Cont này vừa có người nhận trước rồi.';
-          }
-          if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
-          return;
-        }
-        throw insErr;
-      }
-      savedRow = (insData && insData[0]) ? insData[0] : {
-        id: null,
-        container_no: cntr,
-        action_type: finalAct,
-        crane_id: targetCraneId,
-        target_slot: targetSlot,
-        created_at: new Date().toISOString()
-      };
-    }
-
-    appState.myTruckNo = cleanTruck;
-    localStorage.setItem('tv_field_my_truck', cleanTruck);
-
-    const rec = {
-      id: savedRow.id,
-      container_no: cntr,
-      action_type: finalAct,
-      action_code: 'TRUCK_PICKING',
-      claimed_truck: cleanTruck,
-      is_self_plan: isSelfPlan,
-      crane_id: String(savedRow.crane_id || targetCraneId || '').trim().toUpperCase(),
-      target_slot: String(savedRow.target_slot || targetSlot || '').trim(),
-      created_at: savedRow.created_at || new Date().toISOString()
-    };
-    appState.dispatchMap.set(cntr, rec);
-    appState.knownDispatchSig.set(cntr, `${finalAct}|${rec.created_at}|${rec.crane_id}`);
-
-    const wasArmed = appState.alertsArmed;
-    CircularAnnouncer.stop();
-    closeTruckClaimModal();
-    renderAll();
-    showToast(`🚛 Xe ${cleanTruck} đã nhận lệnh ${cntr} — Đang đọc chỉ dẫn!`);
-
-    // Đọc lại 1 lần bằng giọng nữ Tiếng Việt chậm rãi: vào bãi nào lấy cont nào, mang ra máng nào
-    const claimedItem = buildMergedPool().find(x => x.cntr === cntr);
-    if (claimedItem) {
-      await AlertEngine.playConfirmChime();
-      await AlertEngine.speakVietnamese(AlertEngine.buildTruckConfirmedScript(claimedItem, cleanTruck));
-    }
-    // Sau khi đọc xong chỉ dẫn nhận lệnh, tiếp tục đọc tuần hoàn nếu đang ở chế độ Nhận lệnh
-    if (wasArmed && appState.alertsArmed) {
-      CircularAnnouncer.start(false);
-    } else {
-      CircularAnnouncer.updateBarUI();
-    }
-  } catch (e) {
-    if (errEl) errEl.textContent = '❌ Lỗi kết nối Cloud: ' + e.message;
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✅ Xác nhận vào lấy'; }
-  }
+  await claimJobWithTruck(cntr, cleanTruck, { fromModal: true, triggerBtn: btn, errEl });
 }
 
 function openTruckCancelModal(cntr) {
@@ -4641,7 +5134,7 @@ function onUrgentBannerPrimaryAction() {
   if (appState.role === 'TRUCK') {
     const pool = buildMergedPool();
     const hot = getFilteredItems(pool).filter(x => x.isUrgentHot).sort((a, b) => b.calledTs - a.calledTs);
-    if (hot[0]) openTruckClaimModal(hot[0].cntr);
+    if (hot[0]) handleTruckJobClaim(hot[0].cntr, document.getElementById('btnBannerPrimaryAct'));
     return;
   }
   ackAllVisibleUrgent();
@@ -4805,6 +5298,12 @@ function loadFilterPrefs() {
     const blockP = (urlParams.get('block') || '').trim().toUpperCase();
     const craneP = (urlParams.get('crane') || '').trim().toUpperCase();
     const sizeP = (urlParams.get('size') || '').trim();
+    const truckP = sanitizeTruckNo(urlParams.get('truck') || '');
+    if (isValidTruckPlate(truckP)) {
+      appState.myTruckNo = truckP;
+      localStorage.setItem('tv_field_my_truck', truckP);
+      recordTruckHistory(truckP);
+    }
 
     if (blockP) {
       appState.selectedBlocks = new Set(blockP.split(',').map(x => x.trim()).filter(Boolean));
@@ -5003,7 +5502,9 @@ function renderUrgentBanner(filtered, allPool) {
   const primaryActBtn = document.getElementById('btnBannerPrimaryAct');
   if (primaryActBtn) {
     primaryActBtn.textContent = appState.role === 'TRUCK'
-      ? `🚛 Nhận ${top.cntr.slice(-4)}`
+      ? (isValidTruckPlate(appState.myTruckNo)
+          ? `⚡ Nhận ${top.cntr.slice(-4)} (${appState.myTruckNo})`
+          : `🚛 Nhận ${top.cntr.slice(-4)}`)
       : '✅ Nhận hết';
   }
   startTitleBlink(`🚨 (${hotVisible.length}) ${top.cntr.slice(-4)} → ${top.craneDisplay}`);
@@ -5090,10 +5591,11 @@ function renderJobCardHtml(it) {
   let actionsHtml = '';
   if (!it.isLoaded) {
     if (isTruck) {
+      const hasMyPlate = isValidTruckPlate(appState.myTruckNo);
       if (!it.isCalled && it.jobStatus === 'B') {
-        actionsHtml = `<button class="primary btn-main" onclick="openTruckClaimModal('${it.cntr}')">🚛 Tự nhận lấy (Gõ số xe)</button>`;
+        actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Tự nhận ngay (${appState.myTruckNo})` : '🚛 Tự nhận lấy (Chọn số xe)'}</button>`;
       } else if (it.isCalled && (it.callAction === 'CALLED' || it.callAction === 'RTG_ACK')) {
-        actionsHtml = `<button class="primary btn-main" onclick="openTruckClaimModal('${it.cntr}')">🚛 Nhận lệnh (Gõ số xe)</button>`;
+        actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Nhận ngay (${appState.myTruckNo})` : '🚛 Nhận lệnh (Chọn số xe)'}</button>`;
       } else if (it.callAction === 'TRUCK_PICKING') {
         actionsHtml = `
           <button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Đã lên xe → ${it.craneDisplay}</button>
@@ -5699,6 +6201,9 @@ function renderAll() {
   renderFilterChips(pool);
   renderJobs();
   if (typeof DriverMessenger !== 'undefined') DriverMessenger.render();
+  if (document.getElementById('driverStartupModal')?.classList.contains('open')) {
+    renderStartupTruckChips();
+  }
 }
 
 async function manualSyncAll(showMsg = false) {
@@ -6068,7 +6573,9 @@ function toggleDriverMessenger(forceOpen) {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (DriverMessenger.open) toggleDriverMessenger(false);
+    if (document.getElementById('driverStartupModal')?.classList.contains('open') && appState.startupCompleted) {
+      closeDriverStartupModal();
+    } else if (DriverMessenger.open) toggleDriverMessenger(false);
     else if (appState.drawerOpen) setFilterDrawerOpen(false);
   }
 });
