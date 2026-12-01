@@ -3326,6 +3326,91 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   padding: 5px 10px;
 }
 
+
+/* ==================== V74 REFINED 3-CARD MOBILE COCKPIT & CHAT SYSTEM ACK ==================== */
+.ops-cockpit.ops-cockpit-2col {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 820px) {
+  .ops-cockpit.ops-cockpit-2col {
+    grid-template-columns: 1fr;
+  }
+}
+.hold-need-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+.hold-need-summary-row:hover { border-color: var(--cyan); }
+.hold-need-summary-row.is-urgent-hold { border-left-color: var(--red); background: rgba(220,38,38,0.05); }
+.hold-need-summary-row .hns-title { font-size: 12px; font-weight: 900; color: var(--ink); }
+.hold-need-summary-row .hns-meta { font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.ck-sub-divider {
+  margin: 8px 0 6px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--muted);
+}
+.msg-bubble.from-system-ack {
+  align-self: center;
+  max-width: 96%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(5, 150, 105, 0.36);
+  background: rgba(5, 150, 105, 0.10);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.callable-strategy-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  background: rgba(2, 132, 199, 0.07);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+}
+.callable-strategy-strip select {
+  min-height: 29px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.setup-merged-guard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 9px;
+  border-radius: 9px;
+  background: rgba(217, 119, 6, 0.09);
+  border: 1.5px solid var(--amber);
+}
+.setup-merged-guard.unlocked {
+  background: rgba(5, 150, 105, 0.09);
+  border-color: var(--green);
+}
 </style>
 </head>
 <body>
@@ -3490,17 +3575,15 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   <div id="tab-dispatch" class="tab-pane active">
     <div class="zone-intro">
       <div>
-        <div class="zone-intro-title">📊 Kiểm soát Tiến độ & Gọi hàng nhanh <button type="button" class="help-q-btn" onclick="openHelpPopup('overview')" title="Hướng dẫn sử dụng & Cơ chế hoạt động">?</button></div>
-        <div class="zone-intro-sub">Xem nhanh chỗ đang cần xử lý, cẩu cần hàng gì nhất, mô phỏng tàu và gọi xe ngay trong 1 chạm.</div>
+        <div class="zone-intro-title">📊 Tiến độ &amp; Điều hành nhanh (3 thẻ trọng tâm) <button type="button" class="help-q-btn" onclick="openHelpPopup('overview')" title="Hướng dẫn sử dụng &amp; Cơ chế hoạt động">?</button></div>
+        <div class="zone-intro-sub">Gọn 3 thẻ: <b>(1) Bất ổn &amp; Nhu cầu theo Hầm</b> · <b>(2) Tổng hợp Khu vực &amp; Loại hàng</b> · <b>(3) Mô phỏng Tàu</b>. Độ nghiêng chạy trên dòng thông báo tóm tắt.</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ dài &amp; thẻ cảnh báo">▲ Thu gọn thẻ</button>
-        <button class="sm success" onclick="expandAndScrollTo('box-call-time-schedule')" title="Xem đề xuất lịch gọi hàng theo khung giờ, cảng, dải tấn, hầm, bay và tên Block/Bãi (sắp xếp Gần→Xa, Bay bé→to, ABC)">📅 Lịch gọi hàng theo Giờ</button>
-        <button class="sm warning" onclick="openBayDemandSummaryModal()" title="Tổng hợp từng Bay trên tàu đang cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí gọi">📋 Tổng hợp Bay cần hàng</button>
-        <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe, kiểm tra đã xếp hay còn chờ &amp; Hủy gọi / Copy">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
-        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc theo Loại hàng, Cỡ 20/40, POD, Dải tấn, Bãi &amp; Gọi hàng loạt">🎯 Bắn lọc &amp; Gọi hàng</button>
-        <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp xuống thanh Messenger dưới chân trang của Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
-        <button class="sm" onclick="switchTab('tab-setup', 'upload')">⚙️ Cài đặt / Nạp file</button>
+        <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ">▲ Thu gọn thẻ</button>
+        <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
+        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi hàng</button>
+        <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
+        <button class="sm" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Độ nghiêng</button>
       </div>
     </div>
 
@@ -3508,151 +3591,64 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div style="flex:1;min-width:220px;">
         <div style="font-weight:900;font-size:12.5px;color:var(--amber);">💡 KHUYẾN NGHỊ KHI LÀM HÀNG XUẤT: TÀU CHƯA CÓ SƠ ĐỒ .ASC ($604) / .EDI (BAPLIE)</div>
         <div class="collapsible-body" style="font-size:11.5px;margin-top:2px;" id="ediBannerDescText">
-          Tàu <b id="ediBannerVesselName" style="color:var(--cyan);">—</b> chưa từng nạp file <b>.ASC / .EDI</b> trên Cloud. Nếu chỉ xem <b>Hàng nhập</b>, bạn vẫn nạp SBP / Job List &amp; chạy Bot OM bình thường. Khi làm <b>Hàng xuất</b>, khuyến nghị nạp <b>.ASC / .EDI</b> để dựng sơ đồ hầm – bay – 3D &amp; gọi đuổi chính xác <i>(tự nhắc lại mỗi 10 phút nếu chưa nạp)</i>.
+          Tàu <b id="ediBannerVesselName" style="color:var(--cyan);">—</b> chưa từng nạp file <b>.ASC / .EDI</b> trên Cloud. Nếu chỉ xem <b>Hàng nhập</b>, bạn vẫn nạp SBP / Job List &amp; chạy Bot OM bình thường.
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <button class="warning sm collapsible-body" onclick="jumpToMandatoryEdiUpload()">📂 Nạp .ASC / .EDI</button>
-        <button class="sm collapsible-body" onclick="EdiAscReminderEngine.snooze(10)" title="Ẩn tạm và tự nhắc lại sau 10 phút nếu vẫn chưa nạp .ASC / .EDI">⏰ Nhắc sau 10p</button>
+        <button class="sm collapsible-body" onclick="EdiAscReminderEngine.snooze(10)">⏰ Nhắc sau 10p</button>
         <button class="panel-collapse-btn" data-collapse-target="globalEdiRequiredBanner" onclick="togglePanelCollapse('globalEdiRequiredBanner', this)">▲ Thu lại</button>
       </div>
-    </div>
-    
-    <div class="cat-legend" aria-label="Chú giải màu">
-      <span><i style="background:var(--c-cargo)"></i>Cam: Hàng · Bãi</span>
-      <span><i style="background:var(--c-equip)"></i>Xanh dương: Thiết bị · Cẩu</span>
-      <span><i style="background:var(--c-vessel)"></i>Tím: Tàu · Hầm</span>
-      <span><i style="background:var(--red)"></i>Đỏ: Cần xử lý</span>
-      <span><i style="background:var(--green)"></i>Xanh lá: Ổn · Xong</span>
-      <span><i style="background:#9aa3ad"></i>Xám: Hết việc</span>
     </div>
 
     <!-- CẢNH BÁO THỦY TRIỀU KIỆT < 0.5M TRƯỚC 1.5 TIẾNG CHO MỖI TÀU -->
     <div class="low-tide-alert-banner" id="lowTideAlertBanner"></div>
 
-    <!-- GIÁM SÁT LỆCH MẠN / MỚN NƯỚC & KHUYẾN NGHỊ XẾP CÂN BẰNG (HỎI LẠI YES/NO MỖI 3 VỊ TRÍ) -->
+    <!-- GIÁM SÁT LỆCH MẠN / MỚN NƯỚC -->
     <div class="stability-box" id="vesselStabilityPanel" style="display:none;"></div>
 
-    <!-- BẢNG ĐIỀU HÀNH NHANH 4 TRỌNG TÂM (TỐI ƯU ĐT/MTB & TÓM TẮT PC: CHỖ KHÔNG ỔN · CẦN HÀNG GÌ NHẤT · KHU VỰC · CÒN BAO NHIÊU) -->
-    <div class="ops-cockpit" id="mobileOpsCockpit">
+    <!-- 2 THẺ TRỌNG TÂM TRÊN CÙNG + THẺ MÔ PHỎNG TÀU BÊN DƯỚI = ĐÚNG 3 THẺ CHÍNH -->
+    <div class="ops-cockpit ops-cockpit-2col" id="mobileOpsCockpit">
+      <!-- THẺ CHÍNH 1: GỘP BẤT ỔN + NHU CẦU TỔNG QUÁT THEO HẦM (CẢNG · DẢI TẤN · BẤM XEM CONT & GỌI XE) -->
       <div class="cockpit-card c-alert" id="ckCard-alert">
         <div class="cockpit-title">
-          <span>🚨 Chỗ nào đang KHÔNG ỔN <button type="button" class="help-q-btn" onclick="openHelpPopup('alerts')" title="Cơ chế cảnh báo & Gạt bỏ qua">?</button></span>
+          <span>🚨 Cần xử lý &amp; Nhu cầu hàng theo Hầm <button type="button" class="help-q-btn" onclick="openHelpPopup('alerts')" title="Cơ chế cảnh báo &amp; Nhu cầu hầm">?</button></span>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-            <span class="badge red" id="ckAlertCount">0 cảnh báo</span>
-            <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-alert" onclick="togglePanelCollapse('ckCard-alert', this)" title="Thu lại / Mở xem thẻ cảnh báo">▲ Thu lại</button>
+            <span class="badge red" id="ckAlertCount">Ổn định</span>
+            <span class="badge amber" id="ckNeedCount">0 hầm</span>
+            <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-alert" onclick="togglePanelCollapse('ckCard-alert', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
           </div>
         </div>
         <div class="cockpit-list" id="ckAlertList"></div>
-      </div>
-      <div class="cockpit-card c-need" id="ckCard-need">
-        <div class="cockpit-title">
-          <span>🎯 Chỗ nào CẦN HÀNG GÌ NHẤT <button type="button" class="help-q-btn" onclick="openHelpPopup('dispatch')" title="Cơ chế ưu tiên ASC & gọi hàng">?</button></span>
-          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-            <span class="badge amber" id="ckNeedCount">Ưu tiên</span>
-            <button type="button" class="sm" style="min-height:24px;padding:2px 7px;font-size:10.5px;" onclick="openBayDemandSummaryModal()" title="Mở Popup Tổng hợp Bay cần loại gì, cảng nào, tấn &amp; vị trí bãi đề xuất">📋 Theo Bay</button>
-            <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-need" onclick="togglePanelCollapse('ckCard-need', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
-          </div>
+        <div class="ck-sub-divider">
+          <span>🎯 Tổng quát từng Hầm đang cần (Bấm vào Hầm để xem cont &amp; Gọi xe)</span>
+          <button type="button" class="sm" style="min-height:22px;padding:1px 7px;font-size:10.5px;" onclick="openBayDemandSummaryModal()">📋 Theo Bay</button>
         </div>
         <div class="cockpit-list" id="ckNeedList"></div>
       </div>
+
+      <!-- THẺ CHÍNH 2: GỘP TỔNG HỢP SỐ LƯỢNG THEO KHU VỰC + CÒN BAO NHIÊU MỖI LOẠI -->
       <div class="cockpit-card c-area" id="ckCard-area">
         <div class="cockpit-title">
-          <span>📍 Số lượng theo Khu vực</span>
+          <span>📍 Tổng hợp Khu vực &amp; Tồn mỗi Loại</span>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
             <span class="badge" id="ckAreaSummary">TV / Ngoài</span>
+            <span class="badge green" id="ckRemainSummary">Nhập / Xuất</span>
             <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-area" onclick="togglePanelCollapse('ckCard-area', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
           </div>
         </div>
+        <div style="font-size:10.5px;font-weight:850;color:var(--muted);margin-bottom:4px;">1. Theo Khu vực (Tân Vũ · Bãi ngoài · Block)</div>
         <div class="cockpit-chips" id="ckAreaChips"></div>
-      </div>
-      <div class="cockpit-card c-remain" id="ckCard-remain">
-        <div class="cockpit-title">
-          <span>📦 Còn bao nhiêu mỗi Loại</span>
-          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-            <span class="badge green" id="ckRemainSummary">Nhập / Xuất</span>
-            <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-remain" onclick="togglePanelCollapse('ckCard-remain', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
-          </div>
+        <div class="ck-sub-divider">
+          <span>2. Còn bao nhiêu mỗi Loại (Nhập · Xuất · Cảng POD · Đặc biệt)</span>
         </div>
         <div class="cockpit-chips" id="ckRemainChips"></div>
       </div>
     </div>
 
-    
-    <!-- THẺ DÀI NGANG TOÀN MÀN HÌNH: MÔ PHỎNG HÌNH CON TÀU, HƯỚNG CẬP MẠN & TIẾN ĐỘ THIẾT BỊ DỌC RAY CẦU TÀU -->
-    <div class="panel" data-cat="cargo" id="panel-smart-dispatch">
-      <div class="panel-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3>🎯 Khuyến nghị Gọi hàng Thông minh theo Thiết bị</h3>
-          <button type="button" class="sm warning" onclick="openBayDemandSummaryModal()" title="Xem bảng tổng hợp theo từng Bay: cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí">📋 Tổng hợp Bay cần hàng</button>
-        </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-          <select id="podStrategy" onchange="renderDispatchRecommendations()">
-            <option value="FEWEST_FIRST">POD: Ưu tiên cảng ít trước</option>
-            <option value="ROUND_ROBIN">POD: Xếp san đều các cảng</option>
-            <option value="MOST_FIRST">POD: Ưu tiên cảng nhiều trước</option>
-          </select>
-          <select id="weightStrategy" onchange="renderDispatchRecommendations()">
-            <option value="HEAVY_FIRST">Tấn: Tấn to xếp trước</option>
-            <option value="LIGHT_FIRST">Tấn: Tấn nhẹ xếp trước</option>
-          </select>
-          <select id="yardFilter" onchange="renderDispatchRecommendations()">
-            <option value="ALL">Bãi: Trộn tự động (Gọi sớm bãi ngoài)</option>
-            <option value="OFF_DOCK_ONLY">Bãi: Chỉ gọi Bãi ngoài (GFW, HHH, SA...)</option>
-            <option value="TV_ONLY">Bãi: Chỉ gọi nội bộ Tân Vũ (TV)</option>
-          </select>
-          <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-smart-dispatch', this)">▲ Thu lại</button>
-        </div>
-      </div>
-      <div class="panel-body">
-        <!-- 1. NHẮC NHỞ XÚC TÍCH: KHUNG GIỜ NÀY GỌI BÃI NÀO · BAO NHIÊU CONT · LOẠI GÌ · CHO BAY/HẦM NÀO (BẤM XEM CHI TIẾT & SORT CỘT) -->
-        <div class="call-schedule-box collapsible-card" id="box-call-time-schedule">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:12.5px;color:var(--cyan);">📅 Nhắc gọi hàng theo Khung giờ (Gọn theo Bãi · Bấm để soi &amp; sắp xếp)</strong>
-              <span class="badge green" id="callScheduleSummaryBadge">Đang lập lịch...</span>
-            </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="sm primary collapsible-body" onclick="openCallScheduleAllDetailPopup()" title="Mở bảng đầy đủ tất cả khung giờ (có thể bấm từng tiêu đề cột để sắp xếp)">📋 Bảng đầy đủ</button>
-              <button type="button" class="sm collapsible-body" onclick="switchTab('tab-details', 'dispatch_detail')" title="Chuyển sang Tab Chi tiết để xem đầy đủ">📂 Chi tiết →</button>
-              <button type="button" class="sm collapsible-body" onclick="copyTimeWindowCallScheduleText()" title="Sao chép nhắc gọi hàng gửi Zalo/VHF">📋 Copy</button>
-              <button type="button" class="panel-collapse-btn" data-collapse-target="box-call-time-schedule" onclick="togglePanelCollapse('box-call-time-schedule', this)">▲ Thu lại</button>
-            </div>
-          </div>
-          <div class="collapsible-body">
-            <div class="win-chip-bar" id="callScheduleWinChips"></div>
-            <div id="callTimeScheduleGrid"></div>
-          </div>
-        </div>
-
-        <!-- 2. TÓM TẮT GỌN: CHUẨN BỊ HẦM & CHỐNG DỪNG MÁNG / KHÉP NẮP HẦM (TRƯỢT 3 THẺ/TRANG · FULL Ở TAB CHI TIẾT) -->
-        <div class="collapsible-card" id="box-prep-hatch-advisory" style="margin-bottom:10px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(2,132,199,0.05);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:12px;">🛡️ Việc cần làm: Chống dừng Máng / Khép Nắp Hầm &amp; Chuẩn bị Hầm</strong>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span class="badge" id="trafficStatusBadge">🟢 Thông thoáng</span>
-              <span class="badge" id="hatchWatchSummaryBadge">Đang tính toán...</span>
-              <button type="button" class="sm primary collapsible-body" onclick="switchTab('tab-details', 'dispatch_detail')" title="Chuyển sang Tab Chi tiết để xem đầy đủ từng hầm &amp; bãi">🔍 Soi đầy đủ tại Chi tiết →</button>
-              <button type="button" class="panel-collapse-btn" data-collapse-target="box-prep-hatch-advisory" onclick="togglePanelCollapse('box-prep-hatch-advisory', this)">▲ Thu lại</button>
-            </div>
-          </div>
-          <div class="collapsible-body">
-            <div id="compactPrepHatchCarousel"></div>
-          </div>
-        </div>
-
-        <!-- 3. TÓM TẮT GỌN: ĐỀ XUẤT GỌI THEO THIẾT BỊ (3 CẨU/TRANG · MỖI CẨU 2 CONT ƯU TIÊN NHẤT · BẤM XEM HẾT) -->
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:12px;color:var(--ink);">🏗️ Đề xuất Gọi nhanh theo Thiết bị (Ưu tiên #1–#2 · Bấm để soi chi tiết từng cẩu)</strong>
-          <button type="button" class="detail-jump-link" onclick="switchTab('tab-details', 'dispatch_detail')">📂 Xem bảng Gọi hàng đầy đủ tại Tab Chi tiết →</button>
-        </div>
-        <div id="craneDispatchColumns"></div>
-      </div>
-    </div>
-
-      <div class="lower-zone">
-      <div class="lower-zone-title">🚢 MÔ PHỎNG &amp; TRẠNG THÁI TÀU · tham khảo</div>
-    <div class="panel ship-rail-panel" data-cat="vessel" id="panel-ship-rail">
+    <!-- THẺ CHÍNH 3: MÔ PHỎNG & TRẠNG THÁI TÀU -->
+    <div class="lower-zone">
+      <div class="panel ship-rail-panel" data-cat="vessel" id="panel-ship-rail">
       <div class="panel-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <h3>🚢 Mô phỏng Cầu tàu, Hướng cập Mạn & Tiến độ Thiết bị dọc Ray (Thượng lưu ➔ Hạ lưu / Cửa biển)</h3>
@@ -3660,6 +3656,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <span class="badge red" id="railCrossingAlertBadge" style="display:none;">⚠️ Chéo ray cẩu!</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="sm" onclick="openAttitudeQuickModal()" title="Báo nhanh độ nghiêng mạn / Mũi - Lái">⚖️ Độ nghiêng</button>
           <button class="sm" onclick="switchTab('tab-setup', 'cranes')" title="Mở khu Cài đặt để chỉnh Cẩu, hướng mạn hoặc chia lại hầm">⚙️ Chỉnh Cẩu / Mạn</button>
           <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-ship-rail', this)">▲ Thu lại</button>
         </div>
@@ -3702,30 +3699,6 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div id="railConstraintNote" style="margin-top:7px;font-size:11px;color:var(--muted);"></div>
       </div>
     </div>
-
-    
-    <!-- THANH BÁO TRẠNG THÁI NGHIÊNG MẠN / MŨI CHÌM - VẾCH ĐỂ KHUYẾN NGHỊ GỌI HÀNG XỬ LÝ -->
-    <div class="attitude-bar" id="vesselAttitudeBar">
-      <div class="attitude-group attitude-body">
-        <span style="font-weight:850;font-size:11.5px;">⚖️ Báo Nghiêng mạn:</span>
-        <button class="att-btn active-ok" id="btnHeelEven" onclick="setVesselAttitude('heel','EVEN')">✓ Cân mạn</button>
-        <button class="att-btn" id="btnHeelPort" onclick="setVesselAttitude('heel','LIST_PORT')">↙️ Nghiêng Trái (Port)</button>
-        <button class="att-btn" id="btnHeelStbd" onclick="setVesselAttitude('heel','LIST_STARBOARD')">↘️ Nghiêng Phải (Stbd)</button>
-      </div>
-      <div class="attitude-group attitude-body">
-        <span style="font-weight:850;font-size:11.5px;">🚢 Báo Mũi / Lái:</span>
-        <button class="att-btn active-ok" id="btnTrimEven" onclick="setVesselAttitude('trim','EVEN')">✓ Thăng bằng</button>
-        <button class="att-btn" id="btnTrimBowDown" onclick="setVesselAttitude('trim','BOW_DOWN')">⏬ Mũi đang chìm</button>
-        <button class="att-btn" id="btnTrimBowUp" onclick="setVesselAttitude('trim','BOW_UP')">⏫ Mũi đang vếch</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;">
-        <span id="attitudeAdviceInline" style="font-size:11px;font-weight:750;color:var(--green);">✅ Tàu đang cân bằng tốt</span>
-        <button class="primary sm" onclick="openVesselSetupWizard(1)" title="Mở trình hướng dẫn 5 bước thiết lập tàu">🧭 Hướng dẫn 5 bước</button>
-        <button type="button" class="panel-collapse-btn" data-collapse-target="vesselAttitudeBar" onclick="togglePanelCollapse('vesselAttitudeBar', this)">▲ Thu lại</button>
-      </div>
-    </div>
-
-    
     </div>
   </div>
 
@@ -3733,8 +3706,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   <div id="tab-details" class="tab-pane">
     <div class="zone-intro">
       <div>
-        <div class="zone-intro-title">🔍 Chi tiết Khai thác (Lọc Container · Cẩu · Bãi · Hầm)</div>
-        <div class="zone-intro-sub">Chọn nhanh từng mục bên dưới để xem gọn trên điện thoại mà không cần cuộn dài.</div>
+        <div class="zone-intro-title">🔍 Chi tiết Khai thác (3D Hầm/Bay · Lọc &amp; Chiến thuật Gọi · Năng suất Thiết bị)</div>
+        <div class="zone-intro-sub">Mặc định mở thẳng <b>Mô hình 3D Hầm, Bay &amp; Đuổi</b> lên đầu trang. Chạm các mục bên dưới để chuyển nhanh.</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="sm" id="btnFoldAllDetails" onclick="toggleFoldAllCardsInTab('tab-details', this)" title="Thu gọn hoặc mở lại nhanh các thẻ chi tiết">▲ Thu gọn thẻ</button>
@@ -3743,294 +3716,12 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
     <div class="swipe-hint">↔ Vuốt ngang để xem thêm nhóm · bấm để chuyển</div>
     <div class="sub-pill-bar" id="detailSubPillBar">
-      <button class="sub-pill active" data-sub="ALL" onclick="switchDetailSub('ALL')">✨ Tất cả</button>
-      <button class="sub-pill" data-sub="dispatch_detail" onclick="switchDetailSub('dispatch_detail')">🛡️ Khuyến nghị &amp; Nắp hầm</button>
-      <button class="sub-pill" data-sub="callable" onclick="switchDetailSub('callable')">🎯 Lọc Cont (POD · Tấn)</button>
-      <button class="sub-pill" data-sub="cranes" onclick="switchDetailSub('cranes')">📊 Sản lượng Cẩu</button>
-      <button class="sub-pill" data-sub="yards" onclick="switchDetailSub('yards')">🚛 Bãi & Cân đối Xe</button>
-      <button class="sub-pill" data-sub="holds" onclick="switchDetailSub('holds')">🚢 Hầm, Bay & Đuổi</button>
-    </div>
-
-    <!-- MỤC CHI TIẾT ĐẦY ĐỦ: CHUẨN BỊ HẦM · CHỐNG DỪNG MÁNG · LỊCH GỌI & GỌI THEO THIẾT BỊ -->
-    <div class="detail-sub-sec" data-detail-sec="dispatch_detail">
-      <div class="panel" data-cat="cargo" id="panel-detail-prep-hatch">
-        <div class="panel-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3>🛡️ Chi tiết Chuẩn bị Xuất Hầm trước &amp; Chống dừng Máng / Khép Nắp Hầm</h3>
-            <span class="badge" id="detailHatchSummaryBadge">Đầy đủ</span>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="sm" onclick="switchTab('tab-setup', 'vessel')">⚙️ Sửa Bãi ngoài &amp; Cao điểm</button>
-            <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-prep-hatch" onclick="togglePanelCollapse('panel-detail-prep-hatch', this)">▲ Thu lại</button>
-          </div>
-        </div>
-        <div class="panel-body">
-          <div style="font-weight:850;font-size:12px;margin-bottom:4px;">1. 🧭 Khuyến nghị Chuẩn bị Xuất Hầm trước (theo thứ tự sạch nhập)</div>
-          <div class="prep-rec-strip" id="exportPrepAdvisoryStrip"></div>
-          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);">
-            <div style="font-weight:850;font-size:12px;">2. 🛡️ Chống dừng Máng &amp; Khép Nắp Hầm (Chi tiết từng hầm có cont bãi ngoài)</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">
-              So sánh <b>thời gian máng làm tới điểm đóng nắp hầm</b> (theo năng suất cẩu mv/h) với <b>thời gian trung bình cont bãi ngoài được xếp trong ca</b>.
-            </div>
-            <div class="hatch-watch-grid" id="hatchCoverWatchGrid"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel" data-cat="cargo" id="panel-detail-crane-dispatch">
-        <div class="panel-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3>🏗️ Chi tiết Đề xuất Gọi hàng Đầy đủ theo Thiết bị &amp; Khung giờ</h3>
-            <button type="button" class="sm warning" onclick="openBayDemandSummaryModal()">📋 Tổng hợp theo Bay</button>
-            <button type="button" class="sm primary" onclick="openCallScheduleAllDetailPopup()">📅 Bảng Lịch gọi toàn tàu</button>
-          </div>
-          <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-crane-dispatch" onclick="togglePanelCollapse('panel-detail-crane-dispatch', this)">▲ Thu lại</button>
-        </div>
-        <div class="panel-body">
-          <div class="grid-3" id="detailCraneDispatchColumns"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="detail-sub-sec" data-detail-sec="callable">
-      <!-- THẺ TÓM TẮT HÀNG CÓ THỂ GỌI (THEO CẢNG POD · DẢI TẤN · LOẠI HÀNG ĐẶC BIỆT RF/DG/OOG/OT) -->
-    <div class="panel" data-cat="cargo" id="panel-callable-cargo">
-      <div class="panel-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3>📦 Tóm tắt Hàng có thể gọi (POD · Dải tấn · RF / DG / OOG / OT) <button type="button" class="help-q-btn" onclick="openHelpPopup('callable')" title="Hướng dẫn lọc POD & Dải tấn">?</button></h3>
-          <span class="badge green" id="callableTotalBadge">0 Cont sẵn sàng (B)</span>
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <select id="callableScopeFilter" onchange="renderCallableCargoSummary()" style="min-height:28px;font-size:11px;">
-            <option value="READY_B">Chỉ cont sẵn sàng gọi (B)</option>
-            <option value="REMAIN_BA">Tất cả tồn chưa xếp (B + A)</option>
-            <option value="ALL_EXP">Toàn bộ hàng Xuất (B + A + C)</option>
-          </select>
-          <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-callable-cargo', this)">▲ Thu lại</button>
-        </div>
-      </div>
-      <div class="panel-body">
-        <div class="callable-summary-grid">
-          <div class="callable-box">
-            <div class="callable-box-title"><span>🌐 Theo Cảng dỡ (POD)</span><span id="callablePodCount">0 cảng</span></div>
-            <div class="callable-chips" id="callableByPod"></div>
-          </div>
-          <div class="callable-box">
-            <div class="callable-box-title"><span>⚖️ Theo Dải trọng lượng (Tấn)</span><span>6 dải tấn</span></div>
-            <div class="callable-chips" id="callableByWeight"></div>
-          </div>
-          <div class="callable-box">
-            <div class="callable-box-title"><span>🏷️ Theo Loại hàng (RF · DG · OOG · OT)</span><span id="callableSpecCount">0 đặc biệt</span></div>
-            <div class="callable-chips" id="callableByType"></div>
-          </div>
-        </div>
-
-        <!-- BỘ BẮN LỌC KẾT HỢP LOẠI HÀNG + CỠ 20/40 + CẢNG + DẢI TẤN + BÃI/BLOCK + GỌI HÀNG LOẠT -->
-        <div style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px;">
-            <strong style="font-size:12.5px;color:var(--cyan);">🎯 Bắn lọc loại hàng &amp; Gọi hàng loạt:</strong>
-            <select id="filterCallableType" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
-              <option value="ALL">🏷️ Tất cả Loại hàng</option>
-              <option value="GP">📦 GP (Thường)</option>
-              <option value="RF">❄️ RF (Lạnh)</option>
-              <option value="DG">☣️ DG (Nguy hiểm)</option>
-              <option value="OOG">📐 OOG (Quá khổ)</option>
-              <option value="OT">🔓 OT (Mở nóc)</option>
-              <option value="FR">🧱 FR (Sàn phẳng)</option>
-            </select>
-            <select id="filterCallableSize" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
-              <option value="ALL">📐 Tất cả cỡ (20' &amp; 40')</option>
-              <option value="20">Chỉ Cont 20'</option>
-              <option value="40">Chỉ Cont 40'</option>
-            </select>
-            <select id="filterCallablePod" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:130px;">
-              <option value="ALL">🌐 Tất cả Cảng (POD)</option>
-            </select>
-            <select id="filterCallableWeight" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:135px;">
-              <option value="ALL">⚖️ Tất cả Dải tấn</option>
-              <option value="W_0_10">0 – 10T</option>
-              <option value="W_10_15">10 – 15.99T</option>
-              <option value="W_16_20">16 – 20.99T</option>
-              <option value="W_21_25">21 – 25.99T</option>
-              <option value="W_26_30">26 – 30T</option>
-              <option value="W_GT_30">Trên 30T</option>
-            </select>
-            <select id="filterCallableYard" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
-              <option value="ALL">📍 Tất cả Bãi (TV + Ngoài)</option>
-              <option value="TV">Nội bộ Tân Vũ (TV)</option>
-              <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
-            </select>
-            <select id="filterCallableBlock" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:118px;">
-              <option value="ALL">🧱 Tất cả Block</option>
-            </select>
-            <select id="filterCallableCallState" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
-              <option value="UNCALLED">⏳ Chỉ cont chưa gọi</option>
-              <option value="ALL">📋 Cả chưa gọi &amp; đã gọi</option>
-              <option value="CALLED">✓ Chỉ cont đã gọi</option>
-            </select>
-            <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
-            <select id="sortCallableTable" onchange="onCallableSortDropdownChange(this.value)" style="min-height:30px;font-size:11.5px;border-color:var(--cyan);font-weight:700;">
-              <option value="YARD_ASC">↕️ Vị trí bãi: A→Z &amp; Số Bay tăng</option>
-              <option value="YARD_DESC">↕️ Vị trí bãi: Z→A &amp; Số Bay giảm</option>
-              <option value="SHIP_BAY_ASC">↕️ Bay tàu (.ASC): Nhỏ → Lớn</option>
-              <option value="SHIP_BAY_DESC">↕️ Bay tàu (.ASC): Lớn → Nhỏ</option>
-              <option value="WEIGHT_DESC">↕️ Trọng lượng: Nặng → Nhẹ</option>
-              <option value="WEIGHT_ASC">↕️ Trọng lượng: Nhẹ → Nặng</option>
-              <option value="POD_ASC">↕️ Cảng dỡ (POD): A→Z</option>
-              <option value="CNTR_ASC">↕️ Số Container: A→Z</option>
-              <option value="HOLD_WEIGHT">↕️ Mặc định: Hầm .ASC + Tấn to</option>
-            </select>
-            <button type="button" class="sm" onclick="resetCallableFilters()">↺ Xóa lọc</button>
-            <span class="badge green" id="callableFilteredCountBadge" style="margin-left:auto;">0 cont đủ điều kiện</span>
-          </div>
-
-          <!-- HÀNG CHIP BẮN LỌC NHANH 1 CHẠM -->
-          <div class="callable-quick-chips" id="callableQuickChips"></div>
-
-          <!-- THANH GỌI HÀNG LOẠT CÁC CONT ĐÃ LỌC & GỬI THÔNG BÁO CHUNG CHO XE -->
-          <div class="callable-bulk-bar" id="callableBulkCallBar">
-            <span style="font-size:12px;font-weight:900;color:var(--ink);">🚀 Gọi hàng đã lọc:</span>
-            <select id="bulkCallTargetCrane" title="Chọn máng cẩu nhận lệnh khi bắn gọi hàng loạt" style="min-width:150px;font-weight:800;">
-              <option value="AUTO">🤖 Tự động theo Hầm (.ASC)</option>
-            </select>
-            <input id="bulkCallNoteInput" type="text" placeholder="💬 Lời nhắn gửi kèm cho lái xe (tùy chọn, VD: Ưu tiên chạy gấp...)" style="flex:1;min-width:210px;">
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">
-              <input type="checkbox" id="chkBulkAutoNotify" checked style="width:15px;height:15px;">
-              📢 Nhắn Messenger xe
-            </label>
-            <button type="button" class="btn-bulk-call-now" id="btnBulkCallFiltered" onclick="bulkCallFilteredContainers()" disabled>
-              📞 Gọi các cont đã lọc (0)
-            </button>
-            <button type="button" class="sm" onclick="copyFilteredCallableList()" title="Sao chép danh sách các cont đang lọc">📋 Copy DS</button>
-            <button type="button" class="sm primary" onclick="toggleAdminMessenger(true)" title="Mở khung Messenger nhắn riêng cho các xe vận chuyển">💬 Nhắn Xe</button>
-          </div>
-
-          <div class="table-wrap" style="max-height:360px;" id="callableFilteredTableWrap"></div>
-        </div>
-      </div>
-    </div>
-
-    
-    </div>
-
-    <div class="detail-sub-sec" data-detail-sec="cranes">
-      <div class="panel" data-cat="equip" id="panel-crane-hourly">
-        <div class="panel-head">
-          <h3>📊 Sản lượng Cẩu theo Khung giờ <button type="button" class="help-q-btn" onclick="openHelpPopup('cranes')" title="Cơ chế tính năng suất Cẩu & Cắt cẩu">?</button></h3>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <select id="shiftFilter" onchange="renderCraneHourlyChart()">
-              <option value="ALL">Toàn bộ giờ làm tàu (Đủ 24h+)</option>
-              <option value="LAST_12H">12 giờ gần nhất</option>
-              <option value="C_00_06">Ca 0–6h (00:00–06:00)</option>
-              <option value="C_06_12">Ca 6–12h (06:00–12:00)</option>
-              <option value="C_12_18">Ca 12–18h (12:00–18:00)</option>
-              <option value="C_18_24">Ca 18–24h (18:00–24:00)</option>
-            </select>
-            <span class="badge" id="craneImbalanceBadge">Cân bằng</span>
-            <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-crane-hourly', this)">▲ Thu lại</button>
-          </div>
-        </div>
-        <div class="panel-body">
-          <div class="crane-legend" id="craneChartLegend"></div>
-          <div class="hourly-bars" id="craneHourlyBars"></div>
-          <div class="hour-detail-bar" id="mobileHourDetail"></div>
-          <div class="crane-prod-strip" id="craneProdStrip"></div>
-          <details style="margin-top:8px;" open>
-            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--cyan);">📋 Bảng Sản lượng theo Giờ từng thiết bị TK / QC (Tính theo Cột 9: Ngày hoàn tất · Trạng thái C)</summary>
-            <div class="table-wrap" style="max-height:210px;margin-top:6px;" id="craneHourlyMatrixTable"></div>
-          </details>
-          <div id="craneAdviceBox" style="margin-top:9px;padding:8px 10px;border-radius:7px;background:rgba(2,132,199,0.08);font-size:11.5px;"></div>
-          <div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-              <strong style="font-size:12px;">⏱️ Đánh giá Hiệu suất Cẩu định kỳ (1 tiếng/lần) & Đề xuất Cắt làm việc</strong>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <span class="badge" id="hourlyEvalCountdown">Lần tới: 60p</span>
-                <button class="sm primary" onclick="runHourlyCraneEfficiencyReview(true)">🔄 Đánh giá ngay</button>
-              </div>
-            </div>
-            <div id="hourlyEfficiencyBox"></div>
-          </div>
-        </div>
-      </div>
-
-
-    </div>
-
-    <div class="detail-sub-sec" data-detail-sec="yards">
-      <div class="panel" data-cat="cargo" id="panel-yard-recon">
-        <div class="panel-head">
-          <h3>🚛 Đối chiếu Vị trí Bãi (TV vs Bãi ngoài) & Job OM <button type="button" class="help-q-btn" onclick="openHelpPopup('yards')" title="Hướng dẫn đẩy file vị trí đảo chuyển & bãi ngoài">?</button></h3>
-          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-            <span class="badge amber" id="offDockTotalBadge">0 Cont bãi ngoài</span>
-            <label class="badge green" style="cursor:pointer;padding:4px 8px;" title="Đẩy nhanh file Excel/CSV cập nhật vị trí bãi thực tế (đảo chuyển)">
-              📍 Đẩy vị trí bãi
-              <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleUploadYardPositions(event, true)">
-            </label>
-            <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-yard-recon', this)">▲ Thu lại</button>
-          </div>
-        </div>
-        <div class="panel-body">
-          <div style="font-size:11px;color:var(--muted);">
-            Khớp khóa chung <b>Số Container</b> giữa <b>Final Loading List</b>, <b>Reserved</b>, <b>.ASC</b> và <b>Thay đổi công việc tàu</b> (phân tách rõ cont ở bãi <b>Tân Vũ</b>, <b>Bãi ngoài</b> và cont <b>Chưa bắn Job</b> lên OM).
-          </div>
-          <div class="offdock-grid" id="offDockCards"></div>
-          <div id="tvBlockSummaryLine" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
-          <details style="margin-top:8px;">
-            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--cyan);">🔍 Bảng đối chiếu chi tiết từng Container (Vị trí bãi · Bãi TV/Ngoài · Đã/Chưa bắn Job)</summary>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
-              <select id="yardReconFilter" onchange="renderYardReconcileTable()" style="min-height:28px;font-size:11px;">
-                <option value="NO_JOB">Chưa bắn Job trên OM</option>
-                <option value="SHIFTED">🔄 Đã cập nhật / Đảo chuyển vị trí</option>
-                <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
-                <option value="TV">Nội bộ Tân Vũ (TV)</option>
-                <option value="ALL">Tất cả cont Xuất</option>
-              </select>
-              <input id="yardReconSearch" placeholder="Tìm số cont / Block (VD: AI, AK)..." oninput="debounceAction('yardSearch', renderYardReconcileTable, 180)" style="min-height:28px;font-size:11px;flex:1;min-width:140px;">
-            </div>
-            <div class="table-wrap" style="max-height:220px;" id="yardReconTableWrap"></div>
-          </details>
-        </div>
-      </div>
-
-      <!-- CÂN ĐỐI XE BÃI NGOÀI (ƯU TIÊN HÀNG TV) · GIỮ CONT TV ĐÓNG HẦM · TẦM VỚI TK/QC (>=11 ROW) & DI CHUYỂN QC 10-15P -->
-    <div class="panel" data-cat="cargo" id="panel-fleet-qc-balance">
-      <div class="panel-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3>⚖️ Cân đối Xe Bãi ngoài (Ưu tiên TV) · 🔒 Giữ Cont TV đóng hầm · 🏗️ Định mức chuyển hầm QC (10–15p)</h3>
-          <span class="badge purple" id="fleetQcSummaryBadge">Đang tính toán...</span>
-        </div>
-        <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-fleet-qc-balance', this)">▲ Thu lại</button>
-      </div>
-      <div class="panel-body">
-        <div class="ops-tri-grid">
-          <div class="ops-sub-box">
-            <div class="ops-sub-title">
-              <span>🚛 Cân đối số Xe Bãi ngoài (Ưu tiên xếp tối đa hàng TV)</span>
-              <span class="badge amber" id="offDockTrucksTotalBadge">0 xe ngoài</span>
-            </div>
-            <div id="offDockFleetBalanceBox" style="display:flex;flex-direction:column;gap:5px;"></div>
-          </div>
-
-          <div class="ops-sub-box">
-            <div class="ops-sub-title">
-              <span>🔒 Cont TV để dành đóng nắp hầm nhanh (~4p)</span>
-              <span class="badge green" id="tvHatchReserveBadge">0 cont giữ</span>
-            </div>
-            <div id="tvHatchReserveBox" style="display:flex;flex-direction:column;gap:5px;"></div>
-          </div>
-
-          <div class="ops-sub-box">
-            <div class="ops-sub-title">
-              <span>🏗️ Chi phí di chuyển QC qua hầm (10–15p/lần)</span>
-              <span class="badge" id="vesselRowWidthBadge">Đo Row...</span>
-            </div>
-            <div id="tkQcReachAndShiftBox" style="display:flex;flex-direction:column;gap:5px;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    
+      <button class="sub-pill active" data-sub="holds" onclick="switchDetailSub('holds')">🚢 Hầm, Bay &amp; Đuổi (3D)</button>
+      <button class="sub-pill" data-sub="callable" onclick="switchDetailSub('callable')">🎯 Lọc &amp; Chiến thuật Gọi</button>
+      <button class="sub-pill" data-sub="dispatch_detail" onclick="switchDetailSub('dispatch_detail')">🛡️ Nắp hầm &amp; Lịch gọi</button>
+      <button class="sub-pill" data-sub="yards" onclick="switchDetailSub('yards')">🚛 Cân đối Xe</button>
+      <button class="sub-pill" data-sub="cranes" onclick="switchDetailSub('cranes')">📊 Năng suất Thiết bị</button>
+      <button class="sub-pill" data-sub="ALL" onclick="switchDetailSub('ALL')">✨ Tất cả</button>
     </div>
 
     <div class="detail-sub-sec" data-detail-sec="holds">
@@ -4162,21 +3853,292 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     </div>
 
     </div>
+
+    <div class="detail-sub-sec hidden-sub" data-detail-sec="callable">
+      <!-- THẺ TÓM TẮT HÀNG CÓ THỂ GỌI (THEO CẢNG POD · DẢI TẤN · LOẠI HÀNG ĐẶC BIỆT RF/DG/OOG/OT) -->
+    <div class="panel" data-cat="cargo" id="panel-callable-cargo">
+      <div class="panel-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>📦 Tóm tắt Hàng có thể gọi (POD · Dải tấn · RF / DG / OOG / OT) <button type="button" class="help-q-btn" onclick="openHelpPopup('callable')" title="Hướng dẫn lọc POD & Dải tấn">?</button></h3>
+          <span class="badge green" id="callableTotalBadge">0 Cont sẵn sàng (B)</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <select id="callableScopeFilter" onchange="renderCallableCargoSummary()" style="min-height:28px;font-size:11px;">
+            <option value="READY_B">Chỉ cont sẵn sàng gọi (B)</option>
+            <option value="REMAIN_BA">Tất cả tồn chưa xếp (B + A)</option>
+            <option value="ALL_EXP">Toàn bộ hàng Xuất (B + A + C)</option>
+          </select>
+          <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-callable-cargo', this)">▲ Thu lại</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="callable-summary-grid">
+          <div class="callable-box">
+            <div class="callable-box-title"><span>🌐 Theo Cảng dỡ (POD)</span><span id="callablePodCount">0 cảng</span></div>
+            <div class="callable-chips" id="callableByPod"></div>
+          </div>
+          <div class="callable-box">
+            <div class="callable-box-title"><span>⚖️ Theo Dải trọng lượng (Tấn)</span><span>6 dải tấn</span></div>
+            <div class="callable-chips" id="callableByWeight"></div>
+          </div>
+          <div class="callable-box">
+            <div class="callable-box-title"><span>🏷️ Theo Loại hàng (RF · DG · OOG · OT)</span><span id="callableSpecCount">0 đặc biệt</span></div>
+            <div class="callable-chips" id="callableByType"></div>
+          </div>
+        </div>
+
+        <!-- BỘ BẮN LỌC KẾT HỢP LOẠI HÀNG + CỠ 20/40 + CẢNG + DẢI TẤN + BÃI/BLOCK + GỌI HÀNG LOẠT -->
+        <div style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px;">
+            <div class="callable-strategy-strip" style="width:100%;">
+              <strong style="font-size:12px;color:var(--cyan);">🧭 Thiết lập chiến thuật &amp; Điều kiện gọi:</strong>
+              <select id="filterCallableCrane" onchange="onCallableCraneFilterChange(this.value)" title="Lọc &amp; gọi theo 1 thiết bị cụ thể hoặc tất cả thiết bị">
+                <option value="ALL">🏗️ Tất cả thiết bị</option>
+              </select>
+              <select id="filterCallableZone" onchange="renderCallableFilteredTable()" title="Chế độ chỉ lọc hàng dưới hầm để đóng nắp hầm hoặc lấy cả hầm &amp; boong">
+                <option value="ALL">📦 Cả Hầm &amp; Boong</option>
+                <option value="CLOSE_HATCH">🔒 Chỉ hàng Dưới hầm (Đóng nắp hầm)</option>
+                <option value="DECK_ONLY">⬆️ Chỉ hàng Trên Boong</option>
+              </select>
+              <select id="podStrategy" onchange="renderDispatchRecommendations();renderCallableFilteredTable()" title="Chiến thuật ưu tiên cảng dỡ">
+                <option value="FEWEST_FIRST">POD: Ưu tiên cảng ít trước</option>
+                <option value="ROUND_ROBIN">POD: Xếp san đều các cảng</option>
+                <option value="MOST_FIRST">POD: Ưu tiên cảng nhiều trước</option>
+              </select>
+              <select id="weightStrategy" onchange="renderDispatchRecommendations();renderCallableFilteredTable()" title="Chiến thuật ưu tiên trọng lượng">
+                <option value="HEAVY_FIRST">Tấn: Tấn to xếp trước</option>
+                <option value="LIGHT_FIRST">Tấn: Tấn nhẹ xếp trước</option>
+              </select>
+              <select id="yardFilter" onchange="onCallableYardStrategyChange(this.value)" title="Chiến thuật trộn bãi gọi hàng">
+                <option value="ALL">Bãi: Trộn tự động (Gọi sớm bãi ngoài)</option>
+                <option value="OFF_DOCK_ONLY">Bãi: Chỉ gọi Bãi ngoài</option>
+                <option value="TV_ONLY">Bãi: Chỉ gọi nội bộ Tân Vũ (TV)</option>
+              </select>
+            </div>
+            <strong style="font-size:12.5px;color:var(--cyan);">🎯 Bộ lọc chi tiết &amp; Bắn gọi:</strong>
+            <select id="filterCallableType" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
+              <option value="ALL">🏷️ Tất cả Loại hàng</option>
+              <option value="GP">📦 GP (Thường)</option>
+              <option value="RF">❄️ RF (Lạnh)</option>
+              <option value="DG">☣️ DG (Nguy hiểm)</option>
+              <option value="OOG">📐 OOG (Quá khổ)</option>
+              <option value="OT">🔓 OT (Mở nóc)</option>
+              <option value="FR">🧱 FR (Sàn phẳng)</option>
+            </select>
+            <select id="filterCallableSize" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
+              <option value="ALL">📐 Tất cả cỡ (20' &amp; 40')</option>
+              <option value="20">Chỉ Cont 20'</option>
+              <option value="40">Chỉ Cont 40'</option>
+            </select>
+            <select id="filterCallablePod" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:130px;">
+              <option value="ALL">🌐 Tất cả Cảng (POD)</option>
+            </select>
+            <select id="filterCallableWeight" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:135px;">
+              <option value="ALL">⚖️ Tất cả Dải tấn</option>
+              <option value="W_0_10">0 – 10T</option>
+              <option value="W_10_15">10 – 15.99T</option>
+              <option value="W_16_20">16 – 20.99T</option>
+              <option value="W_21_25">21 – 25.99T</option>
+              <option value="W_26_30">26 – 30T</option>
+              <option value="W_GT_30">Trên 30T</option>
+            </select>
+            <select id="filterCallableYard" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
+              <option value="ALL">📍 Tất cả Bãi (TV + Ngoài)</option>
+              <option value="TV">Nội bộ Tân Vũ (TV)</option>
+              <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
+            </select>
+            <select id="filterCallableBlock" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:118px;">
+              <option value="ALL">🧱 Tất cả Block</option>
+            </select>
+            <select id="filterCallableCallState" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
+              <option value="UNCALLED">⏳ Chỉ cont chưa gọi</option>
+              <option value="ALL">📋 Cả chưa gọi &amp; đã gọi</option>
+              <option value="CALLED">✓ Chỉ cont đã gọi</option>
+            </select>
+            <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
+            <select id="sortCallableTable" onchange="onCallableSortDropdownChange(this.value)" style="min-height:30px;font-size:11.5px;border-color:var(--cyan);font-weight:700;">
+              <option value="YARD_ASC">↕️ Vị trí bãi: A→Z &amp; Số Bay tăng</option>
+              <option value="YARD_DESC">↕️ Vị trí bãi: Z→A &amp; Số Bay giảm</option>
+              <option value="SHIP_BAY_ASC">↕️ Bay tàu (.ASC): Nhỏ → Lớn</option>
+              <option value="SHIP_BAY_DESC">↕️ Bay tàu (.ASC): Lớn → Nhỏ</option>
+              <option value="WEIGHT_DESC">↕️ Trọng lượng: Nặng → Nhẹ</option>
+              <option value="WEIGHT_ASC">↕️ Trọng lượng: Nhẹ → Nặng</option>
+              <option value="POD_ASC">↕️ Cảng dỡ (POD): A→Z</option>
+              <option value="CNTR_ASC">↕️ Số Container: A→Z</option>
+              <option value="HOLD_WEIGHT">↕️ Mặc định: Hầm .ASC + Tấn to</option>
+            </select>
+            <button type="button" class="sm" onclick="resetCallableFilters()">↺ Xóa lọc</button>
+            <span class="badge green" id="callableFilteredCountBadge" style="margin-left:auto;">0 cont đủ điều kiện</span>
+          </div>
+
+          <!-- HÀNG CHIP BẮN LỌC NHANH 1 CHẠM -->
+          <div class="callable-quick-chips" id="callableQuickChips"></div>
+
+          <!-- THANH GỌI HÀNG LOẠT CÁC CONT ĐÃ LỌC & GỬI THÔNG BÁO CHUNG CHO XE -->
+          <div class="callable-bulk-bar" id="callableBulkCallBar">
+            <span style="font-size:12px;font-weight:900;color:var(--ink);">🚀 Gọi hàng đã lọc:</span>
+            <select id="bulkCallTargetCrane" title="Chọn máng cẩu nhận lệnh khi bắn gọi hàng loạt" style="min-width:150px;font-weight:800;">
+              <option value="AUTO">🤖 Tự động theo Hầm (.ASC)</option>
+            </select>
+            <input id="bulkCallNoteInput" type="text" placeholder="💬 Lời nhắn gửi kèm cho lái xe (tùy chọn, VD: Ưu tiên chạy gấp...)" style="flex:1;min-width:210px;">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">
+              <input type="checkbox" id="chkBulkAutoNotify" checked style="width:15px;height:15px;">
+              📢 Nhắn Messenger xe
+            </label>
+            <button type="button" class="btn-bulk-call-now" id="btnBulkCallFiltered" onclick="bulkCallFilteredContainers()" disabled>
+              📞 Gọi các cont đã lọc (0)
+            </button>
+            <button type="button" class="sm" onclick="copyFilteredCallableList()" title="Sao chép danh sách các cont đang lọc">📋 Copy DS</button>
+            <button type="button" class="sm primary" onclick="toggleAdminMessenger(true)" title="Mở khung Messenger nhắn riêng cho các xe vận chuyển">💬 Nhắn Xe</button>
+          </div>
+
+          <div class="table-wrap" style="max-height:360px;" id="callableFilteredTableWrap"></div>
+        </div>
+      </div>
+    </div>
+
+    
+    </div>
+
+    <div class="detail-sub-sec hidden-sub" data-detail-sec="dispatch_detail">
+      <div class="panel" data-cat="cargo" id="panel-detail-prep-hatch">
+        <div class="panel-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3>🛡️ Chi tiết Chuẩn bị Xuất Hầm trước &amp; Chống dừng Máng / Khép Nắp Hầm</h3>
+            <span class="badge" id="detailHatchSummaryBadge">Đầy đủ</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="sm" onclick="switchTab('tab-setup', 'vessel')">⚙️ Sửa Bãi ngoài &amp; Cao điểm</button>
+            <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-prep-hatch" onclick="togglePanelCollapse('panel-detail-prep-hatch', this)">▲ Thu lại</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div style="font-weight:850;font-size:12px;margin-bottom:4px;">1. 🧭 Khuyến nghị Chuẩn bị Xuất Hầm trước (theo thứ tự sạch nhập)</div>
+          <div class="prep-rec-strip" id="exportPrepAdvisoryStrip"></div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);">
+            <div style="font-weight:850;font-size:12px;">2. 🛡️ Chống dừng Máng &amp; Khép Nắp Hầm (Chi tiết từng hầm có cont bãi ngoài)</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+              So sánh <b>thời gian máng làm tới điểm đóng nắp hầm</b> (theo năng suất cẩu mv/h) với <b>thời gian trung bình cont bãi ngoài được xếp trong ca</b>.
+            </div>
+            <div class="hatch-watch-grid" id="hatchCoverWatchGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-cat="cargo" id="panel-detail-crane-dispatch">
+        <div class="panel-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3>🏗️ Chi tiết Đề xuất Gọi hàng Đầy đủ theo Thiết bị &amp; Khung giờ</h3>
+            <button type="button" class="sm warning" onclick="openBayDemandSummaryModal()">📋 Tổng hợp theo Bay</button>
+            <button type="button" class="sm primary" onclick="openCallScheduleAllDetailPopup()">📅 Bảng Lịch gọi toàn tàu</button>
+          </div>
+          <button type="button" class="panel-collapse-btn" data-collapse-target="panel-detail-crane-dispatch" onclick="togglePanelCollapse('panel-detail-crane-dispatch', this)">▲ Thu lại</button>
+        </div>
+        <div class="panel-body">
+          <div class="grid-3" id="detailCraneDispatchColumns"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-sub-sec hidden-sub" data-detail-sec="yards">
+      
+
+      <!-- CÂN ĐỐI XE BÃI NGOÀI (ƯU TIÊN HÀNG TV) · GIỮ CONT TV ĐÓNG HẦM · TẦM VỚI TK/QC (>=11 ROW) & DI CHUYỂN QC 10-15P -->
+    <div class="panel" data-cat="cargo" id="panel-fleet-qc-balance">
+      <div class="panel-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>⚖️ Cân đối Xe Bãi ngoài (Ưu tiên TV) · 🔒 Giữ Cont TV đóng hầm · 🏗️ Định mức chuyển hầm QC (10–15p)</h3>
+          <span class="badge purple" id="fleetQcSummaryBadge">Đang tính toán...</span>
+        </div>
+        <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-fleet-qc-balance', this)">▲ Thu lại</button>
+      </div>
+      <div class="panel-body">
+        <div class="ops-tri-grid">
+          <div class="ops-sub-box">
+            <div class="ops-sub-title">
+              <span>🚛 Cân đối số Xe Bãi ngoài (Ưu tiên xếp tối đa hàng TV)</span>
+              <span class="badge amber" id="offDockTrucksTotalBadge">0 xe ngoài</span>
+            </div>
+            <div id="offDockFleetBalanceBox" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+
+          <div class="ops-sub-box">
+            <div class="ops-sub-title">
+              <span>🔒 Cont TV để dành đóng nắp hầm nhanh (~4p)</span>
+              <span class="badge green" id="tvHatchReserveBadge">0 cont giữ</span>
+            </div>
+            <div id="tvHatchReserveBox" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+
+          <div class="ops-sub-box">
+            <div class="ops-sub-title">
+              <span>🏗️ Chi phí di chuyển QC qua hầm (10–15p/lần)</span>
+              <span class="badge" id="vesselRowWidthBadge">Đo Row...</span>
+            </div>
+            <div id="tkQcReachAndShiftBox" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    </div>
+
+    <div class="detail-sub-sec hidden-sub" data-detail-sec="cranes">
+      <div class="panel is-collapsed" data-cat="equip" id="panel-crane-hourly">
+        <div class="panel-head">
+          <h3>📊 Sản lượng Cẩu theo Khung giờ <button type="button" class="help-q-btn" onclick="openHelpPopup('cranes')" title="Cơ chế tính năng suất Cẩu & Cắt cẩu">?</button></h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select id="craneChartDeviceFilter" onchange="renderCraneHourlyChart()" title="Xem năng suất tất cả thiết bị hoặc riêng từng thiết bị theo từng giờ"><option value="ALL">🏗️ Tất cả thiết bị</option></select>
+            <select id="shiftFilter" onchange="renderCraneHourlyChart()">
+              <option value="ALL">Toàn bộ giờ làm tàu (Đủ 24h+)</option>
+              <option value="LAST_12H">12 giờ gần nhất</option>
+              <option value="C_00_06">Ca 0–6h (00:00–06:00)</option>
+              <option value="C_06_12">Ca 6–12h (06:00–12:00)</option>
+              <option value="C_12_18">Ca 12–18h (12:00–18:00)</option>
+              <option value="C_18_24">Ca 18–24h (18:00–24:00)</option>
+            </select>
+            <span class="badge" id="craneImbalanceBadge">Cân bằng</span>
+            <button class="panel-collapse-btn" data-collapse-target="panel-crane-hourly" onclick="togglePanelCollapse('panel-crane-hourly', this)">▼ Mở xem</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="crane-legend" id="craneChartLegend"></div>
+          <div class="hourly-bars" id="craneHourlyBars"></div>
+          <div class="hour-detail-bar" id="mobileHourDetail"></div>
+          <div class="crane-prod-strip" id="craneProdStrip"></div>
+          <details style="margin-top:8px;" open>
+            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--cyan);">📋 Bảng Sản lượng theo Giờ từng thiết bị TK / QC (Tính theo Cột 9: Ngày hoàn tất · Trạng thái C)</summary>
+            <div class="table-wrap" style="max-height:210px;margin-top:6px;" id="craneHourlyMatrixTable"></div>
+          </details>
+          <div id="craneAdviceBox" style="margin-top:9px;padding:8px 10px;border-radius:7px;background:rgba(2,132,199,0.08);font-size:11.5px;"></div>
+          <div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:12px;">⏱️ Đánh giá Hiệu suất Cẩu định kỳ (1 tiếng/lần) & Đề xuất Cắt làm việc</strong>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge" id="hourlyEvalCountdown">Lần tới: 60p</span>
+                <button class="sm primary" onclick="runHourlyCraneEfficiencyReview(true)">🔄 Đánh giá ngay</button>
+              </div>
+            </div>
+            <div id="hourlyEfficiencyBox"></div>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
   </div>
 
-  <!-- ==================== KHU VỰC 3: CÀI ĐẶT & NẠP DỮ LIỆU (SETUP) ==================== -->
   <div id="tab-setup" class="tab-pane">
     <div class="setup-welcome-card">
       <div style="flex:1;min-width:220px;">
         <div style="font-weight:900;font-size:13.5px;color:var(--cyan);">⚙️ Khu vực Cài đặt & Chuẩn bị Dữ liệu tàu <button type="button" class="help-q-btn" onclick="openHelpPopup('setup')" title="Quy trình nạp ASC & chạy Bot OM">?</button></div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-          Toàn bộ thao tác <b>Nạp file, Chạy Bot OM, Đổi mạn, Tự chia hầm đúng ray, Thiết lập Cẩu, Tàu & Bãi ngoài (km + số xe)</b> được gom gọn tại đây. Người mới nên bấm nút <b>Hướng dẫn 5 bước</b> để làm lần lượt từ A–Z.
+          Gom gọn 3 nhóm: <b>Nạp File &amp; Bot OM</b> · <b>Cẩu &amp; Sự cố</b> · <b>Thông số Tàu &amp; Bãi ngoài</b>. <i>Mỗi lần chạy Bot hoặc Lưu cấu hình đều yêu cầu xác thực mã PIN.</i>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="primary" onclick="openVesselSetupWizard(1)">🧭 Hướng dẫn Thiết lập 5 bước</button>
-        <button class="sm" onclick="toggleBerthingSideQuick()" title="Đổi hướng cập Mạn Trái / Mạn Phải">🔄 Đổi Mạn</button>
-        <button class="sm success" onclick="autoDistributeHoldsByRail()" title="Tự chia hầm khớp ray cẩu">⚡ Tự chia Hầm đúng ray</button>
         <button class="sm" onclick="clearDeviceCacheAndReload()" title="Xóa sạch bộ nhớ đệm IndexedDB &amp; tải lại nguyên bản mới nhất từ Supabase Cloud">🧹 Dọn Cache máy</button>
       </div>
     </div>
@@ -4213,19 +4175,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
     </div>
 
-    <div class="step1-guard collapsible-card" id="step1GuardBox">
-      <div style="flex:1;min-width:240px;">
-        <div class="step1-guard-title" id="step1GuardTitle">⚠️ BƯỚC 1 (BẮT BUỘC): KIỂM TRA & XÁC NHẬN ĐÚNG TÀU TRƯỚC KHI NẠP FILE</div>
-        <div class="collapsible-body" style="font-size:12px;">
-          Mỗi tàu được lưu vào thư mục độc lập trên Supabase: <b id="activeCloudFolder" style="color:var(--cyan);">tos-vessel-plans/KUO_LUNG_1009S/</b>.<br>
-          Vui lòng đối chiếu tên tàu ở góc trên cùng để <b>không nạp nhầm file của tàu này đè lên tàu khác</b>!
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <button id="btnConfirmVesselLock" class="warning" onclick="toggleVesselUploadConfirm()">🔒 Xác nhận đúng tàu này để mở nạp file</button>
-        <button type="button" class="panel-collapse-btn" data-collapse-target="step1GuardBox" onclick="togglePanelCollapse('step1GuardBox', this)">▲ Thu lại</button>
-      </div>
-    </div>
+    
 
     <div class="panel" id="panel-setup-upload">
       <div class="panel-head">
@@ -4236,9 +4186,13 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
       </div>
       <div class="panel-body">
-        <div id="uploadLockBanner" class="upload-lock-notice">
-          🔒 Các ô nạp file đang KHÓA AN TOÀN. Hãy bấm nút "Xác nhận đúng tàu này để mở nạp file" ở Bước 1 phía trên!
+        <div class="setup-merged-guard" id="step1GuardBox">
+          <div style="flex:1;min-width:210px;font-size:11.5px;">
+            <b id="step1GuardTitle" style="color:var(--amber);">⚠️ Xác nhận đúng tàu trước khi nạp file</b> · Thư mục: <b id="activeCloudFolder" style="color:var(--cyan);">tos-vessel-plans/</b>
+          </div>
+          <button id="btnConfirmVesselLock" class="warning sm" onclick="toggleVesselUploadConfirm()">🔒 Xác nhận đúng tàu để mở nạp file</button>
         </div>
+        <div id="uploadLockBanner" class="upload-lock-notice" style="display:none;"></div>
         <div id="ediFirstStepNotice" class="upload-lock-notice" style="display:none;background:rgba(217,119,6,0.12);border-color:var(--amber);color:var(--amber);">
           💡 <b>KHUYẾN NGHỊ KHI LÀM HÀNG XUẤT:</b> Tàu này chưa có file <b>.ASC ($604) / .EDI</b>. Nếu chỉ theo dõi <b>Hàng nhập</b>, bạn có thể nạp ngay <b>Ô 4 (Job List)</b>, <b>Ô 5 (SBP)</b> hoặc bật <b>Bot OM</b> mà không cần nạp .ASC. Khi chuẩn bị làm <b>Hàng xuất</b>, liên hệ <b>Shiplanner</b> nạp file vào <b>Ô 1</b> (hệ thống tự nhắc lại mỗi 10 phút nếu chưa nạp).
         </div>
@@ -4352,7 +4306,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button class="sm" onclick="toggleBerthingSideQuick()" title="Đổi hướng cập Mạn Trái / Mạn Phải">🔄 Đổi Mạn Trái / Phải</button>
               <button class="primary sm" onclick="autoDistributeHoldsByRail()" title="Tự động chia Hầm cho các cẩu theo đúng thứ tự vật lý trên ray">⚡ Tự chia Hầm đúng ray</button>
-              <button class="success sm" onclick="saveCraneAndVesselConfigPersist(true)">💾 Lưu chia Cẩu lên Cloud</button>
+              <button class="success sm" onclick="saveCraneConfigWithPin()">🔐 Lưu chia Cẩu (PIN)</button>
             </div>
           </div>
           <div id="craneRosterList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
@@ -4369,7 +4323,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <h3>📐 Thông số Tàu, Nắp hầm & Trạng thái Cân bằng</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <button class="primary sm" onclick="openVesselSetupWizard(1)">🧭 Thiết lập 5 bước</button>
-            <button class="success sm" onclick="saveVesselSessionToCloud()">💾 Lưu Cloud</button>
+            <button class="success sm" onclick="saveVesselSessionToCloud()">🔐 Lưu Cloud (PIN)</button>
             <button class="danger sm" onclick="deleteCurrentVesselSession()">🗑️ Xóa tàu</button>
             <button class="panel-collapse-btn" data-collapse-target="panel-setup-vessel" onclick="togglePanelCollapse('panel-setup-vessel', this)">▲ Thu lại</button>
           </div>
@@ -4417,21 +4371,16 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <div style="margin-top:8px;font-size:11.5px;color:var(--muted);">
             💡 Phạm vi đội tàu Cảng Tân Vũ: <b>DWT ≤ 55.000T · LOA ≤ 240m · B ≤ 32.3m (tối đa 13 Row)</b>. Độ lệch nghiêng mạn tính chung trên <b>hàng đang nằm trên tàu (Xuất C + Nhập chưa dỡ) so với trạng thái xếp đều đối xứng chuẩn</b> (không cộng dồn lệch manifest Nhập lúc tàu đến đã cân ballast), cảnh báo thủy triều kiệt &lt; 0.5m trước 1.5 tiếng và hỏi lại <b>YES/NO sau mỗi 3 vị trí cân bằng</b>.
           </div>
-        </div>
-      </div>
-
-
-      <!-- DANH MỤC BÃI NGOÀI (VIẾT TẮT + KM) & KHUNG GIỜ CAO ĐIỂM GIAO THÔNG -->
-    <div class="panel" id="panel-setup-offdock">
-      <div class="panel-head">
-        <h3>🚛 Danh mục Viết tắt Bãi ngoài, Quãng đường đến Cảng (km) & Khung giờ Cao điểm Giao thông</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <span class="badge" id="cfgTrafficNowBadge">🟢 Giờ thường</span>
-          <button class="success sm" onclick="saveOffDockAndPeakConfig()">💾 Lưu cấu hình Bãi & Cao điểm</button>
-          <button class="panel-collapse-btn" data-collapse-target="panel-setup-offdock" onclick="togglePanelCollapse('panel-setup-offdock', this)">▲ Thu lại</button>
-        </div>
-      </div>
-      <div class="panel-body">
+          <details id="panel-setup-offdock" style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
+            <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:900;font-size:12px;color:var(--cyan);">
+              <span>🚛 Danh mục Bãi ngoài (km · số xe) &amp; Khung giờ Cao điểm (Bấm mở)</span>
+              <span style="display:inline-flex;gap:6px;align-items:center;">
+                <span class="badge" id="cfgTrafficNowBadge">🟢 Giờ thường</span>
+                <button type="button" class="success sm" onclick="event.preventDefault();event.stopPropagation();saveOffDockAndPeakConfig()">🔐 Lưu Bãi &amp; Cao điểm (PIN)</button>
+              </span>
+            </summary>
+            <div style="margin-top:9px;">
+              
         <div class="grid-2">
           <div>
             <div style="font-weight:850;font-size:12px;margin-bottom:6px;">1. Danh mục Bãi ngoài & Khoảng cách tới Cầu Tân Vũ </div>
@@ -4452,14 +4401,63 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <div class="peak-hours-grid" id="peakHoursCheckboxes"></div>
           </div>
         </div>
+            </div>
+          </details>
+        </div>
       </div>
-    </div>
+
+
+      <!-- DANH MỤC BÃI NGOÀI (VIẾT TẮT + KM) & KHUNG GIỜ CAO ĐIỂM GIAO THÔNG -->
+    
 
     </div>
   </div>
 
 </div>
 
+
+<!-- MODAL CHỈNH NHANH ĐỘ NGHIÊNG MẠN / MŨI-LÁI (MỞ TỪ DÒNG THÔNG BÁO CHẠY TÓM TẮT) -->
+<div class="modal-shade" id="attitudeQuickModal" onclick="if(event.target===this) closeModal('attitudeQuickModal')">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-head">
+      <h3>⚖️ Trạng thái Độ nghiêng Mạn &amp; Mũi / Lái</h3>
+      <button type="button" class="sm" onclick="closeModal('attitudeQuickModal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding:12px 14px;">
+      <div style="font-size:12px;font-weight:800;margin-bottom:8px;" id="attitudeAdviceInline">✅ Tàu đang cân bằng tốt</div>
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:850;font-size:11.5px;margin-bottom:5px;">⚖️ Báo Nghiêng mạn:</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="att-btn active-ok" id="btnHeelEven" onclick="setVesselAttitude('heel','EVEN')">✓ Cân mạn</button>
+          <button class="att-btn" id="btnHeelPort" onclick="setVesselAttitude('heel','LIST_PORT')">↙️ Nghiêng Trái (Port)</button>
+          <button class="att-btn" id="btnHeelStbd" onclick="setVesselAttitude('heel','LIST_STARBOARD')">↘️ Nghiêng Phải (Stbd)</button>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:850;font-size:11.5px;margin-bottom:5px;">🚢 Báo Mũi / Lái:</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="att-btn active-ok" id="btnTrimEven" onclick="setVesselAttitude('trim','EVEN')">✓ Thăng bằng</button>
+          <button class="att-btn" id="btnTrimBowDown" onclick="setVesselAttitude('trim','BOW_DOWN')">⏬ Mũi đang chìm</button>
+          <button class="att-btn" id="btnTrimBowUp" onclick="setVesselAttitude('trim','BOW_UP')">⏫ Mũi đang vếch</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px dashed var(--line);">
+        <button type="button" class="primary sm" onclick="closeModal('attitudeQuickModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CHI TIẾT CONTAINER CẦN CHO TỪNG HẦM + NÚT GỌI XE TRỰC TIẾP -->
+<div class="modal-shade" id="holdNeedDetailModal" onclick="if(event.target===this) closeModal('holdNeedDetailModal')">
+  <div class="modal-box" style="max-width:860px;">
+    <div class="modal-head">
+      <h3 id="holdNeedDetailTitle">📦 Chi tiết Container cần cho Hầm</h3>
+      <button type="button" class="sm" onclick="closeModal('holdNeedDetailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="holdNeedDetailBody" style="padding:10px 12px;max-height:76vh;overflow-y:auto;"></div>
+  </div>
+</div>
 <footer class="app-footer">
   <div class="ft-inner">
     <span class="chp-logo" role="img" aria-label="Cảng Hải Phòng"></span>
@@ -6337,7 +6335,8 @@ const CloudRepo = {
           state.calledDetails[cNo] = {
             craneId: entry.crane_id || '',
             targetSlot: entry.target_slot || '',
-            calledAt: entry.created_at || ''
+            calledAt: entry.created_at || '',
+            actionType: String(entry.action_type || 'CALLED').trim().toUpperCase()
           };
         }
       });
@@ -9770,6 +9769,7 @@ const CraneEngine = {
 
     let slots = [];
     const hourlyMatrix = {};
+    const hourlyIoMatrix = {};
 
     if (completedValid.length > 0) {
       // Sắp xếp theo thời gian hoàn tất thật (tăng dần)
@@ -9824,7 +9824,11 @@ const CraneEngine = {
 
       slots.forEach(sl => {
         hourlyMatrix[sl.key] = {};
-        craneIds.forEach(id => { hourlyMatrix[sl.key][id] = 0; });
+        hourlyIoMatrix[sl.key] = {};
+        craneIds.forEach(id => {
+          hourlyMatrix[sl.key][id] = 0;
+          hourlyIoMatrix[sl.key][id] = { imp: 0, exp: 0, total: 0 };
+        });
       });
 
       const slotKeySet = new Set(slots.map(s => s.key));
@@ -9833,9 +9837,15 @@ const CraneEngine = {
           const cId = j.crane || 'KHÁC';
           if (hourlyMatrix[j._dt.bucketKey][cId] === undefined) {
             hourlyMatrix[j._dt.bucketKey][cId] = 0;
+            hourlyIoMatrix[j._dt.bucketKey][cId] = { imp: 0, exp: 0, total: 0 };
             if (!craneIds.includes(cId)) craneIds.push(cId);
           }
           hourlyMatrix[j._dt.bucketKey][cId]++;
+          const ioObj = hourlyIoMatrix[j._dt.bucketKey][cId];
+          ioObj.total++;
+          const isImpJob = (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
+          if (isImpJob) ioObj.imp++;
+          else ioObj.exp++;
         }
       });
     } else {
@@ -9850,7 +9860,11 @@ const CraneEngine = {
       });
       slots.forEach(sl => {
         hourlyMatrix[sl.key] = {};
-        craneIds.forEach(id => { hourlyMatrix[sl.key][id] = 0; });
+        hourlyIoMatrix[sl.key] = {};
+        craneIds.forEach(id => {
+          hourlyMatrix[sl.key][id] = 0;
+          hourlyIoMatrix[sl.key][id] = { imp: 0, exp: 0, total: 0 };
+        });
       });
     }
 
@@ -11699,7 +11713,8 @@ const ScreenStateManager = {
     if (saved.activeTab && document.getElementById(saved.activeTab)) {
       switchTab(saved.activeTab, null, { preserveScroll: true, skipSave: true });
     }
-    if (saved.detailSub) switchDetailSub(saved.detailSub, true);
+    switchDetailSub(saved.detailSub || 'holds', true);
+    if (!CardCollapseManager.hasExplicit('panel-crane-hourly')) CardCollapseManager.set('panel-crane-hourly', true, true);
     if (saved.setupSub) switchSetupSub(saved.setupSub, true);
 
     if (saved.collapsedPanels && typeof saved.collapsedPanels === 'object') {
@@ -11717,7 +11732,8 @@ const ScreenStateManager = {
     if (saved.activeTab && document.getElementById(saved.activeTab)) {
       switchTab(saved.activeTab, null, { preserveScroll: true, skipSave: true });
     }
-    if (saved.detailSub) switchDetailSub(saved.detailSub, true);
+    switchDetailSub(saved.detailSub || 'holds', true);
+    if (!CardCollapseManager.hasExplicit('panel-crane-hourly')) CardCollapseManager.set('panel-crane-hourly', true, true);
     if (saved.setupSub) switchSetupSub(saved.setupSub, true);
 
     // 2. Khôi phục các bộ lọc đang chọn
@@ -12604,12 +12620,14 @@ function renderOffDockSummary(pool) {
     .map(([b, c]) => `<b>${b}</b>:${c}`)
     .join(' · ');
 
-  document.getElementById('offDockTotalBadge').textContent =
-    `${offDock.length} Bãi ngoài · ${cancelledList.length} Cancel · ${noJobList.length} Chưa Job`;
-  document.getElementById('kpiOffDockSummary').textContent =
-    `Bãi ngoài: ${offDock.length} · TV: ${tvRemain.length} · Cancel: ${cancelledList.length}${noJobList.length ? ` · ${noJobList.length} chưa job` : ''}`;
+  const _odBadge = document.getElementById('offDockTotalBadge');
+  if (_odBadge) _odBadge.textContent = `${offDock.length} Bãi ngoài · ${cancelledList.length} Cancel · ${noJobList.length} Chưa Job`;
+  const _kpiOd = document.getElementById('kpiOffDockSummary');
+  if (_kpiOd) _kpiOd.textContent = `Bãi ngoài: ${offDock.length} · TV: ${tvRemain.length} · Cancel: ${cancelledList.length}${noJobList.length ? ` · ${noJobList.length} chưa job` : ''}`;
+  const _odCards = document.getElementById('offDockCards');
+  if (!_odCards) return;
 
-  document.getElementById('offDockCards').innerHTML = `
+  _odCards.innerHTML = `
     <div class="offdock-card tv">
       <small>Nội bộ Tân Vũ (TV)</small>
       <strong>${tvRemain.length} Cont còn</strong>
@@ -12792,42 +12810,64 @@ function renderYardReconcileTable() {
 function renderCraneHourlyChart() {
   const cfg = getLiveVesselCfg();
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
-  const shift = document.getElementById('shiftFilter').value;
+  const shift = document.getElementById('shiftFilter')?.value || 'ALL';
   const {
-    slots, craneIds, hourlyMatrix, craneMetrics, totals,
+    slots, craneIds, hourlyMatrix, hourlyIoMatrix = {}, craneMetrics, totals,
     totalCompletedValid, completedMissingTime, reallocSuggestions
   } = CraneEngine.analyzeCraneBalance(state, pool, shift);
+
+  // Bộ lọc xem từng thiết bị qua từng giờ hoặc xem tất cả
+  const devSel = document.getElementById('craneChartDeviceFilter');
+  let selectedDevice = 'ALL';
+  if (devSel) {
+    const prevDev = devSel.value || 'ALL';
+    devSel.innerHTML = `<option value="ALL">🏗️ Tất cả thiết bị (${craneIds.length})</option>` +
+      craneIds.map(id => `<option value="${id}">🏗️ Riêng ${id}</option>`).join('');
+    devSel.value = (prevDev === 'ALL' || craneIds.includes(prevDev)) ? prevDev : 'ALL';
+    selectedDevice = devSel.value;
+  }
+  const shownCraneIds = selectedDevice === 'ALL' ? craneIds : [selectedDevice];
 
   const colors = ['#0284c7', '#059669', '#d97706', '#7c3aed', '#e11d48', '#0891b2', '#65a30d', '#ea580c'];
   const colorMap = {};
   craneIds.forEach((id, i) => { colorMap[id] = colors[i % colors.length]; });
 
-  document.getElementById('craneChartLegend').innerHTML = craneIds.map(id => `
+  const shownTotalMoves = slots.reduce((acc, sl) =>
+    acc + shownCraneIds.reduce((s, id) => s + (hourlyMatrix[sl.key]?.[id] || 0), 0), 0);
+
+  document.getElementById('craneChartLegend').innerHTML = shownCraneIds.map(id => `
     <span class="crane-legend-item"><i class="crane-legend-dot" style="background:${colorMap[id]}"></i><span>${id}</span></span>
   `).join('') + (totalCompletedValid > 0
-    ? `<span style="margin-left:auto;color:var(--muted);font-weight:700;">Tổng C (có giờ HT): <b style="color:var(--ink);">${totalCompletedValid}</b>${completedMissingTime ? ` (thiếu giờ: ${completedMissingTime})` : ''}</span>`
+    ? `<span style="margin-left:auto;color:var(--muted);font-weight:700;">${selectedDevice === 'ALL' ? 'Tổng C' : selectedDevice}: <b style="color:var(--ink);">${shownTotalMoves}</b>${completedMissingTime && selectedDevice === 'ALL' ? ` (thiếu giờ: ${completedMissingTime})` : ''} · <i>Trỏ cột xem Nhập/Xuất</i></span>`
     : `<span style="margin-left:auto;color:var(--amber);font-weight:700;">Chưa có cont trạng thái C có Ngày hoàn tất</span>`
   );
 
   let maxTotal = 1;
   slots.forEach(sl => {
-    const s = Object.values(hourlyMatrix[sl.key] || {}).reduce((a, b) => a + b, 0);
+    const s = shownCraneIds.reduce((a, id) => a + (hourlyMatrix[sl.key]?.[id] || 0), 0);
     if (s > maxTotal) maxTotal = s;
   });
 
   let prevDate = '';
   document.getElementById('craneHourlyBars').innerHTML = slots.map(sl => {
-    const rowObj = hourlyMatrix[sl.key] || {};
-    const sumH = Object.values(rowObj).reduce((a, b) => a + b, 0);
-    const segs = craneIds.map(id => {
+    const rowObj = {};
+    const ioRowObj = {};
+    let sumH = 0;
+    shownCraneIds.forEach(id => {
+      const v = hourlyMatrix[sl.key]?.[id] || 0;
+      rowObj[id] = v;
+      ioRowObj[id] = hourlyIoMatrix[sl.key]?.[id] || { imp: 0, exp: 0, total: v };
+      sumH += v;
+    });
+    const segs = shownCraneIds.map(id => {
       const val = rowObj[id] || 0;
       const pct = sumH > 0 ? Math.max(val > 0 ? 5 : 0, Math.round((val / maxTotal) * 100)) : 0;
       return `<div class="hbar-seg" style="height:${pct}%;background:${colorMap[id]}"></div>`;
     }).join('');
     const showDateTag = sl.shortDate !== prevDate;
     prevDate = sl.shortDate;
-    const labelTitle = `${sl.shortDate} ${sl.hourLabel}`;
-    const dataStr = JSON.stringify(rowObj).replace(/"/g, '&quot;');
+    const labelTitle = `${sl.shortDate} ${sl.hourLabel}${selectedDevice !== 'ALL' ? ' · ' + selectedDevice : ''}`;
+    const dataStr = JSON.stringify(ioRowObj).replace(/"/g, '&quot;');
     const safeTitle = labelTitle.replace(/'/g, "\\'");
     const isSel = state.selectedChartHour === sl.key;
     return `
@@ -13351,14 +13391,25 @@ function reassignCraneToHold(craneId, holdNo) {
 }
 
 function buildHourBreakdownHtml(labelTitle, dataObj) {
-  const entries = Object.entries(dataObj || {}).sort((a, b) => b[1] - a[1]);
-  const total = entries.reduce((s, e) => s + e[1], 0);
-  const nonZero = entries.filter(e => e[1] > 0);
-  const lowKey = nonZero.length >= 2 ? nonZero[nonZero.length - 1][0] : (entries.length ? entries[entries.length - 1][0] : '');
+  const entries = Object.entries(dataObj || {}).map(([k, raw]) => {
+    if (raw && typeof raw === 'object') {
+      const imp = Number(raw.imp) || 0;
+      const exp = Number(raw.exp) || 0;
+      const tot = Number(raw.total) || (imp + exp);
+      return [k, { imp, exp, total: tot }];
+    }
+    const tot = Number(raw) || 0;
+    return [k, { imp: 0, exp: 0, total: tot }];
+  }).sort((a, b) => b[1].total - a[1].total);
+  const total = entries.reduce((s, e) => s + e[1].total, 0);
+  const sumImp = entries.reduce((s, e) => s + e[1].imp, 0);
+  const sumExp = entries.reduce((s, e) => s + e[1].exp, 0);
+  const nonZero = entries.filter(e => e[1].total > 0);
+  const lowKey = nonZero.length >= 2 ? nonZero[nonZero.length - 1][0] : '';
   return `
-    <div style="font-weight:850;color:var(--cyan);margin-bottom:4px;">🕒 Khung ${labelTitle} · Tổng ${total} moves (C)</div>
+    <div style="font-weight:850;color:var(--cyan);margin-bottom:4px;">🕒 Khung ${labelTitle} · Tổng <b>${total}</b> cont (📥 Nhập: <b>${sumImp}</b> · 📤 Xuất: <b>${sumExp}</b>)</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
-      ${entries.map(([k, v]) => `<span>• <b>${k}</b>: ${v} ${k === lowKey && total > 0 ? '<span class="badge red">Ít nhất</span>' : ''}</span>`).join('')}
+      ${entries.map(([k, v]) => `<span>• <b>${k}</b>: <b>${v.total}</b> <span style="opacity:0.85;">(Nhập ${v.imp} · Xuất ${v.exp})</span>${k === lowKey && total > 0 ? ' <span class="badge red">Ít nhất</span>' : ''}</span>`).join('')}
     </div>
   `;
 }
@@ -14049,7 +14100,15 @@ function setCallSchedulePopupSort(sortMode, onlyWindowIdx = -1, viewMode = null)
 }
 
 function openCallScheduleAllDetailPopup(onlyWindowIdx = -1) {
-  const plan = window._latestCallSchedulePlan;
+  let plan = window._latestCallSchedulePlan;
+  if (!plan && typeof TimeWindowCallPlanEngine !== 'undefined') {
+    try {
+      const cfg = getLiveVesselCfg();
+      const pool = window._latestExportPool || UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+      plan = TimeWindowCallPlanEngine.build(state, pool, window._callSchedulePopupSortMode || 'NEAR_BAY_ABC');
+      window._latestCallSchedulePlan = plan;
+    } catch (e) {}
+  }
   const titleEl = document.getElementById('exceptionModalTitle');
   const bodyEl = document.getElementById('exceptionModalBody');
   if (!plan || !titleEl || !bodyEl) return;
@@ -14400,7 +14459,8 @@ async function markContainerCalled(cntr, craneId, targetSlot) {
   state.calledDetails[cleanCntr] = {
     craneId: craneId || '',
     targetSlot: targetSlot || '',
-    calledAt: nowIso
+    calledAt: nowIso,
+    actionType: 'CALLED'
   };
   ShiftHistoryManager.logAction('GỌI XE', `Gọi cont ${cleanCntr} cho ${craneId}`, targetSlot ? `Vị trí dự kiến: ${targetSlot}` : '');
   updateCalledContainersBadges();
@@ -14792,7 +14852,7 @@ function removeManualHold(holdNo) {
   renderAll();
 }
 async function saveHoldConfigToCloud() {
-  if (!(await AdminPinGuard.requireAuth('lưu cấu hình chia Hầm - Bay lên Cloud'))) return;
+  if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình chia Hầm - Bay lên Cloud'))) return;
   try {
     await CloudRepo.saveSessionMeta();
     alert(`✓ Đã lưu cấu hình ${state.holdConfig.length} Hầm của tàu ${state.sessionId} lên Supabase!`);
@@ -15385,7 +15445,7 @@ function swapBackupCrane(oldId) {
 
 // ==================== PROTECTED ADMIN ACTIONS ====================
 async function saveVesselSessionToCloud() {
-  if (!(await AdminPinGuard.requireAuth('lưu cấu hình Tàu, Mớn & Cẩu lên Supabase'))) return;
+  if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình Tàu, Mớn & Cẩu lên Supabase'))) return;
   const vName = document.getElementById('cfgVesselName').value.trim().toUpperCase() || 'KUO LUNG';
   const voy = document.getElementById('cfgVoyage').value.trim().toUpperCase() || '1009S';
   state.sessionId = `${vName.replace(/\s+/g, '_')}_${voy}`;
@@ -16227,8 +16287,18 @@ function refreshCallableCraneAndBlockDropdowns(baseList) {
     blkSel.value = (prevBlk === 'ALL' || blkMap.has(prevBlk)) ? prevBlk : 'ALL';
   }
 
-  // 2. Target crane dropdown for Bulk Call + Admin Messenger scope dropdown
+  // 2. Unified crane filter dropdown + Target crane dropdown for Bulk Call + Admin Messenger scope dropdown
   const activeCranes = (state.cranes || []).filter(c => c && c.active !== false);
+  const filterCraneSel = document.getElementById('filterCallableCrane');
+  if (filterCraneSel) {
+    const prevF = filterCraneSel.value || 'ALL';
+    filterCraneSel.innerHTML = `<option value="ALL">🏗️ Tất cả thiết bị (${activeCranes.length})</option>` +
+      activeCranes.map(c => {
+        const hTxt = Array.isArray(c.holds) && c.holds.length ? ` (H${c.holds.join(',')})` : '';
+        return `<option value="${c.id}">🏗️ Thiết bị ${c.id}${hTxt}</option>`;
+      }).join('');
+    filterCraneSel.value = (prevF === 'ALL' || activeCranes.some(c => c.id === prevF)) ? prevF : 'ALL';
+  }
   const bulkCraneSel = document.getElementById('bulkCallTargetCrane');
   if (bulkCraneSel) {
     const prev = bulkCraneSel.value || 'AUTO';
@@ -16289,7 +16359,26 @@ function renderCallableQuickChips(baseList) {
     chips.map(ch => `<button type="button" class="cq-chip ${ch.act ? 'active' : ''}" onclick="toggleCallableQuickChip('${ch.kind}','${ch.val}')">${ch.label}</button>`).join('');
 }
 
+function onCallableCraneFilterChange(craneId) {
+  const bulkSel = document.getElementById('bulkCallTargetCrane');
+  if (bulkSel) {
+    bulkSel.value = (craneId && craneId !== 'ALL' && Array.from(bulkSel.options).some(o => o.value === craneId)) ? craneId : 'AUTO';
+  }
+  renderCallableFilteredTable();
+}
+
+function onCallableYardStrategyChange(val) {
+  const yf = document.getElementById('filterCallableYard');
+  if (yf) {
+    yf.value = val === 'TV_ONLY' ? 'TV' : (val === 'OFF_DOCK_ONLY' ? 'OFF_DOCK' : 'ALL');
+  }
+  renderDispatchRecommendations();
+  renderCallableFilteredTable();
+}
+
 function resetCallableFilters() {
+  const fCr = document.getElementById('filterCallableCrane'); if (fCr) fCr.value = 'ALL';
+  const fZn = document.getElementById('filterCallableZone'); if (fZn) fZn.value = 'ALL';
   if (document.getElementById('filterCallablePod')) document.getElementById('filterCallablePod').value = 'ALL';
   if (document.getElementById('filterCallableWeight')) document.getElementById('filterCallableWeight').value = 'ALL';
   if (document.getElementById('filterCallableYard')) document.getElementById('filterCallableYard').value = 'ALL';
@@ -16379,7 +16468,7 @@ async function bulkCallFilteredContainers() {
     craneSet.add(craneId);
 
     state.calledContainers.add(cNo);
-    state.calledDetails[cNo] = { craneId, targetSlot, calledAt: nowIso };
+    state.calledDetails[cNo] = { craneId, targetSlot, calledAt: nowIso, actionType: 'CALLED' };
     state.callableSelectedCntrs.delete(cNo);
     upsertRows.push({
       session_id: state.sessionId,
@@ -16476,10 +16565,15 @@ function renderCallableFilteredTable(poolArg) {
   const tVal = document.getElementById('filterCallableType')?.value || 'ALL';
   const sVal = document.getElementById('filterCallableSize')?.value || 'ALL';
   const blkVal = document.getElementById('filterCallableBlock')?.value || 'ALL';
+  const craneFilterVal = document.getElementById('filterCallableCrane')?.value || 'ALL';
+  const zoneFilterVal = document.getElementById('filterCallableZone')?.value || 'ALL';
   const callStateVal = document.getElementById('filterCallableCallState')?.value || 'UNCALLED';
   const qVal = String(document.getElementById('filterCallableSearch')?.value || '').trim().toUpperCase();
   const sortMode = state.callableSortMode || document.getElementById('sortCallableTable')?.value || 'YARD_ASC';
   const band = WEIGHT_BANDS.find(b => b.id === wVal);
+  const deckMin = cfg.deck_tier_min || 80;
+  const craneObjFilter = craneFilterVal !== 'ALL' ? (state.cranes || []).find(cr => cr.id === craneFilterVal) : null;
+  const craneHoldSet = craneObjFilter && Array.isArray(craneObjFilter.holds) ? new Set(craneObjFilter.holds.map(n => Number(n))) : null;
 
   const filtered = baseList.filter(c => {
     if (podVal !== 'ALL' && (c.pod || 'KHÁC') !== podVal) return false;
@@ -16489,6 +16583,19 @@ function renderCallableFilteredTable(poolArg) {
     if (tVal !== 'ALL' && !classifyCargoTypes(c).includes(tVal)) return false;
     if (sVal !== 'ALL' && getCallableSizeGroup(c) !== sVal) return false;
     if (blkVal !== 'ALL' && getCallableBlockKey(c) !== blkVal) return false;
+    if (zoneFilterVal !== 'ALL') {
+      const p6 = DataAdapters.parsePos6(c.plannedPos || c.actualPos || '', deckMin);
+      const isDeck = p6 ? p6.isDeck : false;
+      if (zoneFilterVal === 'CLOSE_HATCH' && (!p6 || isDeck)) return false;
+      if (zoneFilterVal === 'DECK_ONLY' && (!p6 || !isDeck)) return false;
+    }
+    if (craneFilterVal !== 'ALL') {
+      const autoCr = resolveAutoCraneForCallableItem(c);
+      const p6 = DataAdapters.parsePos6(c.plannedPos || c.actualPos || '', deckMin);
+      const hObj = p6 ? (state.holdConfig || []).find(h => h.bays.includes(p6.bay)) : null;
+      const inCraneHolds = Boolean(craneHoldSet && hObj && craneHoldSet.has(Number(hObj.hold)));
+      if (autoCr !== craneFilterVal && !inCraneHolds) return false;
+    }
     const isCalled = state.calledContainers.has(c.cntr);
     if (callStateVal === 'UNCALLED' && (isCalled || c.jobStatus !== 'B')) return false;
     if (callStateVal === 'CALLED' && !isCalled) return false;
@@ -16935,9 +17042,15 @@ function persistLocalOffDockCfg() {
   } catch (e) {}
 }
 
+async function saveCraneConfigWithPin() {
+  if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình chia Cẩu & Thiết bị lên Cloud'))) return;
+  saveCraneAndVesselConfigPersist(true);
+}
+
 async function saveOffDockAndPeakConfig() {
+  if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình Bãi ngoài & Khung giờ Cao điểm'))) return;
   persistLocalOffDockCfg();
-  if (state.sessionId && AdminPinGuard.isUnlocked()) {
+  if (state.sessionId) {
     try {
       await CloudRepo.saveSessionMeta();
       alert('✓ Đã lưu danh mục Bãi ngoài (km) & Khung giờ Cao điểm lên thiết bị và Cloud!');
@@ -17631,7 +17744,7 @@ const AlertCarouselEngine = {
     const linkTxt = it.linkLabel || '🔗 Xem màn hình chi tiết →';
     return `<div class="swipe-wrap">
       <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
-      <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action || "expandAndScrollTo('panel-smart-dispatch')"}">
+      <div class="cockpit-row swipe-card ${it.severity}" data-swipe-key="${safeKey}" onclick="${it.action || "switchTab('tab-details', 'dispatch_detail')"}">
         <span style="flex:1;">
           <b>${it.title}</b>
           <br><span class="alert-action-link">${linkTxt}</span>
@@ -18278,7 +18391,7 @@ function renderOpsCockpitAndTicker(pool) {
     } else {
       hTitle = `${a.label} (${a.craneId}) sắp đầy · còn ${a.underDeckRemainCount} cont TV ở ${bayStr} để đóng nắp hầm`;
     }
-    issues.push({ id: `HATCH_${a.hold}`, severity: a.severity === 'URGENT' ? 'urgent' : 'warn', title: hTitle, detail: a.actionLabel, action: "expandAndScrollTo('panel-smart-dispatch')", linkLabel: "🛡️ Mở chi tiết Chống dừng máng & Lịch gọi hàng →" });
+    issues.push({ id: `HATCH_${a.hold}`, severity: a.severity === 'URGENT' ? 'urgent' : 'warn', title: hTitle, detail: a.actionLabel, action: "switchTab('tab-details', 'dispatch_detail')", linkLabel: "🛡️ Mở chi tiết Chống dừng máng & Lịch gọi hàng →" });
   });
   effEvals.filter(e => e.level !== 'OK').forEach(e => {
     if (e.level === 'CUT_WORK') {
@@ -18356,7 +18469,7 @@ function renderOpsCockpitAndTicker(pool) {
   const sortedVisible = [...visibleIssues].sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
   AlertCarouselEngine.update(sortedVisible, issues, dismissedAlertCnt);
 
-  // 2. HIỆN TẠI CHỖ NÀO ĐANG CẦN LOẠI HÀNG GÌ NHẤT?
+  // 2. TỔNG QUÁT NHU CẦU HÀNG THEO TỪNG HẦM (CẢNG · DẢI TẤN · BẤM XEM CHI TIẾT CONT & GỌI XE)
   const opts = {
     podStrategy: document.getElementById('podStrategy')?.value || 'FEWEST_FIRST',
     weightStrategy: document.getElementById('weightStrategy')?.value || 'HEAVY_FIRST',
@@ -18378,29 +18491,68 @@ function renderOpsCockpitAndTicker(pool) {
       cntr: top.cntr
     };
   });
+
+  const holdDemandMap = new Map();
+  const readyBItems = pool.filter(x => x.jobStatus === 'B');
+  const getWtBandLabelShort = (w) => {
+    const wt = Number(w) || 0;
+    if (wt <= 15) return '0-15T';
+    if (wt <= 25) return '15-25T';
+    return '>25T';
+  };
+  (state.holdConfig || []).forEach(h => {
+    const baySet = new Set(h.bays || []);
+    const items = readyBItems.filter(it => {
+      const p6 = DataAdapters.parsePos6(it.plannedPos || it.actualPos || '', cfg.deck_tier_min);
+      return p6 && baySet.has(p6.bay);
+    });
+    if (!items.length) return;
+    const ownerCrane = (state.cranes || []).find(c => c.active && Array.isArray(c.holds) && c.holds.includes(h.hold));
+    const podCounts = {};
+    const wtCounts = {};
+    let underDeckCnt = 0;
+    items.forEach(it => {
+      const pKey = it.pod || 'KHÁC';
+      podCounts[pKey] = (podCounts[pKey] || 0) + 1;
+      const wKey = getWtBandLabelShort(it.weight);
+      wtCounts[wKey] = (wtCounts[wKey] || 0) + 1;
+      const p6 = DataAdapters.parsePos6(it.plannedPos || '', cfg.deck_tier_min);
+      if (p6 && !p6.isDeck) underDeckCnt++;
+    });
+    const isUrgentHold = Boolean(etdEvalEarly && etdEvalEarly.holdMap && etdEvalEarly.holdMap[h.hold] && (etdEvalEarly.holdMap[h.hold].level === 'OVERLOAD' || etdEvalEarly.holdMap[h.hold].level === 'RED'));
+    holdDemandMap.set(h.hold, {
+      holdNo: h.hold,
+      label: h.label || `Hầm ${String(h.hold).padStart(2, '0')}`,
+      craneId: ownerCrane ? ownerCrane.id : 'Chưa cẩu',
+      total: items.length,
+      underDeckCnt,
+      isUrgentHold,
+      podCounts,
+      wtCounts,
+      items
+    });
+  });
+  window._latestHoldDemandMap = holdDemandMap;
+  const holdDemandList = Array.from(holdDemandMap.values()).sort((a, b) => (Number(b.isUrgentHold) - Number(a.isUrgentHold)) || (b.total - a.total) || (a.holdNo - b.holdNo));
+
   const ckNeedCnt = document.getElementById('ckNeedCount');
-  if (ckNeedCnt) ckNeedCnt.textContent = `${topNeeds.length} cẩu đang cần`;
-  const visibleNeeds = topNeeds.filter(n => !isRecDismissed('ND_' + n.craneId + '_' + n.cntr));
-  const dismissedNeedCnt = topNeeds.length - visibleNeeds.length;
+  if (ckNeedCnt) ckNeedCnt.textContent = `${holdDemandList.length} hầm cần hàng`;
   const ckNeedList = document.getElementById('ckNeedList');
   if (ckNeedList) {
-    ckNeedList.innerHTML = (visibleNeeds.length
-      ? visibleNeeds.slice(0, 4).map(n => {
-          const safeKey = encodeURIComponent('ND_' + n.craneId + '_' + n.cntr);
-          return `<div class="swipe-wrap">
-            <div class="swipe-bg"><span>🗑️ Bỏ qua</span><span>Bỏ qua 🗑️</span></div>
-            <div class="cockpit-row swipe-card warn" data-swipe-key="${safeKey}" onclick="openBayDemandSummaryModal('${n.craneId}')">
+    ckNeedList.innerHTML = holdDemandList.length
+      ? holdDemandList.slice(0, 5).map(hd => {
+          const podTxt = Object.entries(hd.podCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, c]) => `<b>${p}</b> (${c})`).join(', ');
+          const wtTxt = Object.entries(hd.wtCounts).sort((a, b) => b[1] - a[1]).map(([w, c]) => `<b>${w}</b> (${c})`).join(', ');
+          return `
+            <div class="hold-need-summary-row ${hd.isUrgentHold ? 'is-urgent-hold' : ''}" onclick="openHoldNeedDetailModal(${hd.holdNo})">
               <div style="min-width:0;flex:1;">
-                <div><b>${n.craneId}</b>${n.holds ? ` (H${n.holds})` : ''} cần <b>${n.pod} · ${n.size}</b> (${n.weight}T)</div>
-                <div style="font-size:10.5px;color:var(--muted);">Lấy tại: <b>${n.yardLbl}</b> · Còn <b>${n.readyCnt} cont</b> (B) · <span class="alert-action-link" style="margin-top:0;">🔍 Chi tiết Bay &amp; Lịch gọi →</span></div>
+                <div class="hns-title">${hd.isUrgentHold ? '🔥 ' : '📦 '}${hd.label} <span class="badge" style="font-size:10px;padding:1px 5px;">${hd.craneId}</span> · Tổng <b>${hd.total} cont</b>${hd.underDeckCnt ? ` (Dưới hầm: ${hd.underDeckCnt})` : ''}</div>
+                <div class="hns-meta">🌐 Cần cảng: ${podTxt} · ⚖️ Dải tấn: ${wtTxt}</div>
               </div>
-              <span class="badge green">Chi tiết</span>
-              <button type="button" class="dismiss-x-btn" title="Gạt hoặc bấm để bỏ qua" onclick="event.stopPropagation();dismissRecommendation('${safeKey}')">✕</button>
-            </div>
-          </div>`;
+              <button type="button" class="sm primary" style="flex-shrink:0;" onclick="event.stopPropagation();openHoldNeedDetailModal(${hd.holdNo})">📞 Chi tiết &amp; Gọi</button>
+            </div>`;
         }).join('')
-      : '<div class="cockpit-row ok"><span>Chưa có cẩu Xuất nào đang cần hàng B</span></div>')
-      + (dismissedNeedCnt > 0 ? `<div style="text-align:right;margin-top:2px;"><button type="button" class="sm" onclick="restoreDismissedRecs('ND_')">↺ Hiện lại ${dismissedNeedCnt} gợi ý đã bỏ qua</button></div>` : '');
+      : '<div class="cockpit-row ok"><span>Chưa có hầm nào còn hàng xuất sẵn sàng (B)</span></div>';
   }
 
   // 3. SỐ LƯỢNG MỖI KHU VỰC (TÂN VŨ vs BÃI NGOÀI)
@@ -18419,11 +18571,11 @@ function renderOpsCockpitAndTicker(pool) {
   const ckAreaChips = document.getElementById('ckAreaChips');
   if (ckAreaChips) {
     const offHtml = Object.entries(offByYard).sort((a,b) => b[1]-a[1])
-      .map(([y, c]) => `<span class="callable-chip warn" onclick="expandAndScrollTo('panel-yard-recon')"><span>🚛 ${y}</span><span class="cc-cnt">${c}</span></span>`).join('');
+      .map(([y, c]) => `<span class="callable-chip warn" onclick="switchTab('tab-details', 'callable')"><span>🚛 ${y}</span><span class="cc-cnt">${c}</span></span>`).join('');
     const blkHtml = Object.entries(tvBlocks).sort((a,b) => b[1]-a[1]).slice(0, 5)
-      .map(([b, c]) => `<span class="callable-chip green" onclick="expandAndScrollTo('panel-yard-recon')"><span>TV-${b}</span><span class="cc-cnt">${c}</span></span>`).join('');
+      .map(([b, c]) => `<span class="callable-chip green" onclick="switchTab('tab-details', 'callable')"><span>TV-${b}</span><span class="cc-cnt">${c}</span></span>`).join('');
     ckAreaChips.innerHTML = `
-      <span class="callable-chip green" onclick="expandAndScrollTo('panel-yard-recon')"><span>Tân Vũ (TV)</span><span class="cc-cnt">${tvRem.length}</span></span>
+      <span class="callable-chip green" onclick="switchTab('tab-details', 'callable')"><span>Tân Vũ (TV)</span><span class="cc-cnt">${tvRem.length}</span></span>
       ${offHtml}${blkHtml}
       ${noJobList.length ? `<span class="callable-chip purple" onclick="openExceptionModal('NO_JOB')"><span>Chưa Job</span><span class="cc-cnt">${noJobList.length}</span></span>` : ''}`;
   }
@@ -18452,8 +18604,22 @@ function renderOpsCockpitAndTicker(pool) {
       ${podChips}${specChips}`;
   }
 
-  // 5. ĐẨY KHUYẾN NGHỊ LÊN THANH CHẠY NGANG (TICKER) & GỬI VÀO HỘP THƯ LỊCH SỬ
+  // 5. ĐẨY ĐỘ NGHIÊNG TÀU + KHUYẾN NGHỊ LÊN THANH CHẠY NGANG (TICKER) & HỘP THƯ LỊCH SỬ
+  const attHeel = state.vesselAttitude?.heel || 'EVEN';
+  const attTrim = state.vesselAttitude?.trim || 'EVEN';
+  const heelTxtMap = { EVEN: 'Cân mạn', LIST_PORT: 'Nghiêng Trái (Port)', LIST_STARBOARD: 'Nghiêng Phải (Stbd)' };
+  const trimTxtMap = { EVEN: 'Thăng bằng Mũi/Lái', BOW_DOWN: 'Mũi đang chìm', BOW_UP: 'Mũi đang vếch' };
+  const hasAttIssue = (attHeel !== 'EVEN' || attTrim !== 'EVEN' || (stab && (stab.heelLevel === 'WARN' || stab.heelLevel === 'DANGER')));
+  const calcHeelNote = stab && Number.isFinite(stab.estHeelDeg) ? ` (~${Math.abs(stab.estHeelDeg).toFixed(1)}°)` : '';
+  const attitudeTickerItem = {
+    severity: hasAttIssue ? 'urgent' : 'ok',
+    title: `⚖️ Độ nghiêng tàu: ${heelTxtMap[attHeel] || 'Cân mạn'}${calcHeelNote} · ${trimTxtMap[attTrim] || 'Thăng bằng'}`,
+    detail: `Trạng thái hiện tại: ${heelTxtMap[attHeel]} / ${trimTxtMap[attTrim]}.`,
+    action: 'openAttitudeQuickModal()',
+    linkLabel: '⚖️ Mở bảng chỉnh Độ nghiêng Mạn / Mũi-Lái →'
+  };
   const tickerRecs = [
+    attitudeTickerItem,
     ...issues.map(i => ({ severity: i.severity, title: i.title, detail: i.detail, action: i.action || '', linkLabel: i.linkLabel || '🔗 Xem màn hình chi tiết →' })),
     ...topNeeds.slice(0, 3).map(n => ({
       severity: 'info',
@@ -18475,6 +18641,75 @@ function renderOpsCockpitAndTicker(pool) {
   }
 }
 
+
+function openAttitudeQuickModal() {
+  const modal = document.getElementById('attitudeQuickModal');
+  if (modal) modal.classList.add('open');
+}
+
+function openHoldNeedDetailModal(holdNo) {
+  const modal = document.getElementById('holdNeedDetailModal');
+  const titleEl = document.getElementById('holdNeedDetailTitle');
+  const bodyEl = document.getElementById('holdNeedDetailBody');
+  if (!modal || !bodyEl) return;
+  const hd = window._latestHoldDemandMap ? window._latestHoldDemandMap.get(Number(holdNo)) : null;
+  if (!hd) {
+    if (typeof toast === 'function') toast('Không còn container sẵn sàng ở hầm này.');
+    return;
+  }
+  const craneId = hd.craneId && hd.craneId !== 'Chưa cẩu' ? hd.craneId : '';
+  if (titleEl) titleEl.textContent = `📦 ${hd.label} (${hd.craneId}) — ${hd.total} cont sẵn sàng (B)`;
+  const podSummary = Object.entries(hd.podCounts).sort((a,b)=>b[1]-a[1]).map(([p,c]) => `<span class="badge">${p}: ${c}</span>`).join(' ');
+  const wtSummary = Object.entries(hd.wtCounts).sort((a,b)=>b[1]-a[1]).map(([w,c]) => `<span class="badge amber">${w}: ${c}</span>`).join(' ');
+  const uncalledCntrs = hd.items.filter(x => !state.calledContainers.has(x.cntr)).slice(0, 6);
+  const safeBatchCntrs = JSON.stringify(uncalledCntrs.map(x => ({ cntr: x.cntr, craneId: craneId || resolveAutoCraneForCallableItem(x), slot: x.plannedPos || '' }))).replace(/"/g, '&quot;');
+
+  bodyEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:7px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line);">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">${podSummary} ${wtSummary}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${uncalledCntrs.length ? `<button type="button" class="sm success" onclick="callHoldNeedBatch(${safeBatchCntrs}, ${hd.holdNo})">📞 Gọi nhanh ${uncalledCntrs.length} cont đầu</button>` : '<span class="badge green">✓ Đã gọi hết</span>'}
+        <button type="button" class="sm primary" onclick="closeModal('holdNeedDetailModal');openHold3DModal(${hd.holdNo})">🧊 Soi 3D</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Số Container</th><th>Cỡ</th><th>Cảng (POD)</th><th>Tấn</th><th>Vị trí bãi</th><th>Vị trí tàu</th><th>Gọi xe</th></tr>
+        </thead>
+        <tbody>
+          ${hd.items.sort((a,b) => (Number(b.weight)||0) - (Number(a.weight)||0)).map(it => {
+            const isCalled = state.calledContainers.has(it.cntr);
+            const targetCr = craneId || resolveAutoCraneForCallableItem(it);
+            const safeC = it.cntr.replace(/'/g, "\\'");
+            const safeCr = String(targetCr || '').replace(/'/g, "\\'");
+            const safeSlot = String(it.plannedPos || '').replace(/'/g, "\\'");
+            const locTxt = it.isOffDock ? `🚛 ${it.transferPort}` : (it.yardPos || 'TV');
+            return `<tr>
+              <td><b>${it.cntr}</b></td>
+              <td>${it.size || '—'}</td>
+              <td><b>${it.pod || '—'}</b></td>
+              <td>${it.weight ? Number(it.weight).toFixed(1) + 'T' : '—'}</td>
+              <td>${locTxt}</td>
+              <td>${it.plannedPos || '—'}</td>
+              <td>${isCalled
+                ? '<span class="badge green">✓ Đã gọi</span>'
+                : `<button type="button" class="sm primary" onclick="markContainerCalled('${safeC}','${safeCr}','${safeSlot}');openHoldNeedDetailModal(${hd.holdNo})">📞 Gọi xe</button>`}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  modal.classList.add('open');
+}
+
+async function callHoldNeedBatch(list, holdNo) {
+  if (!Array.isArray(list) || !list.length) return;
+  for (const item of list) {
+    await markContainerCalled(item.cntr, item.craneId, item.slot);
+  }
+  openHoldNeedDetailModal(holdNo);
+}
 
 let _craneSaveDebounce = null;
 function localCraneCfgKey(sid) { return `tos_crane_vessel_cfg_v1_${sid || 'DEFAULT'}`; }
@@ -19173,7 +19408,8 @@ function addYardFromWizard() {
   renderWizardYardsAndPeak();
 }
 
-async function finishVesselSetupWizard() {
+async async function finishVesselSetupWizard() {
+  if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình thiết lập tàu 5 bước'))) return;
   state.setupCompleted = true;
   persistLocalOffDockCfg();
   saveCraneAndVesselConfigPersist();
@@ -20072,7 +20308,7 @@ async function startRemoteBot() {
     msgEl.innerHTML = '💡 Lưu ý: Tàu chưa có sơ đồ <b>.ASC / .EDI</b> (xem Hàng nhập bình thường; khi làm Hàng xuất khuyến nghị nạp thêm ở Ô 1). Đang tiếp tục xếp hàng đợi Bot...';
   }
 
-  if (!(await AdminPinGuard.requireAuth(`xếp tàu ${state.sessionId} vào hàng đợi Bot OM`))) return;
+  if (!(await AdminPinGuard.requireFreshPin(`chạy Bot OM cho tàu ${state.sessionId} vào hàng đợi Bot OM`))) return;
 
   if (user) {
     try { localStorage.setItem('tos_bot_last_user', user); } catch (_) {}
@@ -23029,6 +23265,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <button type="button" data-corner="bottom-right" onclick="AdminMessengerDock.snapTo('bottom-right')" title="Góc dưới phải">↘</button>
       </div>
       <button type="button" class="sm" onclick="AdminMessenger.sync(true)" style="min-height:26px;padding:2px 7px;background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3);" title="Tải lại tin nhắn">🔄</button>
+      <button type="button" class="sm" onclick="AdminMessenger.clearAllMessages()" style="background:rgba(220,38,38,0.28);color:#fff;border-color:rgba(255,255,255,0.45);min-height:24px;padding:0 7px;font-size:11px;" title="Xóa sạch toàn bộ nội dung màn hình chat cho đỡ rối">🧹 Clear All</button>
       <button type="button" class="sm" onclick="toggleAdminMessenger(false)" style="min-height:26px;padding:2px 8px;background:#fff;color:#0b3a78;border-color:#fff;">✕</button>
     </div>
   </div>
@@ -23667,6 +23904,7 @@ const AdminMessenger = {
     const parts = rawAct.split('|');
     const code = (parts[0] || 'CHAT_ADMIN').trim().toUpperCase();
     const sender = (parts[1] || (code.startsWith('CHAT_ADMIN') ? 'Chỉ đạo' : 'Lái xe')).trim();
+    const isSystemAck = code === 'CHAT_SYS_ACK';
     const isAdmin = code.startsWith('CHAT_ADMIN');
     const isUrgent = code === 'CHAT_ADMIN_URGENT';
     const isBuzz = code === 'CHAT_DRIVER_BUZZ';
@@ -23676,7 +23914,7 @@ const AdminMessenger = {
     const ts = Date.parse(createdAt) || Date.now();
     return {
       key: String(r.container_no || '').trim(),
-      code, sender, isAdmin, isUrgent, isBuzz, scope, text, createdAt, ts
+      code, sender, isAdmin, isUrgent, isBuzz, isSystemAck, scope, text, createdAt, ts
     };
   },
 
@@ -23718,7 +23956,7 @@ const AdminMessenger = {
     const nowTs = Date.now();
     // Dùng khóa MSG_ duy nhất (không phụ thuộc lệch đồng hồ PC vs Supabase Server!)
     const newlyFromDriver = parsed.filter(m => {
-      if (m.isAdmin) return false;
+      if (m.isAdmin || m.isSystemAck) return false;
       if (this.seenDriverKeys.has(m.key)) return false;
       if (isInitial) {
         // Khi vừa mở trang: chỉ báo nếu có BUZZ vừa bấm trong 90 giây gần nhất, còn tin cũ đánh dấu đã biết
@@ -23784,11 +24022,27 @@ const AdminMessenger = {
         .from('dispatch_logs')
         .select('id, container_no, action_type, crane_id, target_slot, created_at')
         .eq('session_id', sid)
-        .like('container_no', 'MSG_%')
         .order('created_at', { ascending: true })
-        .limit(80);
+        .limit(400);
       if (error) throw error;
-      this.ingestRows(data || [], false);
+      const rows = data || [];
+      const msgRows = [];
+      rows.forEach(r => {
+        const k = String(r?.container_no || '').trim().toUpperCase();
+        if (!k) return;
+        if (k.startsWith('MSG_')) {
+          msgRows.push(r);
+        } else {
+          state.calledContainers.add(k);
+          state.calledDetails[k] = {
+            craneId: r.crane_id || '',
+            targetSlot: r.target_slot || '',
+            calledAt: r.created_at || '',
+            actionType: String(r.action_type || 'CALLED').trim().toUpperCase()
+          };
+        }
+      });
+      this.ingestRows(msgRows, false);
       if (showFeedback && typeof toast === 'function') toast('✓ Đã đồng bộ tin nhắn Messenger!');
     } catch (e) {}
   },
@@ -23859,6 +24113,71 @@ const AdminMessenger = {
     }
   },
 
+  extractCntrsFromText(text) {
+    const matches = String(text || '').toUpperCase().match(/\b[A-Z]{4}\d{7}\b/g) || [];
+    return Array.from(new Set(matches.map(s => s.replace(/[^A-Z0-9]/g, ''))));
+  },
+
+  isUrgentMsgFullyClaimed(m) {
+    if (!m || !m.isUrgent) return false;
+    const cntrs = this.extractCntrsFromText(m.text);
+    if (!cntrs.length) return false;
+    const jobMap = new Map((state.liveJobs || []).map(j => [String(j.cntr || '').trim().toUpperCase(), j]));
+    return cntrs.every(cNo => {
+      const jb = jobMap.get(cNo);
+      if (jb && String(jb.status || '').trim().toUpperCase() === 'C') return true;
+      const det = state.calledDetails ? state.calledDetails[cNo] : null;
+      const act = String(det?.actionType || '').trim().toUpperCase();
+      return Boolean(act && (act.startsWith('TRUCK_PICKING') || act.startsWith('TRUCK_ON_WAY')));
+    });
+  },
+
+  async repushMessage(msgKey) {
+    const sid = state?.sessionId || '';
+    if (!sid) return;
+    const target = this.messages.find(m => m.key === msgKey);
+    if (!target) return;
+    const cntrs = this.extractCntrsFromText(target.text);
+    const nowIso = new Date().toISOString();
+    const unclaimed = cntrs.filter(cNo => {
+      const det = state.calledDetails ? state.calledDetails[cNo] : null;
+      const act = String(det?.actionType || '').trim().toUpperCase();
+      return !(act.startsWith('TRUCK_PICKING') || act.startsWith('TRUCK_ON_WAY'));
+    });
+    if (unclaimed.length) {
+      unclaimed.forEach(cNo => {
+        state.calledContainers.add(cNo);
+        const prev = state.calledDetails[cNo] || {};
+        state.calledDetails[cNo] = { ...prev, calledAt: nowIso, actionType: 'CALLED' };
+      });
+      if (typeof updateCalledContainersBadges === 'function') updateCalledContainersBadges();
+      try {
+        await sb.from('dispatch_logs')
+          .update({ action_type: 'CALLED', created_at: nowIso })
+          .eq('session_id', sid)
+          .in('container_no', unclaimed);
+      } catch (e) {}
+    }
+    const cleanBody = target.text.replace(/^🔁\s*Đẩy tiếp lệnh:\s*/i, '');
+    await this.sendMessage(`🔁 Đẩy tiếp lệnh: ${cleanBody}`, target.scope || 'ALL', true);
+    if (typeof toast === 'function') toast('🔁 Đã push tiếp lệnh khẩn xuống màn hình Lái xe!');
+  },
+
+  async clearAllMessages() {
+    const sid = state?.sessionId || '';
+    if (!sid) return;
+    if (!confirm('Xóa sạch TOÀN BỘ nội dung tin nhắn trên màn hình chat cho đỡ rối?')) return;
+    this.messages = [];
+    this.unreadCount = 0;
+    this.render();
+    try {
+      await sb.from('dispatch_logs').delete().eq('session_id', sid).like('container_no', 'MSG_%');
+      if (typeof toast === 'function') toast('🧹 Đã xóa sạch toàn bộ nội dung chat!');
+    } catch (e) {
+      if (typeof toast === 'function') toast('❌ Lỗi xóa chat: ' + (e.message || e));
+    }
+  },
+
   async deleteMessage(msgKey) {
     const sid = state?.sessionId || '';
     if (!sid || !msgKey) return;
@@ -23896,18 +24215,25 @@ const AdminMessenger = {
     };
 
     listEl.innerHTML = this.messages.map(m => {
+      if (m.isSystemAck) {
+        return `<div class="msg-bubble from-system-ack">✅ ${this.escapeHtml(m.text)} <span style="opacity:0.7;font-size:10px;margin-left:3px;">(${fmtT(m.createdAt)})</span></div>`;
+      }
       const scopeTxt = m.scope === 'ALL' ? '📢 Tất cả xe' : `🏗️ ${m.scope}`;
-      const decay = m.isUrgent ? computeAdminUrgentDecay(m.ts) : { stage: 'NORMAL', intensity: 0 };
-      const stillUrgent = Boolean(m.isUrgent && decay.stage !== 'NORMAL');
+      const allClaimed = m.isUrgent ? this.isUrgentMsgFullyClaimed(m) : false;
+      const decay = (m.isUrgent && !allClaimed) ? computeAdminUrgentDecay(m.ts) : { stage: 'NORMAL', intensity: 0 };
+      const stillUrgent = Boolean(m.isUrgent && !allClaimed && decay.stage !== 'NORMAL');
       const styleAttr = stillUrgent ? ` style="--urg-fade:${decay.intensity.toFixed(2)};"` : '';
       const buzzCls = m.isBuzz ? 'is-buzz' : '';
+      const donePill = (m.isUrgent && allClaimed) ? ' <span class="msg-scope-tag" style="background:rgba(5,150,105,0.16);color:var(--green);">✓ Đã nhận hết</span>' : '';
+      const safeKey = m.key.replace(/'/g, "\\'");
       return `
         <div class="msg-bubble ${m.isAdmin ? 'from-admin' : 'from-driver'} ${stillUrgent ? 'is-urgent' : ''} ${buzzCls}"${styleAttr}>
           <div class="msg-meta">
-            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="msg-scope-tag">${this.escapeHtml(scopeTxt)}</span></span>
+            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="msg-scope-tag">${this.escapeHtml(scopeTxt)}</span>${donePill}</span>
             <span style="display:inline-flex;align-items:center;gap:5px;">
               <span>${fmtT(m.createdAt)}</span>
-              ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.deleteMessage('${m.key}')" style="border:0;background:transparent;padding:0 2px;min-height:18px;font-size:11px;color:var(--muted);cursor:pointer;" title="Thu hồi tin nhắn">✕</button>` : ''}
+              ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.repushMessage('${safeKey}')" style="border:1px solid var(--cyan);background:rgba(2,132,199,0.1);padding:0 5px;min-height:19px;border-radius:6px;font-size:10.5px;color:var(--cyan);font-weight:900;cursor:pointer;" title="Reload push tiếp lệnh khẩn này xuống xe">🔁 Push tiếp</button>` : ''}
+              ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.deleteMessage('${safeKey}')" style="border:0;background:transparent;padding:0 2px;min-height:18px;font-size:11px;color:var(--muted);cursor:pointer;" title="Thu hồi tin nhắn">✕</button>` : ''}
             </span>
           </div>
           <div class="msg-text">${this.escapeHtml(m.text)}</div>
