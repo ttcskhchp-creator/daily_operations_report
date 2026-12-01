@@ -1485,6 +1485,294 @@ select, input {
   .imp-hold-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+
+/* ==================== COLLAPSIBLE JOB CARDS & TOOLBAR ==================== */
+.jobs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  font-weight: 850;
+  color: var(--muted);
+}
+.jobs-toolbar-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.jobs-toolbar-acts button {
+  min-height: 30px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.job-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.btn-card-fold {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1.5px solid var(--line);
+  white-space: nowrap;
+}
+.job-card.is-collapsed {
+  padding: 9px 11px;
+}
+.job-card.is-collapsed .job-head {
+  margin-bottom: 5px;
+}
+.job-card.is-collapsed .cntr-hero,
+.job-card.is-collapsed .truck-claim-banner,
+.job-card.is-collapsed .route-grid,
+.job-card.is-collapsed .job-actions {
+  display: none;
+}
+.job-compact-row {
+  display: none;
+}
+.job-card.is-collapsed .job-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+  cursor: pointer;
+}
+.job-compact-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.job-compact-cntr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(17px, 4.5vw, 22px);
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 0.4px;
+}
+.job-compact-cntr .c-last4 {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 2px;
+}
+.state-called .job-compact-cntr .c-last4 { color: #ea580c; }
+.job-compact-route {
+  font-size: clamp(13px, 3.3vw, 15px);
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.job-compact-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.job-compact-acts button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+/* ==================== COLLAPSIBLE IMPORT BOARD & PER-CRANE CARDS ==================== */
+.imp-board-head.clickable {
+  cursor: pointer;
+}
+.imp-board-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.imp-board-acts button {
+  min-height: 32px;
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.imp-board.is-collapsed {
+  gap: 0;
+  padding: 10px 12px;
+}
+.imp-board.is-collapsed .imp-board-body {
+  display: none;
+}
+.imp-board-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.imp-crane-top.clickable {
+  cursor: pointer;
+}
+.imp-crane-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.imp-crane-card.is-collapsed {
+  gap: 6px;
+  padding: 8px 10px;
+}
+.imp-crane-card.is-collapsed .imp-crane-detail {
+  display: none;
+}
+.imp-crane-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ==================== MANDATORY ONBOARDING CHECKLIST & GUIDE ==================== */
+.startup-progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.11);
+  border: 1.5px solid var(--cyan);
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.startup-progress-bar.all-ok {
+  background: rgba(5, 150, 105, 0.13);
+  border-color: var(--green);
+  color: var(--green);
+}
+.startup-step {
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.startup-step.step-done {
+  border-color: var(--green);
+}
+.startup-step.step-err {
+  border: 2px solid var(--red);
+  background: rgba(220, 38, 38, 0.06);
+  animation: stepShake 0.28s ease;
+}
+@keyframes stepShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.step-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.step-badge.need {
+  background: rgba(234, 88, 12, 0.18);
+  color: var(--orange);
+}
+.step-badge.ok {
+  background: rgba(5, 150, 105, 0.18);
+  color: var(--green);
+}
+.startup-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.startup-choice-btn {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 850;
+}
+.startup-choice-btn.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #fff;
+}
+:root[data-theme="dark"] .startup-choice-btn.active {
+  color: #06101e;
+}
+.startup-choice-btn.size-btn.active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+}
+:root[data-theme="dark"] .startup-choice-btn.size-btn.active {
+  color: #0f0722;
+}
+.startup-guide-list {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--ink);
+  font-weight: 700;
+}
+.startup-guide-list li {
+  margin-bottom: 4px;
+}
+.startup-ack-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 850;
+  color: var(--ink);
+}
+.startup-ack-box.checked {
+  border-color: var(--green);
+  background: rgba(5, 150, 105, 0.1);
+}
+.startup-ack-box input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+.btn-startup-go.locked {
+  background: linear-gradient(135deg, #64748b, #475569);
+  border-color: #64748b;
+  box-shadow: none;
+}
+
 /* ==================== EMPTY / FOOTER ==================== */
 .empty-box {
   background: var(--card);
@@ -1984,7 +2272,7 @@ select, input {
         <span class="t-cnt" id="cntTabCalled">0</span>
       </button>
       <button id="tabReady" onclick="setViewTab('READY')">
-        <span>📋 KH B</span>
+        <span>📋 Job xuất tàu</span>
         <span class="t-cnt" id="cntTabReady">0</span>
       </button>
       <button id="tabDone" onclick="setViewTab('DONE')">
@@ -2012,6 +2300,7 @@ select, input {
         <button id="btnRoleRtg" onclick="setRole('RTG')">🏗️ Lái Giàn</button>
       </div>
       <div class="drawer-mini-acts">
+        <button type="button" onclick="openDriverStartupModal(false)" title="Mở lại Hướng dẫn &amp; Chọn Tàu / Số xe / Thiết bị / Cỡ cont">📖</button>
         <button type="button" onclick="manualSyncAll(true)" title="Tải lại dữ liệu mới nhất">🔄</button>
         <button type="button" onclick="toggleTheme()" id="btnTheme" title="Chế độ Sáng / Tối">🌙</button>
       </div>
@@ -2143,47 +2432,88 @@ select, input {
   </div>
 </section>
 
-<!-- MODAL CHỌN TÀU & SỐ XE NGAY KHI VÀO WEB (ĐỂ BẤM CHỌN JOB ĂN LUÔN 1 CHẠM) -->
+<!-- MODAL HƯỚNG DẪN & CHỌN CÁC MỤC BẮT BUỘC KHI SỬ DỤNG WEB -->
 <div class="modal-shade" id="driverStartupModal" onclick="if(event.target===this && appState.startupCompleted) closeDriverStartupModal()">
-  <div class="startup-box">
+  <div class="startup-box" id="startupModalBox">
     <div class="startup-head">
-      <h2>🚢 Chọn Tàu &amp; Số Xe của bạn</h2>
+      <h2>📋 Thiết Lập Bắt Buộc &amp; Hướng Dẫn</h2>
       <button type="button" class="sm" id="btnCloseStartupModal" onclick="closeDriverStartupModal()" style="display:none;">✕</button>
     </div>
 
-    <div class="startup-role-row">
-      <button type="button" id="btnStartupRoleTruck" class="active" onclick="setStartupRole('TRUCK')">🚛 Lái Xe đầu kéo</button>
-      <button type="button" id="btnStartupRoleRtg" onclick="setStartupRole('RTG')">🏗️ Lái Giàn (RTG)</button>
+    <div class="startup-progress-bar" id="startupProgressBar">
+      <span id="startupProgressText">⚠️ Vui lòng chọn đủ các mục bắt buộc bên dưới (0/4)</span>
+      <span id="startupProgressPct">0/4</span>
     </div>
 
-    <div class="startup-step">
+    <!-- BƯỚC 1: VAI TRÒ & CHUYẾN TÀU -->
+    <div class="startup-step" id="startupStep1">
       <div class="startup-step-lbl">
-        <span>1️⃣ Chọn chuyến tàu đang làm</span>
-        <span id="startupVesselCount" style="color:var(--cyan);"></span>
+        <span>1️⃣ Chọn Vai trò &amp; Chuyến tàu (*)</span>
+        <span class="step-badge need" id="step1Badge">⚠️ Chưa chọn</span>
+      </div>
+      <div class="startup-role-row" style="margin-bottom:8px;">
+        <button type="button" id="btnStartupRoleTruck" class="active" onclick="setStartupRole('TRUCK')">🚛 Lái Xe đầu kéo</button>
+        <button type="button" id="btnStartupRoleRtg" onclick="setStartupRole('RTG')">🏗️ Lái Giàn (RTG)</button>
       </div>
       <select id="startupVesselSelect" class="startup-vessel-select" onchange="onStartupVesselChange(this.value)">
         <option value="">Đang tải danh sách tàu...</option>
       </select>
+      <div class="startup-tip" id="startupVesselCount"></div>
     </div>
 
-    <div class="startup-step" id="startupTruckStep">
+    <!-- BƯỚC 2: SỐ XE (LÁI XE) HOẶC KHU BÃI (LÁI GIÀN) -->
+    <div class="startup-step" id="startupStep2">
       <div class="startup-step-lbl">
-        <span>2️⃣ Chọn hoặc gõ Số Xe của bạn</span>
-        <span style="color:var(--green);">⚡ Chọn 1 lần — Bấm Job ăn luôn</span>
+        <span id="startupStep2Title">2️⃣ Chọn hoặc gõ Số Xe của bạn (*)</span>
+        <span class="step-badge need" id="step2Badge">⚠️ Bắt buộc</span>
       </div>
-      <input id="inpStartupTruckNo" class="truck-no-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters"
-        placeholder="VD: TV08 hoặc 15C-12345"
-        oninput="onStartupTruckInput(this)"
-        onkeydown="if(event.key==='Enter') confirmDriverStartup()">
-      <div class="startup-truck-chips" id="startupTruckChips"></div>
-      <div class="startup-tip" id="startupTruckTip">Chạm nhanh vào số xe ở danh sách trên hoặc gõ số xe của bạn. Khi vào màn hình chính, chỉ cần bấm 1 lần vào Job là tự ăn luôn!</div>
+      <div id="startupTruckInputWrap">
+        <input id="inpStartupTruckNo" class="truck-no-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters"
+          placeholder="VD: TV08 hoặc 15C-12345"
+          oninput="onStartupTruckInput(this)"
+          onkeydown="if(event.key==='Enter') confirmDriverStartup()">
+        <div class="startup-truck-chips" id="startupTruckChips"></div>
+        <div class="startup-tip" id="startupTruckTip">Chọn 1 lần ở đây — vào màn hình chính chỉ cần chạm 1 phát vào Job là tự nhận lệnh ngay!</div>
+      </div>
+      <div id="startupRtgBlockWrap" style="display:none;">
+        <div class="startup-choice-grid" id="startupBlockChips"></div>
+        <div class="startup-tip">Chạm chọn Khu bãi (Block) bạn đang phụ trách hoặc chọn <b>Tất cả bãi</b>.</div>
+      </div>
+    </div>
+
+    <!-- BƯỚC 3: THIẾT BỊ (MÁNG CẨU) & CỠ CONTAINER -->
+    <div class="startup-step" id="startupStep3">
+      <div class="startup-step-lbl">
+        <span>3️⃣ Chọn Thiết bị (Máng cẩu) &amp; Cỡ Cont (*)</span>
+        <span class="step-badge need" id="step3Badge">⚠️ Chưa chọn</span>
+      </div>
+      <div style="font-size:11.5px;font-weight:850;color:var(--muted);margin-bottom:3px;">🏗️ Chọn Máng cẩu / Thiết bị làm hàng (chọn được nhiều máng):</div>
+      <div class="startup-choice-grid" id="startupCraneChips"></div>
+      <div style="font-size:11.5px;font-weight:850;color:var(--muted);margin:9px 0 3px;">📦 Chọn Cỡ Container xe bạn chạy:</div>
+      <div class="startup-choice-grid" id="startupSizeChips"></div>
+    </div>
+
+    <!-- BƯỚC 4: HƯỚNG DẪN NHANH & XÁC NHẬN -->
+    <div class="startup-step" id="startupStep4">
+      <div class="startup-step-lbl">
+        <span>4️⃣ Hướng dẫn sử dụng nhanh (*)</span>
+        <span class="step-badge need" id="step4Badge">⚠️ Xác nhận</span>
+      </div>
+      <ol class="startup-guide-list">
+        <li><b>🔔 Nghe đọc tự động:</b> Sau khi bấm hoàn tất, app tự bật <b>Nhận lệnh</b> &amp; giữ chạy ngầm — để mở âm lượng loa để nghe đọc lệnh (kể cả khi tắt màn hình).</li>
+        <li><b>⚡ Chọn Job 1 chạm &amp; Thu gọn:</b> Xem lệnh ở tab <b>🔔 Gọi</b> hoặc <b>📋 Job xuất tàu</b>, bấm 1 lần là nhận ngay bằng số xe của bạn. Thẻ nào dài có thể bấm <b>▲ Thu</b> để thu gọn.</li>
+        <li><b>💬 Báo Chỉ đạo &amp; xem Hàng nhập:</b> Khi chưa có cont xuất, app hiện <b>Tình hình Hàng nhập</b> (có thể thu gọn); dùng thanh <b>Messenger</b> dưới chân trang để nhắn nhanh cho Chỉ đạo.</li>
+      </ol>
+      <label class="startup-ack-box" id="startupAckBox">
+        <input type="checkbox" id="chkStartupGuideAck" onchange="onStartupGuideAckChange(this.checked)">
+        <span>Tôi đã chọn đúng Tàu, Số xe, Thiết bị, Cỡ cont và đã rõ hướng dẫn sử dụng.</span>
+      </label>
     </div>
 
     <div class="modal-err-msg" id="startupModalErr"></div>
 
     <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
-      <button type="button" class="btn-startup-go" id="btnConfirmDriverStartup" onclick="confirmDriverStartup()">✅ Vào màn hình Nhận Lệnh ngay</button>
-      <button type="button" class="sm" id="btnStartupWatchOnly" onclick="enterWatchOnlyMode()" style="width:100%;min-height:36px;color:var(--muted);">👁️ Chỉ xem danh sách (Chưa chọn số xe)</button>
+      <button type="button" class="btn-startup-go locked" id="btnConfirmDriverStartup" onclick="confirmDriverStartup()">🔒 Hoàn thành đủ 4 bước trên để vào Nhận Lệnh</button>
     </div>
   </div>
 </div>
@@ -2255,8 +2585,15 @@ const appState = {
   myTruckNo: localStorage.getItem('tv_field_my_truck') || '',
   startupCompleted: false,
   startupShownOnce: false,
+  startupCranePicked: false,
+  startupSizePicked: false,
+  startupBlockPicked: false,
+  startupGuideAcked: localStorage.getItem('tv_field_guide_ack_v1') === '1',
   pendingAutoClaimCntr: '',
   claimingCntrs: new Set(),
+  collapsedImportBoard: localStorage.getItem('tv_field_imp_board_fold') === '1',
+  collapsedImportCranes: new Set(),
+  collapsedJobCards: new Set(),
   pendingClaimCntr: '',
   pendingCancelCntr: '',
   viewTab: 'CALLED', // 'CALLED' | 'READY' | 'DONE'
@@ -3873,6 +4210,10 @@ async function loadVesselSessionsList() {
       const hasUrlBoth = Boolean(paramSid && (urlParams.get('truck') || '').trim());
       if (hasUrlBoth) {
         appState.startupCompleted = true;
+        appState.startupCranePicked = true;
+        appState.startupSizePicked = true;
+        appState.startupBlockPicked = true;
+        appState.startupGuideAcked = true;
         renderHeaderSummaryPills();
       } else {
         openDriverStartupModal(true);
@@ -4386,6 +4727,32 @@ function buildImportOverviewData(applyFilters = true) {
   };
 }
 
+function toggleImportBoardCollapse(ev) {
+  if (ev) ev.stopPropagation();
+  appState.collapsedImportBoard = !appState.collapsedImportBoard;
+  try { localStorage.setItem('tv_field_imp_board_fold', appState.collapsedImportBoard ? '1' : '0'); } catch (e) {}
+  renderJobs();
+}
+
+function toggleImportCraneCollapse(craneId, ev) {
+  if (ev) ev.stopPropagation();
+  if (!craneId) return;
+  if (appState.collapsedImportCranes.has(craneId)) appState.collapsedImportCranes.delete(craneId);
+  else appState.collapsedImportCranes.add(craneId);
+  renderJobs();
+}
+
+function setAllImportCranesCollapsed(collapseAll, ev) {
+  if (ev) ev.stopPropagation();
+  const impData = buildImportOverviewData(true);
+  if (collapseAll) {
+    impData.cranes.forEach(c => appState.collapsedImportCranes.add(c.craneId));
+  } else {
+    appState.collapsedImportCranes.clear();
+  }
+  renderJobs();
+}
+
 function renderImportOverviewBoardHtml(impData) {
   if (!impData || impData.allTotal === 0) {
     return `<div class="imp-empty-notice">📥 Chưa có dữ liệu hàng nhập (Job dỡ tàu / SBP) cho chuyến tàu này.</div>`;
@@ -4410,9 +4777,14 @@ function renderImportOverviewBoardHtml(impData) {
       </section>`;
   }
 
+  const boardCollapsed = Boolean(appState.collapsedImportBoard);
+  const allCranesFolded = impData.cranes.length > 0 && impData.cranes.every(c => appState.collapsedImportCranes.has(c.craneId));
+
   const cranesHtml = impData.cranes.map(c => {
     const pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : 0;
     const isDone = c.remain === 0;
+    const isFolded = appState.collapsedImportCranes.has(c.craneId);
+    const safeCraneId = c.craneId.replace(/'/g, "\\'");
     const modeLabel = c.paused
       ? '<span class="imp-mode-pill paused">⏸️ Tạm dừng</span>'
       : (c.mode === 'IMPORT_ONLY'
@@ -4441,41 +4813,56 @@ function renderImportOverviewBoardHtml(impData) {
     }).join('');
 
     return `
-      <div class="imp-crane-card ${isDone ? 'is-done' : ''} ${c.paused ? 'is-paused' : ''}">
-        <div class="imp-crane-top">
+      <div class="imp-crane-card ${isDone ? 'is-done' : ''} ${c.paused ? 'is-paused' : ''} ${isFolded ? 'is-collapsed' : ''}">
+        <div class="imp-crane-top clickable" onclick="toggleImportCraneCollapse('${safeCraneId}', event)">
           <div class="imp-crane-left">
             <span class="imp-crane-tag">🏗️ ${c.craneId}</span>
             ${modeLabel}
           </div>
-          <div class="imp-crane-remain ${isDone ? 'done' : ''}">
-            ${isDone ? `✅ Xong nhập (${c.done}/${c.total})` : `Còn ${c.remain} cont nhập`}
+          <div class="imp-crane-right">
+            <div class="imp-crane-remain ${isDone ? 'done' : ''}">
+              ${isDone ? `✅ Xong (${c.done}/${c.total})` : `Còn ${c.remain}`}
+            </div>
+            <button type="button" class="btn-card-fold" onclick="toggleImportCraneCollapse('${safeCraneId}', event)">${isFolded ? '▼ Hầm' : '▲ Thu'}</button>
           </div>
         </div>
         <div class="imp-prog-track"><div class="imp-prog-fill" style="width:${pct}%;"></div></div>
-        <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:850;color:var(--muted);">
-          <span>Đã dỡ: <b>${c.done}/${c.total}</b> (${pct}%)</span>
-          ${!isDone ? `<span>Còn: <b style="color:var(--purple);">${c.rem20}×20'</b> · <b style="color:var(--cyan);">${c.rem40}×40'</b></span>` : '<span>Sẵn sàng làm hàng xuất</span>'}
+        <div class="imp-crane-detail">
+          <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:850;color:var(--muted);">
+            <span>Đã dỡ: <b>${c.done}/${c.total}</b> (${pct}%)</span>
+            ${!isDone ? `<span>Còn: <b style="color:var(--purple);">${c.rem20}×20'</b> · <b style="color:var(--cyan);">${c.rem40}×40'</b></span>` : '<span>Sẵn sàng làm hàng xuất</span>'}
+          </div>
+          <div class="imp-hold-grid">${holdsHtml}</div>
         </div>
-        <div class="imp-hold-grid">${holdsHtml}</div>
       </div>`;
   }).join('');
 
+  const collapsedSummarySub = boardCollapsed
+    ? `Còn <b style="color:var(--orange);">${impData.remain}</b> cont nhập (${impData.rem20}×20' · ${impData.rem40}×40') · Đã dỡ <b>${impData.done}/${impData.total}</b> (${impData.pct}%)`
+    : `${scopeTxt} · Nguồn: ${impData.sourceLabel}${impData.remain === 0 ? ' · ✅ Đã dỡ xong toàn bộ hàng nhập' : ''}`;
+
   return `
-    <section class="imp-board">
-      <div class="imp-board-head">
-        <div>
-          <div class="imp-board-title">📥 TÌNH HÌNH HÀNG NHẬP THEO THIẾT BỊ &amp; HẦM</div>
-          <div class="imp-board-sub">${scopeTxt} · Nguồn: ${impData.sourceLabel}${impData.remain === 0 ? ' · ✅ Đã dỡ xong toàn bộ hàng nhập' : ''}</div>
+    <section class="imp-board ${boardCollapsed ? 'is-collapsed' : ''}">
+      <div class="imp-board-head clickable" onclick="toggleImportBoardCollapse(event)">
+        <div style="min-width:0;flex:1;">
+          <div class="imp-board-title">📥 TÌNH HÌNH HÀNG NHẬP (${impData.cranes.length} thiết bị)</div>
+          <div class="imp-board-sub">${collapsedSummarySub}</div>
         </div>
-        ${isFilteredByCraneOrSize ? `<button type="button" class="sm" onclick="clearAllFilters()">↺ Xem tất cả</button>` : ''}
+        <div class="imp-board-acts">
+          ${(!boardCollapsed && impData.cranes.length > 1) ? `<button type="button" class="sm" onclick="setAllImportCranesCollapsed(${!allCranesFolded}, event)">${allCranesFolded ? '⊞ Mở máng' : '⊟ Thu máng'}</button>` : ''}
+          ${isFilteredByCraneOrSize ? `<button type="button" class="sm" onclick="event.stopPropagation();clearAllFilters()">↺ Tất cả</button>` : ''}
+          <button type="button" class="sm primary" onclick="toggleImportBoardCollapse(event)">${boardCollapsed ? '▼ Mở thẻ' : '▲ Thu gọn'}</button>
+        </div>
       </div>
-      <div class="imp-kpi-grid">
-        <div class="imp-kpi rem"><div class="ik-val">${impData.remain}</div><div class="ik-lbl">Nhập còn lại</div></div>
-        <div class="imp-kpi done"><div class="ik-val">${impData.done}/${impData.total}</div><div class="ik-lbl">Đã dỡ (C)</div></div>
-        <div class="imp-kpi sz"><div class="ik-val">${impData.rem20} / ${impData.rem40}</div><div class="ik-lbl">Còn 20' / 40'</div></div>
-        <div class="imp-kpi pct"><div class="ik-val">${impData.pct}%</div><div class="ik-lbl">Tiến độ dỡ</div></div>
+      <div class="imp-board-body">
+        <div class="imp-kpi-grid">
+          <div class="imp-kpi rem"><div class="ik-val">${impData.remain}</div><div class="ik-lbl">Nhập còn lại</div></div>
+          <div class="imp-kpi done"><div class="ik-val">${impData.done}/${impData.total}</div><div class="ik-lbl">Đã dỡ (C)</div></div>
+          <div class="imp-kpi sz"><div class="ik-val">${impData.rem20} / ${impData.rem40}</div><div class="ik-lbl">Còn 20' / 40'</div></div>
+          <div class="imp-kpi pct"><div class="ik-val">${impData.pct}%</div><div class="ik-lbl">Tiến độ dỡ</div></div>
+        </div>
+        <div class="imp-crane-list">${cranesHtml}</div>
       </div>
-      <div class="imp-crane-list">${cranesHtml}</div>
     </section>`;
 }
 
@@ -4774,7 +5161,7 @@ function syncStartupVesselOptions(selectedSid) {
   const sel = document.getElementById('startupVesselSelect');
   const cntEl = document.getElementById('startupVesselCount');
   const list = appState.sessions || [];
-  if (cntEl) cntEl.textContent = list.length ? `${list.length} tàu đang mở` : '';
+  if (cntEl) cntEl.textContent = list.length ? `Hiện có ${list.length} chuyến tàu trên Cloud — Chọn đúng tàu bạn đang chạy.` : 'Chưa có chuyến tàu nào trên Cloud.';
   if (!sel) return;
   if (!list.length) {
     sel.innerHTML = '<option value="">-- Chưa có tàu nào trên Cloud --</option>';
@@ -4809,6 +5196,188 @@ function renderStartupTruckChips() {
   }).join('');
 }
 
+function renderStartupBlockChips() {
+  const wrap = document.getElementById('startupBlockChips');
+  if (!wrap) return;
+  const pool = buildMergedPool().filter(x => !x.isLoaded && (x.isCalled || x.jobStatus === 'B'));
+  const blockCounts = new Map();
+  pool.forEach(it => {
+    blockCounts.set(it.areaKey, (blockCounts.get(it.areaKey) || 0) + 1);
+  });
+  const sortedBlocks = Array.from(blockCounts.entries()).sort((a, b) => a[0].localeCompare(b[0], 'vi', { numeric: true }));
+  const isAllAct = appState.startupBlockPicked && appState.selectedBlocks.size === 0;
+  const allBtn = `<button type="button" class="startup-choice-btn ${isAllAct ? 'active' : ''}" onclick="pickStartupBlock('ALL')">${isAllAct ? '✓ ' : ''}Tất cả bãi (${pool.length})</button>`;
+  const blkBtns = sortedBlocks.map(([blk, cnt]) => {
+    const isAct = appState.selectedBlocks.has(blk);
+    const safe = blk.replace(/'/g, "\\'");
+    return `<button type="button" class="startup-choice-btn ${isAct ? 'active' : ''}" onclick="pickStartupBlock('${safe}')">${isAct ? '✓ ' : ''}${blk} (${cnt})</button>`;
+  }).join('');
+  wrap.innerHTML = allBtn + blkBtns;
+}
+
+function renderStartupCraneAndSizeChips() {
+  const craneWrap = document.getElementById('startupCraneChips');
+  const sizeWrap = document.getElementById('startupSizeChips');
+  const pool = buildMergedPool().filter(x => !x.isLoaded && (x.isCalled || x.jobStatus === 'B'));
+  const impSummary = buildImportOverviewData(false);
+  const impMap = new Map(impSummary.cranes.map(c => [c.craneId, c.remain]));
+
+  if (craneWrap) {
+    const configured = getActiveConfiguredCranes();
+    const craneIds = [];
+    const seen = new Set();
+    configured.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); craneIds.push({ id: c.id, holdsLabel: c.holdsLabel }); } });
+    pool.forEach(it => {
+      if (it.craneDisplay && it.craneDisplay !== 'Chưa rõ máng' && !seen.has(it.craneDisplay)) {
+        seen.add(it.craneDisplay);
+        craneIds.push({ id: it.craneDisplay, holdsLabel: '' });
+      }
+    });
+    const isAllAct = appState.startupCranePicked && appState.selectedCranes.size === 0;
+    const allBtn = `<button type="button" class="startup-choice-btn ${isAllAct ? 'active' : ''}" onclick="pickStartupCrane('ALL')">${isAllAct ? '✓ ' : ''}Tất cả thiết bị</button>`;
+    const cBtns = craneIds.map(c => {
+      const isAct = appState.selectedCranes.has(c.id);
+      const expCnt = pool.filter(x => x.craneDisplay === c.id).length;
+      const impCnt = impMap.get(c.id) || 0;
+      const metaParts = [];
+      if (c.holdsLabel) metaParts.push(c.holdsLabel);
+      if (expCnt > 0) metaParts.push(`Xuất ${expCnt}`);
+      if (impCnt > 0) metaParts.push(`Nhập ${impCnt}`);
+      const sub = metaParts.length ? ` (${metaParts.join(' · ')})` : '';
+      const safe = c.id.replace(/'/g, "\\'");
+      return `<button type="button" class="startup-choice-btn ${isAct ? 'active' : ''}" onclick="pickStartupCrane('${safe}')">${isAct ? '✓ ' : '🏗️ '}${c.id}${sub}</button>`;
+    }).join('');
+    craneWrap.innerHTML = allBtn + cBtns;
+  }
+
+  if (sizeWrap) {
+    const picked = appState.startupSizePicked;
+    const cur = appState.selectedSize;
+    sizeWrap.innerHTML = `
+      <button type="button" class="startup-choice-btn size-btn ${picked && cur === 'ALL' ? 'active' : ''}" onclick="pickStartupSize('ALL')">${picked && cur === 'ALL' ? '✓ ' : ''}Tất cả cỡ (20' &amp; 40')</button>
+      <button type="button" class="startup-choice-btn size-btn ${picked && cur === '20' ? 'active' : ''}" onclick="pickStartupSize('20')">${picked && cur === '20' ? '✓ ' : ''}📦 Cont 20'</button>
+      <button type="button" class="startup-choice-btn size-btn ${picked && cur === '40' ? 'active' : ''}" onclick="pickStartupSize('40')">${picked && cur === '40' ? '✓ ' : ''}📦 Cont 40'</button>
+    `;
+  }
+}
+
+function pickStartupBlock(blk) {
+  appState.startupBlockPicked = true;
+  if (blk === 'ALL') {
+    appState.selectedBlocks.clear();
+  } else {
+    if (appState.selectedBlocks.has(blk)) appState.selectedBlocks.delete(blk);
+    else appState.selectedBlocks.add(blk);
+  }
+  saveFilterPrefs();
+  renderStartupBlockChips();
+  updateStartupChecklistUI();
+}
+
+function pickStartupCrane(craneId) {
+  appState.startupCranePicked = true;
+  if (craneId === 'ALL') {
+    appState.selectedCranes.clear();
+  } else {
+    if (appState.selectedCranes.has(craneId)) appState.selectedCranes.delete(craneId);
+    else appState.selectedCranes.add(craneId);
+  }
+  saveFilterPrefs();
+  renderStartupCraneAndSizeChips();
+  updateStartupChecklistUI();
+}
+
+function pickStartupSize(sz) {
+  appState.startupSizePicked = true;
+  appState.selectedSize = (sz === '20' || sz === '40') ? sz : 'ALL';
+  saveFilterPrefs();
+  renderStartupCraneAndSizeChips();
+  updateStartupChecklistUI();
+}
+
+function onStartupGuideAckChange(checked) {
+  appState.startupGuideAcked = Boolean(checked);
+  try { localStorage.setItem('tv_field_guide_ack_v1', appState.startupGuideAcked ? '1' : '0'); } catch (e) {}
+  updateStartupChecklistUI();
+}
+
+function getStartupValidationState() {
+  const vesselSel = document.getElementById('startupVesselSelect');
+  const pickedSid = vesselSel ? vesselSel.value : appState.sessionId;
+  const step1Ok = appState.sessions.length === 0 || Boolean(pickedSid);
+
+  const isRtg = appState.role === 'RTG';
+  const inp = document.getElementById('inpStartupTruckNo');
+  const cleanTruck = sanitizeTruckNo(inp ? inp.value : appState.myTruckNo);
+  const step2Ok = isRtg ? Boolean(appState.startupBlockPicked) : isValidTruckPlate(cleanTruck);
+
+  const step3Ok = Boolean(appState.startupCranePicked && appState.startupSizePicked);
+  const step4Ok = Boolean(appState.startupGuideAcked);
+
+  const doneCount = [step1Ok, step2Ok, step3Ok, step4Ok].filter(Boolean).length;
+  return { step1Ok, step2Ok, step3Ok, step4Ok, doneCount, allOk: doneCount === 4, pickedSid, cleanTruck, isRtg };
+}
+
+function updateStartupChecklistUI() {
+  const v = getStartupValidationState();
+  const bar = document.getElementById('startupProgressBar');
+  const txt = document.getElementById('startupProgressText');
+  const pct = document.getElementById('startupProgressPct');
+  if (bar) bar.classList.toggle('all-ok', v.allOk);
+  if (pct) pct.textContent = `${v.doneCount}/4`;
+  if (txt) {
+    txt.textContent = v.allOk
+      ? '✅ Đã chọn đủ 4/4 mục bắt buộc — Bấm nút xanh bên dưới để vào Nhận Lệnh!'
+      : `⚠️ Bắt buộc hoàn thành đủ 4 mục trước khi vào web (còn thiếu ${4 - v.doneCount} mục)`;
+  }
+
+  const setStepState = (stepId, badgeId, ok, okText, needText) => {
+    const stepEl = document.getElementById(stepId);
+    const bEl = document.getElementById(badgeId);
+    if (stepEl) {
+      stepEl.classList.toggle('step-done', ok);
+      if (ok) stepEl.classList.remove('step-err');
+    }
+    if (bEl) {
+      bEl.className = `step-badge ${ok ? 'ok' : 'need'}`;
+      bEl.textContent = ok ? okText : needText;
+    }
+  };
+
+  setStepState('startupStep1', 'step1Badge', v.step1Ok, '✅ Đã chọn tàu', '⚠️ Chọn tàu');
+  setStepState(
+    'startupStep2',
+    'step2Badge',
+    v.step2Ok,
+    v.isRtg ? (appState.selectedBlocks.size ? `✅ ${Array.from(appState.selectedBlocks).join(', ')}` : '✅ Tất cả bãi') : `✅ Xe ${v.cleanTruck}`,
+    v.isRtg ? '⚠️ Chọn bãi' : '⚠️ Gõ/chọn xe'
+  );
+
+  const step3Need = !appState.startupCranePicked
+    ? '⚠️ Chọn thiết bị'
+    : (!appState.startupSizePicked ? '⚠️ Chọn cỡ cont' : '⚠️ Chưa chọn');
+  const step3OkTxt = `✅ ${appState.selectedCranes.size ? Array.from(appState.selectedCranes).join(',') : 'Tất cả TB'} · ${appState.selectedSize === 'ALL' ? "20'&40'" : appState.selectedSize + "'"}`;
+  setStepState('startupStep3', 'step3Badge', v.step3Ok, step3OkTxt, step3Need);
+  setStepState('startupStep4', 'step4Badge', v.step4Ok, '✅ Đã rõ', '⚠️ Tích xác nhận');
+
+  const ackBox = document.getElementById('startupAckBox');
+  const ackChk = document.getElementById('chkStartupGuideAck');
+  if (ackChk) ackChk.checked = v.step4Ok;
+  if (ackBox) ackBox.classList.toggle('checked', v.step4Ok);
+
+  const goBtn = document.getElementById('btnConfirmDriverStartup');
+  if (goBtn) {
+    goBtn.classList.toggle('locked', !v.allOk);
+    if (v.allOk) {
+      goBtn.textContent = appState.pendingAutoClaimCntr
+        ? `✅ Vào web & Nhận ngay cont ${appState.pendingAutoClaimCntr.slice(-4)}`
+        : '✅ Hoàn tất & Vào Nhận Lệnh ngay';
+    } else {
+      goBtn.textContent = `🔒 Chọn đủ ${v.doneCount}/4 mục bắt buộc để vào Nhận Lệnh`;
+    }
+  }
+}
+
 function pickStartupTruckChip(plate) {
   const inp = document.getElementById('inpStartupTruckNo');
   const errEl = document.getElementById('startupModalErr');
@@ -4818,6 +5387,7 @@ function pickStartupTruckChip(plate) {
   }
   if (errEl) errEl.textContent = '';
   renderStartupTruckChips();
+  updateStartupChecklistUI();
 }
 
 function onStartupTruckInput(el) {
@@ -4826,6 +5396,7 @@ function onStartupTruckInput(el) {
   const errEl = document.getElementById('startupModalErr');
   if (errEl) errEl.textContent = '';
   renderStartupTruckChips();
+  updateStartupChecklistUI();
 }
 
 function setStartupRole(role) {
@@ -4833,12 +5404,21 @@ function setStartupRole(role) {
   setRole(next, true);
   document.getElementById('btnStartupRoleTruck')?.classList.toggle('active', next === 'TRUCK');
   document.getElementById('btnStartupRoleRtg')?.classList.toggle('active', next === 'RTG');
-  const truckStep = document.getElementById('startupTruckStep');
-  if (truckStep) truckStep.style.display = next === 'RTG' ? 'none' : 'block';
-  const watchBtn = document.getElementById('btnStartupWatchOnly');
-  if (watchBtn) watchBtn.style.display = next === 'RTG' ? 'none' : 'inline-flex';
+  const tWrap = document.getElementById('startupTruckInputWrap');
+  const bWrap = document.getElementById('startupRtgBlockWrap');
+  const s2Title = document.getElementById('startupStep2Title');
+  if (tWrap) tWrap.style.display = next === 'RTG' ? 'none' : 'block';
+  if (bWrap) bWrap.style.display = next === 'RTG' ? 'block' : 'none';
+  if (s2Title) {
+    s2Title.textContent = next === 'RTG'
+      ? '2️⃣ Chọn Khu bãi (Block) phụ trách (*)'
+      : '2️⃣ Chọn hoặc gõ Số Xe của bạn (*)';
+  }
   const errEl = document.getElementById('startupModalErr');
   if (errEl) errEl.textContent = '';
+  if (next === 'RTG') renderStartupBlockChips();
+  else renderStartupTruckChips();
+  updateStartupChecklistUI();
 }
 
 async function onStartupVesselChange(sessionId) {
@@ -4847,6 +5427,9 @@ async function onStartupVesselChange(sessionId) {
   if (mainSel) mainSel.value = sessionId;
   await onSelectVessel(sessionId, true);
   renderStartupTruckChips();
+  renderStartupBlockChips();
+  renderStartupCraneAndSizeChips();
+  updateStartupChecklistUI();
 }
 
 function openDriverStartupModal(isFirstEntry = false, autoClaimCntr = '') {
@@ -4854,31 +5437,45 @@ function openDriverStartupModal(isFirstEntry = false, autoClaimCntr = '') {
   if (appState.drawerOpen) setFilterDrawerOpen(false);
   syncStartupVesselOptions(appState.sessionId);
 
+  // Khi mở lần đầu: bắt buộc lái xe chạm chọn/xác nhận các mục; khi mở lại để chỉnh sửa thì giữ trạng thái đã chọn
+  if (isFirstEntry) {
+    appState.startupCranePicked = appState.selectedCranes.size > 0;
+    appState.startupSizePicked = appState.selectedSize !== 'ALL';
+    appState.startupBlockPicked = appState.selectedBlocks.size > 0;
+  } else if (appState.startupCompleted) {
+    appState.startupCranePicked = true;
+    appState.startupSizePicked = true;
+    appState.startupBlockPicked = true;
+  }
+
   const isRtg = appState.role === 'RTG';
   document.getElementById('btnStartupRoleTruck')?.classList.toggle('active', !isRtg);
   document.getElementById('btnStartupRoleRtg')?.classList.toggle('active', isRtg);
-  const truckStep = document.getElementById('startupTruckStep');
-  if (truckStep) truckStep.style.display = isRtg ? 'none' : 'block';
-  const watchBtn = document.getElementById('btnStartupWatchOnly');
-  if (watchBtn) watchBtn.style.display = isRtg ? 'none' : 'inline-flex';
+  const tWrap = document.getElementById('startupTruckInputWrap');
+  const bWrap = document.getElementById('startupRtgBlockWrap');
+  const s2Title = document.getElementById('startupStep2Title');
+  if (tWrap) tWrap.style.display = isRtg ? 'none' : 'block';
+  if (bWrap) bWrap.style.display = isRtg ? 'block' : 'none';
+  if (s2Title) {
+    s2Title.textContent = isRtg
+      ? '2️⃣ Chọn Khu bãi (Block) phụ trách (*)'
+      : '2️⃣ Chọn hoặc gõ Số Xe của bạn (*)';
+  }
 
   const inp = document.getElementById('inpStartupTruckNo');
   const errEl = document.getElementById('startupModalErr');
   const closeBtn = document.getElementById('btnCloseStartupModal');
-  const goBtn = document.getElementById('btnConfirmDriverStartup');
   if (inp) {
     inp.value = appState.myTruckNo || '';
     inp.classList.remove('err');
   }
   if (errEl) errEl.textContent = '';
   if (closeBtn) closeBtn.style.display = (appState.startupCompleted && !isFirstEntry) ? 'inline-flex' : 'none';
-  if (goBtn) {
-    goBtn.textContent = autoClaimCntr
-      ? `✅ Lưu số xe & Nhận ngay cont ${autoClaimCntr.slice(-4)}`
-      : '✅ Vào màn hình Nhận Lệnh ngay';
-  }
 
   renderStartupTruckChips();
+  renderStartupBlockChips();
+  renderStartupCraneAndSizeChips();
+  updateStartupChecklistUI();
   document.getElementById('driverStartupModal')?.classList.add('open');
 }
 
@@ -4888,41 +5485,47 @@ function closeDriverStartupModal() {
   blurActiveControl();
 }
 
-function enterWatchOnlyMode() {
-  appState.startupCompleted = true;
-  appState.pendingAutoClaimCntr = '';
-  document.getElementById('driverStartupModal')?.classList.remove('open');
-  blurActiveControl();
-  renderHeaderSummaryPills();
-  renderJobs();
-  showToast('👁️ Đang xem danh sách — Bấm "🔔 Nhận lệnh" để bật tự đọc hoặc "🚛 Chọn xe" để chọn số xe.');
-}
-
 async function confirmDriverStartup() {
   AlertEngine.unlockMedia();
-  const vesselSel = document.getElementById('startupVesselSelect');
-  const pickedSid = vesselSel ? vesselSel.value : appState.sessionId;
+  const v = getStartupValidationState();
   const errEl = document.getElementById('startupModalErr');
 
-  if (appState.sessions.length > 0 && !pickedSid) {
-    if (errEl) errEl.textContent = '⚠️ Vui lòng chọn chuyến tàu trước!';
-    return;
+  const flagMissing = (stepId, msg) => {
+    const el = document.getElementById(stepId);
+    if (el) {
+      el.classList.remove('step-err');
+      void el.offsetWidth;
+      el.classList.add('step-err');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (errEl) errEl.textContent = msg;
+    showToast(msg, 3000);
+  };
+
+  if (!v.step1Ok) return flagMissing('startupStep1', '⚠️ Bước 1: Vui lòng chọn Chuyến tàu đang làm!');
+  if (!v.step2Ok) {
+    if (v.isRtg) return flagMissing('startupStep2', '⚠️ Bước 2: Vui lòng chọn Khu bãi (hoặc bấm "Tất cả bãi")!');
+    const inp = document.getElementById('inpStartupTruckNo');
+    inp?.classList.add('err');
+    inp?.focus();
+    return flagMissing('startupStep2', '⚠️ Bước 2: Bắt buộc chọn hoặc gõ Số Xe của bạn (VD: TV08 hoặc 15C-12345)!');
+  }
+  if (!appState.startupCranePicked) {
+    return flagMissing('startupStep3', '⚠️ Bước 3: Vui lòng chọn Thiết bị / Máng cẩu bạn chạy (hoặc bấm "Tất cả thiết bị")!');
+  }
+  if (!appState.startupSizePicked) {
+    return flagMissing('startupStep3', "⚠️ Bước 3: Vui lòng chọn Cỡ container (Cont 20', Cont 40' hoặc Tất cả cỡ)!");
+  }
+  if (!v.step4Ok) {
+    return flagMissing('startupStep4', '⚠️ Bước 4: Vui lòng đọc hướng dẫn nhanh và tích ô xác nhận ở cuối!');
   }
 
-  let cleanTruck = '';
-  if (appState.role === 'TRUCK') {
-    const inp = document.getElementById('inpStartupTruckNo');
-    cleanTruck = sanitizeTruckNo(inp ? inp.value : '');
-    if (!isValidTruckPlate(cleanTruck)) {
-      inp?.classList.add('err');
-      if (errEl) errEl.textContent = '⚠️ Vui lòng chọn hoặc gõ Số xe của bạn (tối thiểu 2 ký tự, VD: TV08 hoặc 15C-12345)!';
-      inp?.focus();
-      return;
-    }
-    appState.myTruckNo = cleanTruck;
-    try { localStorage.setItem('tv_field_my_truck', cleanTruck); } catch (e) {}
-    recordTruckHistory(cleanTruck);
+  if (!v.isRtg) {
+    appState.myTruckNo = v.cleanTruck;
+    try { localStorage.setItem('tv_field_my_truck', v.cleanTruck); } catch (e) {}
+    recordTruckHistory(v.cleanTruck);
   }
+  saveFilterPrefs();
 
   const autoClaimCntr = appState.pendingAutoClaimCntr;
   appState.pendingAutoClaimCntr = '';
@@ -4941,17 +5544,17 @@ async function confirmDriverStartup() {
     }
   }
 
-  if (pickedSid && pickedSid !== appState.sessionId) {
+  if (v.pickedSid && v.pickedSid !== appState.sessionId) {
     const mainSel = document.getElementById('vesselSelect');
-    if (mainSel) mainSel.value = pickedSid;
-    await onSelectVessel(pickedSid, true);
+    if (mainSel) mainSel.value = v.pickedSid;
+    await onSelectVessel(v.pickedSid, true);
   } else {
     renderAll();
   }
 
-  if (appState.role === 'TRUCK' && cleanTruck) {
+  if (!v.isRtg && v.cleanTruck) {
     if (autoClaimCntr) {
-      await claimJobWithTruck(autoClaimCntr, cleanTruck, { fromModal: false });
+      await claimJobWithTruck(autoClaimCntr, v.cleanTruck, { fromModal: false });
     } else if (appState.alertsArmed) {
       CircularAnnouncer.cursorIdx = 0;
       if (CircularAnnouncer.getQueue().length === 0) {
@@ -4959,10 +5562,10 @@ async function confirmDriverStartup() {
       }
       CircularAnnouncer.start(true);
       CircularAnnouncer.updateBarUI();
-      showToast(`🔔 Xe ${cleanTruck} đã sẵn sàng nhận lệnh & tự đọc (${appState.vesselName})!`);
+      showToast(`🔔 Xe ${v.cleanTruck} đã sẵn sàng nhận lệnh & tự đọc (${appState.vesselName})!`);
     } else {
       AlertEngine.playConfirmChime();
-      showToast(`🚛 Đã chọn tàu ${appState.vesselName} · Xe ${cleanTruck} — Bấm Job là tự ăn luôn!`);
+      showToast(`🚛 Đã thiết lập tàu ${appState.vesselName} · Xe ${v.cleanTruck} — Bấm Job là tự ăn luôn!`);
     }
   } else {
     if (appState.alertsArmed) {
@@ -4973,7 +5576,7 @@ async function confirmDriverStartup() {
       CircularAnnouncer.start(true);
       CircularAnnouncer.updateBarUI();
     }
-    showToast(`🏗️ Đã chọn tàu ${appState.vesselName} (Lái Giàn${appState.alertsArmed ? ' · Đang tự đọc lệnh' : ''})`);
+    showToast(`🏗️ Đã thiết lập tàu ${appState.vesselName} (Lái Giàn${appState.alertsArmed ? ' · Đang tự đọc lệnh' : ''})`);
   }
 }
 
@@ -5240,7 +5843,7 @@ function openTruckCancelModal(cntr) {
   }
   if (hintEl) {
     hintEl.innerHTML = it.isSelfPlan
-      ? 'Sau khi ấn <b>Xác nhận Hủy</b>, số xe sẽ được gỡ bỏ và container quay lại danh sách <b>Kế hoạch Lệnh B</b> cho xe khác tự chọn.'
+      ? 'Sau khi ấn <b>Xác nhận Hủy</b>, số xe sẽ được gỡ bỏ và container quay lại danh sách <b>Job xuất tàu</b> cho xe khác tự chọn.'
       : 'Sau khi ấn <b>Xác nhận Hủy</b>, số xe sẽ được gỡ khỏi lệnh và container sẽ mở sáng lại ngay cho xe khác vào lấy tại giàn.';
   }
   document.getElementById('truckCancelModal')?.classList.add('open');
@@ -5273,7 +5876,7 @@ async function confirmTruckCancel() {
       if (error) throw error;
       closeTruckCancelModal();
       renderAll();
-      showToast(`↩️ Đã hủy tự nhận${oldTruck ? ' (xe ' + oldTruck + ')' : ''} — Trả về Kế hoạch Lệnh B!`);
+      showToast(`↩️ Đã hủy tự nhận${oldTruck ? ' (xe ' + oldTruck + ')' : ''} — Trả về Job xuất tàu!`);
     } else {
       if (log) {
         log.action_type = 'CALLED';
@@ -5588,7 +6191,7 @@ function renderFilterChips(pool) {
       const selCalled = selArr.reduce((sum, cid) => sum + (craneCalled.get(cid) || 0), 0);
       lockNotice.classList.add('show');
       lockNotice.innerHTML = `
-        <span>🎯 Đang chọn <b>${selArr.join(', ')}</b> · ${selCalled} gọi/lấy · ${selCnt} KH B</span>
+        <span>🎯 Đang chọn <b>${selArr.join(', ')}</b> · ${selCalled} gọi/lấy · ${selCnt} Job xuất</span>
         <button type="button" class="sm" style="min-height:24px;padding:1px 7px;font-size:11px;" onclick="toggleCraneChip('ALL')">Bỏ chọn</button>
       `;
     } else {
@@ -5701,8 +6304,31 @@ function stopTitleBlink() {
   document.title = appState.origTitle;
 }
 
+function toggleJobCardCollapse(cntr, ev) {
+  if (ev) ev.stopPropagation();
+  if (!cntr) return;
+  if (appState.collapsedJobCards.has(cntr)) appState.collapsedJobCards.delete(cntr);
+  else appState.collapsedJobCards.add(cntr);
+  renderJobs();
+}
+
+function setAllVisibleJobsCollapsed(collapseAll) {
+  const pool = buildMergedPool();
+  const filtered = getFilteredItems(pool);
+  const list = appState.viewTab === 'CALLED'
+    ? filtered.filter(x => x.isCalled && !x.isLoaded)
+    : filtered.filter(x => !x.isLoaded && (x.jobStatus === 'B' || x.isCalled));
+  if (collapseAll) {
+    list.forEach(x => appState.collapsedJobCards.add(x.cntr));
+  } else {
+    list.forEach(x => appState.collapsedJobCards.delete(x.cntr));
+  }
+  renderJobs();
+}
+
 function renderJobCardHtml(it) {
   const isTruck = appState.role === 'TRUCK';
+  const isFolded = appState.collapsedJobCards.has(it.cntr);
   const cardStateCls = it.isLoaded
     ? 'state-done'
     : (it.isUrgentHot
@@ -5723,10 +6349,10 @@ function renderJobCardHtml(it) {
     statusPill = `<span class="status-pill ack">🏗️ Giàn đã nhận · Chờ xe</span>`;
   } else if (it.callAction === 'TRUCK_PICKING') {
     statusPill = it.isSelfPlan
-      ? `<span class="status-pill plan-claim">📋 Xe ${plateLabel || '—'} tự nhận KH</span>`
+      ? `<span class="status-pill plan-claim">📋 Xe ${plateLabel || '—'} tự nhận Job xuất</span>`
       : `<span class="status-pill ack">🚛 Xe ${plateLabel || '—'} đang vào lấy</span>`;
   } else if (it.jobStatus === 'B') {
-    statusPill = `<span class="status-pill ready">📋 Kế hoạch B</span>`;
+    statusPill = `<span class="status-pill ready">📋 Job xuất tàu</span>`;
   } else {
     statusPill = `<span class="status-pill holda">⏸️ ${it.jobStatus}</span>`;
   }
@@ -5760,18 +6386,22 @@ function renderJobCardHtml(it) {
   const nextOnWayAct = plateLabel ? `TRUCK_ON_WAY|${plateLabel}${planSuffix}` : 'TRUCK_ON_WAY';
 
   let actionsHtml = '';
+  let compactActionHtml = '';
   if (!it.isLoaded) {
     if (isTruck) {
       const hasMyPlate = isValidTruckPlate(appState.myTruckNo);
       if (!it.isCalled && it.jobStatus === 'B') {
         actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Tự nhận ngay (${appState.myTruckNo})` : '🚛 Tự nhận lấy (Chọn số xe)'}</button>`;
+        compactActionHtml = `<button class="primary" onclick="event.stopPropagation();handleTruckJobClaim('${it.cntr}', this)">⚡ Nhận</button>`;
       } else if (it.isCalled && (it.callAction === 'CALLED' || it.callAction === 'RTG_ACK')) {
         actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Nhận ngay (${appState.myTruckNo})` : '🚛 Nhận lệnh (Chọn số xe)'}</button>`;
+        compactActionHtml = `<button class="primary" onclick="event.stopPropagation();handleTruckJobClaim('${it.cntr}', this)">⚡ Nhận</button>`;
       } else if (it.callAction === 'TRUCK_PICKING') {
         actionsHtml = `
           <button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Đã lên xe → ${it.craneDisplay}</button>
           <button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy</button>
         `;
+        compactActionHtml = `<button class="success" onclick="event.stopPropagation();updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Lên xe</button>`;
       } else if (it.callAction === 'TRUCK_ON_WAY') {
         actionsHtml = `<button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy nhận</button>`;
       }
@@ -5784,6 +6414,11 @@ function renderJobCardHtml(it) {
         ${it.callAction === 'TRUCK_PICKING' && plateLabel
           ? `<button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy xe</button>` : ''}
       `;
+      if (it.callAction === 'CALLED') {
+        compactActionHtml = `<button class="primary" onclick="event.stopPropagation();updateCommandProgress('${it.cntr}', 'RTG_ACK', '✅ Lái giàn đã nhận ${it.cntr}')">✅ Nhận</button>`;
+      } else if (it.callAction !== 'TRUCK_ON_WAY') {
+        compactActionHtml = `<button class="success" onclick="event.stopPropagation();updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🚛 Đã cẩu ${it.cntr} lên xe${plateLabel ? ' ' + plateLabel : ''}')">🚛 Lên xe</button>`;
+      }
     }
   }
 
@@ -5792,11 +6427,26 @@ function renderJobCardHtml(it) {
     ? `<div class="speaking-now-ribbon"><span>${appState.alertsArmed && CircularAnnouncer.speakingNow ? '🔊 ĐANG ĐỌC' : '🔄 ĐANG XEM'} ${appState.speakingIndex}/${appState.speakingTotal}</span><span>${it.yardPos || 'TV'} ➜ ${it.craneDisplay}</span></div>`
     : '';
   return `
-    <article class="job-card ${cardStateCls} ${isFocusedSpeak ? 'is-speaking-focus' : ''}" data-cntr="${it.cntr}">
+    <article class="job-card ${cardStateCls} ${isFocusedSpeak ? 'is-speaking-focus' : ''} ${isFolded ? 'is-collapsed' : ''}" data-cntr="${it.cntr}">
       ${speakRibbonHtml}
-      <div class="job-head">
+      <div class="job-head" onclick="toggleJobCardCollapse('${it.cntr}', event)" style="cursor:pointer;">
         ${statusPill}
-        <span class="crane-badge-big">🏗️ ${it.craneDisplay}</span>
+        <div class="job-head-right">
+          <span class="crane-badge-big">🏗️ ${it.craneDisplay}</span>
+          <button type="button" class="btn-card-fold" onclick="toggleJobCardCollapse('${it.cntr}', event)" title="${isFolded ? 'Mở rộng chi tiết thẻ' : 'Thu gọn thẻ cho gọn màn hình'}">${isFolded ? '▼ Mở' : '▲ Thu'}</button>
+        </div>
+      </div>
+
+      <div class="job-compact-row" onclick="toggleJobCardCollapse('${it.cntr}', event)">
+        <div class="job-compact-info">
+          <span class="job-compact-cntr">${pref}<span class="c-last4">${last4}</span></span>
+          <span class="mpill ${it.sizeGroup === '20' ? 'sz20' : 'sz40'}" style="font-size:12px;padding:1px 6px;">${it.sizeGroup}'</span>
+          <span class="job-compact-route">📍 ${yardMain} ➜ ${it.craneDisplay}</span>
+        </div>
+        <div class="job-compact-acts">
+          ${compactActionHtml}
+          <button type="button" onclick="event.stopPropagation();speakSingleItem('${it.cntr}')" title="Đọc lại lệnh">🗣️</button>
+        </div>
       </div>
 
       <div class="cntr-hero">
@@ -5827,7 +6477,7 @@ function renderJobCardHtml(it) {
       <div class="job-actions">
         ${actionsHtml}
         <button class="sm btn-speak-sm" onclick="speakSingleItem('${it.cntr}')" title="Đọc lại lệnh bằng giọng nữ Tiếng Việt">🗣️</button>
-        <span class="job-time-note">${it.isCalled ? fmtClock(it.calledAt) : 'KH B'}</span>
+        <span class="job-time-note">${it.isCalled ? fmtClock(it.calledAt) : 'Job xuất'}</span>
       </div>
     </article>`;
 }
@@ -6338,11 +6988,11 @@ function renderJobs() {
       appState.selectedSize !== 'ALL' ? `cỡ <b>${appState.selectedSize}'</b>` : ''
     ].filter(Boolean).join(' · ');
     const flexBtn = (appState.viewTab === 'CALLED' && readyList.length > 0)
-      ? `<div style="margin-top:9px;"><button type="button" class="primary sm" onclick="setViewTab('READY')">📋 Xem ${readyList.length} cont Xuất Kế hoạch B để tự nhận</button></div>`
+      ? `<div style="margin-top:9px;"><button type="button" class="primary sm" onclick="setViewTab('READY')">📋 Xem ${readyList.length} Job xuất tàu để tự nhận</button></div>`
       : '';
     const emptyMsg = appState.viewTab === 'CALLED'
-      ? `<b>Chưa có cont xuất được gọi gấp</b>${scopeTxt ? ' (' + scopeTxt + ')' : ''}.<br><span style="font-size:12.5px;">Xem nhanh lượng <b>hàng nhập còn lại</b> ở từng thiết bị &amp; hầm bên dưới${readyList.length > 0 ? ' hoặc chuyển sang <b>KH B</b>' : ''}.</span>${flexBtn}`
-      : `<b>Chưa có container xuất nào phù hợp</b>${scopeTxt ? ' (' + scopeTxt + ')' : ''}.<br><span style="font-size:12.5px;">Theo dõi tiến độ dỡ <b>hàng nhập theo từng thiết bị &amp; hầm</b> bên dưới.</span>`;
+      ? `<b>Chưa có cont xuất được gọi gấp</b>${scopeTxt ? ' (' + scopeTxt + ')' : ''}.<br><span style="font-size:12.5px;">Xem nhanh lượng <b>hàng nhập còn lại</b> ở từng thiết bị &amp; hầm bên dưới${readyList.length > 0 ? ' hoặc chuyển sang <b>Job xuất tàu</b>' : ''}.</span>${flexBtn}`
+      : `<b>Chưa có Job xuất tàu nào phù hợp</b>${scopeTxt ? ' (' + scopeTxt + ')' : ''}.<br><span style="font-size:12.5px;">Theo dõi tiến độ dỡ <b>hàng nhập theo từng thiết bị &amp; hầm</b> bên dưới.</span>`;
     const impData = buildImportOverviewData(true);
     container.innerHTML = `<div class="empty-box" style="padding:13px 12px;">${emptyMsg}</div>${renderImportOverviewBoardHtml(impData)}`;
 
@@ -6354,7 +7004,17 @@ function renderJobs() {
     return;
   }
 
-  container.innerHTML = targetList.map(renderJobCardHtml).join('');
+  const foldedCount = targetList.filter(x => appState.collapsedJobCards.has(x.cntr)).length;
+  const allFolded = targetList.length > 0 && foldedCount === targetList.length;
+  const toolbarHtml = `
+    <div class="jobs-toolbar">
+      <span>${appState.viewTab === 'CALLED' ? '🔔 Đang gọi' : '📋 Job xuất tàu'}: <b>${targetList.length} thẻ</b>${foldedCount > 0 ? ` · Đang thu ${foldedCount}` : ''}</span>
+      <div class="jobs-toolbar-acts">
+        <button type="button" onclick="setAllVisibleJobsCollapsed(${!allFolded})">${allFolded ? '⊞ Mở rộng hết' : '⊟ Thu gọn hết'}</button>
+      </div>
+    </div>`;
+
+  container.innerHTML = toolbarHtml + targetList.map(renderJobCardHtml).join('');
 
   const bottomInfo = document.getElementById('bottomSyncInfo');
   if (bottomInfo) {
@@ -6374,6 +7034,9 @@ function renderAll() {
   if (typeof DriverMessenger !== 'undefined') DriverMessenger.render();
   if (document.getElementById('driverStartupModal')?.classList.contains('open')) {
     renderStartupTruckChips();
+    renderStartupBlockChips();
+    renderStartupCraneAndSizeChips();
+    updateStartupChecklistUI();
   }
 }
 
