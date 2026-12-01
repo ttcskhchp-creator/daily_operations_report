@@ -15977,19 +15977,33 @@ function getAscHoldRecommendation(item, ascPodHoldMap, holdConfig, deckTierMin) 
 
 function buildAscPodHoldMap(st, deckTierMin) {
   const counts = {};
-  (st.preStowagePlan || []).forEach(p => {
-    const parsed = DataAdapters.parsePos6(p.pos, deckTierMin);
-    if (!parsed || !p.pod) return;
+  const countsByPodSize = {};
+  const record = (posStr, podRaw, sizeRaw, isoRaw) => {
+    const parsed = DataAdapters.parsePos6(posStr, deckTierMin);
+    const pod = String(podRaw || '').trim().toUpperCase();
+    if (!parsed || !pod || pod === '---') return;
     const hNo = HoldLayoutEngine.getHoldByBay(parsed.bay, st.holdConfig);
-    if (!counts[p.pod]) counts[p.pod] = {};
-    counts[p.pod][hNo] = (counts[p.pod][hNo] || 0) + 1;
-  });
-  const out = {};
-  Object.entries(counts).forEach(([pod, hMap]) => {
-    out[pod] = Object.entries(hMap)
-      .map(([h, cnt]) => ({ hold: parseInt(h, 10), cnt }))
-      .sort((a, b) => b.cnt - a.cnt);
-  });
+    if (!hNo || hNo <= 0) return;
+    const szG = (/^2/.test(String(sizeRaw || '').trim()) || /^2/.test(String(isoRaw || '').trim())) ? '20' : '40';
+    if (!counts[pod]) counts[pod] = {};
+    counts[pod][hNo] = (counts[pod][hNo] || 0) + 1;
+    const psKey = `${pod}|${szG}`;
+    if (!countsByPodSize[psKey]) countsByPodSize[psKey] = {};
+    countsByPodSize[psKey][hNo] = (countsByPodSize[psKey][hNo] || 0) + 1;
+  };
+  (st.preStowagePlan || []).forEach(p => record(p.pos, p.pod, p.size, p.iso));
+  (st.finalLoading || []).forEach(f => { if (!f.cancel) record(f.ship_pos, f.pod, f.size, f.iso); });
+  const toSorted = (src) => {
+    const res = {};
+    Object.entries(src).forEach(([k, hMap]) => {
+      res[k] = Object.entries(hMap)
+        .map(([h, cnt]) => ({ hold: parseInt(h, 10), cnt }))
+        .sort((a, b) => b.cnt - a.cnt);
+    });
+    return res;
+  };
+  const out = toSorted(counts);
+  out._byPodSize = toSorted(countsByPodSize);
   return out;
 }
 
@@ -16175,7 +16189,16 @@ function getCallableBlockKey(item) {
 
 function resolveAutoCraneForCallableItem(x) {
   const activeCranes = (state.cranes || []).filter(c => c && c.active !== false);
-  const hNo = x?.ascRec?.holdNo || 0;
+  let hNo = x?.ascRec?.holdNo || 0;
+  if (!hNo && x) {
+    const podMap = buildAscPodHoldMap(state, parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80);
+    const pod = String(x.pod || '').trim().toUpperCase();
+    const szG = (/^2/.test(String(x.size || '').trim()) || /^2/.test(String(x.iso || '').trim())) ? '20' : '40';
+    const psRec = podMap._byPodSize?.[`${pod}|${szG}`];
+    const pRec = podMap[pod];
+    if (psRec && psRec.length) hNo = psRec[0].hold;
+    else if (pRec && pRec.length) hNo = pRec[0].hold;
+  }
   if (hNo > 0) {
     const expMatch = activeCranes.find(c => c.mode !== 'IMPORT_ONLY' && Array.isArray(c.holds) && c.holds.includes(hNo));
     if (expMatch) return expMatch.id;
@@ -16183,7 +16206,8 @@ function resolveAutoCraneForCallableItem(x) {
     if (anyMatch) return anyMatch.id;
   }
   if (x?.jobCrane) return String(x.jobCrane).trim().toUpperCase();
-  return activeCranes[0]?.id || 'LOC';
+  const expActive = activeCranes.filter(c => c.mode !== 'IMPORT_ONLY');
+  return expActive[0]?.id || activeCranes[0]?.id || 'LOC';
 }
 
 function refreshCallableCraneAndBlockDropdowns(baseList) {
