@@ -2297,6 +2297,78 @@ select, input {
   border-color: #38bdf8;
   color: #fff;
 }
+.btn-duty-regular.muted-urg {
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  border-color: #5eead4;
+  color: #fff;
+}
+.btn-top-mute-urg {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fde68a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-top-mute-urg.muted-urg {
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  border-color: #5eead4;
+  color: #fff;
+}
+.btn-skip-urg-sm {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.20);
+  border: 1px solid rgba(255,255,255,0.65);
+  color: #fff;
+  font-weight: 900;
+}
+.btn-card-skip-urg {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 850;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+}
+.dm-bubble.from-system-ack {
+  align-self: center;
+  max-width: 96%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(5, 150, 105, 0.38);
+  background: rgba(5, 150, 105, 0.10);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+.prio-reason-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 850;
+  background: rgba(2, 132, 199, 0.13);
+  color: var(--cyan);
+  border: 1px solid rgba(2, 132, 199, 0.28);
+}
+.prio-reason-tag.hatch {
+  background: rgba(217, 119, 6, 0.15);
+  color: var(--amber);
+  border-color: rgba(217, 119, 6, 0.35);
+}
 .job-card.is-regular-speak {
   border: 3px solid #0284c7 !important;
   box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28), 0 6px 18px rgba(2, 132, 199, 0.22) !important;
@@ -2515,6 +2587,7 @@ select, input {
       </button>
       <button type="button" id="btnTopPlate" class="btn-top-plate unset" onclick="openDriverStartupModal(false)" title="Chạm để đổi Tàu hoặc Số xe của bạn">🚛 Chọn xe</button>
       <button type="button" id="btnTopReceive" class="btn-top-receive" onclick="toggleReceiveQuick()">🔔 Nhận lệnh</button>
+      <button type="button" id="btnTopMuteUrgent" class="btn-top-mute-urg" onclick="toggleMuteUrgentAlerts()" title="Tắt thông báo cont lệnh khẩn và tiếp tục với các container thường">🔕 Tắt khẩn</button>
       <button type="button" id="btnTopRegularVoice" class="btn-top-regular" onclick="toggleReadRegularJobs()" title="Bật / Tắt đọc giọng các Job công việc thường (tốc độ vừa rõ ràng, giọng khác lệnh khẩn)">🗣️ Job thường</button>
       <button type="button" id="btnToggleDrawer" class="btn-top-drawer" onclick="toggleFilterDrawer()">▼ Lọc</button>
     </div>
@@ -2563,6 +2636,7 @@ select, input {
       <div class="duty-btn-grid">
         <button type="button" id="btnDutyReceive" class="btn-duty-receive" onclick="activateReceiveMode()">🔔 Nhận lệnh</button>
         <button type="button" id="btnDutyRest" class="btn-duty-rest on" onclick="activateRestMode()">☕ Nghỉ ngơi</button>
+        <button type="button" id="btnDutyMuteUrgent" class="btn-duty-regular" onclick="toggleMuteUrgentAlerts()">🔕 Tắt thông báo Lệnh khẩn (Tiếp tục cont thường)</button>
         <button type="button" id="btnDutyRegularVoice" class="btn-duty-regular" onclick="toggleReadRegularJobs()">🗣️ Đọc Job công việc thường: TẮT (Giọng khác lệnh khẩn)</button>
       </div>
       <div class="duty-status-line">
@@ -2621,6 +2695,7 @@ select, input {
     </div>
     <div class="urgent-banner-actions">
       <button id="btnBannerPrimaryAct" class="success" onclick="onUrgentBannerPrimaryAction()" style="background:#16a34a;color:#fff;">🚛 Nhận ngay</button>
+      <button type="button" class="btn-skip-urg-sm" onclick="dismissAllActiveUrgent()" title="Bỏ qua lệnh khẩn — Không tự chuyển về màn hình khẩn cho tới khi Chỉ đạo push lại">⏭️ Bỏ qua</button>
     </div>
   </section>
 
@@ -3020,6 +3095,10 @@ const appState = {
   // Alert / Audio engine (Giọng nữ chậm cho lệnh khẩn + Tùy chọn giọng khác tốc độ vừa cho Job công việc thường)
   alertsArmed: false,
   readRegularJobs: localStorage.getItem('tv_field_read_regular_jobs') === '1',
+  muteUrgentAlerts: localStorage.getItem('tv_field_mute_urgent_alerts') === '1',
+  dismissedUrgentSigs: new Set(),
+  _dismissedSessionKey: '',
+  urgentRemindCycles: new Map(), // sig -> { count: number, cooldownUntil: number }
   soundMode: 'VOICE_BELL',
   voiceSpeed: 'SLOW',
   autoScrollEnabled: true,
@@ -4236,7 +4315,128 @@ function computeUrgentDecayState(createdTs, nowTs = Date.now()) {
   return { stage: 'NORMAL', intensity: 0, ageMin };
 }
 
+function loadDismissedUrgentForSession(sid) {
+  const key = sid || 'DEFAULT';
+  if (appState._dismissedSessionKey === key) return;
+  appState._dismissedSessionKey = key;
+  appState.dismissedUrgentSigs = new Set();
+  try {
+    const raw = JSON.parse(sessionStorage.getItem('tv_driver_dismissed_urg_' + key) || '[]');
+    if (Array.isArray(raw)) raw.forEach(s => s && appState.dismissedUrgentSigs.add(String(s)));
+  } catch (e) {}
+}
+
+function saveDismissedUrgentForSession() {
+  const key = appState.sessionId || 'DEFAULT';
+  try {
+    sessionStorage.setItem('tv_driver_dismissed_urg_' + key, JSON.stringify(Array.from(appState.dismissedUrgentSigs || []).slice(-120)));
+  } catch (e) {}
+}
+
+function getItemCallSig(item) {
+  if (!item) return '';
+  return `${item.cntr}|${item.callAction || 'CALLED'}|${item.calledTs || 0}|${item.craneDisplay || ''}`;
+}
+
+function isUrgentDismissed(item) {
+  if (!item) return false;
+  loadDismissedUrgentForSession(appState.sessionId);
+  const sig = getItemCallSig(item);
+  return Boolean(sig && appState.dismissedUrgentSigs && appState.dismissedUrgentSigs.has(sig));
+}
+
+function isUrgentInCooldown(item) {
+  if (!item || !appState.urgentRemindCycles) return false;
+  const sig = getItemCallSig(item);
+  const st = appState.urgentRemindCycles.get(sig);
+  if (!st || !st.cooldownUntil) return false;
+  if (Date.now() >= st.cooldownUntil) {
+    appState.urgentRemindCycles.set(sig, { count: 0, cooldownUntil: 0 });
+    return false;
+  }
+  return true;
+}
+
+function dismissUrgentItem(cntr, ev) {
+  if (ev) ev.stopPropagation();
+  const cNo = normCntr(cntr);
+  if (!cNo) return;
+  loadDismissedUrgentForSession(appState.sessionId);
+  const item = buildMergedPool().find(x => x.cntr === cNo);
+  const sig = item ? getItemCallSig(item) : cNo;
+  appState.dismissedUrgentSigs.add(sig);
+  saveDismissedUrgentForSession();
+  appState.urgentTopHoldUntil = 0;
+  if (appState.speakingCntr === cNo) {
+    AlertEngine.stopSpeaking();
+    CircularAnnouncer.speakingNow = false;
+  }
+  renderAll();
+  showToast(`⏭️ Đã bỏ qua lệnh khẩn ${cNo.slice(-4)} — Không tự chuyển về màn hình khẩn cho tới khi Chỉ đạo push lại.`, 3400);
+}
+
+function dismissAllActiveUrgent() {
+  loadDismissedUrgentForSession(appState.sessionId);
+  const pool = buildMergedPool();
+  const targets = getFilteredItems(pool).filter(x => x.isUrgentHot && !isUrgentDismissed(x));
+  if (!targets.length) {
+    showToast('Không còn lệnh khẩn nào cần bỏ qua.');
+    return;
+  }
+  targets.forEach(x => appState.dismissedUrgentSigs.add(getItemCallSig(x)));
+  saveDismissedUrgentForSession();
+  appState.urgentTopHoldUntil = 0;
+  AlertEngine.stopSpeaking();
+  CircularAnnouncer.speakingNow = false;
+  if (appState.viewTab === 'CALLED') {
+    setViewTab('READY');
+  } else {
+    renderAll();
+  }
+  showToast(`⏭️ Đã bỏ qua ${targets.length} lệnh khẩn — Tiếp tục màn hình thường cho tới khi Chỉ đạo push lại.`, 3600);
+}
+
+function setMuteUrgentAlerts(muted, opts = {}) {
+  appState.muteUrgentAlerts = Boolean(muted);
+  try { localStorage.setItem('tv_field_mute_urgent_alerts', appState.muteUrgentAlerts ? '1' : '0'); } catch (e) {}
+  if (appState.muteUrgentAlerts) {
+    appState.urgentTopHoldUntil = 0;
+    AlertEngine.stopSpeaking();
+    CircularAnnouncer.speakingNow = false;
+    if (!appState.readRegularJobs) {
+      appState.readRegularJobs = true;
+      try { localStorage.setItem('tv_field_read_regular_jobs', '1'); } catch (e) {}
+    }
+    if (appState.alertsArmed) {
+      CircularAnnouncer.cursorIdx = 0;
+      CircularAnnouncer.start(false);
+    }
+    if (appState.viewTab === 'CALLED') {
+      setViewTab('READY');
+    } else {
+      renderAll();
+    }
+  } else {
+    renderAll();
+    if (appState.alertsArmed) {
+      CircularAnnouncer.cursorIdx = 0;
+      CircularAnnouncer.start(false);
+    }
+  }
+  updateRegularVoiceButtonsUI();
+  if (!opts.silentToast) {
+    showToast(appState.muteUrgentAlerts
+      ? '🔕 Đã TẮT thông báo lệnh khẩn — Tiếp tục làm các container thường!'
+      : '🚨 Đã BẬT lại thông báo các container lệnh khẩn!');
+  }
+}
+
+function toggleMuteUrgentAlerts() {
+  setMuteUrgentAlerts(!appState.muteUrgentAlerts);
+}
+
 function pullDriverScreenToTopAndHold10s(switchToCalledTab = true) {
+  if (appState.muteUrgentAlerts) return;
   const holdMs = 10000;
   appState.urgentTopHoldUntil = Date.now() + holdMs;
   appState.userScrollPausedUntil = Date.now() + holdMs;
@@ -4260,13 +4460,16 @@ function pullDriverScreenToTopAndHold10s(switchToCalledTab = true) {
   }
 }
 
-// Bộ nhắc lại mỗi 30 giây nếu chưa có ai nhận job khẩn cấp
+// Bộ nhắc lệnh khẩn: đọc tối đa 2 lượt liên tiếp, sau đó NGHỈ 45 GIÂY rồi mới nhắc lại!
+// Nếu đã bấm Bỏ qua hoặc Tắt thông báo khẩn thì KHÔNG tự chuyển màn hình khẩn nữa (chỉ mở lại khi Chỉ đạo push mới).
 const UrgentRepeatReminderEngine = {
-  REPEAT_INTERVAL_MS: 30000,
+  MAX_TURNS_BEFORE_COOLDOWN: 2,
+  COOLDOWN_AFTER_2_TURNS_MS: 45000,
   nextRemindAt: 0,
   lastSig: '',
 
   getUnclaimedUrgentItems() {
+    if (appState.muteUrgentAlerts) return [];
     const pool = buildMergedPool();
     const filtered = getFilteredItems(pool);
     return filtered.filter(x =>
@@ -4274,46 +4477,65 @@ const UrgentRepeatReminderEngine = {
       !x.isLoaded &&
       x.callAction === 'CALLED' &&
       !x.claimedTruck &&
-      x.urgentStage !== 'NORMAL'
+      x.urgentStage !== 'NORMAL' &&
+      !isUrgentDismissed(x)
     ).sort((a, b) => b.calledTs - a.calledTs);
   },
 
+  recordSpokenTurn(item) {
+    if (!item || !item.isUrgentHot || appState.muteUrgentAlerts) return;
+    if (!appState.urgentRemindCycles) appState.urgentRemindCycles = new Map();
+    const sig = getItemCallSig(item);
+    if (!sig) return;
+    const now = Date.now();
+    const cur = appState.urgentRemindCycles.get(sig) || { count: 0, cooldownUntil: 0 };
+    if (cur.cooldownUntil && now < cur.cooldownUntil) return;
+    const nextCount = cur.count + 1;
+    if (nextCount >= this.MAX_TURNS_BEFORE_COOLDOWN) {
+      appState.urgentRemindCycles.set(sig, { count: 0, cooldownUntil: now + this.COOLDOWN_AFTER_2_TURNS_MS });
+      this.nextRemindAt = now + this.COOLDOWN_AFTER_2_TURNS_MS;
+    } else {
+      appState.urgentRemindCycles.set(sig, { count: nextCount, cooldownUntil: 0 });
+    }
+  },
+
   onUrgentArrived(items) {
-    if (!items || !items.length) return;
+    if (!items || !items.length || appState.muteUrgentAlerts) return;
+    const activeItems = items.filter(x => !isUrgentDismissed(x));
+    if (!activeItems.length) return;
+    if (!appState.urgentRemindCycles) appState.urgentRemindCycles = new Map();
+    activeItems.forEach(it => {
+      const sig = getItemCallSig(it);
+      if (sig) appState.urgentRemindCycles.set(sig, { count: 0, cooldownUntil: 0 });
+    });
     pullDriverScreenToTopAndHold10s(true);
-    this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
-    this.lastSig = items.map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
+    this.nextRemindAt = Date.now() + this.COOLDOWN_AFTER_2_TURNS_MS;
+    this.lastSig = activeItems.map(x => getItemCallSig(x)).sort().join('|');
   },
 
   tick() {
-    if (!appState.sessionId) return;
+    if (!appState.sessionId || appState.muteUrgentAlerts) return;
     const unclaimed = this.getUnclaimedUrgentItems();
     if (!unclaimed.length) {
       this.nextRemindAt = 0;
       this.lastSig = '';
       return;
     }
-    const sig = unclaimed.map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
-    if (sig !== this.lastSig) {
-      this.lastSig = sig;
-      if (!this.nextRemindAt) {
-        this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
-      }
-    }
-    if (!this.nextRemindAt) {
-      this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
-      return;
-    }
-    if (Date.now() < this.nextRemindAt) return;
+    const due = unclaimed.filter(x => !isUrgentInCooldown(x));
+    if (!due.length) return;
 
-    // Đã đủ 30 giây mà vẫn chưa có ai nhận job -> Kéo lên top giữ 10s + Nhắc chuông & giọng đọc!
-    this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
+    const now = Date.now();
+    if (this.nextRemindAt && now < this.nextRemindAt) return;
+
+    // Đã hết 45 giây nghỉ sau 2 lượt -> nhắc lại đợt mới (tối đa 2 lượt rồi lại nghỉ 45s)
+    this.nextRemindAt = now + this.COOLDOWN_AFTER_2_TURNS_MS;
+    // Chỉ kéo về màn hình khẩn nếu người dùng chưa bỏ qua (đã lọc ở getUnclaimedUrgentItems)
     pullDriverScreenToTopAndHold10s(true);
-    const top = unclaimed[0];
-    showToast(`⏰ Nhắc lại lệnh khẩn (${unclaimed.length} cont chưa có xe nhận): ${top.cntr.slice(-4)} → ${top.craneDisplay}`, 4200);
+    const top = due[0];
+    showToast(`⏰ Nhắc lại lệnh khẩn (${due.length} cont · nhắc 2 lượt rồi nghỉ 45s): ${top.cntr.slice(-4)} → ${top.craneDisplay}`, 3800);
     AlertEngine.vibrateUrgent();
     if (appState.alertsArmed && !isVoiceReadingBlocked()) {
-      CircularAnnouncer.notifyNewCalls(unclaimed.map(x => x.cntr));
+      CircularAnnouncer.notifyNewCalls(due.map(x => x.cntr));
     }
   }
 };
@@ -4357,6 +4579,20 @@ function updateRegularVoiceButtonsUI() {
   }
   const chk = document.getElementById('chkStartupRegularVoice');
   if (chk) chk.checked = on;
+
+  const mutedUrg = Boolean(appState.muteUrgentAlerts);
+  const topMuteBtn = document.getElementById('btnTopMuteUrgent');
+  if (topMuteBtn) {
+    topMuteBtn.classList.toggle('muted-urg', mutedUrg);
+    topMuteBtn.textContent = mutedUrg ? '🔕 Đã tắt khẩn' : '🔕 Tắt khẩn';
+  }
+  const dutyMuteBtn = document.getElementById('btnDutyMuteUrgent');
+  if (dutyMuteBtn) {
+    dutyMuteBtn.classList.toggle('muted-urg', mutedUrg);
+    dutyMuteBtn.textContent = mutedUrg
+      ? '🔕 Thông báo Lệnh khẩn: ĐÃ TẮT (Đang chạy cont thường)'
+      : '🔕 Tắt thông báo Lệnh khẩn (Tiếp tục cont thường)';
+  }
 }
 
 const CircularAnnouncer = {
@@ -4371,8 +4607,10 @@ const CircularAnnouncer = {
   getQueue() {
     const pool = buildMergedPool();
     const filtered = getFilteredItems(pool);
-    const urgentWaiting = filtered.filter(x => {
+    const urgentWaiting = appState.muteUrgentAlerts ? [] : filtered.filter(x => {
       if (!x.isCalled || x.isLoaded) return false;
+      if (isUrgentDismissed(x)) return false;
+      if (x.isUrgentHot && isUrgentInCooldown(x)) return false;
       if (appState.role === 'TRUCK') {
         return x.callAction === 'CALLED' || x.callAction === 'RTG_ACK';
       }
@@ -4388,9 +4626,10 @@ const CircularAnnouncer = {
     }
 
     if (appState.readRegularJobs) {
-      const regularJobs = filtered.filter(x => !x.isLoaded && !x.isCalled && x.jobStatus === 'B')
-        .sort((a, b) => a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true }))
-        .map(x => ({ ...x, _announceStyle: 'REGULAR' }));
+      const regularJobs = sortExportBySituationalPriority(
+        filtered.filter(x => !x.isLoaded && !x.isCalled && x.jobStatus === 'B'),
+        pool
+      ).map(x => ({ ...x, _announceStyle: 'REGULAR' }));
       return regularJobs;
     }
     return [];
@@ -4587,6 +4826,9 @@ const CircularAnnouncer = {
       if (!this.running || token !== this.runToken) return;
       const script = AlertEngine.buildVoiceScript(item, displayIdx, total, { style: isRegularMode ? 'REGULAR' : 'URGENT' });
       await AlertEngine.speakVietnamese(script, { silentWarn: true, style: isRegularMode ? 'REGULAR' : 'URGENT' });
+      if (!isRegularMode && item.isUrgentHot) {
+        UrgentRepeatReminderEngine.recordSpokenTurn(item);
+      }
     } catch (e) {
       // Không để lỗi âm thanh làm chết vòng đọc
     } finally {
@@ -5039,6 +5281,21 @@ async function syncDispatchLogs(isInitial = false) {
       const prevSig = appState.knownDispatchSig.get(cNo);
       if (appState.hasLoadedFirstLogs && !isInitial && actMeta.code === 'CALLED' && prevSig !== sig) {
         newlyCalledCntrs.push(cNo);
+        loadDismissedUrgentForSession(sid);
+        const curTs = Date.parse(rec.created_at) || 0;
+        let clearedAny = false;
+        Array.from(appState.dismissedUrgentSigs || []).forEach(oldS => {
+          if (oldS === cNo || (oldS.startsWith(cNo + '|') && !oldS.includes(`|${curTs}|`))) {
+            appState.dismissedUrgentSigs.delete(oldS);
+            clearedAny = true;
+          }
+        });
+        if (clearedAny) saveDismissedUrgentForSession();
+        if (appState.urgentRemindCycles) {
+          Array.from(appState.urgentRemindCycles.keys()).forEach(k => {
+            if (k.startsWith(cNo + '|')) appState.urgentRemindCycles.delete(k);
+          });
+        }
       }
       appState.knownDispatchSig.set(cNo, sig);
     });
@@ -5071,7 +5328,9 @@ async function syncDispatchLogs(isInitial = false) {
     if (newlyCalledCntrs.length > 0) {
       const pool = buildMergedPool();
       // Lọc CHẶT theo Thiết bị (Máng cẩu) & Block đang chọn — không bắn chuông/đọc nhầm lệnh của thiết bị khác!
-      const alertTargets = getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded && x.isUrgentHot);
+      const alertTargets = appState.muteUrgentAlerts
+        ? []
+        : getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded && x.isUrgentHot && !isUrgentDismissed(x));
       if (alertTargets.length) {
         appState.alarmSilencedUntilSig = '';
         UrgentRepeatReminderEngine.onUrgentArrived(alertTargets);
@@ -5857,6 +6116,111 @@ function getFilteredItems(pool) {
   });
 }
 
+// Tính điểm ưu tiên tự động cho danh sách Job xuất tàu theo tình hình hiện tại, khớp khu vực & bộ lọc lái xe
+function buildSituationalPriorityContext(pool) {
+  const holdImpRemain = new Map();
+  (appState.jobsRows || []).forEach(j => {
+    if (j.io !== 'Import' || j.status === 'C') return;
+    const p6 = parsePos6(j.pos, appState.deckTierMin);
+    const h = p6 ? inferHoldFromBay(p6.bay) : 0;
+    if (h > 0) holdImpRemain.set(h, (holdImpRemain.get(h) || 0) + 1);
+  });
+
+  const podRemCount = new Map();
+  const stackMaxTier = new Map();
+  (pool || []).forEach(it => {
+    if (it.isLoaded || it.jobStatus !== 'B') return;
+    const pod = String(it.pod || 'KHÁC').toUpperCase();
+    podRemCount.set(pod, (podRemCount.get(pod) || 0) + 1);
+    const parts = String(it.yardPos || '').split('-');
+    if (parts.length >= 4) {
+      const stackKey = `${parts[0]}-${parts[1]}-${parts[2]}`;
+      const tier = parseInt(parts[3], 10) || 0;
+      if (tier > (stackMaxTier.get(stackKey) || 0)) stackMaxTier.set(stackKey, tier);
+    }
+  });
+  return { holdImpRemain, podRemCount, stackMaxTier };
+}
+
+function scoreExportSituationalPriority(it, ctx) {
+  let score = 0;
+  let reason = '';
+  let reasonType = '';
+
+  // 1. Cont đang do chính xe mình nhận lên đầu tiên
+  const isMine = Boolean(appState.role === 'TRUCK' && appState.myTruckNo && it.claimedTruck === appState.myTruckNo && it.callAction === 'TRUCK_PICKING');
+  if (isMine) return { score: 100000, reason: '★ Xe bạn đang nhận', reasonType: '' };
+
+  // 2. Cont lệnh khẩn chưa bị bỏ qua (khi không tắt khẩn)
+  if (!appState.muteUrgentAlerts && it.isUrgentHot && !isUrgentDismissed(it)) {
+    score += 50000;
+    reason = '🚨 Lệnh khẩn đang gọi';
+    reasonType = 'hatch';
+  } else if (it.isCalled && !it.claimedTruck) {
+    score += 12000;
+  }
+
+  // 3. Ưu tiên cont DƯỚI HẦM của hầm đã sạch/gần sạch nhập -> đóng nắp hầm sớm
+  const impRem = it.holdNo > 0 ? (ctx.holdImpRemain.get(it.holdNo) || 0) : 99;
+  if (!it.isDeck && it.posStr) {
+    if (impRem === 0) {
+      score += 3600;
+      if (!reason) { reason = '🔒 Ưu tiên đóng hầm'; reasonType = 'hatch'; }
+    } else if (impRem <= 3) {
+      score += 2200;
+      if (!reason) { reason = '🔒 Hầm sắp sạch nhập'; reasonType = 'hatch'; }
+    } else {
+      score += 900;
+    }
+  } else if (impRem === 0) {
+    score += 650;
+  }
+
+  // 4. Ưu tiên hàng nặng xếp trước (đảm bảo ổn định & cân bằng tàu)
+  const wt = getWeightTons(it.weight);
+  score += Math.min(35, wt) * 35;
+  if (!reason && wt >= 24) {
+    reason = `⚖️ Hàng nặng ${wt.toFixed(0)}T xếp trước`;
+  }
+
+  // 5. Ưu tiên cảng ít cont còn lại để dứt điểm POD
+  const podCnt = ctx.podRemCount.get(String(it.pod || 'KHÁC').toUpperCase()) || 50;
+  score += Math.round(400 / Math.max(1, podCnt));
+
+  // 6. Ưu tiên cont nằm tầng trên cùng trong chồng bãi (gắp ngay không phải đảo chuyển)
+  const parts = String(it.yardPos || '').split('-');
+  if (parts.length >= 4) {
+    const stackKey = `${parts[0]}-${parts[1]}-${parts[2]}`;
+    const tier = parseInt(parts[3], 10) || 0;
+    const topTier = ctx.stackMaxTier.get(stackKey) || tier;
+    if (tier >= topTier && tier > 0) {
+      score += 380;
+      if (!reason) reason = '📍 Tầng trên lấy ngay';
+    } else {
+      score -= (topTier - tier) * 140;
+    }
+  }
+
+  if (!reason) reason = '⭐ Phù hợp tiến độ tàu';
+  return { score, reason, reasonType };
+}
+
+function sortExportBySituationalPriority(list, fullPool) {
+  if (!Array.isArray(list) || list.length <= 1) return list || [];
+  const ctx = buildSituationalPriorityContext(fullPool || list);
+  const scored = list.map(it => {
+    const pr = scoreExportSituationalPriority(it, ctx);
+    it._prioScore = pr.score;
+    it._prioReason = pr.reason;
+    it._prioType = pr.reasonType;
+    return it;
+  });
+  return scored.sort((a, b) =>
+    (b._prioScore - a._prioScore) ||
+    a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
+  );
+}
+
 function getUrgentSignature(items) {
   return items.filter(x => x.isUrgentHot).map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
 }
@@ -6523,10 +6887,14 @@ async function claimJobWithTruck(cntr, rawTruckNo, opts = {}) {
     const wasArmed = appState.alertsArmed;
     CircularAnnouncer.stop();
     if (fromModal) closeTruckClaimModal();
+    const claimedItem = buildMergedPool().find(x => x.cntr === cntr);
+    if (!isSelfPlan && typeof DriverMessenger !== 'undefined') {
+      const blkPart = (claimedItem && claimedItem.yardBlock) ? `block ${claimedItem.yardBlock}` : 'bãi TV';
+      const posPart = (claimedItem && claimedItem.yardPos && claimedItem.yardPos !== '---') ? ` (${claimedItem.yardPos})` : '';
+      DriverMessenger.postSystemAck(cleanTruck, cntr, `${blkPart}${posPart}`);
+    }
     renderAll();
     showToast(`⚡ Xe ${cleanTruck} đã nhận lệnh ${cntr}!`);
-
-    const claimedItem = buildMergedPool().find(x => x.cntr === cntr);
     if (claimedItem) {
       await AlertEngine.playConfirmChime();
       await AlertEngine.speakVietnamese(AlertEngine.buildTruckConfirmedScript(claimedItem, cleanTruck));
@@ -6712,7 +7080,7 @@ async function confirmTruckCancel() {
 function onUrgentBannerPrimaryAction() {
   if (appState.role === 'TRUCK') {
     const pool = buildMergedPool();
-    const hot = getFilteredItems(pool).filter(x => x.isUrgentHot).sort((a, b) => b.calledTs - a.calledTs);
+    const hot = getFilteredItems(pool).filter(x => x.isUrgentHot && !isUrgentDismissed(x)).sort((a, b) => b.calledTs - a.calledTs);
     if (hot[0]) handleTruckJobClaim(hot[0].cntr, document.getElementById('btnBannerPrimaryAct'));
     return;
   }
@@ -7161,7 +7529,13 @@ function renderFilterChips(pool) {
 }
 
 function renderUrgentBanner(filtered, allPool) {
-  const hotVisible = filtered.filter(x => x.isUrgentHot).sort((a, b) => b.calledTs - a.calledTs);
+  if (appState.muteUrgentAlerts) {
+    document.getElementById('urgentAlertBanner')?.classList.remove('show');
+    document.getElementById('dutyBar')?.classList.remove('ringing');
+    stopTitleBlink();
+    return;
+  }
+  const hotVisible = filtered.filter(x => x.isUrgentHot && !isUrgentDismissed(x)).sort((a, b) => b.calledTs - a.calledTs);
   const banner = document.getElementById('urgentAlertBanner');
   const titleEl = document.getElementById('urgentBannerTitle');
   const cntEl = document.getElementById('urgentBannerCount');
@@ -7241,11 +7615,12 @@ function setAllVisibleJobsCollapsed(collapseAll) {
 function renderJobCardHtml(it) {
   const isTruck = appState.role === 'TRUCK';
   const isFolded = appState.collapsedJobCards.has(it.cntr);
-  const isFadingUrgent = Boolean(it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && it.urgentStage === 'FADING');
-  const isAgedNormalCall = Boolean(it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && it.urgentStage === 'NORMAL');
+  const isActiveUrgent = Boolean(it.isUrgentHot && !appState.muteUrgentAlerts && !isUrgentDismissed(it));
+  const isFadingUrgent = Boolean(isActiveUrgent && it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && it.urgentStage === 'FADING');
+  const isAgedNormalCall = Boolean(it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && (it.urgentStage === 'NORMAL' || appState.muteUrgentAlerts || isUrgentDismissed(it)));
   const cardStateCls = it.isLoaded
     ? 'state-done'
-    : (it.isUrgentHot
+    : (isActiveUrgent
         ? (isFadingUrgent ? 'state-called-fading' : 'state-called')
         : (it.callAction === 'TRUCK_ON_WAY'
             ? 'state-onway'
@@ -7298,7 +7673,8 @@ function renderJobCardHtml(it) {
   const zoneTxt = it.posStr ? (it.isDeck ? '⬆️Boong' : '⬇️Hầm') : '';
 
   const yardMain = it.yardPos || '---';
-  const yardSub = `${it.yardBlock ? 'Bãi ' + it.yardBlock : 'Bãi TV'}${it.yardPosUpdated ? ' · 🔄Mới' : ''}${it.truck && it.truck !== plateLabel ? ` · ${it.truck}` : ''}`;
+  const prioTagHtml = (appState.viewTab === 'READY' && it._prioReason && !it.isLoaded) ? ` <span class="prio-reason-tag ${it._prioType || ''}">${it._prioReason}</span>` : '';
+  const yardSub = `${it.yardBlock ? 'Bãi ' + it.yardBlock : 'Bãi TV'}${it.yardPosUpdated ? ' · 🔄Mới' : ''}${it.truck && it.truck !== plateLabel ? ` · ${it.truck}` : ''}${prioTagHtml}`;
 
   const shipMain = `${it.craneDisplay} · ${appState.berth}`;
   const shipSub = `${it.holdLabel}${it.bay ? '·B' + it.bay : ''}${it.posStr ? ' · ' + it.posStr : ''}${zoneTxt ? ' ' + zoneTxt : ''}`;
@@ -7315,7 +7691,8 @@ function renderJobCardHtml(it) {
         actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Tự nhận ngay (${appState.myTruckNo})` : '🚛 Tự nhận lấy (Chọn số xe)'}</button>`;
         compactActionHtml = `<button class="primary" onclick="event.stopPropagation();handleTruckJobClaim('${it.cntr}', this)">⚡ Nhận</button>`;
       } else if (it.isCalled && (it.callAction === 'CALLED' || it.callAction === 'RTG_ACK')) {
-        actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Nhận ngay (${appState.myTruckNo})` : '🚛 Nhận lệnh (Chọn số xe)'}</button>`;
+        const skipBtn = isActiveUrgent ? `<button type="button" class="btn-card-skip-urg" onclick="dismissUrgentItem('${it.cntr}', event)" title="Bỏ qua lệnh khẩn này cho tới khi chỉ đạo push lại">⏭️ Bỏ qua</button>` : '';
+        actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Nhận ngay (${appState.myTruckNo})` : '🚛 Nhận lệnh (Chọn số xe)'}</button>${skipBtn}`;
         compactActionHtml = `<button class="primary" onclick="event.stopPropagation();handleTruckJobClaim('${it.cntr}', this)">⚡ Nhận</button>`;
       } else if (it.callAction === 'TRUCK_PICKING') {
         actionsHtml = `
@@ -7897,15 +8274,7 @@ function renderJobs() {
         a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true });
     });
   } else {
-    targetList = readyList.sort((a, b) => {
-      const aMine = Boolean(appState.role === 'TRUCK' && appState.myTruckNo && a.claimedTruck === appState.myTruckNo && a.callAction === 'TRUCK_PICKING');
-      const bMine = Boolean(appState.role === 'TRUCK' && appState.myTruckNo && b.claimedTruck === appState.myTruckNo && b.callAction === 'TRUCK_PICKING');
-      if (aMine !== bMine) return Number(bMine) - Number(aMine);
-      return (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
-        (Number(b.isCalled) - Number(a.isCalled)) ||
-        (b.calledTs - a.calledTs) ||
-        a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true });
-    });
+    targetList = sortExportBySituationalPriority(readyList, pool);
   }
 
   if (!targetList.length) {
@@ -8083,6 +8452,7 @@ const DriverMessenger = {
     const parts = rawAct.split('|');
     const code = (parts[0] || 'CHAT_ADMIN').trim().toUpperCase();
     const sender = (parts[1] || (code.startsWith('CHAT_ADMIN') ? 'Chỉ đạo' : 'Lái xe')).trim();
+    const isSystemAck = code === 'CHAT_SYS_ACK';
     const isAdmin = code.startsWith('CHAT_ADMIN');
     const isUrgent = code === 'CHAT_ADMIN_URGENT';
     const isBuzz = code === 'CHAT_DRIVER_BUZZ';
@@ -8092,7 +8462,7 @@ const DriverMessenger = {
     const ts = Date.parse(createdAt) || Date.now();
     return {
       key: String(r.container_no || '').trim(),
-      code, sender, isAdmin, isUrgent, isBuzz, scope, text, createdAt, ts
+      code, sender, isAdmin, isUrgent, isBuzz, isSystemAck, scope, text, createdAt, ts
     };
   },
 
@@ -8180,8 +8550,38 @@ const DriverMessenger = {
   },
 
   async onNewIncomingMessage(msg) {
+    if (msg.isSystemAck) return;
+    if (msg.isUrgent && appState.muteUrgentAlerts) return;
     AlertEngine.vibrateUrgent();
     if (msg.isUrgent) {
+      const repushedEntries = this.extractContainerEntries(msg.text);
+      if (repushedEntries.length && /đẩy tiếp|nhắc lại|🔁/i.test(msg.text)) {
+        loadDismissedUrgentForSession(appState.sessionId);
+        let woke = false;
+        repushedEntries.forEach(ent => {
+          Array.from(appState.dismissedUrgentSigs || []).forEach(oldS => {
+            if (oldS === ent.cntr || oldS.startsWith(ent.cntr + '|')) {
+              appState.dismissedUrgentSigs.delete(oldS);
+              woke = true;
+            }
+          });
+          if (appState.urgentRemindCycles) {
+            Array.from(appState.urgentRemindCycles.keys()).forEach(k => {
+              if (k.startsWith(ent.cntr + '|')) appState.urgentRemindCycles.delete(k);
+            });
+          }
+        });
+        if (woke) {
+          saveDismissedUrgentForSession();
+          const poolNow = buildMergedPool();
+          const wakeTargets = getFilteredItems(poolNow).filter(x => repushedEntries.some(e => e.cntr === x.cntr) && !x.isLoaded);
+          if (wakeTargets.length && !appState.muteUrgentAlerts) {
+            UrgentRepeatReminderEngine.onUrgentArrived(wakeTargets);
+            if (appState.alertsArmed) CircularAnnouncer.notifyNewCalls(wakeTargets.map(x => x.cntr));
+          }
+          renderAll();
+        }
+      }
       showToast(`🚨 CHỈ ĐẠO KHẨN: ${msg.text.slice(0, 80)}`, 4200);
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
@@ -8249,6 +8649,44 @@ const DriverMessenger = {
     if (btn) { btn.disabled = false; btn.textContent = 'Gửi ➤'; }
   },
 
+  async postSystemAck(truckPlate, cntrNo, locLabel) {
+    const sid = appState.sessionId;
+    const cNo = normCntr(cntrNo);
+    const truck = sanitizeTruckNo(truckPlate) || 'Lái xe';
+    const loc = String(locLabel || 'bãi TV').trim() || 'bãi TV';
+    if (!sid || !cNo) return false;
+    const msgText = `Hệ thống: Xe ${truck} đã nhận cont ${cNo} ở ${loc}`;
+    const key = `MSG_ACK_${cNo}_${Date.now()}`;
+    const row = {
+      session_id: sid,
+      container_no: key,
+      action_type: 'CHAT_SYS_ACK|Hệ thống',
+      crane_id: 'ALL',
+      target_slot: msgText
+    };
+    this.seenKeys.add(key);
+    const optimistic = this.parseRow({ ...row, created_at: new Date().toISOString() });
+    this.messages.push(optimistic);
+    this.render(true);
+    try {
+      await sb.from('dispatch_logs').insert(row);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  areAllUrgentCntrsClaimed(m, poolMap) {
+    if (!m || !m.isUrgent) return false;
+    const entries = this.extractContainerEntries(m.text);
+    if (!entries.length) return false;
+    return entries.every(ent => {
+      const it = poolMap.get(ent.cntr);
+      if (!it) return false;
+      return Boolean(it.isLoaded || it.claimedTruck || (it.callAction && it.callAction !== 'CALLED'));
+    });
+  },
+
   async sendMessage(text, actionPrefix = 'CHAT_DRIVER') {
     const sid = appState.sessionId;
     const cleanText = String(text || '').trim().slice(0, 280);
@@ -8297,8 +8735,10 @@ const DriverMessenger = {
     const prevEl = document.getElementById('driverMsgBarPreview');
     const idLbl = document.getElementById('dmIdentityLabel');
 
-    const barDecay = (barMsg && barMsg.isUrgent) ? computeUrgentDecayState(barMsg.ts) : { stage: 'NORMAL', intensity: 0 };
-    const isUrgentNow = Boolean(barMsg && barMsg.isUrgent && barDecay.stage !== 'NORMAL');
+    const _poolMapBar = new Map(buildMergedPool().map(x => [x.cntr, x]));
+    const barAllClaimed = (barMsg && barMsg.isUrgent) ? this.areAllUrgentCntrsClaimed(barMsg, _poolMapBar) : false;
+    const barDecay = (barMsg && barMsg.isUrgent && !barAllClaimed) ? computeUrgentDecayState(barMsg.ts) : { stage: 'NORMAL', intensity: 0 };
+    const isUrgentNow = Boolean(!appState.muteUrgentAlerts && barMsg && barMsg.isUrgent && !barAllClaimed && barDecay.stage !== 'NORMAL');
     const urgFadeVal = this.hasUnreadUrgent ? 1 : (isUrgentNow ? barDecay.intensity : 0);
     if (footer) {
       footer.classList.toggle('has-urgent-msg', isUrgentNow || this.hasUnreadUrgent);
@@ -8352,17 +8792,22 @@ const DriverMessenger = {
       return;
     }
 
-    const poolMap = new Map(buildMergedPool().map(x => [x.cntr, x]));
+    const poolMap = _poolMapBar;
     const myName = this.getMySenderName();
     listEl.innerHTML = visible.map(m => {
+      if (m.isSystemAck) {
+        return `<div class="dm-bubble from-system-ack">✅ ${this.escapeHtml(m.text)} <span style="opacity:0.7;font-size:10.5px;margin-left:4px;">(${fmtClock(m.createdAt)})</span></div>`;
+      }
       const isMine = !m.isAdmin && m.sender === myName;
-      const mDecay = m.isUrgent ? computeUrgentDecayState(m.ts) : { stage: 'NORMAL', intensity: 0 };
-      const stillUrgent = Boolean(m.isUrgent && mDecay.stage !== 'NORMAL');
+      const allClaimed = m.isUrgent ? this.areAllUrgentCntrsClaimed(m, poolMap) : false;
+      const mDecay = (m.isUrgent && !allClaimed) ? computeUrgentDecayState(m.ts) : { stage: 'NORMAL', intensity: 0 };
+      const stillUrgent = Boolean(m.isUrgent && !allClaimed && mDecay.stage !== 'NORMAL');
       const cls = m.isAdmin
         ? `from-admin ${stillUrgent ? 'is-urgent' : ''}`
         : (m.isBuzz ? 'from-driver-buzz' : (isMine ? 'from-me' : 'from-other'));
       const styleAttr = stillUrgent ? ` style="--urg-fade:${mDecay.intensity.toFixed(2)};"` : '';
       const scopeTxt = m.scope === 'ALL' ? 'Tất cả xe' : m.scope;
+      const doneTag = (m.isUrgent && allClaimed) ? ' <span class="dm-scope-pill" style="background:rgba(5,150,105,0.16);color:var(--green);">✓ Đã nhận hết</span>' : '';
       const speakSafe = m.key.replace(/'/g, "\\'");
       const bodyHtml = m.isAdmin
         ? this.renderAdminMessageBody(m.text, poolMap)
@@ -8370,7 +8815,7 @@ const DriverMessenger = {
       return `
         <div class="dm-bubble ${cls}"${styleAttr}>
           <div class="dm-meta">
-            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="dm-scope-pill">${this.escapeHtml(scopeTxt)}</span></span>
+            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="dm-scope-pill">${this.escapeHtml(scopeTxt)}</span>${doneTag}</span>
             <span style="display:inline-flex;align-items:center;gap:6px;">
               <span>${fmtClock(m.createdAt)}</span>
               ${m.isAdmin ? `<button type="button" onclick="DriverMessenger.speakByKey('${speakSafe}')" style="min-height:24px;padding:1px 6px;font-size:12px;border-radius:6px;" title="Đọc lại tin này">🗣️</button>` : ''}
