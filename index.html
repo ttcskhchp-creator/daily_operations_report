@@ -3189,6 +3189,12 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   flex-direction: column;
   gap: 8px;
 }
+.admin-msg-list {
+  background: #ffffff;
+}
+:root[data-theme="dark"] .admin-msg-list {
+  background: var(--bg);
+}
 .msg-bubble {
   max-width: 92%;
   padding: 8px 10px;
@@ -3196,22 +3202,65 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   font-size: 12.5px;
   line-height: 1.38;
   border: 1.5px solid var(--line);
-  background: var(--card);
+  background: #ffffff;
   position: relative;
+  transition: background 0.8s ease, border-color 0.8s ease;
+}
+:root[data-theme="dark"] .msg-bubble {
+  background: var(--card);
 }
 .msg-bubble.from-admin {
   align-self: flex-end;
-  background: rgba(2, 132, 199, 0.12);
+  background: rgba(2, 132, 199, 0.10);
   border-color: var(--cyan);
 }
 .msg-bubble.from-admin.is-urgent {
-  background: rgba(220, 38, 38, 0.11);
-  border-color: #ef4444;
+  background: rgba(220, 38, 38, calc(0.13 * var(--urg-fade, 1)));
+  border-color: rgba(239, 68, 68, calc(0.25 + 0.75 * var(--urg-fade, 1)));
 }
 .msg-bubble.from-driver {
   align-self: flex-start;
-  background: var(--card);
+  background: #ffffff;
   border-color: var(--green);
+}
+:root[data-theme="dark"] .msg-bubble.from-driver {
+  background: var(--card);
+}
+.msg-bubble.from-driver.is-buzz {
+  background: rgba(245, 158, 11, 0.16);
+  border: 2px solid #dc2626;
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.2);
+}
+.admin-msg-fab.is-buzzing {
+  background: linear-gradient(135deg, #dc2626, #f59e0b) !important;
+  border-color: #fde047 !important;
+  animation: adminFabBuzzPulse 0.75s infinite alternate;
+}
+@keyframes adminFabBuzzPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  100% { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.25); }
+}
+.admin-buzz-toast-banner {
+  position: fixed;
+  top: 66px;
+  right: 16px;
+  z-index: 1350;
+  width: min(440px, calc(100vw - 24px));
+  background: linear-gradient(135deg, #dc2626, #ea580c);
+  color: #fff;
+  border: 2px solid #fde047;
+  border-radius: 14px;
+  padding: 11px 13px;
+  box-shadow: 0 14px 36px rgba(220, 38, 38, 0.45);
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  animation: adminBuzzSlideIn 0.22s ease;
+}
+.admin-buzz-toast-banner.show { display: flex; }
+@keyframes adminBuzzSlideIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .msg-meta {
   display: flex;
@@ -14328,6 +14377,20 @@ function updateCalledContainersBadges(poolArg) {
   }
 }
 
+function resolveContainerYardPosForChat(cntr) {
+  const clean = String(cntr || '').trim().toUpperCase();
+  const pool = window._latestExportPool || [];
+  const hit = pool.find(x => x && x.cntr === clean);
+  if (hit && hit.yardPos && hit.yardPos !== '---') return hit.yardPos;
+  const ov = (state.yardPositionOverrides || []).find(x => x && x.cntr === clean);
+  if (ov && ov.yard_pos && ov.yard_pos !== '---') return ov.yard_pos;
+  const fn = (state.finalLoading || []).find(x => x && x.cntr === clean);
+  if (fn && fn.yard_pos && fn.yard_pos !== '---') return fn.yard_pos;
+  const rs = (state.reservedExport || []).find(x => x && x.cntr === clean);
+  if (rs && rs.yard_pos && rs.yard_pos !== '---') return rs.yard_pos;
+  return 'Bãi TV';
+}
+
 async function markContainerCalled(cntr, craneId, targetSlot) {
   const cleanCntr = String(cntr || '').trim().toUpperCase();
   if (!cleanCntr) return;
@@ -14345,6 +14408,14 @@ async function markContainerCalled(cntr, craneId, targetSlot) {
     await sb.from('dispatch_logs').upsert({
       session_id: state.sessionId, container_no: cleanCntr, action_type: 'CALLED', crane_id: craneId || '', target_slot: targetSlot || ''
     }, { onConflict: 'session_id,container_no' });
+    if (typeof AdminMessenger !== 'undefined') {
+      const yardPos = resolveContainerYardPosForChat(cleanCntr);
+      AdminMessenger.queueUrgentDispatchNotice({
+        cntr: cleanCntr,
+        yardPos,
+        craneId: craneId || 'Máng tàu'
+      });
+    }
   } catch (e) {}
 }
 
@@ -16310,13 +16381,15 @@ async function bulkCallFilteredContainers() {
       if (error) throw error;
     }
 
-    // Gửi kèm thông báo lên thanh Messenger dưới chân trang Lái xe nếu được bật hoặc có lời nhắn
-    if ((autoNotify || customNote) && typeof AdminMessenger !== 'undefined') {
+    // Luôn ghi nhận lệnh gọi khẩn lên các màn hình chat với đầy đủ Container - Vị trí - Đến máng
+    if (typeof AdminMessenger !== 'undefined') {
       const scope = targetCraneMode !== 'AUTO' ? targetCraneMode : (craneSet.size === 1 ? Array.from(craneSet)[0] : 'ALL');
-      const filterDesc = buildCallableFilterSummaryText();
-      const autoSummary = `📞 Chỉ đạo vừa bắn gọi ${upsertRows.length} cont${filterDesc ? ' (' + filterDesc + ')' : ''}${craneSet.size ? ' → ' + Array.from(craneSet).join(', ') : ''}.`;
-      const finalMsg = customNote ? `${customNote} [${autoSummary}]` : autoSummary;
-      await AdminMessenger.sendMessage(finalMsg, scope, true);
+      const dispatchItems = targets.map(x => ({
+        cntr: String(x.cntr || '').trim().toUpperCase(),
+        yardPos: (x.yardPos && x.yardPos !== '---') ? x.yardPos : resolveContainerYardPosForChat(x.cntr),
+        craneId: targetCraneMode === 'AUTO' ? resolveAutoCraneForCallableItem(x) : targetCraneMode
+      }));
+      await AdminMessenger.announceUrgentDispatch(dispatchItems, scope, customNote);
       if (noteInputEl) noteInputEl.value = '';
     }
 
@@ -22898,6 +22971,19 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- Đã thay thế MutationObserver toàn document.body bằng scheduleMarkDeadCards() chạy theo chu kỳ render -->
 
+<!-- BANNER CHUÔNG BÁO KHI LÁI XE BẤM NÚT BUZZ -->
+<div class="admin-buzz-toast-banner" id="adminBuzzAlertBanner" role="alert" aria-live="assertive">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <strong style="font-size:13.5px;" id="adminBuzzTitle">🔔 LÁI XE VỪA BẤM BUZZ GỌI CHỈ ĐẠO!</strong>
+    <span style="background:#fde047;color:#0f172a;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:900;" id="adminBuzzTime">--:--</span>
+  </div>
+  <div id="adminBuzzBody" style="font-size:12.5px;font-weight:750;line-height:1.38;"></div>
+  <div style="display:flex;gap:7px;justify-content:flex-end;">
+    <button type="button" class="sm" onclick="dismissAdminBuzzBanner()" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.45);">✕ Đã nhận</button>
+    <button type="button" class="sm" onclick="dismissAdminBuzzBanner();toggleAdminMessenger(true)" style="background:#fde047;color:#0f172a;border-color:#fde047;font-weight:900;">💬 Mở Chat trả lời ngay</button>
+  </div>
+</div>
+
 <!-- NÚT NỔI & NGĂN KÉO MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN (KÉO DI CHUYỂN 4 GÓC) -->
 <button type="button" class="admin-msg-fab" id="adminMsgFab" title="Chạm mở Messenger · Kéo để di chuyển sang góc khác">
   <span class="fab-grip" aria-hidden="true">⋮⋮</span>
@@ -22949,6 +23035,106 @@ window.addEventListener('DOMContentLoaded', () => {
 // =========================================================================
 // MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN (ĐỒNG BỘ REALTIME QUA SUPABASE)
 // =========================================================================
+function computeAdminUrgentDecay(createdTs, nowTs = Date.now()) {
+  const ts = Number(createdTs) || 0;
+  if (!ts) return { stage: 'NORMAL', intensity: 0 };
+  const ageMin = Math.max(0, (nowTs - ts) / 60000);
+  if (ageMin < 15) return { stage: 'HOT', intensity: 1 };
+  if (ageMin < 30) {
+    return { stage: 'FADING', intensity: Math.max(0, Math.min(1, 1 - (ageMin - 15) / 15)) };
+  }
+  return { stage: 'NORMAL', intensity: 0 };
+}
+
+const AdminAlertSound = {
+  ctx: null,
+  _unlocked: false,
+
+  ensureCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+
+  unlock() {
+    if (this._unlocked) return;
+    const c = this.ensureCtx();
+    if (c) this._unlocked = true;
+  },
+
+  playTone(freq, offset, dur, type = 'triangle', gainVal = 0.34) {
+    const c = this.ensureCtx();
+    if (!c) return;
+    const t0 = c.currentTime + offset;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  },
+
+  playDriverBuzzBell() {
+    for (let burst = 0; burst < 3; burst++) {
+      const base = burst * 0.48;
+      this.playTone(987.77, base, 0.14, 'triangle', 0.42);
+      this.playTone(1318.51, base + 0.09, 0.16, 'triangle', 0.44);
+      this.playTone(1567.98, base + 0.20, 0.18, 'sine', 0.38);
+    }
+    if (navigator.vibrate) {
+      try { navigator.vibrate([260, 100, 260, 100, 380]); } catch (e) {}
+    }
+  }
+};
+
+document.addEventListener('pointerdown', () => AdminAlertSound.unlock(), { passive: true });
+document.addEventListener('keydown', () => AdminAlertSound.unlock(), { passive: true });
+
+function showAdminBuzzBanner(msg) {
+  const banner = document.getElementById('adminBuzzAlertBanner');
+  const titleEl = document.getElementById('adminBuzzTitle');
+  const timeEl = document.getElementById('adminBuzzTime');
+  const bodyEl = document.getElementById('adminBuzzBody');
+  const fab = document.getElementById('adminMsgFab');
+  if (!banner || !msg) return;
+
+  const d = new Date(msg.createdAt || Date.now());
+  const clock = isNaN(d.getTime()) ? '' : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const scopeTxt = msg.scope === 'ALL' ? 'Tất cả máng' : `Máng ${msg.scope}`;
+  if (titleEl) titleEl.textContent = `🔔 BUZZ TỪ ${msg.sender.toUpperCase()} (${scopeTxt})`;
+  if (timeEl) timeEl.textContent = clock || 'Vừa xong';
+  if (bodyEl) bodyEl.textContent = msg.text;
+  banner.classList.add('show');
+  fab?.classList.add('is-buzzing');
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(`🔔 BUZZ từ ${msg.sender} (${scopeTxt})`, {
+        body: msg.text,
+        tag: 'tanvu-admin-buzz-' + msg.key,
+        renotify: true
+      });
+      n.onclick = () => { window.focus(); dismissAdminBuzzBanner(); toggleAdminMessenger(true); n.close(); };
+    } catch (e) {}
+  } else if ('Notification' in window && Notification.permission === 'default') {
+    try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
+}
+
+function dismissAdminBuzzBanner() {
+  document.getElementById('adminBuzzAlertBanner')?.classList.remove('show');
+  document.getElementById('adminMsgFab')?.classList.remove('is-buzzing');
+}
+
 const AdminMessenger = {
   messages: [],
   open: false,
@@ -22956,6 +23142,8 @@ const AdminMessenger = {
   lastSeenTs: 0,
   channel: null,
   boundSessionId: '',
+  _pendingUrgentBatch: [],
+  _pendingUrgentTimer: null,
 
   escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -22968,14 +23156,41 @@ const AdminMessenger = {
     const sender = (parts[1] || (code.startsWith('CHAT_ADMIN') ? 'Chỉ đạo' : 'Lái xe')).trim();
     const isAdmin = code.startsWith('CHAT_ADMIN');
     const isUrgent = code === 'CHAT_ADMIN_URGENT';
+    const isBuzz = code === 'CHAT_DRIVER_BUZZ';
     const scope = String(r.crane_id || 'ALL').trim().toUpperCase() || 'ALL';
     const text = String(r.target_slot || '').trim();
     const createdAt = r.created_at || new Date().toISOString();
     const ts = Date.parse(createdAt) || Date.now();
     return {
       key: String(r.container_no || '').trim(),
-      code, sender, isAdmin, isUrgent, scope, text, createdAt, ts
+      code, sender, isAdmin, isUrgent, isBuzz, scope, text, createdAt, ts
     };
+  },
+
+  queueUrgentDispatchNotice(item) {
+    if (!item || !item.cntr) return;
+    this._pendingUrgentBatch.push(item);
+    clearTimeout(this._pendingUrgentTimer);
+    this._pendingUrgentTimer = setTimeout(() => {
+      const batch = this._pendingUrgentBatch.splice(0, this._pendingUrgentBatch.length);
+      if (!batch.length) return;
+      const cranes = new Set(batch.map(x => x.craneId).filter(Boolean));
+      const scope = cranes.size === 1 ? Array.from(cranes)[0] : 'ALL';
+      this.announceUrgentDispatch(batch, scope, '');
+    }, 350);
+  },
+
+  async announceUrgentDispatch(items, scope = 'ALL', customNote = '') {
+    const list = Array.isArray(items) ? items.filter(x => x && x.cntr) : [];
+    if (!list.length) return false;
+    const berthTxt = (document.getElementById('cfgBerth')?.value || '').trim();
+    const segments = list.map(x => {
+      const pos = (x.yardPos && x.yardPos !== '---') ? x.yardPos : 'Bãi TV';
+      const dest = x.craneId ? `${x.craneId}${berthTxt ? ' (' + berthTxt + ')' : ''}` : (berthTxt || 'Cầu tàu');
+      return `${x.cntr} - vị trí ${pos} - đến ${dest}`;
+    });
+    const fullText = `🚨 Chỉ đạo phát lệnh khẩn lấy các container: ${segments.join('; ')}${customNote ? ' — ' + customNote : ''}`;
+    return await this.sendMessage(fullText, scope || 'ALL', true);
   },
 
   ingestRows(rows, isInitial = false) {
@@ -22993,8 +23208,16 @@ const AdminMessenger = {
       this.lastSeenTs = this.messages.length ? this.messages[this.messages.length - 1].ts : Date.now();
     } else if (newlyFromDriver.length) {
       if (!this.open) this.unreadCount += newlyFromDriver.length;
-      const last = newlyFromDriver[newlyFromDriver.length - 1];
-      if (typeof toast === 'function') toast(`💬 ${last.sender}: ${last.text.slice(0, 70)}`);
+      const buzzMsgs = newlyFromDriver.filter(m => m.isBuzz);
+      if (buzzMsgs.length) {
+        const latestBuzz = buzzMsgs[buzzMsgs.length - 1];
+        AdminAlertSound.playDriverBuzzBell();
+        showAdminBuzzBanner(latestBuzz);
+        if (typeof toast === 'function') toast(`🔔 BUZZ từ ${latestBuzz.sender}: ${latestBuzz.text.slice(0, 75)}`);
+      } else {
+        const last = newlyFromDriver[newlyFromDriver.length - 1];
+        if (typeof toast === 'function') toast(`💬 ${last.sender}: ${last.text.slice(0, 70)}`);
+      }
     }
     this.render();
     this.ensureSubscribed();
@@ -23140,10 +23363,14 @@ const AdminMessenger = {
 
     listEl.innerHTML = this.messages.map(m => {
       const scopeTxt = m.scope === 'ALL' ? '📢 Tất cả xe' : `🏗️ ${m.scope}`;
+      const decay = m.isUrgent ? computeAdminUrgentDecay(m.ts) : { stage: 'NORMAL', intensity: 0 };
+      const stillUrgent = Boolean(m.isUrgent && decay.stage !== 'NORMAL');
+      const styleAttr = stillUrgent ? ` style="--urg-fade:${decay.intensity.toFixed(2)};"` : '';
+      const buzzCls = m.isBuzz ? 'is-buzz' : '';
       return `
-        <div class="msg-bubble ${m.isAdmin ? 'from-admin' : 'from-driver'} ${m.isUrgent ? 'is-urgent' : ''}">
+        <div class="msg-bubble ${m.isAdmin ? 'from-admin' : 'from-driver'} ${stillUrgent ? 'is-urgent' : ''} ${buzzCls}"${styleAttr}>
           <div class="msg-meta">
-            <span>${m.isUrgent ? '🚨 ' : (m.isAdmin ? '📣 ' : '🚛 ')}<b>${this.escapeHtml(m.sender)}</b> <span class="msg-scope-tag">${this.escapeHtml(scopeTxt)}</span></span>
+            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="msg-scope-tag">${this.escapeHtml(scopeTxt)}</span></span>
             <span style="display:inline-flex;align-items:center;gap:5px;">
               <span>${fmtT(m.createdAt)}</span>
               ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.deleteMessage('${m.key}')" style="border:0;background:transparent;padding:0 2px;min-height:18px;font-size:11px;color:var(--muted);cursor:pointer;" title="Thu hồi tin nhắn">✕</button>` : ''}
@@ -23332,7 +23559,13 @@ setInterval(() => {
   if (typeof state !== 'undefined' && state.sessionId) {
     AdminMessenger.sync(false);
   }
-}, 6000);
+}, 4000);
+
+setInterval(() => {
+  if (typeof AdminMessenger !== 'undefined' && AdminMessenger.messages.length) {
+    AdminMessenger.render(false);
+  }
+}, 15000);
 </script>
 
 </body>
