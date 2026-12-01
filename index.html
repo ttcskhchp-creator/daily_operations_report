@@ -3065,26 +3065,41 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   box-shadow: none;
 }
 
-/* Floating Messenger Button + Drawer for Dispatcher */
+/* Floating Messenger Button + Drawer for Dispatcher (Draggable across all screen corners) */
 .admin-msg-fab {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 18px;
   z-index: 980;
   background: linear-gradient(135deg, #0b3a78, #0284c7);
   color: #fff;
   border: 2px solid #38bdf8;
   border-radius: 999px;
-  padding: 10px 16px;
+  padding: 9px 14px;
   font-weight: 900;
   font-size: 13px;
   box-shadow: 0 8px 24px rgba(11, 58, 120, 0.38);
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  cursor: pointer;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: left 0.22s ease, right 0.22s ease, top 0.22s ease, bottom 0.22s ease, box-shadow 0.15s ease;
 }
 .admin-msg-fab:hover { filter: brightness(1.07); }
+.admin-msg-fab.is-dragging {
+  cursor: grabbing;
+  transition: none !important;
+  box-shadow: 0 14px 32px rgba(2, 132, 199, 0.55);
+  transform: scale(1.04);
+}
+.admin-msg-fab .fab-grip {
+  opacity: 0.78;
+  font-size: 12px;
+  letter-spacing: -1px;
+}
 .admin-msg-fab .msg-unread-dot {
   background: #ef4444;
   color: #fff;
@@ -3098,7 +3113,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
 .admin-msg-drawer {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 70px;
   width: min(440px, calc(100vw - 24px));
   max-height: min(620px, calc(100vh - 96px));
@@ -3110,16 +3125,50 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   display: none;
   flex-direction: column;
   overflow: hidden;
+  transition: left 0.22s ease, right 0.22s ease, top 0.22s ease, bottom 0.22s ease;
 }
 .admin-msg-drawer.open { display: flex; }
+.admin-msg-drawer.is-dragging {
+  transition: none !important;
+  box-shadow: 0 22px 54px rgba(2, 132, 199, 0.45);
+}
 .admin-msg-head {
   background: linear-gradient(100deg, #0b3a78, #1558a8);
   color: #fff;
-  padding: 10px 13px;
+  padding: 9px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.admin-msg-head:active { cursor: grabbing; }
+.msg-corner-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  padding: 2px;
+  border-radius: 7px;
+}
+.msg-corner-btns button {
+  min-height: 22px;
+  min-width: 22px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+}
+.msg-corner-btns button.active {
+  background: #38bdf8;
+  color: #06101e;
+  font-weight: 900;
 }
 .admin-msg-head h4 {
   margin: 0;
@@ -22849,16 +22898,23 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- Đã thay thế MutationObserver toàn document.body bằng scheduleMarkDeadCards() chạy theo chu kỳ render -->
 
-<!-- NÚT NỔI & NGĂN KÉO MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN -->
-<button type="button" class="admin-msg-fab" id="adminMsgFab" onclick="toggleAdminMessenger()" title="Mở Messenger nhắn chung cho các xe vận chuyển &amp; lái giàn">
+<!-- NÚT NỔI & NGĂN KÉO MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN (KÉO DI CHUYỂN 4 GÓC) -->
+<button type="button" class="admin-msg-fab" id="adminMsgFab" title="Chạm mở Messenger · Kéo để di chuyển sang góc khác">
+  <span class="fab-grip" aria-hidden="true">⋮⋮</span>
   <span>💬 Chỉ đạo ↔ Xe</span>
   <span class="msg-unread-dot" id="adminMsgFabBadge">0</span>
 </button>
 
 <aside class="admin-msg-drawer" id="adminMsgDrawer" aria-label="Messenger chỉ đạo tới xe vận chuyển">
-  <div class="admin-msg-head">
-    <h4>💬 Messenger Chỉ đạo ↔ Xe vận chuyển</h4>
-    <div style="display:flex;gap:5px;align-items:center;">
+  <div class="admin-msg-head" id="adminMsgHead" title="Kéo thanh này để di chuyển khung chat sang góc khác">
+    <h4 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">⋮⋮ 💬 Chỉ đạo ↔ Xe</h4>
+    <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+      <div class="msg-corner-btns" title="Chuyển nhanh thẻ chat sang 4 góc màn hình">
+        <button type="button" data-corner="top-left" onclick="AdminMessengerDock.snapTo('top-left')" title="Góc trên trái">↖</button>
+        <button type="button" data-corner="top-right" onclick="AdminMessengerDock.snapTo('top-right')" title="Góc trên phải">↗</button>
+        <button type="button" data-corner="bottom-left" onclick="AdminMessengerDock.snapTo('bottom-left')" title="Góc dưới trái">↙</button>
+        <button type="button" data-corner="bottom-right" onclick="AdminMessengerDock.snapTo('bottom-right')" title="Góc dưới phải">↘</button>
+      </div>
       <button type="button" class="sm" onclick="AdminMessenger.sync(true)" style="min-height:26px;padding:2px 7px;background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3);" title="Tải lại tin nhắn">🔄</button>
       <button type="button" class="sm" onclick="toggleAdminMessenger(false)" style="min-height:26px;padding:2px 8px;background:#fff;color:#0b3a78;border-color:#fff;">✕</button>
     </div>
@@ -23103,12 +23159,160 @@ const AdminMessenger = {
   }
 };
 
+const AdminMessengerDock = {
+  STORAGE_KEY: 'tos_admin_msg_corner_v1',
+  corner: 'bottom-left', // 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'
+  _inited: false,
+
+  getMargins() {
+    const isMobile = window.innerWidth <= 768;
+    const bottomNavH = isMobile ? 64 : 18;
+    const topHdrH = isMobile ? 62 : 68;
+    return {
+      left: 14,
+      right: 14,
+      top: topHdrH,
+      bottom: bottomNavH
+    };
+  },
+
+  loadCorner() {
+    try {
+      const saved = localStorage.getItem(this.STORAGE_KEY);
+      if (['bottom-left', 'bottom-right', 'top-left', 'top-right'].includes(saved)) {
+        this.corner = saved;
+      } else {
+        this.corner = 'bottom-left'; // Mặc định góc dưới trái để không che nút Setting bên phải
+      }
+    } catch (e) {
+      this.corner = 'bottom-left';
+    }
+  },
+
+  saveCorner() {
+    try { localStorage.setItem(this.STORAGE_KEY, this.corner); } catch (e) {}
+  },
+
+  applyPosition() {
+    const fab = document.getElementById('adminMsgFab');
+    const drawer = document.getElementById('adminMsgDrawer');
+    const m = this.getMargins();
+    const isLeft = this.corner.endsWith('left');
+    const isTop = this.corner.startsWith('top');
+
+    if (fab) {
+      fab.style.left = isLeft ? `${m.left}px` : 'auto';
+      fab.style.right = !isLeft ? `${m.right}px` : 'auto';
+      fab.style.top = isTop ? `${m.top}px` : 'auto';
+      fab.style.bottom = !isTop ? `${m.bottom}px` : 'auto';
+    }
+    if (drawer) {
+      const fabH = (fab && fab.offsetHeight) ? fab.offsetHeight : 42;
+      const gap = 10;
+      drawer.style.left = isLeft ? `${m.left}px` : 'auto';
+      drawer.style.right = !isLeft ? `${m.right}px` : 'auto';
+      drawer.style.top = isTop ? `${m.top + fabH + gap}px` : 'auto';
+      drawer.style.bottom = !isTop ? `${m.bottom + fabH + gap}px` : 'auto';
+      drawer.style.maxHeight = `calc(100vh - ${m.top + m.bottom + fabH + gap + 12}px)`;
+    }
+
+    document.querySelectorAll('.msg-corner-btns button').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-corner') === this.corner);
+    });
+  },
+
+  snapTo(corner) {
+    if (!['bottom-left', 'bottom-right', 'top-left', 'top-right'].includes(corner)) return;
+    this.corner = corner;
+    this.saveCorner();
+    this.applyPosition();
+  },
+
+  bindDrag(handleEl, targetEl, onTapWithoutDrag) {
+    if (!handleEl || !targetEl) return;
+    let dragging = false;
+    let moved = false;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0;
+
+    handleEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target && e.target.closest('button, input, select, label')) {
+        if (handleEl !== targetEl) return;
+      }
+      const rect = targetEl.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      try { handleEl.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    handleEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) {
+        moved = true;
+        targetEl.classList.add('is-dragging');
+        targetEl.style.right = 'auto';
+        targetEl.style.bottom = 'auto';
+      }
+      const maxX = Math.max(8, window.innerWidth - targetEl.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - targetEl.offsetHeight - 8);
+      const nextX = Math.min(maxX, Math.max(8, origLeft + dx));
+      const nextY = Math.min(maxY, Math.max(8, origTop + dy));
+      targetEl.style.left = `${Math.round(nextX)}px`;
+      targetEl.style.top = `${Math.round(nextY)}px`;
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try { handleEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      targetEl.classList.remove('is-dragging');
+
+      if (!moved) {
+        if (typeof onTapWithoutDrag === 'function') onTapWithoutDrag();
+        return;
+      }
+      const rect = targetEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const horiz = cx < window.innerWidth / 2 ? 'left' : 'right';
+      const vert = cy < window.innerHeight / 2 ? 'top' : 'bottom';
+      this.snapTo(`${vert}-${horiz}`);
+    };
+
+    handleEl.addEventListener('pointerup', finishDrag);
+    handleEl.addEventListener('pointercancel', finishDrag);
+  },
+
+  init() {
+    if (this._inited) return;
+    this._inited = true;
+    this.loadCorner();
+    const fab = document.getElementById('adminMsgFab');
+    const drawer = document.getElementById('adminMsgDrawer');
+    const head = document.getElementById('adminMsgHead');
+    this.bindDrag(fab, fab, () => toggleAdminMessenger());
+    this.bindDrag(head, drawer, null);
+    this.applyPosition();
+    window.addEventListener('resize', () => this.applyPosition(), { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(() => this.applyPosition(), 120), { passive: true });
+  }
+};
+
 function toggleAdminMessenger(forceOpen) {
   const drawer = document.getElementById('adminMsgDrawer');
   if (!drawer) return;
   const next = typeof forceOpen === 'boolean' ? forceOpen : !AdminMessenger.open;
   AdminMessenger.open = next;
   drawer.classList.toggle('open', next);
+  AdminMessengerDock.applyPosition();
   if (next) {
     AdminMessenger.unreadCount = 0;
     AdminMessenger.lastSeenTs = Date.now();
@@ -23116,6 +23320,12 @@ function toggleAdminMessenger(forceOpen) {
     AdminMessenger.render(true);
     setTimeout(() => document.getElementById('adminMsgInput')?.focus(), 80);
   }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => AdminMessengerDock.init());
+} else {
+  AdminMessengerDock.init();
 }
 
 setInterval(() => {
