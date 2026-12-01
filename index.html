@@ -23110,6 +23110,99 @@ const AdminAlertSound = {
   buzzBellUrl: '',
   msgChimeUrl: '',
   speakSeq: 0,
+  cachedVoices: [],
+  _cancelPendingSpeech: null,
+
+  initVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const load = () => {
+      try {
+        const list = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (list && list.length) this.cachedVoices = list;
+      } catch (e) {}
+    };
+    load();
+    try { window.speechSynthesis.onvoiceschanged = load; } catch (e) {}
+  },
+
+  pickVietnameseVoice() {
+    let voices = [];
+    try {
+      const live = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+      if (live && live.length) {
+        this.cachedVoices = live;
+        voices = live;
+      } else if (this.cachedVoices && this.cachedVoices.length) {
+        voices = this.cachedVoices;
+      }
+    } catch (e) {}
+    if (!voices || !voices.length) return null;
+
+    const viVoices = voices.filter(v => {
+      const lang = String(v.lang || '').toLowerCase();
+      const name = String(v.name || '').toLowerCase();
+      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|\blinh\b/.test(name);
+    });
+    if (!viVoices.length) return null;
+
+    const scoreVoice = (v) => {
+      const name = String(v.name || '').toLowerCase();
+      const lang = String(v.lang || '').toLowerCase();
+      let score = 0;
+      if (lang === 'vi-vn' || lang === 'vi_vn') score += 20;
+      if (/hoai\s*my|hoài\s*my|\blinh\b|lan|mai|nhi|chi|thao|thảo|ngoc|ngọc|female|nữ|gft|vic|vie|vif/.test(name)) score += 60;
+      if (/google/.test(name)) score += 30;
+      if (/natural|online|enhanced|premium/.test(name)) score += 20;
+      if (/nam\s*minh|namminh|\bmale\b|\bnam\b|vid/.test(name)) score -= 40;
+      return score;
+    };
+
+    viVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return viVoices[0];
+  },
+
+  formatVietnameseSpeechText(rawText) {
+    let s = String(rawText || '')
+      .replace(/[🚨🔔💬📣🚛🏗️✅⏳🏁🚧⚠️📦]/g, ' ')
+      .replace(/\bBUZZ!?\b/gi, 'Chuông khẩn')
+      .replace(/\bALL\b/g, 'tất cả xe và giàn')
+      .replace(/\b(QC|TK|RTG|RS|FL)\s*0?(\d+)\b/gi, (_, pfx, num) => {
+        const up = pfx.toUpperCase();
+        const label = up === 'RTG' ? 'Giàn R T G' : (up === 'QC' ? 'Cẩu Q C' : (up === 'TK' ? 'Cẩu T K' : up));
+        return `${label} ${num}`;
+      })
+      .replace(/\b(\d{2}[A-Z]{1,2})[-\s]?(\d{3})\.?(\d{2})\b/gi, (_, head, mid, tail) => {
+        const spacedHead = head.toUpperCase().split('').join(' ');
+        const spacedNums = (mid + tail).split('').join(' ');
+        return `${spacedHead}, ${spacedNums}`;
+      })
+      .replace(/\b([A-Z]{4})(\d{7})\b/g, (_, owner, digits) => {
+        const last4 = digits.slice(-4).split('').join(' ');
+        return `công ten nơ đuôi ${last4}`;
+      })
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s.slice(0, 220);
+  },
+
+  splitTextForTts(text, maxLen = 155) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+    const parts = clean.split(/(?<=[.!?,;])\s+/);
+    const chunks = [];
+    let cur = '';
+    parts.forEach(p => {
+      if ((cur + ' ' + p).trim().length <= maxLen) {
+        cur = (cur + ' ' + p).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        cur = p;
+      }
+    });
+    if (cur) chunks.push(cur);
+    return chunks;
+  },
 
   initWavs() {
     if (this._wavReady) return;
@@ -23145,6 +23238,7 @@ const AdminAlertSound = {
   unlock() {
     this.initWavs();
     this.ensureCtx();
+    this.initVoices();
     ['adminBellAudio', 'adminTtsAudio'].forEach(id => {
       const el = document.getElementById(id);
       if (!el || el.dataset.unlocked === '1') return;
@@ -23170,9 +23264,13 @@ const AdminAlertSound = {
     });
     if ('speechSynthesis' in window && !this._ttsWarmed) {
       try {
+        window.speechSynthesis.resume();
+        const viVoice = this.pickVietnameseVoice();
         const u = new SpeechSynthesisUtterance(' ');
         u.lang = 'vi-VN';
+        if (viVoice) u.voice = viVoice;
         u.volume = 0;
+        u.rate = 2;
         window.speechSynthesis.speak(u);
         this._ttsWarmed = true;
       } catch (e) {}
@@ -23193,7 +23291,7 @@ const AdminAlertSound = {
     if (!this.muted) {
       this.unlock();
       this.playDriverMsgChime();
-      showAdminFloatToast('🔊 Đã BẬT chuông & giọng đọc thông báo từ Lái xe!', false);
+      showAdminFloatToast('🔊 Đã BẬT chuông & giọng đọc tiếng Việt từ Lái xe!', false);
     } else {
       showAdminFloatToast('🔇 Đã tạm tắt âm thanh thông báo Messenger.', false);
     }
@@ -23204,8 +23302,8 @@ const AdminAlertSound = {
     try { localStorage.setItem('tos_admin_sound_muted', '0'); } catch (e) {}
     this.updateToggleUI();
     this.unlock();
-    this.playDriverBuzzBell('Thử chuông báo từ lái xe! Hệ thống âm thanh chỉ đạo đã sẵn sàng.');
-    showAdminFloatToast('🔔 Đang phát thử chuông BUZZ & giọng đọc thông báo!', true);
+    this.playDriverBuzzBell('Thử chuông báo từ lái xe! Hệ thống giọng đọc tiếng Việt của chỉ đạo đã sẵn sàng.');
+    showAdminFloatToast('🔔 Đang phát thử chuông khẩn & giọng đọc tiếng Việt!', true);
   },
 
   playTone(freq, offset, dur, type = 'triangle', gainVal = 0.42) {
@@ -23259,6 +23357,7 @@ const AdminAlertSound = {
         fin(false);
       };
       try {
+        bellEl.dataset.unlocked = '1';
         bellEl.muted = false;
         bellEl.volume = 1.0;
         bellEl.src = url;
@@ -23278,47 +23377,142 @@ const AdminAlertSound = {
     });
   },
 
-  speakVietnamese(text) {
-    if (this.muted) return;
-    const clean = String(text || '').replace(/[🚨🔔💬📣🚛🏗️✅⏳🏁🚧]/g, '').replace(/\s+/g, ' ').trim().slice(0, 180);
-    if (!clean) return;
+  playOnlineVietnameseChunk(ttsEl, chunk, seqId) {
+    const urls = [
+      `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(chunk)}`,
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(chunk)}`
+    ];
+    return new Promise((resolve) => {
+      let urlIdx = 0;
+      let settled = false;
+      let timer = null;
+
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (this._cancelPendingSpeech === cancelSelf) this._cancelPendingSpeech = null;
+        ttsEl.onended = null;
+        ttsEl.onerror = null;
+        ttsEl.onplaying = null;
+        resolve(ok);
+      };
+
+      const cancelSelf = () => finish(false);
+      this._cancelPendingSpeech = cancelSelf;
+
+      const tryNext = () => {
+        if (seqId !== this.speakSeq) return finish(false);
+        if (urlIdx >= urls.length) return finish(false);
+        const targetUrl = urls[urlIdx++];
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          try { ttsEl.pause(); } catch (e) {}
+          tryNext();
+        }, 2800);
+
+        ttsEl.onplaying = () => {
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => finish(true), 18000);
+        };
+        ttsEl.onended = () => finish(true);
+        ttsEl.onerror = () => tryNext();
+
+        try {
+          ttsEl.dataset.unlocked = '1';
+          ttsEl.muted = false;
+          ttsEl.volume = 1.0;
+          ttsEl.playbackRate = 0.92;
+          ttsEl.src = targetUrl;
+          const p = ttsEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => tryNext());
+          }
+        } catch (e) {
+          tryNext();
+        }
+      };
+
+      tryNext();
+    });
+  },
+
+  speakLocalVietnamese(text, seqId) {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window) || !text) return resolve(false);
+      if (seqId !== this.speakSeq) return resolve(false);
+
+      const viVoice = this.pickVietnameseVoice();
+      if (!viVoice) {
+        // Máy tính chưa cài gói giọng Tiếng Việt -> không đọc bằng giọng tiếng Anh mặc định
+        return resolve(false);
+      }
+
+      let done = false;
+      let tmr = null;
+      const fin = (ok) => {
+        if (done) return;
+        done = true;
+        if (tmr) clearTimeout(tmr);
+        if (this._cancelPendingSpeech === cancelSelf) this._cancelPendingSpeech = null;
+        resolve(ok);
+      };
+      const cancelSelf = () => fin(false);
+      this._cancelPendingSpeech = cancelSelf;
+
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      setTimeout(() => {
+        if (done || seqId !== this.speakSeq) return fin(false);
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'vi-VN';
+          u.voice = viVoice;
+          u.rate = 0.92;
+          u.pitch = 1.04;
+          u.volume = 1.0;
+          tmr = setTimeout(() => fin(true), Math.max(8000, text.length * 140));
+          u.onend = () => fin(true);
+          u.onerror = () => fin(false);
+          try { window.speechSynthesis.resume(); } catch (e) {}
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          fin(false);
+        }
+      }, 50);
+    });
+  },
+
+  async speakVietnamese(text) {
+    if (this.muted) return false;
+    const clean = this.formatVietnameseSpeechText(text);
+    if (!clean) return false;
+
+    if (typeof this._cancelPendingSpeech === 'function') {
+      const prevCancel = this._cancelPendingSpeech;
+      this._cancelPendingSpeech = null;
+      try { prevCancel(); } catch (e) {}
+    }
     const seq = ++this.speakSeq;
     const ttsEl = document.getElementById('adminTtsAudio');
 
-    const speakLocal = () => {
-      if (seq !== this.speakSeq || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = 'vi-VN';
-        u.rate = 0.96;
-        u.volume = 1.0;
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
-    };
-
+    // 1. Ưu tiên giọng nữ Tiếng Việt chuẩn (Google TTS tw-ob / gtx) để đảm bảo 100% giọng Việt tự nhiên trên mọi trình duyệt
     if (ttsEl && navigator.onLine !== false) {
-      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(clean)}`;
-      let settled = false;
-      const tmr = setTimeout(() => { if (!settled) { settled = true; speakLocal(); } }, 2600);
-      ttsEl.onplaying = () => clearTimeout(tmr);
-      ttsEl.onended = () => { settled = true; clearTimeout(tmr); };
-      ttsEl.onerror = () => { if (!settled) { settled = true; clearTimeout(tmr); speakLocal(); } };
-      try {
-        ttsEl.muted = false;
-        ttsEl.volume = 1.0;
-        ttsEl.playbackRate = 0.96;
-        ttsEl.src = url;
-        const p = ttsEl.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => { if (!settled) { settled = true; clearTimeout(tmr); speakLocal(); } });
+      const chunks = this.splitTextForTts(clean, 155);
+      let allOk = true;
+      for (const ch of chunks) {
+        if (seq !== this.speakSeq) return false;
+        const ok = await this.playOnlineVietnameseChunk(ttsEl, ch, seq);
+        if (!ok) {
+          allOk = false;
+          break;
         }
-        return;
-      } catch (e) {
-        clearTimeout(tmr);
       }
+      if (allOk) return true;
     }
-    speakLocal();
+
+    if (seq !== this.speakSeq) return false;
+    // 2. Dự phòng khi mất mạng: chỉ dùng giọng nội bộ có mã ngôn ngữ Tiếng Việt (vi-VN), tuyệt đối không dùng giọng tiếng Anh
+    return await this.speakLocalVietnamese(clean, seq);
   },
 
   async playDriverBuzzBell(voiceText = '') {
@@ -23352,6 +23546,7 @@ const AdminAlertSound = {
   }
 };
 
+AdminAlertSound.initVoices();
 document.addEventListener('pointerdown', () => AdminAlertSound.unlock(), { passive: true });
 document.addEventListener('keydown', () => AdminAlertSound.unlock(), { passive: true });
 
@@ -23546,7 +23741,7 @@ const AdminMessenger = {
       const buzzMsgs = newlyFromDriver.filter(m => m.isBuzz);
       if (buzzMsgs.length) {
         const latestBuzz = buzzMsgs[buzzMsgs.length - 1];
-        const voiceMsg = `${latestBuzz.sender} vừa bấm chuông gọi chỉ đạo! ${latestBuzz.text.replace(/^🔔\s*BUZZ!\s*/i, '')}`;
+        const voiceMsg = `${latestBuzz.sender} vừa bấm chuông khẩn gọi chỉ đạo! ${latestBuzz.text.replace(/^🔔\s*BUZZ!?\s*/i, '')}`;
         AdminAlertSound.playDriverBuzzBell(voiceMsg);
         showAdminBuzzBanner(latestBuzz);
         showAdminFloatToast(`🔔 BUZZ từ ${latestBuzz.sender}: ${latestBuzz.text.slice(0, 80)}`, true);
