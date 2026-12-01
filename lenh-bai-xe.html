@@ -2444,6 +2444,9 @@ select, input {
       <span id="startupProgressText">⚠️ Vui lòng chọn đủ các mục bắt buộc bên dưới (0/4)</span>
       <span id="startupProgressPct">0/4</span>
     </div>
+    <div id="startupSessionTtlNote" style="font-size:11.5px;font-weight:800;color:var(--cyan);margin:-4px 0 9px;padding:5px 9px;border-radius:8px;background:rgba(2,132,199,0.08);border:1px dashed var(--cyan);">
+      ⏳ Sau khi chọn xong, hệ thống tự lưu phiên làm việc trong <b>12 tiếng</b> (F5 tải lại trang không bị hỏi nhập lại &amp; giữ nguyên màn hình đang xem).
+    </div>
 
     <!-- BƯỚC 1: VAI TRÒ & CHUYẾN TÀU -->
     <div class="startup-step" id="startupStep1">
@@ -2566,6 +2569,116 @@ select, input {
 <div class="toast" id="toastEl"></div>
 
 <script>
+
+// =========================================================================
+// DUY TRÌ PHIÊN LÀM VIỆC 12 TIẾNG + GIỮ NGUYÊN MÀN HÌNH ĐANG XEM KHI F5
+// =========================================================================
+const DriverSessionVault = {
+  STORAGE_KEY: 'tv_field_driver_session_12h_v1',
+  TTL_MS: 12 * 60 * 60 * 1000, // 12 tiếng
+  pendingRestoreScrollY: null,
+  pendingRestoreAlertsArmed: false,
+  _scrollSaveTimer: null,
+
+  loadRaw() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return null;
+      return raw;
+    } catch (e) { return null; }
+  },
+
+  loadActive() {
+    const raw = this.loadRaw();
+    if (!raw || !raw.expiresAt) return null;
+    if (Date.now() >= Number(raw.expiresAt)) {
+      this.clear();
+      return null;
+    }
+    const validIdentity = raw.role === 'RTG' || isValidTruckPlate(raw.myTruckNo);
+    if (!validIdentity) return null;
+    return raw;
+  },
+
+  getRemainingMs() {
+    const active = this.loadActive();
+    if (!active) return 0;
+    return Math.max(0, Number(active.expiresAt) - Date.now());
+  },
+
+  formatRemainingText() {
+    const rem = this.getRemainingMs();
+    if (rem <= 0) return '';
+    const totalMins = Math.ceil(rem / 60000);
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    return h > 0 ? `${h}h${m > 0 ? m + 'p' : ''}` : `${m} phút`;
+  },
+
+  // Gọi khi người dùng bấm Hoàn tất trong màn hình thiết lập -> tạo hoặc gia hạn mới 12 tiếng
+  commitSetup() {
+    const now = Date.now();
+    const payload = {
+      createdAt: now,
+      expiresAt: now + this.TTL_MS,
+      sessionId: appState.sessionId || '',
+      role: appState.role || 'TRUCK',
+      myTruckNo: appState.myTruckNo || '',
+      selectedCranes: Array.from(appState.selectedCranes || []),
+      selectedSize: appState.selectedSize || 'ALL',
+      selectedBlocks: Array.from(appState.selectedBlocks || []),
+      guideAcked: Boolean(appState.startupGuideAcked),
+      viewTab: appState.viewTab || 'CALLED',
+      scrollY: Math.max(0, Math.round(window.scrollY || 0)),
+      alertsArmed: Boolean(appState.alertsArmed),
+      collapsedImportBoard: Boolean(appState.collapsedImportBoard),
+      collapsedImportCranes: Array.from(appState.collapsedImportCranes || []),
+      collapsedJobCards: Array.from(appState.collapsedJobCards || []),
+      prodShiftMode: appState.prodShiftMode || 'CURRENT',
+      prodDateKey: appState.prodDateKey || 'ALL',
+      prodCustomFrom: appState.prodCustomFrom || '06:00',
+      prodCustomTo: appState.prodCustomTo || '12:00',
+      prodSelectedHour: appState.prodSelectedHour || ''
+    };
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+  },
+
+  // Cập nhật trạng thái màn hình đang xem (tab, vị trí cuộn, bộ lọc, thu gọn thẻ...) mà KHÔNG làm reset mốc hết hạn 12 tiếng
+  syncLiveViewState() {
+    if (!appState.startupCompleted) return;
+    const cur = this.loadActive();
+    if (!cur) return;
+    cur.sessionId = appState.sessionId || cur.sessionId || '';
+    cur.role = appState.role || cur.role || 'TRUCK';
+    cur.myTruckNo = appState.myTruckNo || cur.myTruckNo || '';
+    cur.selectedCranes = Array.from(appState.selectedCranes || []);
+    cur.selectedSize = appState.selectedSize || 'ALL';
+    cur.selectedBlocks = Array.from(appState.selectedBlocks || []);
+    cur.viewTab = appState.viewTab || 'CALLED';
+    cur.scrollY = Math.max(0, Math.round(window.scrollY || 0));
+    cur.alertsArmed = Boolean(appState.alertsArmed);
+    cur.collapsedImportBoard = Boolean(appState.collapsedImportBoard);
+    cur.collapsedImportCranes = Array.from(appState.collapsedImportCranes || []);
+    cur.collapsedJobCards = Array.from(appState.collapsedJobCards || []);
+    cur.prodShiftMode = appState.prodShiftMode || 'CURRENT';
+    cur.prodDateKey = appState.prodDateKey || 'ALL';
+    cur.prodCustomFrom = appState.prodCustomFrom || '06:00';
+    cur.prodCustomTo = appState.prodCustomTo || '12:00';
+    cur.prodSelectedHour = appState.prodSelectedHour || '';
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cur)); } catch (e) {}
+  },
+
+  scheduleScrollSave() {
+    if (!appState.startupCompleted) return;
+    clearTimeout(this._scrollSaveTimer);
+    this._scrollSaveTimer = setTimeout(() => this.syncLiveViewState(), 180);
+  },
+
+  clear() {
+    try { localStorage.removeItem(this.STORAGE_KEY); } catch (e) {}
+  }
+};
+
 // =========================================================================
 // KẾT NỐI CHUNG SUPABASE & STORAGE BUCKET VỚI INDEX-V65
 // =========================================================================
@@ -4025,6 +4138,7 @@ function activateReceiveMode(opts = {}) {
   }
   CircularAnnouncer.start(true);
   CircularAnnouncer.updateBarUI();
+  DriverSessionVault.syncLiveViewState();
   if (!silentToast) {
     showToast(hasQueue
       ? '🔔 Đã bật Nhận lệnh — Đang đổ chuông & tự đọc lệnh!'
@@ -4040,6 +4154,7 @@ function activateRestMode() {
   document.getElementById('dutyBar')?.classList.remove('ringing');
   if (appState.wakeLock) { try { appState.wakeLock.release(); appState.wakeLock = null; } catch (e) {} }
   CircularAnnouncer.updateBarUI();
+  DriverSessionVault.syncLiveViewState();
   showToast('☕ Đã chuyển sang Nghỉ ngơi — Tắt chuông & dừng đọc');
 }
 
@@ -4189,13 +4304,19 @@ async function loadVesselSessionsList() {
       }
     }
 
-    // Ưu tiên URL ?session= -> localStorage -> tàu mới nhất trên Cloud
+    // Ưu tiên URL ?session= -> phiên 12h đang hoạt động -> localStorage -> tàu mới nhất trên Cloud
     const urlParams = new URLSearchParams(window.location.search);
     const paramSid = (urlParams.get('session') || '').trim();
-    const savedSid = localStorage.getItem('tv_field_session_id') || '';
+    const active12h = DriverSessionVault.loadActive();
+    const savedSid = (active12h && active12h.sessionId) || localStorage.getItem('tv_field_session_id') || '';
     const pick = [paramSid, savedSid, list[0]?.session_id].find(sid => sid && list.some(s => s.session_id === sid)) || '';
 
     syncStartupVesselOptions(pick);
+
+    // Đồng bộ trạng thái 3 tab giao diện đúng với phiên đã lưu trước khi render
+    document.getElementById('tabCalled')?.classList.toggle('active', appState.viewTab === 'CALLED');
+    document.getElementById('tabReady')?.classList.toggle('active', appState.viewTab === 'READY');
+    document.getElementById('tabDone')?.classList.toggle('active', appState.viewTab === 'DONE');
 
     if (pick && sel) {
       sel.value = pick;
@@ -4214,7 +4335,28 @@ async function loadVesselSessionsList() {
         appState.startupSizePicked = true;
         appState.startupBlockPicked = true;
         appState.startupGuideAcked = true;
+        DriverSessionVault.commitSetup();
         renderHeaderSummaryPills();
+      } else if (active12h && appState.startupCompleted) {
+        // Phiên 12 tiếng còn hiệu lực -> KHÔNG hỏi nhập lại, giữ nguyên màn hình & vị trí cuộn đang xem!
+        renderHeaderSummaryPills();
+        if (DriverSessionVault.pendingRestoreAlertsArmed) {
+          appState.alertsArmed = true;
+          BackgroundAudioKeeper.start();
+          CircularAnnouncer.start(false);
+          CircularAnnouncer.updateBarUI();
+        }
+        const restoreY = DriverSessionVault.pendingRestoreScrollY;
+        DriverSessionVault.pendingRestoreScrollY = null;
+        if (restoreY && restoreY > 0) {
+          appState.userScrollPausedUntil = Date.now() + 8000;
+          requestAnimationFrame(() => {
+            window.scrollTo(0, restoreY);
+            setTimeout(() => window.scrollTo(0, restoreY), 120);
+          });
+        }
+        const remTxt = DriverSessionVault.formatRemainingText();
+        showToast(`⚡ Phiên ${appState.role === 'RTG' ? 'Lái Giàn' : 'Xe ' + appState.myTruckNo} duy trì (còn ${remTxt})`);
       } else {
         openDriverStartupModal(true);
       }
@@ -4253,6 +4395,7 @@ async function onSelectVessel(sessionId, isInit = false) {
   ]);
   subscribeRealtimeDispatchLogs(sessionId);
 
+  DriverSessionVault.syncLiveViewState();
   if (appState.alertsArmed && !isVoiceReadingBlocked()) {
     CircularAnnouncer.cursorIdx = 0;
     CircularAnnouncer.priorityCntrs = [];
@@ -4731,6 +4874,7 @@ function toggleImportBoardCollapse(ev) {
   if (ev) ev.stopPropagation();
   appState.collapsedImportBoard = !appState.collapsedImportBoard;
   try { localStorage.setItem('tv_field_imp_board_fold', appState.collapsedImportBoard ? '1' : '0'); } catch (e) {}
+  DriverSessionVault.syncLiveViewState();
   renderJobs();
 }
 
@@ -5472,6 +5616,13 @@ function openDriverStartupModal(isFirstEntry = false, autoClaimCntr = '') {
   if (errEl) errEl.textContent = '';
   if (closeBtn) closeBtn.style.display = (appState.startupCompleted && !isFirstEntry) ? 'inline-flex' : 'none';
 
+  const ttlNote = document.getElementById('startupSessionTtlNote');
+  if (ttlNote) {
+    const remTxt = DriverSessionVault.formatRemainingText();
+    ttlNote.innerHTML = remTxt
+      ? `✅ Phiên hiện tại đang được duy trì (còn <b>${remTxt}</b> — F5 không cần nhập lại). Bấm <b>Hoàn tất</b> bên dưới sẽ làm mới thêm <b>12 tiếng</b>.`
+      : `⏳ Sau khi chọn xong, hệ thống tự lưu phiên làm việc trong <b>12 tiếng</b> (F5 tải lại trang không bị hỏi nhập lại &amp; giữ nguyên màn hình đang xem).`;
+  }
   renderStartupTruckChips();
   renderStartupBlockChips();
   renderStartupCraneAndSizeChips();
@@ -5530,6 +5681,7 @@ async function confirmDriverStartup() {
   const autoClaimCntr = appState.pendingAutoClaimCntr;
   appState.pendingAutoClaimCntr = '';
   appState.startupCompleted = true;
+  DriverSessionVault.commitSetup();
   document.getElementById('driverStartupModal')?.classList.remove('open');
   blurActiveControl();
 
@@ -5993,6 +6145,7 @@ function setViewTab(tab) {
   document.getElementById('tabCalled')?.classList.toggle('active', tab === 'CALLED');
   document.getElementById('tabReady')?.classList.toggle('active', tab === 'READY');
   document.getElementById('tabDone')?.classList.toggle('active', tab === 'DONE');
+  DriverSessionVault.syncLiveViewState();
   renderJobs();
 }
 
@@ -6062,49 +6215,110 @@ function saveFilterPrefs() {
     localStorage.setItem('tv_field_cranes', JSON.stringify(Array.from(appState.selectedCranes)));
     localStorage.setItem('tv_field_size', appState.selectedSize);
   } catch (e) {}
+  DriverSessionVault.syncLiveViewState();
 }
 
 function loadFilterPrefs() {
   try {
+    const activeSess = DriverSessionVault.loadActive();
+    if (activeSess) {
+      if (activeSess.role === 'RTG' || activeSess.role === 'TRUCK') appState.role = activeSess.role;
+      if (isValidTruckPlate(activeSess.myTruckNo)) {
+        appState.myTruckNo = sanitizeTruckNo(activeSess.myTruckNo);
+        localStorage.setItem('tv_field_my_truck', appState.myTruckNo);
+      }
+      if (Array.isArray(activeSess.selectedCranes)) {
+        appState.selectedCranes = new Set(activeSess.selectedCranes.filter(Boolean));
+      }
+      if (activeSess.selectedSize === '20' || activeSess.selectedSize === '40' || activeSess.selectedSize === 'ALL') {
+        appState.selectedSize = activeSess.selectedSize;
+      }
+      if (Array.isArray(activeSess.selectedBlocks)) {
+        appState.selectedBlocks = new Set(activeSess.selectedBlocks.filter(b => b && !String(b).startsWith('NGOÀI:')));
+      }
+      if (['CALLED', 'READY', 'DONE'].includes(activeSess.viewTab)) {
+        appState.viewTab = activeSess.viewTab;
+      }
+      if (typeof activeSess.collapsedImportBoard === 'boolean') {
+        appState.collapsedImportBoard = activeSess.collapsedImportBoard;
+      }
+      if (Array.isArray(activeSess.collapsedImportCranes)) {
+        appState.collapsedImportCranes = new Set(activeSess.collapsedImportCranes.filter(Boolean));
+      }
+      if (Array.isArray(activeSess.collapsedJobCards)) {
+        appState.collapsedJobCards = new Set(activeSess.collapsedJobCards.filter(Boolean));
+      }
+      if (activeSess.prodShiftMode) appState.prodShiftMode = activeSess.prodShiftMode;
+      if (activeSess.prodDateKey) appState.prodDateKey = activeSess.prodDateKey;
+      if (activeSess.prodCustomFrom) appState.prodCustomFrom = activeSess.prodCustomFrom;
+      if (activeSess.prodCustomTo) appState.prodCustomTo = activeSess.prodCustomTo;
+      if (activeSess.prodSelectedHour !== undefined) appState.prodSelectedHour = activeSess.prodSelectedHour;
+
+      appState.startupCompleted = true;
+      appState.startupCranePicked = true;
+      appState.startupSizePicked = true;
+      appState.startupBlockPicked = true;
+      appState.startupGuideAcked = true;
+      DriverSessionVault.pendingRestoreScrollY = Number(activeSess.scrollY) || 0;
+      DriverSessionVault.pendingRestoreAlertsArmed = Boolean(activeSess.alertsArmed);
+    } else {
+      const urlParams = new URLSearchParams(window.location.search);
+      const roleP = (urlParams.get('role') || '').toUpperCase();
+      if (roleP === 'RTG' || roleP === 'TRUCK') appState.role = roleP;
+      const blockP = (urlParams.get('block') || '').trim().toUpperCase();
+      const craneP = (urlParams.get('crane') || '').trim().toUpperCase();
+      const sizeP = (urlParams.get('size') || '').trim();
+      const truckP = sanitizeTruckNo(urlParams.get('truck') || '');
+      if (isValidTruckPlate(truckP)) {
+        appState.myTruckNo = truckP;
+        localStorage.setItem('tv_field_my_truck', truckP);
+        recordTruckHistory(truckP);
+      }
+
+      if (blockP) {
+        appState.selectedBlocks = new Set(blockP.split(',').map(x => x.trim()).filter(Boolean));
+      } else {
+        const savedB = JSON.parse(localStorage.getItem('tv_field_blocks') || '[]');
+        if (Array.isArray(savedB)) {
+          appState.selectedBlocks = new Set(savedB.filter(b => b && !String(b).startsWith('NGOÀI:')));
+        }
+      }
+
+      if (craneP && craneP !== 'ALL') {
+        appState.selectedCranes = new Set(craneP.split(',').map(x => x.trim()).filter(Boolean));
+      } else {
+        const savedArrRaw = localStorage.getItem('tv_field_cranes');
+        if (savedArrRaw) {
+          const savedC = JSON.parse(savedArrRaw);
+          if (Array.isArray(savedC)) appState.selectedCranes = new Set(savedC.filter(Boolean));
+        } else {
+          const legacyC = localStorage.getItem('tv_field_crane') || 'ALL';
+          if (legacyC && legacyC !== 'ALL') appState.selectedCranes = new Set([legacyC]);
+        }
+      }
+
+      if (sizeP === '20' || sizeP === '40') appState.selectedSize = sizeP;
+      else {
+        const savedSz = localStorage.getItem('tv_field_size') || 'ALL';
+        appState.selectedSize = (savedSz === '20' || savedSz === '40') ? savedSz : 'ALL';
+      }
+    }
+
+    // URL query params vẫn được ưu tiên ghi đè nếu mở từ link QR/máy tính
     const urlParams = new URLSearchParams(window.location.search);
     const roleP = (urlParams.get('role') || '').toUpperCase();
     if (roleP === 'RTG' || roleP === 'TRUCK') appState.role = roleP;
     const blockP = (urlParams.get('block') || '').trim().toUpperCase();
+    if (blockP) appState.selectedBlocks = new Set(blockP.split(',').map(x => x.trim()).filter(Boolean));
     const craneP = (urlParams.get('crane') || '').trim().toUpperCase();
+    if (craneP && craneP !== 'ALL') appState.selectedCranes = new Set(craneP.split(',').map(x => x.trim()).filter(Boolean));
     const sizeP = (urlParams.get('size') || '').trim();
+    if (sizeP === '20' || sizeP === '40') appState.selectedSize = sizeP;
     const truckP = sanitizeTruckNo(urlParams.get('truck') || '');
     if (isValidTruckPlate(truckP)) {
       appState.myTruckNo = truckP;
       localStorage.setItem('tv_field_my_truck', truckP);
       recordTruckHistory(truckP);
-    }
-
-    if (blockP) {
-      appState.selectedBlocks = new Set(blockP.split(',').map(x => x.trim()).filter(Boolean));
-    } else {
-      const savedB = JSON.parse(localStorage.getItem('tv_field_blocks') || '[]');
-      if (Array.isArray(savedB)) {
-        appState.selectedBlocks = new Set(savedB.filter(b => b && !String(b).startsWith('NGOÀI:')));
-      }
-    }
-
-    if (craneP && craneP !== 'ALL') {
-      appState.selectedCranes = new Set(craneP.split(',').map(x => x.trim()).filter(Boolean));
-    } else {
-      const savedArrRaw = localStorage.getItem('tv_field_cranes');
-      if (savedArrRaw) {
-        const savedC = JSON.parse(savedArrRaw);
-        if (Array.isArray(savedC)) appState.selectedCranes = new Set(savedC.filter(Boolean));
-      } else {
-        const legacyC = localStorage.getItem('tv_field_crane') || 'ALL';
-        if (legacyC && legacyC !== 'ALL') appState.selectedCranes = new Set([legacyC]);
-      }
-    }
-
-    if (sizeP === '20' || sizeP === '40') appState.selectedSize = sizeP;
-    else {
-      const savedSz = localStorage.getItem('tv_field_size') || 'ALL';
-      appState.selectedSize = (savedSz === '20' || savedSz === '40') ? savedSz : 'ALL';
     }
   } catch (e) {}
 }
@@ -6309,6 +6523,7 @@ function toggleJobCardCollapse(cntr, ev) {
   if (!cntr) return;
   if (appState.collapsedJobCards.has(cntr)) appState.collapsedJobCards.delete(cntr);
   else appState.collapsedJobCards.add(cntr);
+  DriverSessionVault.syncLiveViewState();
   renderJobs();
 }
 
@@ -7077,6 +7292,9 @@ const _pauseAutoScrollBriefly = () => {
 window.addEventListener('touchstart', _pauseAutoScrollBriefly, { passive: true });
 window.addEventListener('touchmove', _pauseAutoScrollBriefly, { passive: true });
 window.addEventListener('wheel', _pauseAutoScrollBriefly, { passive: true });
+window.addEventListener('scroll', () => DriverSessionVault.scheduleScrollSave(), { passive: true });
+window.addEventListener('pagehide', () => DriverSessionVault.syncLiveViewState(), { passive: true });
+window.addEventListener('beforeunload', () => DriverSessionVault.syncLiveViewState(), { passive: true });
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
