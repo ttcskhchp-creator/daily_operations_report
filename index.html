@@ -11947,6 +11947,7 @@ function switchGatePinTab(tab) {
 }
 
 async function submitGateVerifyPin() {
+  if (typeof AdminAlertSound !== 'undefined') AdminAlertSound.unlock();
   const pin = document.getElementById('inpGatePin').value;
   if (!pin.trim()) { setPinMsg('msgGateVerify', 'Vui lòng nhập mã PIN.', false); return; }
   setPinMsg('msgGateVerify', 'Đang xác thực mã PIN trên Supabase...', true);
@@ -23019,6 +23020,8 @@ window.addEventListener('DOMContentLoaded', () => {
   <div class="admin-msg-head" id="adminMsgHead" title="Kéo thanh này để di chuyển khung chat sang góc khác">
     <h4 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">⋮⋮ 💬 Chỉ đạo ↔ Xe</h4>
     <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+      <button type="button" class="sm" id="btnAdminSoundToggle" onclick="AdminAlertSound.toggleMute()" style="min-height:26px;padding:2px 7px;background:rgba(16,185,129,0.28);color:#fff;border-color:rgba(255,255,255,0.4);" title="Bật / Tắt chuông & giọng đọc khi lái xe nhắn hoặc BUZZ">🔊 Loa</button>
+      <button type="button" class="sm" onclick="AdminAlertSound.testRing()" style="min-height:26px;padding:2px 7px;background:rgba(250,204,21,0.28);color:#fff;border-color:rgba(255,255,255,0.4);" title="Thử chuông & mở khóa âm thanh trình duyệt">🔔</button>
       <div class="msg-corner-btns" title="Chuyển nhanh thẻ chat sang 4 góc màn hình">
         <button type="button" data-corner="top-left" onclick="AdminMessengerDock.snapTo('top-left')" title="Góc trên trái">↖</button>
         <button type="button" data-corner="top-right" onclick="AdminMessengerDock.snapTo('top-right')" title="Góc trên phải">↗</button>
@@ -23070,9 +23073,64 @@ function computeAdminUrgentDecay(createdTs, nowTs = Date.now()) {
   return { stage: 'NORMAL', intensity: 0 };
 }
 
+<audio id="adminBellAudio" preload="auto" playsinline style="display:none;"></audio>
+<audio id="adminTtsAudio" preload="auto" playsinline referrerpolicy="no-referrer" style="display:none;"></audio>
+<script>
+const ADMIN_SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function buildAdminPcmWavUrl(durationSec, sampleFn, sampleRate = 16000) {
+  const numSamples = Math.max(1, Math.floor(sampleRate * durationSec));
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  for (let i = 0; i < numSamples; i++) {
+    const val = Math.max(-1, Math.min(1, sampleFn(i / sampleRate, i) || 0));
+    view.setInt16(44 + i * 2, Math.round(val * 32767), true);
+  }
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
 const AdminAlertSound = {
   ctx: null,
-  _unlocked: false,
+  muted: localStorage.getItem('tos_admin_sound_muted') === '1',
+  _wavReady: false,
+  buzzBellUrl: '',
+  msgChimeUrl: '',
+  speakSeq: 0,
+
+  initWavs() {
+    if (this._wavReady) return;
+    this._wavReady = true;
+    try {
+      // Chuông reng 3 hồi rõ ràng khi lái xe bấm BUZZ
+      this.buzzBellUrl = buildAdminPcmWavUrl(1.55, (t) => {
+        const slot = t % 0.52;
+        if (slot > 0.36) return 0;
+        const mod = (Math.floor(t * 18) % 2 === 0) ? 1180 : 1540;
+        const env = Math.sin(Math.PI * ((t * 18) % 1));
+        return 0.62 * env * Math.sin(2 * Math.PI * mod * t);
+      });
+      // Chuông đôi nhẹ nhàng khi lái xe gửi tin phản hồi
+      this.msgChimeUrl = buildAdminPcmWavUrl(0.46, (t) => {
+        if (t < 0.18) return 0.44 * Math.exp(-t * 10) * Math.sin(2 * Math.PI * 987.77 * t);
+        const dt = t - 0.18;
+        return 0.48 * Math.exp(-dt * 8) * Math.sin(2 * Math.PI * 1318.51 * dt);
+      });
+    } catch (e) {}
+  },
 
   ensureCtx() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -23085,43 +23143,256 @@ const AdminAlertSound = {
   },
 
   unlock() {
-    if (this._unlocked) return;
-    const c = this.ensureCtx();
-    if (c) this._unlocked = true;
+    this.initWavs();
+    this.ensureCtx();
+    ['adminBellAudio', 'adminTtsAudio'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.unlocked === '1') return;
+      if (el.src && el.src !== ADMIN_SILENT_WAV && !el.paused) {
+        el.dataset.unlocked = '1';
+        return;
+      }
+      try {
+        el.muted = true;
+        el.src = ADMIN_SILENT_WAV;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (el.src === ADMIN_SILENT_WAV) el.pause();
+            el.muted = false;
+            el.dataset.unlocked = '1';
+          }).catch(() => { el.muted = false; });
+        } else {
+          el.muted = false;
+          el.dataset.unlocked = '1';
+        }
+      } catch (e) {}
+    });
+    if ('speechSynthesis' in window && !this._ttsWarmed) {
+      try {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.lang = 'vi-VN';
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+        this._ttsWarmed = true;
+      } catch (e) {}
+    }
   },
 
-  playTone(freq, offset, dur, type = 'triangle', gainVal = 0.34) {
+  updateToggleUI() {
+    const btn = document.getElementById('btnAdminSoundToggle');
+    if (!btn) return;
+    btn.textContent = this.muted ? '🔇 Tắt loa' : '🔊 Loa';
+    btn.style.background = this.muted ? 'rgba(220,38,38,0.35)' : 'rgba(16,185,129,0.28)';
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    try { localStorage.setItem('tos_admin_sound_muted', this.muted ? '1' : '0'); } catch (e) {}
+    this.updateToggleUI();
+    if (!this.muted) {
+      this.unlock();
+      this.playDriverMsgChime();
+      showAdminFloatToast('🔊 Đã BẬT chuông & giọng đọc thông báo từ Lái xe!', false);
+    } else {
+      showAdminFloatToast('🔇 Đã tạm tắt âm thanh thông báo Messenger.', false);
+    }
+  },
+
+  testRing() {
+    this.muted = false;
+    try { localStorage.setItem('tos_admin_sound_muted', '0'); } catch (e) {}
+    this.updateToggleUI();
+    this.unlock();
+    this.playDriverBuzzBell('Thử chuông báo từ lái xe! Hệ thống âm thanh chỉ đạo đã sẵn sàng.');
+    showAdminFloatToast('🔔 Đang phát thử chuông BUZZ & giọng đọc thông báo!', true);
+  },
+
+  playTone(freq, offset, dur, type = 'triangle', gainVal = 0.42) {
     const c = this.ensureCtx();
     if (!c) return;
-    const t0 = c.currentTime + offset;
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    gain.gain.setValueAtTime(0.001, t0);
-    gain.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.03);
+    const startAfterResume = () => {
+      try {
+        const t0 = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      } catch (e) {}
+    };
+    if (c.state === 'suspended') {
+      c.resume().then(startAfterResume).catch(() => {});
+    } else {
+      startAfterResume();
+    }
   },
 
-  playDriverBuzzBell() {
-    for (let burst = 0; burst < 3; burst++) {
-      const base = burst * 0.48;
-      this.playTone(987.77, base, 0.14, 'triangle', 0.42);
-      this.playTone(1318.51, base + 0.09, 0.16, 'triangle', 0.44);
-      this.playTone(1567.98, base + 0.20, 0.18, 'sine', 0.38);
+  playWavUrl(url, fallbackOscFn) {
+    if (this.muted) return Promise.resolve(false);
+    this.initWavs();
+    const bellEl = document.getElementById('adminBellAudio');
+    return new Promise((resolve) => {
+      if (!bellEl || !url) {
+        if (typeof fallbackOscFn === 'function') fallbackOscFn();
+        return setTimeout(() => resolve(true), 600);
+      }
+      let done = false;
+      const fin = (ok) => {
+        if (done) return;
+        done = true;
+        bellEl.onended = null;
+        bellEl.onerror = null;
+        resolve(ok);
+      };
+      const tmr = setTimeout(() => fin(true), 2400);
+      bellEl.onended = () => { clearTimeout(tmr); fin(true); };
+      bellEl.onerror = () => {
+        clearTimeout(tmr);
+        if (typeof fallbackOscFn === 'function') fallbackOscFn();
+        fin(false);
+      };
+      try {
+        bellEl.muted = false;
+        bellEl.volume = 1.0;
+        bellEl.src = url;
+        const p = bellEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            clearTimeout(tmr);
+            if (typeof fallbackOscFn === 'function') fallbackOscFn();
+            fin(false);
+          });
+        }
+      } catch (e) {
+        clearTimeout(tmr);
+        if (typeof fallbackOscFn === 'function') fallbackOscFn();
+        fin(false);
+      }
+    });
+  },
+
+  speakVietnamese(text) {
+    if (this.muted) return;
+    const clean = String(text || '').replace(/[🚨🔔💬📣🚛🏗️✅⏳🏁🚧]/g, '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    if (!clean) return;
+    const seq = ++this.speakSeq;
+    const ttsEl = document.getElementById('adminTtsAudio');
+
+    const speakLocal = () => {
+      if (seq !== this.speakSeq || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'vi-VN';
+        u.rate = 0.96;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    };
+
+    if (ttsEl && navigator.onLine !== false) {
+      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(clean)}`;
+      let settled = false;
+      const tmr = setTimeout(() => { if (!settled) { settled = true; speakLocal(); } }, 2600);
+      ttsEl.onplaying = () => clearTimeout(tmr);
+      ttsEl.onended = () => { settled = true; clearTimeout(tmr); };
+      ttsEl.onerror = () => { if (!settled) { settled = true; clearTimeout(tmr); speakLocal(); } };
+      try {
+        ttsEl.muted = false;
+        ttsEl.volume = 1.0;
+        ttsEl.playbackRate = 0.96;
+        ttsEl.src = url;
+        const p = ttsEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => { if (!settled) { settled = true; clearTimeout(tmr); speakLocal(); } });
+        }
+        return;
+      } catch (e) {
+        clearTimeout(tmr);
+      }
     }
+    speakLocal();
+  },
+
+  async playDriverBuzzBell(voiceText = '') {
     if (navigator.vibrate) {
       try { navigator.vibrate([260, 100, 260, 100, 380]); } catch (e) {}
     }
+    if (this.muted) return;
+    const oscBackup = () => {
+      for (let burst = 0; burst < 3; burst++) {
+        const base = burst * 0.48;
+        this.playTone(987.77, base, 0.14, 'triangle', 0.46);
+        this.playTone(1318.51, base + 0.09, 0.16, 'triangle', 0.48);
+        this.playTone(1567.98, base + 0.20, 0.18, 'sine', 0.42);
+      }
+    };
+    await this.playWavUrl(this.buzzBellUrl, oscBackup);
+    if (voiceText) this.speakVietnamese(voiceText);
+  },
+
+  async playDriverMsgChime(voiceText = '') {
+    if (navigator.vibrate) {
+      try { navigator.vibrate([140, 80, 160]); } catch (e) {}
+    }
+    if (this.muted) return;
+    const oscBackup = () => {
+      this.playTone(987.77, 0, 0.14, 'sine', 0.36);
+      this.playTone(1318.51, 0.15, 0.18, 'sine', 0.38);
+    };
+    await this.playWavUrl(this.msgChimeUrl, oscBackup);
+    if (voiceText) this.speakVietnamese(voiceText);
   }
 };
 
 document.addEventListener('pointerdown', () => AdminAlertSound.unlock(), { passive: true });
 document.addEventListener('keydown', () => AdminAlertSound.unlock(), { passive: true });
+
+let _adminTitleBlinkTmr = null;
+const _adminOrigTitle = document.title;
+function startAdminTitleBlink(alertTxt) {
+  stopAdminTitleBlink();
+  let flip = false;
+  _adminTitleBlinkTmr = setInterval(() => {
+    document.title = flip ? alertTxt : _adminOrigTitle;
+    flip = !flip;
+  }, 1000);
+}
+function stopAdminTitleBlink() {
+  if (_adminTitleBlinkTmr) {
+    clearInterval(_adminTitleBlinkTmr);
+    _adminTitleBlinkTmr = null;
+  }
+  document.title = _adminOrigTitle;
+}
+
+function showAdminFloatToast(text, isUrgent = false) {
+  let el = document.getElementById('adminMsgToastPill');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'adminMsgToastPill';
+    el.style.cssText = 'position:fixed;right:16px;bottom:76px;z-index:1360;max-width:min(420px,calc(100vw - 24px));padding:10px 14px;border-radius:12px;font-size:12.5px;font-weight:850;box-shadow:0 12px 30px rgba(0,0,0,0.32);cursor:pointer;transition:opacity 0.2s ease,transform 0.2s ease;';
+    el.onclick = () => { el.style.display = 'none'; toggleAdminMessenger(true); };
+    document.body.appendChild(el);
+  }
+  el.style.background = isUrgent ? 'linear-gradient(135deg,#dc2626,#ea580c)' : '#0b3a78';
+  el.style.color = '#fff';
+  el.style.border = isUrgent ? '2px solid #fde047' : '1.5px solid #38bdf8';
+  el.textContent = text;
+  el.style.display = 'block';
+  clearTimeout(window._adminMsgToastTmr);
+  window._adminMsgToastTmr = setTimeout(() => { el.style.display = 'none'; }, isUrgent ? 7500 : 4800);
+}
+if (typeof window.toast !== 'function') {
+  window.toast = (msg) => showAdminFloatToast(msg, /BUZZ|KHẨN|🚨|🔔/.test(String(msg || '')));
+}
 
 function showAdminBuzzBanner(msg) {
   const banner = document.getElementById('adminBuzzAlertBanner');
@@ -23139,13 +23410,15 @@ function showAdminBuzzBanner(msg) {
   if (bodyEl) bodyEl.textContent = msg.text;
   banner.classList.add('show');
   fab?.classList.add('is-buzzing');
+  startAdminTitleBlink(`🔔 BUZZ: ${msg.sender} gọi Chỉ đạo!`);
 
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
       const n = new Notification(`🔔 BUZZ từ ${msg.sender} (${scopeTxt})`, {
         body: msg.text,
         tag: 'tanvu-admin-buzz-' + msg.key,
-        renotify: true
+        renotify: true,
+        requireInteraction: true
       });
       n.onclick = () => { window.focus(); dismissAdminBuzzBanner(); toggleAdminMessenger(true); n.close(); };
     } catch (e) {}
@@ -23157,6 +23430,7 @@ function showAdminBuzzBanner(msg) {
 function dismissAdminBuzzBanner() {
   document.getElementById('adminBuzzAlertBanner')?.classList.remove('show');
   document.getElementById('adminMsgFab')?.classList.remove('is-buzzing');
+  stopAdminTitleBlink();
 }
 
 const AdminMessenger = {
@@ -23164,10 +23438,30 @@ const AdminMessenger = {
   open: false,
   unreadCount: 0,
   lastSeenTs: 0,
+  seenDriverKeys: new Set(),
+  _seenLoadedSid: '',
   channel: null,
   boundSessionId: '',
   _pendingUrgentBatch: [],
   _pendingUrgentTimer: null,
+
+  loadSeenKeys(sid) {
+    if (!sid || this._seenLoadedSid === sid) return;
+    this._seenLoadedSid = sid;
+    this.seenDriverKeys = new Set();
+    try {
+      const arr = JSON.parse(sessionStorage.getItem('tos_admin_seen_drv_' + sid) || '[]');
+      if (Array.isArray(arr)) arr.forEach(k => k && this.seenDriverKeys.add(k));
+    } catch (e) {}
+  },
+
+  saveSeenKeys(sid) {
+    if (!sid) return;
+    try {
+      const arr = Array.from(this.seenDriverKeys).slice(-200);
+      sessionStorage.setItem('tos_admin_seen_drv_' + sid, JSON.stringify(arr));
+    } catch (e) {}
+  },
 
   escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -23218,29 +23512,50 @@ const AdminMessenger = {
   },
 
   ingestRows(rows, isInitial = false) {
+    const sid = state?.sessionId || '';
+    this.loadSeenKeys(sid);
+
     const parsed = (rows || [])
       .filter(r => r && String(r.container_no || '').trim().toUpperCase().startsWith('MSG_') && String(r.target_slot || '').trim())
       .map(r => this.parseRow(r))
       .sort((a, b) => a.ts - b.ts);
 
-    const prevKeys = new Set(this.messages.map(m => m.key));
-    const newlyFromDriver = isInitial ? [] : parsed.filter(m => !prevKeys.has(m.key) && !m.isAdmin && m.ts > this.lastSeenTs);
+    const nowTs = Date.now();
+    // Dùng khóa MSG_ duy nhất (không phụ thuộc lệch đồng hồ PC vs Supabase Server!)
+    const newlyFromDriver = parsed.filter(m => {
+      if (m.isAdmin) return false;
+      if (this.seenDriverKeys.has(m.key)) return false;
+      if (isInitial) {
+        // Khi vừa mở trang: chỉ báo nếu có BUZZ vừa bấm trong 90 giây gần nhất, còn tin cũ đánh dấu đã biết
+        return Boolean(m.isBuzz && (nowTs - m.ts) <= 90000);
+      }
+      return true;
+    });
+
+    parsed.forEach(m => {
+      if (!m.isAdmin) this.seenDriverKeys.add(m.key);
+    });
+    this.saveSeenKeys(sid);
 
     this.messages = parsed.slice(-80);
-    if (isInitial) {
+    if (isInitial && newlyFromDriver.length === 0) {
       this.unreadCount = 0;
-      this.lastSeenTs = this.messages.length ? this.messages[this.messages.length - 1].ts : Date.now();
+      this.lastSeenTs = this.messages.length ? this.messages[this.messages.length - 1].ts : nowTs;
     } else if (newlyFromDriver.length) {
       if (!this.open) this.unreadCount += newlyFromDriver.length;
       const buzzMsgs = newlyFromDriver.filter(m => m.isBuzz);
       if (buzzMsgs.length) {
         const latestBuzz = buzzMsgs[buzzMsgs.length - 1];
-        AdminAlertSound.playDriverBuzzBell();
+        const voiceMsg = `${latestBuzz.sender} vừa bấm chuông gọi chỉ đạo! ${latestBuzz.text.replace(/^🔔\s*BUZZ!\s*/i, '')}`;
+        AdminAlertSound.playDriverBuzzBell(voiceMsg);
         showAdminBuzzBanner(latestBuzz);
-        if (typeof toast === 'function') toast(`🔔 BUZZ từ ${latestBuzz.sender}: ${latestBuzz.text.slice(0, 75)}`);
+        showAdminFloatToast(`🔔 BUZZ từ ${latestBuzz.sender}: ${latestBuzz.text.slice(0, 80)}`, true);
       } else {
         const last = newlyFromDriver[newlyFromDriver.length - 1];
-        if (typeof toast === 'function') toast(`💬 ${last.sender}: ${last.text.slice(0, 70)}`);
+        const voiceMsg = `Tin nhắn từ ${last.sender}: ${last.text}`;
+        AdminAlertSound.playDriverMsgChime(voiceMsg);
+        startAdminTitleBlink(`💬 ${last.sender}: ${last.text.slice(0, 28)}`);
+        showAdminFloatToast(`💬 ${last.sender}: ${last.text.slice(0, 85)}`, false);
       }
     }
     this.render();
@@ -23574,9 +23889,10 @@ function toggleAdminMessenger(forceOpen) {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => AdminMessengerDock.init());
+  document.addEventListener('DOMContentLoaded', () => { AdminMessengerDock.init(); AdminAlertSound.updateToggleUI(); });
 } else {
   AdminMessengerDock.init();
+  AdminAlertSound.updateToggleUI();
 }
 
 setInterval(() => {
