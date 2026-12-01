@@ -600,6 +600,34 @@ th.sortable-th.sort-active .sort-ico { opacity: 1; font-weight: 900; }
   box-shadow: 0 16px 40px rgba(0,0,0,0.35);
 }
 .modal-card.narrow { width: min(440px, 100%); }
+.modal-box {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(560px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.modal-body {
+  background: var(--card);
+  color: var(--ink);
+}
 .bay-matrix { border-collapse: collapse; margin: auto; }
 .bay-matrix td, .bay-matrix th {
   border: 1px solid var(--line);
@@ -3411,6 +3439,73 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   background: rgba(5, 150, 105, 0.09);
   border-color: var(--green);
 }
+
+/* Tự chạy chữ ngang trên nút khi nhãn dài hơn chiều rộng nút */
+.btn-mq-host {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  justify-content: flex-start !important;
+  max-width: 100%;
+  position: relative;
+}
+.btn-mq-inner {
+  display: inline-block;
+  padding-right: 18px;
+  will-change: transform;
+  animation: btnMarqueeX 7.5s linear infinite;
+}
+.btn-mq-host:hover .btn-mq-inner {
+  animation-play-state: paused;
+}
+@keyframes btnMarqueeX {
+  0%, 15%   { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--mq-shift, -40%)); }
+}
+
+/* Nút container thay thế bấm gọi trực tiếp trong Gọi hàng Đuổi */
+.chase-sub-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  white-space: normal;
+  min-width: 220px;
+}
+.chase-sub-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(5, 150, 105, 0.55);
+  background: rgba(5, 150, 105, 0.11);
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.chase-sub-btn:hover {
+  background: rgba(5, 150, 105, 0.22);
+}
+.chase-sub-btn:active {
+  transform: scale(0.98);
+}
+.chase-sub-btn.is-called {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #fff;
+}
+:root[data-theme="dark"] .chase-sub-btn {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+}
+:root[data-theme="dark"] .chase-sub-btn.is-called {
+  color: #fff;
+  background: #ea580c;
+}
 </style>
 </head>
 <body>
@@ -3559,9 +3654,6 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   <button class="ghost sm" id="btnAdvisoryAutoTick" style="min-height:26px;padding:3px 8px;white-space:nowrap;font-size:10.5px;" onclick="refreshAdvisoryCardsLive(true, true)" title="Các thẻ khuyến nghị tự động reload 01 phút/lần (Bấm để làm mới ngay)">
     🔄 1p
   </button>
-  <button class="ghost sm" id="btnOpenCalledTicker" style="min-height:26px;padding:3px 9px;white-space:nowrap;" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã bấm Gọi xe (lọc Chưa xếp / Đã xếp, Hủy gọi &amp; Copy)">
-    📞 Đã gọi <span id="calledCountBadgeTicker">0</span>
-  </button>
   <button class="ghost sm" style="min-height:26px;padding:3px 9px;white-space:nowrap;" onclick="openHistoryInboxModal('audit')" title="Xem lịch sử thao tác & bàn giao ca trước">
     📜 Nhật ký ca
   </button>
@@ -3579,11 +3671,11 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div class="zone-intro-sub">Gọn 3 thẻ: <b>(1) Bất ổn &amp; Nhu cầu theo Hầm</b> · <b>(2) Tổng hợp Khu vực &amp; Loại hàng</b> · <b>(3) Mô phỏng Tàu</b>. Độ nghiêng chạy trên dòng thông báo tóm tắt.</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ">▲ Thu gọn thẻ</button>
+        <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ">▲ Thu gọn</button>
         <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
-        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi hàng</button>
+        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi</button>
         <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
-        <button class="sm" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Độ nghiêng</button>
+        <button class="sm" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Nghiêng</button>
       </div>
     </div>
 
@@ -3656,8 +3748,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <span class="badge red" id="railCrossingAlertBadge" style="display:none;">⚠️ Chéo ray cẩu!</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button class="sm" onclick="openAttitudeQuickModal()" title="Báo nhanh độ nghiêng mạn / Mũi - Lái">⚖️ Độ nghiêng</button>
-          <button class="sm" onclick="switchTab('tab-setup', 'cranes')" title="Mở khu Cài đặt để chỉnh Cẩu, hướng mạn hoặc chia lại hầm">⚙️ Chỉnh Cẩu / Mạn</button>
+          <button class="sm" onclick="openAttitudeQuickModal()" title="Báo nhanh độ nghiêng mạn / Mũi - Lái">⚖️ Nghiêng</button>
+          <button class="sm" onclick="switchTab('tab-setup', 'cranes')" title="Mở khu Cài đặt để chỉnh Cẩu, hướng mạn hoặc chia lại hầm">⚙️ Cẩu / Mạn</button>
           <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-ship-rail', this)">▲ Thu lại</button>
         </div>
       </div>
@@ -3986,9 +4078,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
               📢 Nhắn Messenger xe
             </label>
             <button type="button" class="btn-bulk-call-now" id="btnBulkCallFiltered" onclick="bulkCallFilteredContainers()" disabled>
-              📞 Gọi các cont đã lọc (0)
+              📞 Gọi (0)
             </button>
-            <button type="button" class="sm" onclick="copyFilteredCallableList()" title="Sao chép danh sách các cont đang lọc">📋 Copy DS</button>
+            <button type="button" class="sm" onclick="copyFilteredCallableList()" title="Sao chép danh sách các cont đang lọc">📋 Copy</button>
             <button type="button" class="sm primary" onclick="toggleAdminMessenger(true)" title="Mở khung Messenger nhắn riêng cho các xe vận chuyển">💬 Nhắn Xe</button>
           </div>
 
@@ -4418,7 +4510,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
 <!-- MODAL CHỈNH NHANH ĐỘ NGHIÊNG MẠN / MŨI-LÁI (MỞ TỪ DÒNG THÔNG BÁO CHẠY TÓM TẮT) -->
 <div class="modal-shade" id="attitudeQuickModal" onclick="if(event.target===this) closeModal('attitudeQuickModal')">
-  <div class="modal-box" style="max-width:540px;">
+  <div class="modal-card" style="width:min(540px, 100%);padding:0;overflow:hidden;">
     <div class="modal-head">
       <h3>⚖️ Trạng thái Độ nghiêng Mạn &amp; Mũi / Lái</h3>
       <button type="button" class="sm" onclick="closeModal('attitudeQuickModal')">✕</button>
@@ -4450,7 +4542,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
 <!-- MODAL CHI TIẾT CONTAINER CẦN CHO TỪNG HẦM + NÚT GỌI XE TRỰC TIẾP -->
 <div class="modal-shade" id="holdNeedDetailModal" onclick="if(event.target===this) closeModal('holdNeedDetailModal')">
-  <div class="modal-box" style="max-width:860px;">
+  <div class="modal-card" style="width:min(860px, 100%);padding:0;overflow:hidden;">
     <div class="modal-head">
       <h3 id="holdNeedDetailTitle">📦 Chi tiết Container cần cho Hầm</h3>
       <button type="button" class="sm" onclick="closeModal('holdNeedDetailModal')">✕</button>
@@ -11843,6 +11935,7 @@ function switchTab(tabId, subKey = null, opts = {}) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   if (!opts.skipSave) ScreenStateManager.save(true);
+  if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
 }
 
 function switchDetailSub(subKey = 'ALL', skipSave = false) {
@@ -14895,11 +14988,20 @@ function renderRollingChaseByHold() {
                 <td>${missing.pod} · ${missing.size}</td>
                 <td><b>${missing.weight.toFixed(2)}T</b></td>
                 <td>
-                  ${substitutes.map(s => `
-                    <span class="badge green" style="margin-right:4px;">
-                      ${s.cntr} (${s.weight.toFixed(1)}T, Δ${s.weightDiff.toFixed(1)}T · ${s.isOffDock ? s.transferPort : 'TV'}${s.plannedPos ? ' · Đảo ' + s.plannedPos : ''})
-                    </span>
-                  `).join('') || '<span style="color:var(--muted)">Chờ mở B hoặc chưa có cont thay phù hợp</span>'}
+                  <div class="chase-sub-wrap">
+                    ${substitutes.map(s => {
+                      const isCalled = state.calledContainers.has(s.cntr);
+                      const safeSub = String(s.cntr || '').replace(/'/g, "\'");
+                      const safePos = String(missing.plannedPos || '').replace(/'/g, "\'");
+                      const safeMiss = String(missing.cntr || '').replace(/'/g, "\'");
+                      return `
+                        <button type="button" class="chase-sub-btn ${isCalled ? 'is-called' : ''}"
+                          onclick="callChaseSubstituteContainer('${safeSub}', ${g.hold}, '${safePos}', '${safeMiss}')"
+                          title="${isCalled ? 'Bấm để hủy lệnh gọi cont này' : 'Bấm để phát lệnh gọi ngay cont thay thế này xuống lái xe'}">
+                          ${isCalled ? '✓ Đã gọi' : '📞'} ${s.cntr} (${s.weight.toFixed(1)}T, Δ${s.weightDiff.toFixed(1)}T · ${s.isOffDock ? s.transferPort : 'TV'}${s.plannedPos ? ' · Đảo ' + s.plannedPos : ''})
+                        </button>`;
+                    }).join('') || '<span style="color:var(--muted)">Chờ mở B hoặc chưa có cont thay phù hợp</span>'}
+                  </div>
                 </td>
               </tr>
             `).join('')}
@@ -14908,6 +15010,28 @@ function renderRollingChaseByHold() {
       </div>
     </div>
   `).join('') || '<div style="color:var(--muted);padding:8px;">Không có vị trí dự kiến nào bị khuyết trong hầm đã chọn.</div>';
+  if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
+}
+
+async function callChaseSubstituteContainer(subCntr, holdNo, targetPos, missingCntr) {
+  const cleanCntr = String(subCntr || '').trim().toUpperCase();
+  if (!cleanCntr) return;
+
+  if (state.calledContainers.has(cleanCntr)) {
+    if (!confirm(`Container thay thế ${cleanCntr} đang ở trạng thái Đã gọi. Bạn muốn HỦY lệnh gọi cont này?`)) return;
+    await unmarkContainerCalled(cleanCntr);
+    renderRollingChaseByHold();
+    if (typeof toast === 'function') toast(`↩️ Đã hủy lệnh gọi cont ${cleanCntr}`);
+    return;
+  }
+
+  const ownerCrane = (state.cranes || []).find(c => c && c.active !== false && Array.isArray(c.holds) && c.holds.includes(Number(holdNo)));
+  const craneId = ownerCrane ? ownerCrane.id : `H${String(holdNo).padStart(2, '0')}_CHASE`;
+  await markContainerCalled(cleanCntr, craneId, targetPos || '');
+  renderRollingChaseByHold();
+  if (typeof toast === 'function') {
+    toast(`📞 Đã phát lệnh gọi cont thay thế ${cleanCntr} cho ${craneId} (thay ${missingCntr} tại ${targetPos || 'hầm ' + holdNo})`);
+  }
 }
 
 function openBayPopup(bay) {
@@ -16137,15 +16261,27 @@ function renderCallableCargoSummary(poolArg) {
   });
   const specEl = document.getElementById('callableSpecCount');
   if (specEl) specEl.textContent = `${specialTotal} đặc biệt`;
+  const activeTypes = typeDefs.filter(td => (typeCounts[td.id] || 0) > 0);
   const tWrap = document.getElementById('callableByType');
   if (tWrap) {
-    tWrap.innerHTML = typeDefs.map(td => {
-      const cnt = typeCounts[td.id] || 0;
-      return `
-        <span class="callable-chip ${td.cls}" style="${cnt === 0 ? 'opacity:0.45;' : ''}" onclick="openCallableCargoModal('TYPE', '${td.id}')">
-          <span>${td.label}</span><span class="cc-cnt">${cnt}</span>
-        </span>`;
-    }).join('');
+    tWrap.innerHTML = activeTypes.length
+      ? activeTypes.map(td => {
+          const cnt = typeCounts[td.id] || 0;
+          return `
+            <span class="callable-chip ${td.cls}" onclick="openCallableCargoModal('TYPE', '${td.id}')">
+              <span>${td.label}</span><span class="cc-cnt">${cnt}</span>
+            </span>`;
+        }).join('')
+      : '<span style="font-size:11px;color:var(--muted);">Chưa có cont</span>';
+  }
+
+  // Đồng bộ bộ lọc Loại hàng bên dưới chỉ giữ các loại thực tế đang có ở trên
+  const typeSel = document.getElementById('filterCallableType');
+  if (typeSel) {
+    const prevType = typeSel.value || 'ALL';
+    typeSel.innerHTML = `<option value="ALL">🏷️ Tất cả Loại (${activeTypes.length})</option>` +
+      activeTypes.map(td => `<option value="${td.id}">${td.label} (${typeCounts[td.id]})</option>`).join('');
+    typeSel.value = (prevType === 'ALL' || (typeCounts[prevType] || 0) > 0) ? prevType : 'ALL';
   }
 
   // Đồng bộ danh sách Cảng (POD) vào dropdown bộ lọc kết hợp Cảng + Dải tấn
@@ -16343,20 +16479,28 @@ function renderCallableQuickChips(baseList) {
   const cntType = (t) => baseList.filter(c => classifyCargoTypes(c).includes(t)).length;
 
   const chips = [
-    { kind: 'CALL', val: 'UNCALLED', label: `⏳ Chưa gọi (${cntUncalled})`, act: cVal === 'UNCALLED' },
-    { kind: 'SIZE', val: '20', label: `20' (${cnt20})`, act: sVal === '20' },
-    { kind: 'SIZE', val: '40', label: `40' (${cnt40})`, act: sVal === '40' },
-    { kind: 'TYPE', val: 'GP', label: `📦 GP (${cntType('GP')})`, act: tVal === 'GP' },
-    { kind: 'TYPE', val: 'RF', label: `❄️ RF (${cntType('RF')})`, act: tVal === 'RF' },
-    { kind: 'TYPE', val: 'DG', label: `☣️ DG (${cntType('DG')})`, act: tVal === 'DG' },
-    { kind: 'TYPE', val: 'OOG', label: `📐 OOG (${cntType('OOG')})`, act: tVal === 'OOG' },
-    { kind: 'TYPE', val: 'OT', label: `🔓 OT (${cntType('OT')})`, act: tVal === 'OT' },
-    { kind: 'TYPE', val: 'FR', label: `🧱 FR (${cntType('FR')})`, act: tVal === 'FR' },
-    { kind: 'YARD', val: 'TV', label: `📍 Nội bộ TV`, act: yVal === 'TV' },
-    { kind: 'YARD', val: 'OFF_DOCK', label: `🚚 Bãi ngoài`, act: yVal === 'OFF_DOCK' }
+    { kind: 'CALL', val: 'UNCALLED', label: `⏳ Chưa gọi (${cntUncalled})`, act: cVal === 'UNCALLED' }
   ];
-  host.innerHTML = `<span style="font-size:11px;font-weight:850;color:var(--muted);">Bấm lọc nhanh:</span>` +
+  if (cnt20 > 0) chips.push({ kind: 'SIZE', val: '20', label: `20' (${cnt20})`, act: sVal === '20' });
+  if (cnt40 > 0) chips.push({ kind: 'SIZE', val: '40', label: `40' (${cnt40})`, act: sVal === '40' });
+
+  const typeChipDefs = [
+    { val: 'GP', icon: '📦' }, { val: 'RF', icon: '❄️' }, { val: 'DG', icon: '☣️' },
+    { val: 'OOG', icon: '📐' }, { val: 'OT', icon: '🔓' }, { val: 'FR', icon: '🧱' }
+  ];
+  typeChipDefs.forEach(td => {
+    const n = cntType(td.val);
+    if (n > 0) chips.push({ kind: 'TYPE', val: td.val, label: `${td.icon} ${td.val} (${n})`, act: tVal === td.val });
+  });
+
+  chips.push(
+    { kind: 'YARD', val: 'TV', label: `📍 TV`, act: yVal === 'TV' },
+    { kind: 'YARD', val: 'OFF_DOCK', label: `🚚 Ngoài`, act: yVal === 'OFF_DOCK' }
+  );
+
+  host.innerHTML = `<span style="font-size:11px;font-weight:850;color:var(--muted);">Lọc nhanh:</span>` +
     chips.map(ch => `<button type="button" class="cq-chip ${ch.act ? 'active' : ''}" onclick="toggleCallableQuickChip('${ch.kind}','${ch.val}')">${ch.label}</button>`).join('');
+  if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
 }
 
 function onCallableCraneFilterChange(craneId) {
@@ -16422,14 +16566,15 @@ function updateBulkCallButtonState() {
 
   if (selectedReady.length > 0) {
     btn.disabled = false;
-    btn.textContent = `📞 Bắn gọi ${selectedReady.length} cont đã chọn`;
+    btn.textContent = `📞 Gọi ${selectedReady.length} cont`;
   } else if (callableVisible.length > 0) {
     btn.disabled = false;
-    btn.textContent = `📞 Gọi tất cả ${callableVisible.length} cont đã lọc`;
+    btn.textContent = `📞 Gọi ${callableVisible.length} cont`;
   } else {
     btn.disabled = true;
-    btn.textContent = `📞 Gọi các cont đã lọc (0)`;
+    btn.textContent = `📞 Gọi (0)`;
   }
+  if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
 }
 
 async function bulkCallFilteredContainers() {
@@ -18643,6 +18788,7 @@ function renderOpsCockpitAndTicker(pool) {
 
 
 function openAttitudeQuickModal() {
+  if (typeof renderVesselAttitudeUI === 'function') renderVesselAttitudeUI();
   const modal = document.getElementById('attitudeQuickModal');
   if (modal) modal.classList.add('open');
 }
@@ -19408,7 +19554,7 @@ function addYardFromWizard() {
   renderWizardYardsAndPeak();
 }
 
-  async function finishVesselSetupWizard() {
+async function finishVesselSetupWizard() {
   if (!(await AdminPinGuard.requireFreshPin('lưu cấu hình thiết lập tàu 5 bước'))) return;
   state.setupCompleted = true;
   persistLocalOffDockCfg();
@@ -19934,6 +20080,7 @@ function renderAll() {
   if (document.getElementById('bayDemandSummaryModal')?.classList.contains('open')) {
     renderBayDemandSummaryModal();
   }
+  if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
 }
 
 setInterval(async () => {
@@ -24027,14 +24174,16 @@ const AdminMessenger = {
       if (error) throw error;
       const rows = data || [];
       const msgRows = [];
+      const nextCalled = new Set();
+      const nextDetails = {};
       rows.forEach(r => {
         const k = String(r?.container_no || '').trim().toUpperCase();
         if (!k) return;
         if (k.startsWith('MSG_')) {
           msgRows.push(r);
         } else {
-          state.calledContainers.add(k);
-          state.calledDetails[k] = {
+          nextCalled.add(k);
+          nextDetails[k] = {
             craneId: r.crane_id || '',
             targetSlot: r.target_slot || '',
             calledAt: r.created_at || '',
@@ -24042,6 +24191,9 @@ const AdminMessenger = {
           };
         }
       });
+      state.calledContainers = nextCalled;
+      state.calledDetails = nextDetails;
+      if (typeof updateCalledContainersBadges === 'function') updateCalledContainersBadges();
       this.ingestRows(msgRows, false);
       if (showFeedback && typeof toast === 'function') toast('✓ Đã đồng bộ tin nhắn Messenger!');
     } catch (e) {}
@@ -24181,11 +24333,42 @@ const AdminMessenger = {
   async deleteMessage(msgKey) {
     const sid = state?.sessionId || '';
     if (!sid || !msgKey) return;
+    const target = this.messages.find(m => m.key === msgKey);
+    const cntrs = target ? this.extractCntrsFromText(target.text) : [];
+    const shouldCancelCalls = Boolean(target && cntrs.length > 0 && (target.isUrgent || target.isAdmin));
+
+    if (shouldCancelCalls) {
+      const ok = confirm(`Xóa tin nhắn gọi việc này và HỦY luôn lệnh gọi của ${cntrs.length} container:\n${cntrs.join(', ')}?`);
+      if (!ok) return;
+    }
+
     this.messages = this.messages.filter(m => m.key !== msgKey);
     this.render();
+
+    if (shouldCancelCalls) {
+      cntrs.forEach(cNo => {
+        state.calledContainers.delete(cNo);
+        delete state.calledDetails[cNo];
+      });
+      if (typeof ShiftHistoryManager !== 'undefined') {
+        ShiftHistoryManager.logAction('HỦY GỌI KHẨN', `Xóa tin chat & hủy lệnh gọi ${cntrs.length} cont`, cntrs.join(', '));
+      }
+      if (typeof updateCalledContainersBadges === 'function') updateCalledContainersBadges();
+      if (typeof renderDispatchRecommendations === 'function') renderDispatchRecommendations();
+      if (typeof renderCallableFilteredTable === 'function') renderCallableFilteredTable();
+      if (typeof renderRollingChaseByHold === 'function') renderRollingChaseByHold();
+      if (document.getElementById('hold3DModal')?.classList.contains('open')) renderHold3DViews(true);
+    }
+
     try {
       await sb.from('dispatch_logs').delete().eq('session_id', sid).eq('container_no', msgKey);
-    } catch (e) {}
+      if (shouldCancelCalls) {
+        await sb.from('dispatch_logs').delete().eq('session_id', sid).in('container_no', cntrs);
+        if (typeof toast === 'function') toast(`🗑️ Đã xóa tin nhắn & hủy lệnh gọi ${cntrs.length} container!`);
+      }
+    } catch (e) {
+      if (typeof toast === 'function') toast('❌ Lỗi hủy lệnh trên Cloud: ' + (e.message || e));
+    }
   },
 
   render(scrollToBottom = false) {
@@ -24233,7 +24416,11 @@ const AdminMessenger = {
             <span style="display:inline-flex;align-items:center;gap:5px;">
               <span>${fmtT(m.createdAt)}</span>
               ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.repushMessage('${safeKey}')" style="border:1px solid var(--cyan);background:rgba(2,132,199,0.1);padding:0 5px;min-height:19px;border-radius:6px;font-size:10.5px;color:var(--cyan);font-weight:900;cursor:pointer;" title="Reload push tiếp lệnh khẩn này xuống xe">🔁 Push tiếp</button>` : ''}
-              ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.deleteMessage('${safeKey}')" style="border:0;background:transparent;padding:0 2px;min-height:18px;font-size:11px;color:var(--muted);cursor:pointer;" title="Thu hồi tin nhắn">✕</button>` : ''}
+              ${m.isAdmin ? (() => {
+                const hasCallCntrs = this.extractCntrsFromText(m.text).length > 0;
+                const isCancelStyle = Boolean(m.isUrgent || hasCallCntrs);
+                return `<button type="button" onclick="AdminMessenger.deleteMessage('${safeKey}')" style="border:${isCancelStyle ? '1px solid rgba(220,38,38,0.45)' : '0'};background:${isCancelStyle ? 'rgba(220,38,38,0.08)' : 'transparent'};padding:${isCancelStyle ? '0 5px' : '0 2px'};border-radius:6px;min-height:19px;font-size:10.5px;color:${isCancelStyle ? 'var(--red)' : 'var(--muted)'};font-weight:800;cursor:pointer;" title="${hasCallCntrs ? 'Xóa tin nhắn và hủy luôn lệnh gọi container' : 'Thu hồi tin nhắn'}">${hasCallCntrs ? '🗑️ Hủy gọi' : '✕'}</button>`;
+              })() : ''}
             </span>
           </div>
           <div class="msg-text">${this.escapeHtml(m.text)}</div>
@@ -24427,6 +24614,34 @@ setInterval(() => {
     AdminMessenger.render(false);
   }
 }, 15000);
+
+let _btnMqTimer = null;
+function scheduleButtonMarqueeScan() {
+  clearTimeout(_btnMqTimer);
+  _btnMqTimer = setTimeout(() => {
+    const sel = '.zone-intro button, .panel-head button, .callable-bulk-bar button, .cq-chip, .chase-sub-btn';
+    document.querySelectorAll(sel).forEach(btn => {
+      if (btn.querySelector('span[id], input')) return;
+      const existing = btn.querySelector('.btn-mq-inner');
+      const rawText = existing ? existing.textContent : btn.textContent;
+      if (existing) {
+        btn.classList.remove('btn-mq-host');
+        btn.textContent = rawText;
+      }
+      const overflow = btn.scrollWidth - btn.clientWidth;
+      if (overflow > 4 && btn.clientWidth > 20) {
+        btn.classList.add('btn-mq-host');
+        btn.innerHTML = `<span class="btn-mq-inner" style="--mq-shift:-${overflow + 14}px;">${rawText}</span>`;
+      }
+    });
+  }, 120);
+}
+window.addEventListener('resize', scheduleButtonMarqueeScan);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', scheduleButtonMarqueeScan);
+} else {
+  scheduleButtonMarqueeScan();
+}
 </script>
 
 </body>
