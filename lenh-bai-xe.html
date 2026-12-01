@@ -1949,7 +1949,7 @@ select, input {
   z-index: 155;
   max-width: 980px;
   margin: auto;
-  max-height: 82dvh;
+  max-height: min(88dvh, calc(100dvh - 44px));
   background: var(--card);
   border-top: 3px solid var(--cyan);
   border-radius: 18px 18px 0 0;
@@ -1967,9 +1967,10 @@ select, input {
   to { transform: translateY(0); opacity: 1; }
 }
 .dm-drawer-head {
+  flex-shrink: 0;
   background: linear-gradient(100deg, var(--navy), var(--navy2));
   color: #fff;
-  padding: 10px 12px;
+  padding: 9px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1985,20 +1986,21 @@ select, input {
   min-width: 0;
 }
 .dm-subbar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
-  padding: 7px 10px;
+  padding: 6px 10px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   font-size: 12px;
   font-weight: 800;
 }
 .dm-list {
-  flex: 1;
-  min-height: 180px;
+  flex: 1 1 auto;
+  min-height: 92px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 10px;
@@ -2064,44 +2066,56 @@ select, input {
   white-space: pre-wrap;
 }
 .dm-quick-replies {
+  flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  padding: 7px 10px 4px;
+  padding: 8px 10px 6px;
   background: var(--card);
   border-top: 1.5px solid var(--line);
+  overflow: visible;
 }
-.dm-quick-replies::-webkit-scrollbar { display: none; }
 .dm-quick-replies button {
   min-height: 34px;
-  padding: 4px 11px;
+  padding: 4px 10px;
   font-size: 12.5px;
+  font-weight: 850;
+  line-height: 1.2;
   border-radius: 999px;
   white-space: nowrap;
-  flex-shrink: 0;
-  background: var(--bg);
+  background: var(--tint);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: var(--ink);
+}
+.dm-quick-replies button:active {
+  background: var(--cyan);
+  color: #fff;
 }
 .dm-compose {
+  flex-shrink: 0;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
-  padding: 7px 10px calc(9px + env(safe-area-inset-bottom));
+  padding: 6px 10px calc(10px + env(safe-area-inset-bottom));
   background: var(--card);
+  border-top: 1px dashed var(--line);
 }
 .dm-compose input {
-  flex: 1;
-  min-height: 44px;
-  font-size: 14.5px;
-  padding: 6px 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  font-size: 14px;
+  padding: 6px 10px;
   border-radius: 11px;
 }
 .dm-compose button {
-  min-height: 44px;
-  padding: 6px 15px;
-  font-size: 14.5px;
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: 6px 11px;
+  font-size: 13.5px;
   border-radius: 11px;
+  white-space: nowrap;
 }
 
 .truck-claim-banner {
