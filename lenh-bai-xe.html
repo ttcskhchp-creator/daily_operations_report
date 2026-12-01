@@ -2249,6 +2249,243 @@ select, input {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Regular-job voice button & 15-30m gradual fade back to normal white */
+.btn-top-regular {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #e2e8f0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-top-regular.on {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border-color: #7dd3fc;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+}
+.btn-duty-regular {
+  grid-column: 1 / -1;
+  min-height: 36px;
+  font-size: 12.5px;
+  border-radius: 9px;
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.btn-duty-regular.on {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border-color: #38bdf8;
+  color: #fff;
+}
+.job-card.is-regular-speak {
+  border: 3px solid #0284c7 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28), 0 6px 18px rgba(2, 132, 199, 0.22) !important;
+}
+.speaking-now-ribbon.regular-ribbon {
+  background: linear-gradient(90deg, #0369a1, #0284c7);
+}
+
+/* Gradual 15-30 min fade from urgent red/orange back to normal white card */
+.job-card.state-called-fading {
+  border: 2.5px solid rgba(249, 115, 22, calc(0.2 + 0.8 * var(--urg-fade, 0.5)));
+  background: linear-gradient(180deg, rgba(249, 115, 22, calc(0.14 * var(--urg-fade, 0.5))) 0%, var(--card) 45%);
+  box-shadow: 0 3px 14px rgba(239, 68, 68, calc(0.26 * var(--urg-fade, 0.5)));
+  transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+}
+.status-pill.fading {
+  background: rgba(234, 88, 12, calc(0.14 + 0.72 * var(--urg-fade, 0.5)));
+  color: #fff;
+}
+.status-pill.normal-aged {
+  background: var(--tint);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+/* Chat box & urgent bubbles fade back to bright white after 15-30m */
+.bottom-bar {
+  background: #ffffff;
+  transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+}
+:root[data-theme="dark"] .bottom-bar {
+  background: var(--card);
+}
+.bottom-bar.has-urgent-msg {
+  border-top: 3px solid rgba(239, 68, 68, calc(0.25 + 0.75 * var(--urg-fade, 1)));
+  background: linear-gradient(180deg, rgba(220, 38, 38, calc(0.14 * var(--urg-fade, 1))), #ffffff);
+}
+:root[data-theme="dark"] .bottom-bar.has-urgent-msg {
+  background: linear-gradient(180deg, rgba(220, 38, 38, calc(0.18 * var(--urg-fade, 1))), var(--card));
+}
+.bottom-bar.has-urgent-msg .driver-msg-bar-btn {
+  background: linear-gradient(95deg,
+    rgba(220, 38, 38, calc(0.14 + 0.86 * var(--urg-fade, 1))),
+    rgba(234, 88, 12, calc(0.10 + 0.90 * var(--urg-fade, 1)))
+  );
+  border-color: rgba(239, 68, 68, calc(0.35 + 0.65 * var(--urg-fade, 1)));
+  color: #fff;
+}
+.bottom-bar.has-urgent-msg.is-fading-low .driver-msg-bar-btn {
+  color: var(--ink);
+}
+.dm-list {
+  background: #ffffff;
+}
+:root[data-theme="dark"] .dm-list {
+  background: var(--bg);
+}
+.dm-bubble {
+  background: #ffffff;
+}
+:root[data-theme="dark"] .dm-bubble {
+  background: var(--card);
+}
+.dm-bubble.from-admin.is-urgent {
+  border-color: rgba(239, 68, 68, calc(0.25 + 0.75 * var(--urg-fade, 1)));
+  background: rgba(220, 38, 38, calc(0.13 * var(--urg-fade, 1)));
+  transition: background 0.8s ease, border-color 0.8s ease;
+}
+.dm-bubble.from-driver-buzz {
+  align-self: flex-end;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+.btn-driver-buzz {
+  background: linear-gradient(135deg, #dc2626, #f59e0b) !important;
+  border-color: #fde047 !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.34);
+}
+
+/* Weight band pills & chips */
+.hfp.weight {
+  background: #34d399;
+  color: #06101e;
+}
+.chip.weight-chip.active {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #fff;
+}
+:root[data-theme="dark"] .chip.weight-chip.active {
+  background: #2dd4bf;
+  border-color: #2dd4bf;
+  color: #042f2e;
+}
+.startup-choice-btn.wt-btn.active {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #fff;
+}
+:root[data-theme="dark"] .startup-choice-btn.wt-btn.active {
+  background: #2dd4bf;
+  border-color: #2dd4bf;
+  color: #042f2e;
+}
+
+/* Clickable urgent container jump rows inside Driver Messenger */
+.dm-cntr-jump-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 7px;
+}
+.dm-cntr-jump-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid #dc2626;
+  background: #ffffff;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.16);
+}
+:root[data-theme="dark"] .dm-cntr-jump-btn {
+  background: #0f2035;
+}
+.dm-cntr-jump-btn:active {
+  transform: scale(0.98);
+  background: rgba(254, 226, 226, 0.75);
+}
+.dm-cntr-jump-btn.is-taken {
+  border-color: var(--line);
+  box-shadow: none;
+  opacity: 0.85;
+}
+.dm-cj-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dm-cj-cntr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 900;
+  color: #dc2626;
+  letter-spacing: 0.4px;
+}
+:root[data-theme="dark"] .dm-cj-cntr {
+  color: #fca5a5;
+}
+.dm-cj-cntr .c4 {
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 2px;
+}
+.dm-cj-cta {
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  white-space: nowrap;
+}
+.dm-cntr-jump-btn.is-taken .dm-cj-cta {
+  background: var(--tint);
+  color: var(--ink);
+}
+.dm-cj-detail {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+/* Highlight target container jumped from chat */
+.job-card.is-chat-jump-target {
+  border: 3.5px solid #fde047 !important;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.45), 0 10px 28px rgba(220, 38, 38, 0.4) !important;
+  z-index: 8;
+}
+.chat-jump-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: linear-gradient(90deg, #b91c1c, #ea580c);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 900;
+  margin-bottom: 7px;
+}
 </style>
 </head>
 <body>
@@ -2264,6 +2501,7 @@ select, input {
       </button>
       <button type="button" id="btnTopPlate" class="btn-top-plate unset" onclick="openDriverStartupModal(false)" title="Chạm để đổi Tàu hoặc Số xe của bạn">🚛 Chọn xe</button>
       <button type="button" id="btnTopReceive" class="btn-top-receive" onclick="toggleReceiveQuick()">🔔 Nhận lệnh</button>
+      <button type="button" id="btnTopRegularVoice" class="btn-top-regular" onclick="toggleReadRegularJobs()" title="Bật / Tắt đọc giọng các Job công việc thường (tốc độ vừa rõ ràng, giọng khác lệnh khẩn)">🗣️ Job thường</button>
       <button type="button" id="btnToggleDrawer" class="btn-top-drawer" onclick="toggleFilterDrawer()">▼ Lọc</button>
     </div>
     <nav class="view-tabs">
@@ -2311,6 +2549,7 @@ select, input {
       <div class="duty-btn-grid">
         <button type="button" id="btnDutyReceive" class="btn-duty-receive" onclick="activateReceiveMode()">🔔 Nhận lệnh</button>
         <button type="button" id="btnDutyRest" class="btn-duty-rest on" onclick="activateRestMode()">☕ Nghỉ ngơi</button>
+        <button type="button" id="btnDutyRegularVoice" class="btn-duty-regular" onclick="toggleReadRegularJobs()">🗣️ Đọc Job công việc thường: TẮT (Giọng khác lệnh khẩn)</button>
       </div>
       <div class="duty-status-line">
         <div class="duty-status-text">
@@ -2331,6 +2570,10 @@ select, input {
       <div class="filter-row" id="sizeFilterRow">
         <span class="filter-lbl">📦 Cỡ cont:</span>
         <div class="chip-strip" id="sizeFilterChips"></div>
+      </div>
+      <div class="filter-row" id="weightFilterRow">
+        <span class="filter-lbl">⚖️ Dải tấn:</span>
+        <div class="chip-strip" id="weightFilterChips"></div>
       </div>
       <div class="filter-row" id="rtgBlockFilterRow">
         <span class="filter-lbl">📍 Khu bãi:</span>
@@ -2403,10 +2646,11 @@ select, input {
 <div class="driver-msg-backdrop" id="driverMsgBackdrop" onclick="toggleDriverMessenger(false)"></div>
 <section class="driver-msg-drawer" id="driverMsgDrawer" aria-label="Messenger giao tiếp Chỉ đạo và Xe">
   <div class="dm-drawer-head">
-    <h3>💬 Messenger Chỉ đạo ↔ Xe vận chuyển</h3>
-    <div style="display:flex;gap:6px;align-items:center;">
+    <h3>💬 Messenger Chỉ đạo ↔ Xe</h3>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <button type="button" class="sm btn-driver-buzz" onclick="DriverMessenger.sendBuzz()" title="Rung chuông &amp; báo khẩn lên màn hình Chỉ đạo nếu chưa thấy phản hồi">🔔 BUZZ Chỉ đạo</button>
       <button type="button" class="sm" onclick="syncDispatchLogs(false);showToast('✓ Đã tải lại tin nhắn!')" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">🔄</button>
-      <button type="button" class="sm" onclick="toggleDriverMessenger(false)" style="background:#fff;color:#0b3a78;border-color:#fff;">✕ Đóng</button>
+      <button type="button" class="sm" onclick="toggleDriverMessenger(false)" style="background:#fff;color:#0b3a78;border-color:#fff;">✕</button>
     </div>
   </div>
   <div class="dm-subbar">
@@ -2428,6 +2672,7 @@ select, input {
   </div>
   <div class="dm-compose">
     <input id="driverMsgInput" type="text" maxlength="280" placeholder="Nhắn báo lại Chỉ đạo &amp; đội xe..." onkeydown="if(event.key==='Enter') DriverMessenger.sendFromInput()">
+    <button type="button" class="btn-driver-buzz" id="btnDriverMsgBuzz" onclick="DriverMessenger.sendBuzz()" title="Rung chuông báo Chỉ đạo phản hồi ngay">🔔 BUZZ</button>
     <button type="button" class="primary" id="btnDriverMsgSend" onclick="DriverMessenger.sendFromInput()">Gửi ➤</button>
   </div>
 </section>
@@ -2494,6 +2739,8 @@ select, input {
       <div class="startup-choice-grid" id="startupCraneChips"></div>
       <div style="font-size:11.5px;font-weight:850;color:var(--muted);margin:9px 0 3px;">📦 Chọn Cỡ Container xe bạn chạy:</div>
       <div class="startup-choice-grid" id="startupSizeChips"></div>
+      <div style="font-size:11.5px;font-weight:850;color:var(--muted);margin:9px 0 3px;">⚖️ Lọc dải trọng lượng (tấn):</div>
+      <div class="startup-choice-grid" id="startupWeightChips"></div>
     </div>
 
     <!-- BƯỚC 4: HƯỚNG DẪN NHANH & XÁC NHẬN -->
@@ -2507,6 +2754,10 @@ select, input {
         <li><b>⚡ Chọn Job 1 chạm &amp; Thu gọn:</b> Xem lệnh ở tab <b>🔔 Gọi</b> hoặc <b>📋 Job xuất tàu</b>, bấm 1 lần là nhận ngay bằng số xe của bạn. Thẻ nào dài có thể bấm <b>▲ Thu</b> để thu gọn.</li>
         <li><b>💬 Báo Chỉ đạo &amp; xem Hàng nhập:</b> Khi chưa có cont xuất, app hiện <b>Tình hình Hàng nhập</b> (có thể thu gọn); dùng thanh <b>Messenger</b> dưới chân trang để nhắn nhanh cho Chỉ đạo.</li>
       </ol>
+      <label class="startup-ack-box" id="startupRegularVoiceBox" style="margin-bottom:7px;">
+        <input type="checkbox" id="chkStartupRegularVoice" onchange="setReadRegularJobs(this.checked, { silentToast: true })">
+        <span>🗣️ <b>Bật đọc cả Job công việc thường</b> (tốc độ vừa rõ ràng, giọng khác lệnh khẩn — dùng khi đang lái xe chỉ nghe không bấm máy).</span>
+      </label>
       <label class="startup-ack-box" id="startupAckBox">
         <input type="checkbox" id="chkStartupGuideAck" onchange="onStartupGuideAckChange(this.checked)">
         <span>Tôi đã chọn đúng Tàu, Số xe, Thiết bị, Cỡ cont và đã rõ hướng dẫn sử dụng.</span>
@@ -2626,11 +2877,13 @@ const DriverSessionVault = {
       myTruckNo: appState.myTruckNo || '',
       selectedCranes: Array.from(appState.selectedCranes || []),
       selectedSize: appState.selectedSize || 'ALL',
+      selectedWeightBand: appState.selectedWeightBand || 'ALL',
       selectedBlocks: Array.from(appState.selectedBlocks || []),
       guideAcked: Boolean(appState.startupGuideAcked),
       viewTab: appState.viewTab || 'CALLED',
       scrollY: Math.max(0, Math.round(window.scrollY || 0)),
       alertsArmed: Boolean(appState.alertsArmed),
+      readRegularJobs: Boolean(appState.readRegularJobs),
       collapsedImportBoard: Boolean(appState.collapsedImportBoard),
       collapsedImportCranes: Array.from(appState.collapsedImportCranes || []),
       collapsedJobCards: Array.from(appState.collapsedJobCards || []),
@@ -2653,10 +2906,12 @@ const DriverSessionVault = {
     cur.myTruckNo = appState.myTruckNo || cur.myTruckNo || '';
     cur.selectedCranes = Array.from(appState.selectedCranes || []);
     cur.selectedSize = appState.selectedSize || 'ALL';
+    cur.selectedWeightBand = appState.selectedWeightBand || 'ALL';
     cur.selectedBlocks = Array.from(appState.selectedBlocks || []);
     cur.viewTab = appState.viewTab || 'CALLED';
     cur.scrollY = Math.max(0, Math.round(window.scrollY || 0));
     cur.alertsArmed = Boolean(appState.alertsArmed);
+    cur.readRegularJobs = Boolean(appState.readRegularJobs);
     cur.collapsedImportBoard = Boolean(appState.collapsedImportBoard);
     cur.collapsedImportCranes = Array.from(appState.collapsedImportCranes || []);
     cur.collapsedJobCards = Array.from(appState.collapsedJobCards || []);
@@ -2736,6 +2991,9 @@ const appState = {
   selectedBlocks: new Set(),
   selectedCranes: new Set(), // Chọn 1 hoặc NHIỀU thiết bị (giống Block)
   selectedSize: 'ALL', // 'ALL' | '20' | '40'
+  selectedWeightBand: 'ALL', // 'ALL' | '0_15' | '15_25' | '25_PLUS'
+  chatJumpCntr: '',
+  chatJumpUntil: 0,
   // Productivity shift / time-window filters (Tab 3: Sản lượng xe theo khung giờ 0-6, 6-12, 12-18, 18-24)
   prodShiftMode: ['CURRENT', 'ALL', 'C_00_06', 'C_06_12', 'C_12_18', 'C_18_24', 'CUSTOM'].includes(localStorage.getItem('tv_field_prod_shift'))
     ? localStorage.getItem('tv_field_prod_shift')
@@ -2745,12 +3003,14 @@ const appState = {
   prodCustomTo: localStorage.getItem('tv_field_prod_to') || '12:00',
   prodSelectedHour: '', // '' | 'YYYY-MM-DD HH'
   expandedProdTruck: '',
-  // Alert / Audio engine (mặc định cố định: Giọng nữ Tiếng Việt + Tốc độ chậm rãi + Đọc & Cuộn tuần hoàn)
+  // Alert / Audio engine (Giọng nữ chậm cho lệnh khẩn + Tùy chọn giọng khác tốc độ vừa cho Job công việc thường)
   alertsArmed: false,
+  readRegularJobs: localStorage.getItem('tv_field_read_regular_jobs') === '1',
   soundMode: 'VOICE_BELL',
   voiceSpeed: 'SLOW',
   autoScrollEnabled: true,
   userScrollPausedUntil: 0,
+  urgentTopHoldUntil: 0,
   speakingCntr: '',
   speakingIndex: 0,
   speakingTotal: 0,
@@ -2796,6 +3056,31 @@ function getSizeGroup(sizeStr, isoStr) {
   if (/^2/.test(s) || /^2/.test(iso)) return '20';
   if (/^(4|45|L)/.test(s) || /^(4|L)/.test(iso)) return '40';
   return '40';
+}
+
+const WEIGHT_BAND_OPTIONS = [
+  { id: 'ALL', label: 'Tất cả tấn', shortLabel: '' },
+  { id: '0_15', label: '0 - 15T', shortLabel: '0-15T' },
+  { id: '15_25', label: '15 - 25T', shortLabel: '15-25T' },
+  { id: '25_PLUS', label: '25 - trên 30T', shortLabel: '25-30T+' }
+];
+
+function getWeightTons(weightVal) {
+  const w = parseFloat(weightVal);
+  if (isNaN(w) || w <= 0) return 0;
+  return w > 120 ? (w / 1000) : w;
+}
+
+function getWeightBand(weightVal) {
+  const t = getWeightTons(weightVal);
+  if (t <= 15) return '0_15';
+  if (t <= 25) return '15_25';
+  return '25_PLUS';
+}
+
+function getWeightBandLabel(bandId) {
+  const found = WEIGHT_BAND_OPTIONS.find(x => x.id === bandId);
+  return found ? found.label : 'Tất cả tấn';
 }
 
 // Các vùng/khu nội bộ Cảng Tân Vũ (KHÔNG phải bãi ngoài): TV, VNTVP, TV1-TV5, CFS, KHM, DR
@@ -2943,6 +3228,10 @@ function renderHeaderSummaryPills() {
   }
   if (appState.selectedSize !== 'ALL') {
     parts.push(`<span class="hfp size">${appState.selectedSize}'</span>`);
+  }
+  if (appState.selectedWeightBand !== 'ALL') {
+    const wb = WEIGHT_BAND_OPTIONS.find(x => x.id === appState.selectedWeightBand);
+    if (wb && wb.shortLabel) parts.push(`<span class="hfp weight">⚖️${wb.shortLabel}</span>`);
   }
   if (appState.selectedBlocks.size > 0) {
     const arr = Array.from(appState.selectedBlocks);
@@ -3341,6 +3630,51 @@ const AlertEngine = {
     return viVoices[0];
   },
 
+  pickVietnameseRegularVoice() {
+    let voices = [];
+    try {
+      const live = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+      if (live && live.length) {
+        this.cachedVoices = live;
+        voices = live;
+      } else if (this.cachedVoices && this.cachedVoices.length) {
+        voices = this.cachedVoices;
+      }
+    } catch (e) {}
+    if (!voices || !voices.length) return null;
+
+    const viVoices = voices.filter(v => {
+      const lang = String(v.lang || '').toLowerCase();
+      const name = String(v.name || '').toLowerCase();
+      return /^vi([-_]|$)/.test(lang) || /vietnam|tiếng việt|hoai\s*my|hoài\s*my|nam\s*minh|\blinh\b/.test(name);
+    });
+    if (!viVoices.length) return null;
+
+    const femaleVoice = this.pickVietnameseFemaleVoice();
+    const scoreRegularVoice = (v) => {
+      const name = String(v.name || '').toLowerCase();
+      const lang = String(v.lang || '').toLowerCase();
+      let score = 0;
+      if (lang === 'vi-vn' || lang === 'vi_vn') score += 15;
+      // Ưu tiên giọng Nam hoặc giọng thứ 2 khác hoàn toàn giọng nữ lệnh khẩn cấp
+      if (/nam\s*minh|namminh|\bmale\b|\bnam\b|minh|an|tung|tùng|hung|hùng|vid/.test(name)) score += 90;
+      if (femaleVoice && v.name !== femaleVoice.name) score += 45;
+      if (/natural|online|enhanced|premium/.test(name)) score += 15;
+      return score;
+    };
+
+    viVoices.sort((a, b) => scoreRegularVoice(b) - scoreRegularVoice(a));
+    return viVoices[0];
+  },
+
+  playRegularJobChime() {
+    WavBank.init();
+    return this.playWavBell(WavBank.confirmChimeUrl, () => {
+      this.playTone(523.25, 0, 0.13, 'sine', 0.28);
+      this.playTone(659.25, 0.14, 0.18, 'sine', 0.30);
+    });
+  },
+
   unlockMedia() {
     WavBank.init();
     this.ensureAudioCtx();
@@ -3551,11 +3885,17 @@ const AlertEngine = {
     return chunks;
   },
 
-  playOnlineFemaleChunk(audioEl, chunk, seqId) {
-    const urls = [
-      `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(chunk)}`,
-      `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(chunk)}`
-    ];
+  playOnlineFemaleChunk(audioEl, chunk, seqId, opts = {}) {
+    const isRegular = opts.style === 'REGULAR';
+    const urls = isRegular
+      ? [
+          `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(chunk)}`,
+          `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(chunk)}`
+        ]
+      : [
+          `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(chunk)}`,
+          `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encodeURIComponent(chunk)}`
+        ];
     return new Promise((resolve) => {
       let urlIdx = 0;
       let settled = false;
@@ -3580,7 +3920,6 @@ const AlertEngine = {
         if (urlIdx >= urls.length) return finish(false);
         const targetUrl = urls[urlIdx++];
         if (timer) clearTimeout(timer);
-        // Rút ngắn timeout xuống 2.8s để nếu Google TTS bị giới hạn thì chuyển ngay sang giọng máy không bị treo im
         timer = setTimeout(() => {
           try { audioEl.pause(); } catch (e) {}
           tryNext();
@@ -3597,7 +3936,7 @@ const AlertEngine = {
           audioEl.dataset.unlocked = '1';
           audioEl.muted = false;
           audioEl.volume = 1.0;
-          audioEl.playbackRate = 0.86;
+          audioEl.playbackRate = isRegular ? 0.98 : 0.85;
           audioEl.src = targetUrl;
           const p = audioEl.play();
           if (p && typeof p.catch === 'function') {
@@ -3612,12 +3951,13 @@ const AlertEngine = {
     });
   },
 
-  speakLocalVietnameseFemale(text, seqId) {
+  speakLocalVietnameseFemale(text, seqId, opts = {}) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window) || !text) return resolve(false);
       if (seqId !== this.speakSeq) return resolve(false);
 
-      const viFemale = this.pickVietnameseFemaleVoice();
+      const isRegular = opts.style === 'REGULAR';
+      const chosenVoice = isRegular ? this.pickVietnameseRegularVoice() : this.pickVietnameseFemaleVoice();
       let done = false;
       let tmr = null;
       let resumeTick = null;
@@ -3637,20 +3977,19 @@ const AlertEngine = {
         window.speechSynthesis.cancel();
       } catch (e) {}
 
-      // Chờ 60ms sau cancel() để tránh lỗi nuốt câu trên Chrome/Android
       setTimeout(() => {
         if (done || seqId !== this.speakSeq) return fin(false);
         try {
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'vi-VN';
-          if (viFemale) utter.voice = viFemale;
-          utter.rate = 0.85;
-          utter.pitch = 1.06;
+          if (chosenVoice) utter.voice = chosenVoice;
+          // Lệnh khẩn: giọng nữ chậm rãi (rate 0.85, pitch 1.08); Job thường: tốc độ vừa rõ ràng, cao độ trầm khác biệt (rate 0.98, pitch 0.90)
+          utter.rate = isRegular ? 0.98 : 0.85;
+          utter.pitch = isRegular ? 0.90 : 1.08;
           utter.volume = 1.0;
 
-          const estMs = Math.max(9000, Math.min(20000, text.length * 145));
+          const estMs = Math.max(9000, Math.min(20000, text.length * (isRegular ? 120 : 145)));
           tmr = setTimeout(() => fin(true), estMs);
-          // Khắc phục lỗi Chrome tự pause giọng sau ~10-15s
           resumeTick = setInterval(() => {
             try {
               if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -3678,8 +4017,21 @@ const AlertEngine = {
     if (!clean) return false;
     this.stopSpeaking();
     const mySeq = this.speakSeq;
+    const isRegular = opts.style === 'REGULAR';
 
-    // Ưu tiên 1: Giọng nữ Tiếng Việt trực tuyến (tự tạm nghỉ 3 phút nếu Google TTS chặn/lỗi liên tiếp để không bị trễ 6s)
+    // Nếu đọc Job thường và máy có giọng Việt thứ 2 (giọng Nam/giọng phụ khác giọng nữ khẩn cấp), ưu tiên dùng ngay giọng máy đó để phân biệt rõ 2 giọng
+    const localRegVoice = isRegular ? this.pickVietnameseRegularVoice() : null;
+    const localFemVoice = this.pickVietnameseFemaleVoice();
+    const hasDistinctLocalRegularVoice = Boolean(
+      isRegular &&
+      localRegVoice &&
+      (!localFemVoice || localRegVoice.name !== localFemVoice.name)
+    );
+    if (hasDistinctLocalRegularVoice) {
+      const okDistinct = await this.speakLocalVietnameseFemale(clean, mySeq, opts);
+      if (okDistinct) return true;
+    }
+
     const audioEl = document.getElementById('ttsAudioPlayer');
     const canTryOnline = Boolean(audioEl && navigator.onLine !== false && Date.now() >= this.onlineTtsCooldownUntil);
     if (canTryOnline) {
@@ -3687,7 +4039,7 @@ const AlertEngine = {
       let allOk = true;
       for (const ch of chunks) {
         if (mySeq !== this.speakSeq) return false;
-        const ok = await this.playOnlineFemaleChunk(audioEl, ch, mySeq);
+        const ok = await this.playOnlineFemaleChunk(audioEl, ch, mySeq, opts);
         if (!ok) {
           allOk = false;
           break;
@@ -3707,23 +4059,29 @@ const AlertEngine = {
 
     if (mySeq !== this.speakSeq) return false;
 
-    // Ưu tiên 2: Giọng nữ Tiếng Việt trên thiết bị (hỗ trợ cả Android/iOS khi getVoices() trả về rỗng)
-    const localOk = await this.speakLocalVietnameseFemale(clean, mySeq);
+    const localOk = await this.speakLocalVietnameseFemale(clean, mySeq, opts);
     if (!localOk && !opts.silentWarn) {
       showToast('⚠️ Hãy bấm "🔔 Nhận lệnh" hoặc kiểm tra âm lượng loa điện thoại để nghe đọc!');
     }
     return localOk;
   },
 
-  buildVoiceScript(item, idx = 0, total = 0) {
+  buildVoiceScript(item, idx = 0, total = 0, opts = {}) {
     if (!item) return 'Có lệnh gọi công ten nơ mới từ điều độ!';
+    const isRegular = opts.style === 'REGULAR';
     const last4 = spellDigitsVi(item.cntr.slice(-4));
     const yard = formatYardForViSpeech(item.yardPos);
     const crane = formatCraneForViSpeech(item.craneDisplay);
     const berth = formatBerthForViSpeech(appState.berth);
+    if (isRegular) {
+      const regPrefix = (idx > 0 && total > 1)
+        ? `Việc thường số ${idx} trên ${total}. `
+        : 'Việc thường. ';
+      return `${regPrefix}Công ten nơ đuôi ${last4}. Lấy tại ${yard}. Giao ${crane}.`;
+    }
     const prefix = (idx > 0 && total > 1)
-      ? `Lệnh số ${idx} trên ${total}. `
-      : 'Lệnh gọi gấp! ';
+      ? `Lệnh khẩn số ${idx} trên ${total}. `
+      : 'Lệnh gọi khẩn! ';
     return `${prefix}Công ten nơ đuôi ${last4}. Lấy tại ${yard}. Mang ra ${crane}${berth ? ', ' + berth : ''}.`;
   },
 
@@ -3849,6 +4207,144 @@ function isVoiceReadingBlocked() {
   );
 }
 
+// Tính trạng thái mờ dần sau 15p - 30p trở về lệnh bình thường
+function computeUrgentDecayState(createdTs, nowTs = Date.now()) {
+  const ts = Number(createdTs) || 0;
+  if (!ts) return { stage: 'NORMAL', intensity: 0, ageMin: 999 };
+  const ageMin = Math.max(0, (nowTs - ts) / 60000);
+  if (ageMin < 15) {
+    return { stage: 'HOT', intensity: 1, ageMin };
+  }
+  if (ageMin < 30) {
+    const intensity = Math.max(0, Math.min(1, 1 - (ageMin - 15) / 15));
+    return { stage: 'FADING', intensity, ageMin };
+  }
+  return { stage: 'NORMAL', intensity: 0, ageMin };
+}
+
+function pullDriverScreenToTopAndHold10s(switchToCalledTab = true) {
+  const holdMs = 10000;
+  appState.urgentTopHoldUntil = Date.now() + holdMs;
+  appState.userScrollPausedUntil = Date.now() + holdMs;
+  if (switchToCalledTab && appState.viewTab !== 'CALLED') {
+    appState.viewTab = 'CALLED';
+    document.getElementById('tabCalled')?.classList.add('active');
+    document.getElementById('tabReady')?.classList.remove('active');
+    document.getElementById('tabDone')?.classList.remove('active');
+    renderJobs();
+  }
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    setTimeout(() => {
+      if (Date.now() < appState.urgentTopHoldUntil) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 180);
+  } catch (e) {
+    window.scrollTo(0, 0);
+  }
+}
+
+// Bộ nhắc lại mỗi 30 giây nếu chưa có ai nhận job khẩn cấp
+const UrgentRepeatReminderEngine = {
+  REPEAT_INTERVAL_MS: 30000,
+  nextRemindAt: 0,
+  lastSig: '',
+
+  getUnclaimedUrgentItems() {
+    const pool = buildMergedPool();
+    const filtered = getFilteredItems(pool);
+    return filtered.filter(x =>
+      x.isCalled &&
+      !x.isLoaded &&
+      x.callAction === 'CALLED' &&
+      !x.claimedTruck &&
+      x.urgentStage !== 'NORMAL'
+    ).sort((a, b) => b.calledTs - a.calledTs);
+  },
+
+  onUrgentArrived(items) {
+    if (!items || !items.length) return;
+    pullDriverScreenToTopAndHold10s(true);
+    this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
+    this.lastSig = items.map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
+  },
+
+  tick() {
+    if (!appState.sessionId) return;
+    const unclaimed = this.getUnclaimedUrgentItems();
+    if (!unclaimed.length) {
+      this.nextRemindAt = 0;
+      this.lastSig = '';
+      return;
+    }
+    const sig = unclaimed.map(x => `${x.cntr}:${x.calledTs}`).sort().join('|');
+    if (sig !== this.lastSig) {
+      this.lastSig = sig;
+      if (!this.nextRemindAt) {
+        this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
+      }
+    }
+    if (!this.nextRemindAt) {
+      this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
+      return;
+    }
+    if (Date.now() < this.nextRemindAt) return;
+
+    // Đã đủ 30 giây mà vẫn chưa có ai nhận job -> Kéo lên top giữ 10s + Nhắc chuông & giọng đọc!
+    this.nextRemindAt = Date.now() + this.REPEAT_INTERVAL_MS;
+    pullDriverScreenToTopAndHold10s(true);
+    const top = unclaimed[0];
+    showToast(`⏰ Nhắc lại lệnh khẩn (${unclaimed.length} cont chưa có xe nhận): ${top.cntr.slice(-4)} → ${top.craneDisplay}`, 4200);
+    AlertEngine.vibrateUrgent();
+    if (appState.alertsArmed && !isVoiceReadingBlocked()) {
+      CircularAnnouncer.notifyNewCalls(unclaimed.map(x => x.cntr));
+    }
+  }
+};
+
+function setReadRegularJobs(enabled, opts = {}) {
+  appState.readRegularJobs = Boolean(enabled);
+  try { localStorage.setItem('tv_field_read_regular_jobs', appState.readRegularJobs ? '1' : '0'); } catch (e) {}
+  DriverSessionVault.syncLiveViewState();
+  updateRegularVoiceButtonsUI();
+
+  if (appState.readRegularJobs && !appState.alertsArmed) {
+    activateReceiveMode({ silentToast: true });
+  } else if (appState.alertsArmed && CircularAnnouncer.running) {
+    CircularAnnouncer.cursorIdx = 0;
+    CircularAnnouncer.start(false);
+  }
+  if (!opts.silentToast) {
+    showToast(appState.readRegularJobs
+      ? '🗣️ Đã BẬT đọc Job công việc thường (tốc độ vừa rõ ràng, giọng khác lệnh khẩn)!'
+      : '🔇 Đã TẮT đọc Job công việc thường (chỉ đọc lệnh khẩn cấp)');
+  }
+}
+
+function toggleReadRegularJobs() {
+  setReadRegularJobs(!appState.readRegularJobs);
+}
+
+function updateRegularVoiceButtonsUI() {
+  const on = Boolean(appState.readRegularJobs);
+  const topBtn = document.getElementById('btnTopRegularVoice');
+  if (topBtn) {
+    topBtn.classList.toggle('on', on);
+    topBtn.textContent = on ? '🗣️ Job thường: BẬT' : '🗣️ Job thường';
+  }
+  const dutyBtn = document.getElementById('btnDutyRegularVoice');
+  if (dutyBtn) {
+    dutyBtn.classList.toggle('on', on);
+    dutyBtn.textContent = on
+      ? '🗣️ Đọc Job công việc thường: ĐANG BẬT (Giọng khác lệnh khẩn)'
+      : '🗣️ Đọc Job công việc thường: TẮT (Bấm bật khi lái xe chỉ nghe)';
+  }
+  const chk = document.getElementById('chkStartupRegularVoice');
+  if (chk) chk.checked = on;
+}
+
 const CircularAnnouncer = {
   running: false,
   speakingNow: false,
@@ -3861,17 +4357,29 @@ const CircularAnnouncer = {
   getQueue() {
     const pool = buildMergedPool();
     const filtered = getFilteredItems(pool);
-    const waiting = filtered.filter(x => {
+    const urgentWaiting = filtered.filter(x => {
       if (!x.isCalled || x.isLoaded) return false;
       if (appState.role === 'TRUCK') {
         return x.callAction === 'CALLED' || x.callAction === 'RTG_ACK';
       }
       return x.callAction === 'CALLED';
-    });
-    return waiting.sort((a, b) =>
+    }).sort((a, b) =>
+      (Number(b.isUrgentHot) - Number(a.isUrgentHot)) ||
       (b.calledTs - a.calledTs) ||
       a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true })
-    );
+    ).map(x => ({ ...x, _announceStyle: x.isUrgentHot ? 'URGENT' : 'REGULAR' }));
+
+    if (urgentWaiting.length > 0) {
+      return urgentWaiting;
+    }
+
+    if (appState.readRegularJobs) {
+      const regularJobs = filtered.filter(x => !x.isLoaded && !x.isCalled && x.jobStatus === 'B')
+        .sort((a, b) => a.yardPos.localeCompare(b.yardPos, 'vi', { numeric: true }))
+        .map(x => ({ ...x, _announceStyle: 'REGULAR' }));
+      return regularJobs;
+    }
+    return [];
   },
 
   notifyNewCalls(newCntrs = []) {
@@ -3962,7 +4470,7 @@ const CircularAnnouncer = {
       ribbon.innerHTML = `<span>${modeLabel} ${displayIdx}/${total}</span><span>${item.yardPos || 'Bãi TV'} ➜ ${item.craneDisplay}</span>`;
       card.insertBefore(ribbon, card.firstChild);
 
-      if (!isAnyModalOrInputBlocking() && Date.now() >= appState.userScrollPausedUntil) {
+      if (!isAnyModalOrInputBlocking() && Date.now() >= appState.userScrollPausedUntil && Date.now() >= appState.urgentTopHoldUntil) {
         smoothScrollToCard(card);
       }
     }
@@ -4036,28 +4544,35 @@ const CircularAnnouncer = {
     }
 
     const item = queue[pickedIdx];
+    const isRegularMode = item._announceStyle === 'REGULAR';
     const displayIdx = pickedIdx + 1;
     const total = queue.length;
     this.cursorIdx = (pickedIdx + 1) % total;
 
     this.speakingNow = true;
     this.lastActivityTs = Date.now();
-    if (appState.viewTab === 'CALLED') {
-      this.applySpotlight(item, displayIdx, total, '🔊 ĐANG ĐỌC LỆNH');
+    if (isRegularMode) {
+      if (appState.viewTab === 'READY') {
+        this.applySpotlight(item, displayIdx, total, '🗣️ ĐỌC VIỆC THƯỜNG');
+      }
+    } else if (appState.viewTab === 'CALLED') {
+      this.applySpotlight(item, displayIdx, total, '🔊 ĐANG ĐỌC LỆNH KHẨN');
     }
     this.updateBarUI(item, displayIdx, total);
     BackgroundAudioKeeper.updateMediaSession(item, displayIdx, total);
 
     try {
-      if (isFreshAlert || displayIdx === 1) {
+      if (isRegularMode) {
+        await AlertEngine.playRegularJobChime();
+      } else if (isFreshAlert || displayIdx === 1) {
         AlertEngine.vibrateUrgent();
         await AlertEngine.playPhoneRing();
       } else {
         await AlertEngine.playSoftBell();
       }
       if (!this.running || token !== this.runToken) return;
-      const script = AlertEngine.buildVoiceScript(item, displayIdx, total);
-      await AlertEngine.speakVietnamese(script, { silentWarn: true });
+      const script = AlertEngine.buildVoiceScript(item, displayIdx, total, { style: isRegularMode ? 'REGULAR' : 'URGENT' });
+      await AlertEngine.speakVietnamese(script, { silentWarn: true, style: isRegularMode ? 'REGULAR' : 'URGENT' });
     } catch (e) {
       // Không để lỗi âm thanh làm chết vòng đọc
     } finally {
@@ -4094,7 +4609,7 @@ const CircularScrollEngine = {
     if (document.visibilityState !== 'visible') return;
     if (appState.viewTab === 'DONE') return; // Tab Sản lượng xe là bảng tổng hợp, không cuộn thẻ
     if (isAnyModalOrInputBlocking()) return;
-    if (Date.now() < appState.userScrollPausedUntil) return;
+    if (Date.now() < appState.userScrollPausedUntil || Date.now() < appState.urgentTopHoldUntil) return;
 
     // Nếu đang ở tab Đang gọi và giọng nữ đang đọc tuần hoàn các lệnh -> để giọng đọc điều khiển cuộn đồng bộ 1-1
     if (appState.viewTab === 'CALLED' && appState.alertsArmed && CircularAnnouncer.running && CircularAnnouncer.getQueue().length > 0) {
@@ -4542,9 +5057,10 @@ async function syncDispatchLogs(isInitial = false) {
     if (newlyCalledCntrs.length > 0) {
       const pool = buildMergedPool();
       // Lọc CHẶT theo Thiết bị (Máng cẩu) & Block đang chọn — không bắn chuông/đọc nhầm lệnh của thiết bị khác!
-      const alertTargets = getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded);
+      const alertTargets = getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded && x.isUrgentHot);
       if (alertTargets.length) {
         appState.alarmSilencedUntilSig = '';
+        UrgentRepeatReminderEngine.onUrgentArrived(alertTargets);
         AlertEngine.vibrateUrgent();
         AlertEngine.pushBrowserNotification(alertTargets);
         if (appState.alertsArmed) {
@@ -4642,7 +5158,30 @@ function getMatchingCranesForHold(holdNo) {
   // Ưu tiên thiết bị đang hoạt động có làm hàng xuất (BOTH / EXPORT_ONLY)
   const expMatches = cranes.filter(c => c.mode !== 'IMPORT_ONLY' && c.holds.includes(hNum)).map(c => c.id);
   if (expMatches.length) return expMatches;
-  return cranes.filter(c => c.holds.includes(hNum)).map(c => c.id);
+  const anyMatches = cranes.filter(c => c.holds.includes(hNum)).map(c => c.id);
+  if (anyMatches.length) return anyMatches;
+
+  // Nếu hầm hợp lệ trên tàu (VD: H09) nhưng chưa được tích chọn trong danh sách hầm của cẩu nào -> lấy cẩu làm Xuất gần nhất
+  const expCranes = cranes.filter(c => c.mode !== 'IMPORT_ONLY' && c.holds.length > 0);
+  const poolCranes = expCranes.length ? expCranes : cranes.filter(c => c.holds.length > 0);
+  if (poolCranes.length) {
+    let best = poolCranes[0];
+    let bestDist = Infinity;
+    poolCranes.forEach(c => {
+      const dist = Math.min(...c.holds.map(x => Math.abs(x - hNum)));
+      if (dist < bestDist) { bestDist = dist; best = c; }
+    });
+    return [best.id];
+  }
+  return [];
+}
+
+function getYardStackKey(yardPos) {
+  const raw = String(yardPos || '').trim().toUpperCase();
+  if (!raw || raw === '---') return '';
+  const parts = raw.split(/[-\s\/]+/).filter(Boolean);
+  if (parts.length >= 3) return `${parts[0]}-${parts[1]}-${parts[2]}`;
+  return '';
 }
 
 function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo, isLoaded = false) {
@@ -4671,8 +5210,7 @@ function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo, isLoaded = false) {
     if (!h && mB) h = inferHoldFromBay(mB[1]);
   }
 
-  // ƯU TIÊN SỐ 1 cho hàng chưa xếp (Job B & đang gọi): bám đúng bảng chia 4 máng/thiết bị mới nhất của điều độ (crane_config)
-  // (Khắc phục lỗi PL-TOS gán cứng 1 mã QC06 cho toàn bộ Job B trong jobs.json)
+  // ƯU TIÊN SỐ 1 cho hàng chưa xếp (Job B & đang gọi): bám đúng bảng chia máng/thiết bị mới nhất của điều độ (crane_config)
   const matching = getMatchingCranesForHold(h);
   if (matching.length) {
     if (isRealCrane(normLog) && matching.includes(normLog)) return normLog;
@@ -4680,10 +5218,16 @@ function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo, isLoaded = false) {
     return matching[0];
   }
 
-  // Dự phòng khi cont chưa có vị trí hầm hoặc hầm chưa gán thiết bị
+  // Dự phòng khi cont chưa có vị trí hầm: ưu tiên máng đã chỉ định trên dispatch_logs hoặc chỉ định riêng trong jobs.json
   if (isRealCrane(normLog)) return normLog;
   if (isRealCrane(normJob)) return normJob;
   if (normLog && !/^(LOC|PRIO)$/i.test(normLog)) return normLog;
+
+  // Nếu tàu chỉ bật đúng 1 thiết bị làm hàng Xuất -> gán thẳng thiết bị đó
+  const expActive = activeCranes.filter(c => c.mode !== 'IMPORT_ONLY');
+  if (expActive.length === 1) return expActive[0].id;
+  if (activeCranes.length === 1) return activeCranes[0].id;
+
   return 'Chưa rõ máng';
 }
 
@@ -5149,6 +5693,52 @@ function buildMergedPool() {
     if (cur && log.target_slot && !cur.plannedPos) cur.plannedPos = log.target_slot;
   });
 
+  // Lập bản đồ suy diễn Hầm cho cont chưa có vị trí tàu (.ASC/Final):
+  // 1) Theo cùng chồng bãi (Block-Bay-Row + POD + Cỡ 20/40) — VD: C0-01-02-2 & C0-01-02-3 nằm ngay trên C0-01-02-1 (H05)
+  // 2) Theo cặp Cảng dỡ + Cỡ (POD|20 hoặc POD|40) và theo Cảng dỡ (POD)
+  const stackPodSizeHold = new Map();
+  const stackPodHold = new Map();
+  const podSizeHoldCounts = new Map();
+  const podHoldCounts = new Map();
+
+  const bumpHoldVote = (bucketMap, key, hNum) => {
+    if (!key || !hNum || hNum <= 0) return;
+    if (!bucketMap.has(key)) bucketMap.set(key, new Map());
+    const m = bucketMap.get(key);
+    m.set(hNum, (m.get(hNum) || 0) + 1);
+  };
+  const pickTopHoldVote = (bucketMap, key) => {
+    const m = bucketMap.get(key);
+    if (!m || !m.size) return 0;
+    let bestH = 0, bestCnt = 0;
+    m.forEach((cnt, hNum) => { if (cnt > bestCnt) { bestCnt = cnt; bestH = hNum; } });
+    return bestH;
+  };
+
+  map.forEach(cur => {
+    const log = appState.dispatchMap.get(cur.cntr) || null;
+    const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
+    const p6 = parsePos6(posStr, appState.deckTierMin);
+    let hNo = p6 ? inferHoldFromBay(p6.bay) : 0;
+    if (!hNo && cur.inst) {
+      const mBay = String(cur.inst).toUpperCase().match(/(?:BAY|LOAD)\s*(\d{1,2})/);
+      if (mBay) hNo = inferHoldFromBay(mBay[1]);
+    }
+    if (hNo > 0) {
+      const pod = String(cur.pod || '').trim().toUpperCase();
+      const szG = getSizeGroup(cur.size, cur.iso);
+      const stKey = getYardStackKey(cur.yardPos);
+      if (pod && pod !== '---') {
+        bumpHoldVote(podSizeHoldCounts, `${pod}|${szG}`, hNo);
+        bumpHoldVote(podHoldCounts, pod, hNo);
+        if (stKey) {
+          if (!stackPodSizeHold.has(`${stKey}|${pod}|${szG}`)) stackPodSizeHold.set(`${stKey}|${pod}|${szG}`, hNo);
+          if (!stackPodHold.has(`${stKey}|${pod}`)) stackPodHold.set(`${stKey}|${pod}`, hNo);
+        }
+      }
+    }
+  });
+
   const out = [];
   map.forEach(cur => {
     const log = appState.dispatchMap.get(cur.cntr) || null;
@@ -5162,11 +5752,38 @@ function buildMergedPool() {
     const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
     const p6 = parsePos6(posStr, appState.deckTierMin);
     const bay = p6 ? p6.bay : '';
-    const holdNo = bay ? inferHoldFromBay(bay) : 0;
-    const holdLabel = holdNo > 0 ? 'H' + String(holdNo).padStart(2, '0') : 'Hầm —';
+    const sizeGroup = getSizeGroup(cur.size, cur.iso);
+    let holdNo = bay ? inferHoldFromBay(bay) : 0;
+    let isInferredHold = false;
+
+    if (!holdNo && cur.inst) {
+      const mBay = String(cur.inst).toUpperCase().match(/(?:BAY|LOAD)\s*(\d{1,2})/);
+      if (mBay) {
+        holdNo = inferHoldFromBay(mBay[1]);
+        if (holdNo > 0) isInferredHold = true;
+      }
+    }
+    if (!holdNo) {
+      const pod = String(cur.pod || '').trim().toUpperCase();
+      const stKey = getYardStackKey(cur.yardPos);
+      if (pod && pod !== '---') {
+        const inferred = (stKey && stackPodSizeHold.get(`${stKey}|${pod}|${sizeGroup}`))
+          || (stKey && stackPodHold.get(`${stKey}|${pod}`))
+          || pickTopHoldVote(podSizeHoldCounts, `${pod}|${sizeGroup}`)
+          || pickTopHoldVote(podHoldCounts, pod)
+          || 0;
+        if (inferred > 0) {
+          holdNo = inferred;
+          isInferredHold = true;
+        }
+      }
+    }
+
+    const holdLabel = holdNo > 0
+      ? ('H' + String(holdNo).padStart(2, '0') + (isInferredHold ? ' (dự kiến)' : ''))
+      : 'Hầm —';
     const isLoaded = cur.jobStatus === 'C';
     const doneDt = cur.doneAt ? parseDoneAt(cur.doneAt) : null;
-    const sizeGroup = getSizeGroup(cur.size, cur.iso);
     const craneDisplay = resolveFriendlyCrane(log ? log.crane_id : '', cur.jobCrane, holdNo, isLoaded);
     const areaKey = cur.yardBlock || 'CHƯA RÕ';
     const areaLabel = cur.yardBlock ? `Block ${cur.yardBlock}` : 'Chưa rõ vị trí bãi TV';
@@ -5175,8 +5792,11 @@ function buildMergedPool() {
     const callAction = actMeta.code;
     const claimedTruck = actMeta.truckNo;
     const isSelfPlan = Boolean(actMeta.isSelfPlan);
-    const isUrgentHot = isCalled && !isLoaded && callAction === 'CALLED';
     const calledTs = log && log.created_at ? (Date.parse(log.created_at) || 0) : 0;
+    const decay = (isCalled && !isLoaded && callAction === 'CALLED')
+      ? computeUrgentDecayState(calledTs)
+      : { stage: 'NORMAL', intensity: 0, ageMin: 0 };
+    const isUrgentHot = isCalled && !isLoaded && callAction === 'CALLED' && decay.stage !== 'NORMAL';
 
     out.push({
       ...cur,
@@ -5197,6 +5817,9 @@ function buildMergedPool() {
       claimedTruck,
       isSelfPlan,
       isUrgentHot,
+      urgentStage: decay.stage,
+      urgentIntensity: decay.intensity,
+      urgentAgeMin: decay.ageMin,
       calledAt: log ? log.created_at : '',
       calledTs
     });
@@ -5210,6 +5833,7 @@ function getFilteredItems(pool) {
   return pool.filter(it => {
     if (appState.selectedCranes.size > 0 && !appState.selectedCranes.has(it.craneDisplay)) return false;
     if (appState.selectedSize !== 'ALL' && it.sizeGroup !== appState.selectedSize) return false;
+    if (appState.selectedWeightBand !== 'ALL' && getWeightBand(it.weight) !== appState.selectedWeightBand) return false;
     if (appState.selectedBlocks.size > 0 && !appState.selectedBlocks.has(it.areaKey)) return false;
     if (q) {
       const hay = `${it.cntr} ${it.size} ${it.sizeGroup} ${it.yardPos} ${it.yardBlock} ${it.craneDisplay} ${it.pod} ${it.truck} ${it.claimedTruck} ${it.posStr} ${it.holdLabel} BAY${it.bay}`.toUpperCase();
@@ -5403,6 +6027,21 @@ function renderStartupCraneAndSizeChips() {
       <button type="button" class="startup-choice-btn size-btn ${picked && cur === '40' ? 'active' : ''}" onclick="pickStartupSize('40')">${picked && cur === '40' ? '✓ ' : ''}📦 Cont 40'</button>
     `;
   }
+
+  const wtWrap = document.getElementById('startupWeightChips');
+  if (wtWrap) {
+    const curWt = appState.selectedWeightBand || 'ALL';
+    wtWrap.innerHTML = WEIGHT_BAND_OPTIONS.map(opt => {
+      const isAct = curWt === opt.id;
+      return `<button type="button" class="startup-choice-btn wt-btn ${isAct ? 'active' : ''}" onclick="pickStartupWeight('${opt.id}')">${isAct ? '✓ ' : (opt.id !== 'ALL' ? '⚖️ ' : '')}${opt.label}</button>`;
+    }).join('');
+  }
+}
+
+function pickStartupWeight(bandId) {
+  appState.selectedWeightBand = WEIGHT_BAND_OPTIONS.some(x => x.id === bandId) ? bandId : 'ALL';
+  saveFilterPrefs();
+  renderStartupCraneAndSizeChips();
 }
 
 function pickStartupBlock(blk) {
@@ -6174,6 +6813,21 @@ function selectSizeChip(sz) {
   showToast(nextSz === 'ALL' ? '📦 Hiện tất cả cỡ 20\' và 40\'' : `📦 Lọc riêng container cỡ ${nextSz} feet`);
 }
 
+function selectWeightBandChip(bandId) {
+  const nextBand = (bandId === 'ALL' || appState.selectedWeightBand === bandId) ? 'ALL' : bandId;
+  appState.selectedWeightBand = WEIGHT_BAND_OPTIONS.some(x => x.id === nextBand) ? nextBand : 'ALL';
+  CircularScrollEngine.reset();
+  CircularAnnouncer.cursorIdx = 0;
+  saveFilterPrefs();
+  renderAll();
+  if (appState.alertsArmed && CircularAnnouncer.running) {
+    CircularAnnouncer.start(false);
+  }
+  showToast(appState.selectedWeightBand === 'ALL'
+    ? '⚖️ Hiện tất cả dải trọng lượng'
+    : `⚖️ Lọc dải trọng lượng: ${getWeightBandLabel(appState.selectedWeightBand)}`);
+}
+
 function toggleCraneChip(craneName) {
   if (craneName === 'ALL') {
     appState.selectedCranes.clear();
@@ -6202,6 +6856,7 @@ function clearAllFilters() {
   appState.selectedBlocks.clear();
   appState.selectedCranes.clear();
   appState.selectedSize = 'ALL';
+  appState.selectedWeightBand = 'ALL';
   const inp = document.getElementById('searchInput');
   if (inp) inp.value = '';
   CircularScrollEngine.reset();
@@ -6214,6 +6869,7 @@ function saveFilterPrefs() {
     localStorage.setItem('tv_field_blocks', JSON.stringify(Array.from(appState.selectedBlocks)));
     localStorage.setItem('tv_field_cranes', JSON.stringify(Array.from(appState.selectedCranes)));
     localStorage.setItem('tv_field_size', appState.selectedSize);
+    localStorage.setItem('tv_field_weight_band', appState.selectedWeightBand || 'ALL');
   } catch (e) {}
   DriverSessionVault.syncLiveViewState();
 }
@@ -6232,6 +6888,9 @@ function loadFilterPrefs() {
       }
       if (activeSess.selectedSize === '20' || activeSess.selectedSize === '40' || activeSess.selectedSize === 'ALL') {
         appState.selectedSize = activeSess.selectedSize;
+      }
+      if (WEIGHT_BAND_OPTIONS.some(x => x.id === activeSess.selectedWeightBand)) {
+        appState.selectedWeightBand = activeSess.selectedWeightBand;
       }
       if (Array.isArray(activeSess.selectedBlocks)) {
         appState.selectedBlocks = new Set(activeSess.selectedBlocks.filter(b => b && !String(b).startsWith('NGOÀI:')));
@@ -6259,6 +6918,10 @@ function loadFilterPrefs() {
       appState.startupSizePicked = true;
       appState.startupBlockPicked = true;
       appState.startupGuideAcked = true;
+      if (typeof activeSess.readRegularJobs === 'boolean') {
+        appState.readRegularJobs = activeSess.readRegularJobs;
+        try { localStorage.setItem('tv_field_read_regular_jobs', appState.readRegularJobs ? '1' : '0'); } catch (e) {}
+      }
       DriverSessionVault.pendingRestoreScrollY = Number(activeSess.scrollY) || 0;
       DriverSessionVault.pendingRestoreAlertsArmed = Boolean(activeSess.alertsArmed);
     } else {
@@ -6302,6 +6965,8 @@ function loadFilterPrefs() {
         const savedSz = localStorage.getItem('tv_field_size') || 'ALL';
         appState.selectedSize = (savedSz === '20' || savedSz === '40') ? savedSz : 'ALL';
       }
+      const savedWt = localStorage.getItem('tv_field_weight_band') || 'ALL';
+      appState.selectedWeightBand = WEIGHT_BAND_OPTIONS.some(x => x.id === savedWt) ? savedWt : 'ALL';
     }
 
     // URL query params vẫn được ưu tiên ghi đè nếu mở từ link QR/máy tính
@@ -6431,10 +7096,28 @@ function renderFilterChips(pool) {
     `;
   }
 
-  // 3. Block / Bãi chips (chọn nhiều bãi, lọc theo thiết bị & cỡ 20/40 đang chọn)
-  const blockScopePool = appState.selectedSize !== 'ALL'
+  // 2b. Dải trọng lượng (0-15T / 15-25T / 25-trên 30T)
+  const sizeScopePool = appState.selectedSize !== 'ALL'
     ? craneScopePool.filter(x => x.sizeGroup === appState.selectedSize)
     : craneScopePool;
+  const weightEl = document.getElementById('weightFilterChips');
+  if (weightEl) {
+    weightEl.innerHTML = WEIGHT_BAND_OPTIONS.map(opt => {
+      const subItems = opt.id === 'ALL'
+        ? sizeScopePool
+        : sizeScopePool.filter(x => getWeightBand(x.weight) === opt.id);
+      const hotCnt = subItems.filter(x => x.isUrgentHot).length;
+      const isAct = appState.selectedWeightBand === opt.id;
+      return `<button type="button" class="chip weight-chip ${isAct ? 'active' : ''} ${hotCnt ? 'has-urgent' : ''}" onclick="selectWeightBandChip('${opt.id}')">
+        ${hotCnt ? '🔥 ' : ''}${opt.label} <span class="cnt">${hotCnt ? hotCnt + '/' : ''}${subItems.length}</span>
+      </button>`;
+    }).join('');
+  }
+
+  // 3. Block / Bãi chips (chọn nhiều bãi, lọc theo thiết bị, cỡ 20/40 & dải tấn đang chọn)
+  const blockScopePool = appState.selectedWeightBand !== 'ALL'
+    ? sizeScopePool.filter(x => getWeightBand(x.weight) === appState.selectedWeightBand)
+    : sizeScopePool;
   const areaCounts = new Map();
   const areaHot = new Map();
   blockScopePool.forEach(it => {
@@ -6544,20 +7227,29 @@ function setAllVisibleJobsCollapsed(collapseAll) {
 function renderJobCardHtml(it) {
   const isTruck = appState.role === 'TRUCK';
   const isFolded = appState.collapsedJobCards.has(it.cntr);
+  const isFadingUrgent = Boolean(it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && it.urgentStage === 'FADING');
+  const isAgedNormalCall = Boolean(it.isCalled && !it.isLoaded && it.callAction === 'CALLED' && it.urgentStage === 'NORMAL');
   const cardStateCls = it.isLoaded
     ? 'state-done'
     : (it.isUrgentHot
-        ? 'state-called'
+        ? (isFadingUrgent ? 'state-called-fading' : 'state-called')
         : (it.callAction === 'TRUCK_ON_WAY'
             ? 'state-onway'
-            : (it.isCalled ? 'state-ack' : '')));
+            : (isAgedNormalCall ? '' : (it.isCalled ? 'state-ack' : ''))));
+  const cardFadeStyle = isFadingUrgent ? ` style="--urg-fade:${Number(it.urgentIntensity || 0).toFixed(2)};"` : '';
 
   const plateLabel = it.claimedTruck || '';
   const isMyTruck = Boolean(plateLabel && appState.myTruckNo && plateLabel === appState.myTruckNo);
 
   let statusPill = '';
   if (it.isUrgentHot) {
-    statusPill = `<span class="status-pill hot">🔥 GỌI GẤP · ${fmtRelativeTime(it.calledAt) || 'Mới'}</span>`;
+    if (isFadingUrgent) {
+      statusPill = `<span class="status-pill fading" style="--urg-fade:${Number(it.urgentIntensity || 0).toFixed(2)};">⏳ Lệnh gọi (${Math.floor(it.urgentAgeMin || 15)}p · Hạ nhiệt)</span>`;
+    } else {
+      statusPill = `<span class="status-pill hot">🔥 GỌI GẤP · ${fmtRelativeTime(it.calledAt) || 'Mới'}</span>`;
+    }
+  } else if (isAgedNormalCall) {
+    statusPill = `<span class="status-pill normal-aged">📋 Lệnh gọi (${Math.floor(it.urgentAgeMin || 30)}p · Bình thường)</span>`;
   } else if (it.callAction === 'TRUCK_ON_WAY') {
     statusPill = `<span class="status-pill onway">🚛 ${plateLabel ? 'Xe ' + plateLabel : 'Đã lên xe'} ➜ ${it.craneDisplay}</span>`;
   } else if (it.callAction === 'RTG_ACK') {
@@ -6637,12 +7329,16 @@ function renderJobCardHtml(it) {
     }
   }
 
+  const isChatJumpFocus = Boolean(appState.chatJumpCntr && appState.chatJumpCntr === it.cntr && Date.now() < appState.chatJumpUntil);
   const isFocusedSpeak = Boolean(appState.speakingCntr && appState.speakingCntr === it.cntr);
-  const speakRibbonHtml = isFocusedSpeak
-    ? `<div class="speaking-now-ribbon"><span>${appState.alertsArmed && CircularAnnouncer.speakingNow ? '🔊 ĐANG ĐỌC' : '🔄 ĐANG XEM'} ${appState.speakingIndex}/${appState.speakingTotal}</span><span>${it.yardPos || 'TV'} ➜ ${it.craneDisplay}</span></div>`
-    : '';
+  const speakRibbonHtml = isChatJumpFocus
+    ? `<div class="chat-jump-ribbon"><span>🎯 TỪ TIN NHẮN KHẨN</span><span>Bấm nút Nhận lệnh bên dưới!</span></div>`
+    : (isFocusedSpeak
+        ? `<div class="speaking-now-ribbon"><span>${appState.alertsArmed && CircularAnnouncer.speakingNow ? '🔊 ĐANG ĐỌC' : '🔄 ĐANG XEM'} ${appState.speakingIndex}/${appState.speakingTotal}</span><span>${it.yardPos || 'TV'} ➜ ${it.craneDisplay}</span></div>`
+        : '');
+  const isRegSpeak = Boolean(isFocusedSpeak && !it.isUrgentHot && appState.readRegularJobs);
   return `
-    <article class="job-card ${cardStateCls} ${isFocusedSpeak ? 'is-speaking-focus' : ''} ${isFolded ? 'is-collapsed' : ''}" data-cntr="${it.cntr}">
+    <article class="job-card ${cardStateCls} ${isChatJumpFocus ? 'is-chat-jump-target' : ''} ${isFocusedSpeak ? 'is-speaking-focus' : ''} ${isRegSpeak ? 'is-regular-speak' : ''} ${isFolded ? 'is-collapsed' : ''}" data-cntr="${it.cntr}"${cardFadeStyle}>
       ${speakRibbonHtml}
       <div class="job-head" onclick="toggleJobCardCollapse('${it.cntr}', event)" style="cursor:pointer;">
         ${statusPill}
@@ -6837,6 +7533,7 @@ function buildTruckSummaryData(pool) {
     if (!x.isLoaded) return false;
     if (appState.selectedCranes.size > 0 && !appState.selectedCranes.has(x.craneDisplay)) return false;
     if (appState.selectedSize !== 'ALL' && x.sizeGroup !== appState.selectedSize) return false;
+    if (appState.selectedWeightBand !== 'ALL' && getWeightBand(x.weight) !== appState.selectedWeightBand) return false;
     return true;
   });
 
@@ -7276,6 +7973,7 @@ setInterval(() => {
   if (appState.userScrollPausedUntil > 0 && Date.now() >= appState.userScrollPausedUntil) {
     appState.userScrollPausedUntil = 0;
   }
+  UrgentRepeatReminderEngine.tick();
   if (appState.alertsArmed && appState.sessionId && !isVoiceReadingBlocked()) {
     const qLen = CircularAnnouncer.getQueue().length;
     const stalled = CircularAnnouncer.running && CircularAnnouncer.lastActivityTs > 0 && (Date.now() - CircularAnnouncer.lastActivityTs > 26000);
@@ -7283,7 +7981,15 @@ setInterval(() => {
       CircularAnnouncer.start(false);
     }
   }
-}, 1800);
+}, 1500);
+
+// Cập nhật độ mờ dần 15p - 30p của lệnh khẩn & khung chat mỗi 15 giây
+setInterval(() => {
+  if (appState.sessionId) {
+    renderJobs();
+    if (typeof DriverMessenger !== 'undefined') DriverMessenger.render(false);
+  }
+}, 15000);
 
 // Khi lái xe chạm tay cuộn/chọn trên màn hình -> tạm nghỉ cuộn tự động 7 giây rồi tự cuộn tuần hoàn tiếp
 const _pauseAutoScrollBriefly = () => {
@@ -7356,6 +8062,8 @@ const DriverMessenger = {
     return appState.myTruckNo ? `Xe ${appState.myTruckNo}` : 'Lái xe';
   },
 
+  lastBuzzTs: 0,
+
   parseRow(r) {
     const rawAct = String(r.action_type || 'CHAT_ADMIN|Chỉ đạo').trim();
     const parts = rawAct.split('|');
@@ -7363,14 +8071,43 @@ const DriverMessenger = {
     const sender = (parts[1] || (code.startsWith('CHAT_ADMIN') ? 'Chỉ đạo' : 'Lái xe')).trim();
     const isAdmin = code.startsWith('CHAT_ADMIN');
     const isUrgent = code === 'CHAT_ADMIN_URGENT';
+    const isBuzz = code === 'CHAT_DRIVER_BUZZ';
     const scope = String(r.crane_id || 'ALL').trim().toUpperCase() || 'ALL';
     const text = String(r.target_slot || '').trim();
     const createdAt = r.created_at || new Date().toISOString();
     const ts = Date.parse(createdAt) || Date.now();
     return {
       key: String(r.container_no || '').trim(),
-      code, sender, isAdmin, isUrgent, scope, text, createdAt, ts
+      code, sender, isAdmin, isUrgent, isBuzz, scope, text, createdAt, ts
     };
+  },
+
+  async sendBuzz() {
+    const sid = appState.sessionId;
+    if (!sid) {
+      showToast('⚠️ Chưa kết nối chuyến tàu.');
+      return;
+    }
+    const now = Date.now();
+    const waitSec = Math.ceil((12000 - (now - this.lastBuzzTs)) / 1000);
+    if (this.lastBuzzTs && waitSec > 0) {
+      showToast(`⏳ Vừa gửi BUZZ xong — Vui lòng đợi ${waitSec}s trước khi bấm lại.`);
+      return;
+    }
+    this.lastBuzzTs = now;
+    const inp = document.getElementById('driverMsgInput');
+    const typed = String(inp?.value || '').trim();
+    const sender = this.getMySenderName();
+    const text = typed
+      ? `🔔 BUZZ! ${typed}`
+      : `🔔 BUZZ! ${sender} đang cần Chỉ đạo phản hồi gấp!`;
+
+    const ok = await this.sendMessage(text, 'CHAT_DRIVER_BUZZ');
+    if (ok) {
+      if (inp) inp.value = '';
+      AlertEngine.vibrateUrgent();
+      showToast('🔔 Đã rung chuông BUZZ báo lên màn hình Chỉ đạo!', 3400);
+    }
   },
 
   matchesMyScope(m) {
@@ -7498,7 +8235,7 @@ const DriverMessenger = {
     if (btn) { btn.disabled = false; btn.textContent = 'Gửi ➤'; }
   },
 
-  async sendMessage(text) {
+  async sendMessage(text, actionPrefix = 'CHAT_DRIVER') {
     const sid = appState.sessionId;
     const cleanText = String(text || '').trim().slice(0, 280);
     if (!sid || !cleanText) return false;
@@ -7511,7 +8248,7 @@ const DriverMessenger = {
     const row = {
       session_id: sid,
       container_no: key,
-      action_type: `CHAT_DRIVER|${sender}`,
+      action_type: `${actionPrefix}|${sender}`,
       crane_id: scope,
       target_slot: cleanText
     };
@@ -7546,8 +8283,18 @@ const DriverMessenger = {
     const prevEl = document.getElementById('driverMsgBarPreview');
     const idLbl = document.getElementById('dmIdentityLabel');
 
-    const isUrgentNow = Boolean(this.hasUnreadUrgent || (barMsg && barMsg.isUrgent && (Date.now() - barMsg.ts < 15 * 60000)));
-    footer?.classList.toggle('has-urgent-msg', isUrgentNow);
+    const barDecay = (barMsg && barMsg.isUrgent) ? computeUrgentDecayState(barMsg.ts) : { stage: 'NORMAL', intensity: 0 };
+    const isUrgentNow = Boolean(barMsg && barMsg.isUrgent && barDecay.stage !== 'NORMAL');
+    const urgFadeVal = this.hasUnreadUrgent ? 1 : (isUrgentNow ? barDecay.intensity : 0);
+    if (footer) {
+      footer.classList.toggle('has-urgent-msg', isUrgentNow || this.hasUnreadUrgent);
+      footer.classList.toggle('is-fading-low', isUrgentNow && urgFadeVal < 0.45);
+      if (isUrgentNow || this.hasUnreadUrgent) {
+        footer.style.setProperty('--urg-fade', urgFadeVal.toFixed(2));
+      } else {
+        footer.style.removeProperty('--urg-fade');
+      }
+    }
     if (iconEl) iconEl.textContent = isUrgentNow ? '🚨' : '💬';
 
     if (badgeEl) {
@@ -7555,10 +8302,14 @@ const DriverMessenger = {
       badgeEl.classList.toggle('show', this.unreadCount > 0);
     }
 
+    const barEntries = barMsg ? this.extractContainerEntries(barMsg.text) : [];
     if (barMsg) {
       const scopeTag = barMsg.scope === 'ALL' ? 'Tất cả xe' : barMsg.scope;
+      const tapHint = (barMsg.isAdmin && barEntries.length > 0)
+        ? '👆 Chạm mở chat & ấn vào số cont để nhận lệnh'
+        : 'Chạm để trả lời';
       if (metaEl) {
-        metaEl.textContent = `${barMsg.isUrgent ? '🚨 KHẨN · ' : (barMsg.isAdmin ? '📣 ' : '🚛 ')}${barMsg.sender} (${scopeTag}) · ${fmtClock(barMsg.createdAt)} · Chạm để trả lời`;
+        metaEl.textContent = `${barMsg.isUrgent ? '🚨 KHẨN · ' : (barMsg.isAdmin ? '📣 ' : '🚛 ')}${barMsg.sender} (${scopeTag}) · ${fmtClock(barMsg.createdAt)} · ${tapHint}`;
       }
       if (prevEl) {
         prevEl.textContent = barMsg.text;
@@ -7587,30 +8338,117 @@ const DriverMessenger = {
       return;
     }
 
+    const poolMap = new Map(buildMergedPool().map(x => [x.cntr, x]));
     const myName = this.getMySenderName();
     listEl.innerHTML = visible.map(m => {
       const isMine = !m.isAdmin && m.sender === myName;
+      const mDecay = m.isUrgent ? computeUrgentDecayState(m.ts) : { stage: 'NORMAL', intensity: 0 };
+      const stillUrgent = Boolean(m.isUrgent && mDecay.stage !== 'NORMAL');
       const cls = m.isAdmin
-        ? `from-admin ${m.isUrgent ? 'is-urgent' : ''}`
-        : (isMine ? 'from-me' : 'from-other');
+        ? `from-admin ${stillUrgent ? 'is-urgent' : ''}`
+        : (m.isBuzz ? 'from-driver-buzz' : (isMine ? 'from-me' : 'from-other'));
+      const styleAttr = stillUrgent ? ` style="--urg-fade:${mDecay.intensity.toFixed(2)};"` : '';
       const scopeTxt = m.scope === 'ALL' ? 'Tất cả xe' : m.scope;
       const speakSafe = m.key.replace(/'/g, "\\'");
+      const bodyHtml = m.isAdmin
+        ? this.renderAdminMessageBody(m.text, poolMap)
+        : `<div class="dm-text">${this.escapeHtml(m.text)}</div>`;
       return `
-        <div class="dm-bubble ${cls}">
+        <div class="dm-bubble ${cls}"${styleAttr}>
           <div class="dm-meta">
-            <span>${m.isUrgent ? '🚨 ' : (m.isAdmin ? '📣 ' : '🚛 ')}<b>${this.escapeHtml(m.sender)}</b> <span class="dm-scope-pill">${this.escapeHtml(scopeTxt)}</span></span>
+            <span>${stillUrgent ? '🚨 ' : (m.isBuzz ? '🔔 ' : (m.isAdmin ? '📣 ' : '🚛 '))}<b>${this.escapeHtml(m.sender)}</b> <span class="dm-scope-pill">${this.escapeHtml(scopeTxt)}</span></span>
             <span style="display:inline-flex;align-items:center;gap:6px;">
               <span>${fmtClock(m.createdAt)}</span>
               ${m.isAdmin ? `<button type="button" onclick="DriverMessenger.speakByKey('${speakSafe}')" style="min-height:24px;padding:1px 6px;font-size:12px;border-radius:6px;" title="Đọc lại tin này">🗣️</button>` : ''}
             </span>
           </div>
-          <div class="dm-text">${this.escapeHtml(m.text)}</div>
+          ${bodyHtml}
         </div>`;
     }).join('');
 
     if (scrollToBottom || this.open) {
       listEl.scrollTop = listEl.scrollHeight;
     }
+  },
+
+  extractContainerEntries(text) {
+    const raw = String(text || '');
+    const out = [];
+    const seen = new Set();
+
+    // Tách theo các cụm ngăn cách bởi dấu ; hoặc xuống dòng trước
+    const parts = raw.split(/[;\n]+/).map(s => s.trim()).filter(Boolean);
+    parts.forEach(part => {
+      const m = part.match(/\b([A-Z]{4}\d{7})\b/i);
+      if (!m) return;
+      const cntr = normCntr(m[1]);
+      if (!cntr || seen.has(cntr)) return;
+      seen.add(cntr);
+      // Lấy phần mô tả từ mã container trở đi (VD: "TCKU1234567 - vị trí B01-12-03-2 - đến QC01")
+      const idx = part.toUpperCase().indexOf(cntr);
+      const detailLine = idx >= 0 ? part.slice(idx).trim() : part;
+      out.push({ cntr, detailLine });
+    });
+
+    // Bổ sung nếu trong 1 câu có nhiều mã cont liền nhau không cách bởi ;
+    const allMatches = raw.toUpperCase().match(/\b[A-Z]{4}\d{7}\b/g) || [];
+    allMatches.forEach(code => {
+      const cntr = normCntr(code);
+      if (cntr && !seen.has(cntr)) {
+        seen.add(cntr);
+        out.push({ cntr, detailLine: cntr });
+      }
+    });
+    return out;
+  },
+
+  renderAdminMessageBody(text, poolMap) {
+    const raw = String(text || '');
+    const entries = this.extractContainerEntries(raw);
+    if (!entries.length) {
+      return `<div class="dm-text">${this.escapeHtml(raw)}</div>`;
+    }
+
+    // Tách phần mở đầu trước danh sách container (nếu có)
+    let leadText = '';
+    const colonIdx = raw.indexOf(':');
+    if (colonIdx > 0 && colonIdx < 90) {
+      const head = raw.slice(0, colonIdx + 1).trim();
+      if (!/\b[A-Z]{4}\d{7}\b/i.test(head)) {
+        leadText = head;
+      }
+    }
+
+    const cardsHtml = entries.map(ent => {
+      const item = poolMap.get(ent.cntr) || null;
+      const pref = ent.cntr.slice(0, Math.max(0, ent.cntr.length - 4));
+      const last4 = ent.cntr.slice(-4);
+      const isTaken = Boolean(item && (item.isLoaded || item.callAction === 'TRUCK_PICKING' || item.callAction === 'TRUCK_ON_WAY'));
+      let ctaLabel = '👉 Ấn chuyển tới cont & Nhận lệnh';
+      if (item) {
+        if (item.isLoaded) ctaLabel = '✅ Đã xếp lên tàu';
+        else if (item.callAction === 'TRUCK_ON_WAY') ctaLabel = `🏁 Xe ${item.claimedTruck || ''} đã lên xe`;
+        else if (item.callAction === 'TRUCK_PICKING') ctaLabel = `🚛 Xe ${item.claimedTruck || ''} đang lấy`;
+      }
+      const routeHint = item
+        ? `📍 ${item.yardPos || 'Bãi TV'} ➜ 🏗️ ${item.craneDisplay} (${item.sizeGroup}')`
+        : ent.detailLine;
+      const safeCntr = ent.cntr.replace(/'/g, "\\'");
+      return `
+        <button type="button" class="dm-cntr-jump-btn ${isTaken ? 'is-taken' : ''}" onclick="jumpToContainerFromChat('${safeCntr}')">
+          <div class="dm-cj-top">
+            <span class="dm-cj-cntr">📦 ${this.escapeHtml(pref)}<span class="c4">${this.escapeHtml(last4)}</span></span>
+            <span class="dm-cj-cta">${this.escapeHtml(ctaLabel)}</span>
+          </div>
+          <div class="dm-cj-detail">${this.escapeHtml(routeHint)}</div>
+        </button>`;
+    }).join('');
+
+    return `
+      ${leadText ? `<div class="dm-text" style="margin-bottom:2px;">${this.escapeHtml(leadText)}</div>` : ''}
+      <div class="dm-cntr-jump-list">${cardsHtml}</div>
+      ${!leadText ? `<div class="dm-text" style="margin-top:6px;font-size:12px;opacity:0.85;">${this.escapeHtml(raw)}</div>` : ''}
+    `;
   },
 
   speakByKey(key) {
@@ -7620,6 +8458,84 @@ const DriverMessenger = {
     AlertEngine.speakVietnamese((m.isUrgent ? 'Thông báo khẩn từ chỉ đạo: ' : 'Tin nhắn chỉ đạo: ') + m.text);
   }
 };
+
+async function jumpToContainerFromChat(rawCntr) {
+  AlertEngine.unlockMedia();
+  const cntr = normCntr(rawCntr);
+  if (!cntr) return;
+
+  // Đóng ngăn kéo chat ngay để lộ màn hình Job
+  if (DriverMessenger.open) toggleDriverMessenger(false);
+  if (appState.drawerOpen) setFilterDrawerOpen(false);
+
+  let pool = buildMergedPool();
+  let item = pool.find(x => x.cntr === cntr);
+  if (!item) {
+    await syncDispatchLogs(false);
+    pool = buildMergedPool();
+    item = pool.find(x => x.cntr === cntr);
+  }
+
+  // Nếu bộ lọc đang ẩn mất container này -> tự động mở rộng bộ lọc đang chặn để thấy ngay cont
+  const relaxed = [];
+  if (item) {
+    if (appState.selectedCranes.size > 0 && !appState.selectedCranes.has(item.craneDisplay)) {
+      appState.selectedCranes.clear();
+      relaxed.push('Thiết bị');
+    }
+    if (appState.selectedSize !== 'ALL' && item.sizeGroup !== appState.selectedSize) {
+      appState.selectedSize = 'ALL';
+      relaxed.push('Cỡ cont');
+    }
+    if (appState.selectedWeightBand !== 'ALL' && getWeightBand(item.weight) !== appState.selectedWeightBand) {
+      appState.selectedWeightBand = 'ALL';
+      relaxed.push('Dải tấn');
+    }
+    if (appState.selectedBlocks.size > 0 && !appState.selectedBlocks.has(item.areaKey)) {
+      appState.selectedBlocks.clear();
+      relaxed.push('Khu bãi');
+    }
+  }
+  const searchInp = document.getElementById('searchInput');
+  if (searchInp && searchInp.value.trim()) {
+    searchInp.value = '';
+    relaxed.push('Ô tìm kiếm');
+  }
+  if (relaxed.length) {
+    saveFilterPrefs();
+  }
+
+  // Mở rộng thẻ nếu đang bị thu gọn
+  appState.collapsedJobCards.delete(cntr);
+
+  // Giữ spotlight 15 giây & tạm dừng tự cuộn để lái xe bấm nút Nhận lệnh chính xác
+  appState.chatJumpCntr = cntr;
+  appState.chatJumpUntil = Date.now() + 15000;
+  appState.urgentTopHoldUntil = Date.now() + 15000;
+  appState.userScrollPausedUntil = Date.now() + 15000;
+
+  // Chuyển đúng tab chứa container
+  const targetTab = (item && item.isLoaded)
+    ? 'DONE'
+    : ((item && item.isCalled) ? 'CALLED' : 'READY');
+  appState.viewTab = targetTab;
+  document.getElementById('tabCalled')?.classList.toggle('active', targetTab === 'CALLED');
+  document.getElementById('tabReady')?.classList.toggle('active', targetTab === 'READY');
+  document.getElementById('tabDone')?.classList.toggle('active', targetTab === 'DONE');
+
+  renderAll();
+
+  requestAnimationFrame(() => {
+    const card = document.querySelector(`.job-card[data-cntr="${cntr}"]`);
+    if (card) {
+      smoothScrollToCard(card);
+      setTimeout(() => smoothScrollToCard(card), 160);
+    }
+  });
+
+  const relaxNote = relaxed.length ? ` (đã mở lọc ${relaxed.join(', ')})` : '';
+  showToast(`🎯 Đã chuyển tới cont ${cntr}${relaxNote} — Bấm nút Nhận lệnh ngay!`, 3800);
+}
 
 function toggleDriverMessenger(forceOpen) {
   const next = typeof forceOpen === 'boolean' ? forceOpen : !DriverMessenger.open;
@@ -7654,6 +8570,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const hdr = document.getElementById('appHeader');
     if (hdr) new ResizeObserver(() => syncDrawerTop()).observe(hdr);
   }
+  updateRegularVoiceButtonsUI();
   CircularAnnouncer.updateBarUI();
   CircularScrollEngine.start();
   loadVesselSessionsList();
