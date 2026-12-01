@@ -3004,6 +3004,230 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   color: var(--red);
 }
 
+
+/* ==================== BẮN LỌC HÀNG LOẠT & MESSENGER CHỈ ĐẠO ↔ XE ==================== */
+.callable-quick-chips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cq-chip {
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cq-chip.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #fff;
+}
+.callable-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.11), rgba(5, 150, 105, 0.08));
+  border: 1.5px solid var(--cyan);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 9px;
+}
+.callable-bulk-bar select,
+.callable-bulk-bar input[type="text"] {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+.btn-bulk-call-now {
+  background: linear-gradient(135deg, #ea580c, #dc2626) !important;
+  border-color: #dc2626 !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  min-height: 34px !important;
+  padding: 5px 13px !important;
+  font-size: 12.5px !important;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+}
+.btn-bulk-call-now:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Floating Messenger Button + Drawer for Dispatcher */
+.admin-msg-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 980;
+  background: linear-gradient(135deg, #0b3a78, #0284c7);
+  color: #fff;
+  border: 2px solid #38bdf8;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(11, 58, 120, 0.38);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.admin-msg-fab:hover { filter: brightness(1.07); }
+.admin-msg-fab .msg-unread-dot {
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  display: none;
+}
+.admin-msg-fab .msg-unread-dot.show { display: inline-block; }
+
+.admin-msg-drawer {
+  position: fixed;
+  right: 16px;
+  bottom: 70px;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(620px, calc(100vh - 96px));
+  z-index: 990;
+  background: var(--card);
+  border: 2px solid var(--cyan);
+  border-radius: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-msg-drawer.open { display: flex; }
+.admin-msg-head {
+  background: linear-gradient(100deg, #0b3a78, #1558a8);
+  color: #fff;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-msg-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-msg-list {
+  flex: 1;
+  min-height: 190px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.msg-bubble {
+  max-width: 92%;
+  padding: 8px 10px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  line-height: 1.38;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  position: relative;
+}
+.msg-bubble.from-admin {
+  align-self: flex-end;
+  background: rgba(2, 132, 199, 0.12);
+  border-color: var(--cyan);
+}
+.msg-bubble.from-admin.is-urgent {
+  background: rgba(220, 38, 38, 0.11);
+  border-color: #ef4444;
+}
+.msg-bubble.from-driver {
+  align-self: flex-start;
+  background: var(--card);
+  border-color: var(--green);
+}
+.msg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 850;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.msg-scope-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  background: rgba(11, 58, 120, 0.12);
+  color: var(--cyan);
+}
+.msg-text {
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.admin-msg-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 7px 10px 4px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.admin-msg-presets button {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+.admin-msg-compose {
+  padding: 8px 10px 10px;
+  background: var(--card);
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.admin-msg-row1 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-msg-row2 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.admin-msg-row2 input {
+  flex: 1;
+  min-height: 36px;
+  font-size: 12.5px;
+  padding: 5px 10px;
+}
+
 </style>
 </head>
 <body>
@@ -3176,7 +3400,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <button class="sm success" onclick="expandAndScrollTo('box-call-time-schedule')" title="Xem đề xuất lịch gọi hàng theo khung giờ, cảng, dải tấn, hầm, bay và tên Block/Bãi (sắp xếp Gần→Xa, Bay bé→to, ABC)">📅 Lịch gọi hàng theo Giờ</button>
         <button class="sm warning" onclick="openBayDemandSummaryModal()" title="Tổng hợp từng Bay trên tàu đang cần loại gì, cảng nào, bao nhiêu tấn &amp; đề xuất bãi/vị trí gọi">📋 Tổng hợp Bay cần hàng</button>
         <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe, kiểm tra đã xếp hay còn chờ &amp; Hủy gọi / Copy">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
-        <button class="sm primary" onclick="switchTab('tab-details', 'callable')">🔎 Lọc Cont POD/Tấn</button>
+        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc theo Loại hàng, Cỡ 20/40, POD, Dải tấn, Bãi &amp; Gọi hàng loạt">🎯 Bắn lọc &amp; Gọi hàng</button>
+        <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp xuống thanh Messenger dưới chân trang của Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
         <button class="sm" onclick="switchTab('tab-setup', 'upload')">⚙️ Cài đặt / Nạp file</button>
       </div>
     </div>
@@ -3502,14 +3727,28 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           </div>
         </div>
 
-        <!-- BỘ LỌC KẾT HỢP CHỌN CẢNG (POD) + DẢI TẤN + KHU BÃI ĐỂ HIỆN DANH SÁCH CONTAINER ĐỦ ĐIỀU KIỆN -->
+        <!-- BỘ BẮN LỌC KẾT HỢP LOẠI HÀNG + CỠ 20/40 + CẢNG + DẢI TẤN + BÃI/BLOCK + GỌI HÀNG LOẠT -->
         <div style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-            <strong style="font-size:12px;">🔎 Lọc Container đủ điều kiện:</strong>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px;">
+            <strong style="font-size:12.5px;color:var(--cyan);">🎯 Bắn lọc loại hàng &amp; Gọi hàng loạt:</strong>
+            <select id="filterCallableType" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
+              <option value="ALL">🏷️ Tất cả Loại hàng</option>
+              <option value="GP">📦 GP (Thường)</option>
+              <option value="RF">❄️ RF (Lạnh)</option>
+              <option value="DG">☣️ DG (Nguy hiểm)</option>
+              <option value="OOG">📐 OOG (Quá khổ)</option>
+              <option value="OT">🔓 OT (Mở nóc)</option>
+              <option value="FR">🧱 FR (Sàn phẳng)</option>
+            </select>
+            <select id="filterCallableSize" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;font-weight:800;">
+              <option value="ALL">📐 Tất cả cỡ (20' &amp; 40')</option>
+              <option value="20">Chỉ Cont 20'</option>
+              <option value="40">Chỉ Cont 40'</option>
+            </select>
             <select id="filterCallablePod" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:130px;">
               <option value="ALL">🌐 Tất cả Cảng (POD)</option>
             </select>
-            <select id="filterCallableWeight" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:140px;">
+            <select id="filterCallableWeight" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:135px;">
               <option value="ALL">⚖️ Tất cả Dải tấn</option>
               <option value="W_0_10">0 – 10T</option>
               <option value="W_10_15">10 – 15.99T</option>
@@ -3523,17 +3762,18 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
               <option value="TV">Nội bộ Tân Vũ (TV)</option>
               <option value="OFF_DOCK">Chỉ Bãi ngoài</option>
             </select>
-            <select id="filterCallableType" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
-              <option value="ALL">🏷️ Tất cả Loại hàng</option>
-              <option value="GP">GP (Thường)</option>
-              <option value="RF">❄️ RF (Lạnh)</option>
-              <option value="DG">☣️ DG (Nguy hiểm)</option>
-              <option value="OOG">📐 OOG (Quá khổ)</option>
-              <option value="OT">🔓 OT (Mở nóc)</option>
+            <select id="filterCallableBlock" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;min-width:118px;">
+              <option value="ALL">🧱 Tất cả Block</option>
             </select>
+            <select id="filterCallableCallState" onchange="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;">
+              <option value="UNCALLED">⏳ Chỉ cont chưa gọi</option>
+              <option value="ALL">📋 Cả chưa gọi &amp; đã gọi</option>
+              <option value="CALLED">✓ Chỉ cont đã gọi</option>
+            </select>
+            <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
             <select id="sortCallableTable" onchange="onCallableSortDropdownChange(this.value)" style="min-height:30px;font-size:11.5px;border-color:var(--cyan);font-weight:700;">
-              <option value="YARD_ASC">↕️ Vị trí bãi: A→Z & Số Bay tăng</option>
-              <option value="YARD_DESC">↕️ Vị trí bãi: Z→A & Số Bay giảm</option>
+              <option value="YARD_ASC">↕️ Vị trí bãi: A→Z &amp; Số Bay tăng</option>
+              <option value="YARD_DESC">↕️ Vị trí bãi: Z→A &amp; Số Bay giảm</option>
               <option value="SHIP_BAY_ASC">↕️ Bay tàu (.ASC): Nhỏ → Lớn</option>
               <option value="SHIP_BAY_DESC">↕️ Bay tàu (.ASC): Lớn → Nhỏ</option>
               <option value="WEIGHT_DESC">↕️ Trọng lượng: Nặng → Nhẹ</option>
@@ -3545,7 +3785,29 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <button type="button" class="sm" onclick="resetCallableFilters()">↺ Xóa lọc</button>
             <span class="badge green" id="callableFilteredCountBadge" style="margin-left:auto;">0 cont đủ điều kiện</span>
           </div>
-          <div class="table-wrap" style="max-height:260px;" id="callableFilteredTableWrap"></div>
+
+          <!-- HÀNG CHIP BẮN LỌC NHANH 1 CHẠM -->
+          <div class="callable-quick-chips" id="callableQuickChips"></div>
+
+          <!-- THANH GỌI HÀNG LOẠT CÁC CONT ĐÃ LỌC & GỬI THÔNG BÁO CHUNG CHO XE -->
+          <div class="callable-bulk-bar" id="callableBulkCallBar">
+            <span style="font-size:12px;font-weight:900;color:var(--ink);">🚀 Gọi hàng đã lọc:</span>
+            <select id="bulkCallTargetCrane" title="Chọn máng cẩu nhận lệnh khi bắn gọi hàng loạt" style="min-width:150px;font-weight:800;">
+              <option value="AUTO">🤖 Tự động theo Hầm (.ASC)</option>
+            </select>
+            <input id="bulkCallNoteInput" type="text" placeholder="💬 Lời nhắn gửi kèm cho lái xe (tùy chọn, VD: Ưu tiên chạy gấp...)" style="flex:1;min-width:210px;">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">
+              <input type="checkbox" id="chkBulkAutoNotify" checked style="width:15px;height:15px;">
+              📢 Nhắn Messenger xe
+            </label>
+            <button type="button" class="btn-bulk-call-now" id="btnBulkCallFiltered" onclick="bulkCallFilteredContainers()" disabled>
+              📞 Gọi các cont đã lọc (0)
+            </button>
+            <button type="button" class="sm" onclick="copyFilteredCallableList()" title="Sao chép danh sách các cont đang lọc">📋 Copy DS</button>
+            <button type="button" class="sm primary" onclick="toggleAdminMessenger(true)" title="Mở khung Messenger nhắn riêng cho các xe vận chuyển">💬 Nhắn Xe</button>
+          </div>
+
+          <div class="table-wrap" style="max-height:360px;" id="callableFilteredTableWrap"></div>
         </div>
       </div>
     </div>
@@ -3561,8 +3823,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <select id="shiftFilter" onchange="renderCraneHourlyChart()">
               <option value="ALL">Toàn bộ giờ làm tàu (Đủ 24h+)</option>
               <option value="LAST_12H">12 giờ gần nhất</option>
-              <option value="DAY">Ca Ngày (07:00 - 18:00)</option>
-              <option value="NIGHT">Ca Đêm (19:00 - 06:00)</option>
+              <option value="C_00_06">Ca 0–6h (00:00–06:00)</option>
+              <option value="C_06_12">Ca 6–12h (06:00–12:00)</option>
+              <option value="C_12_18">Ca 12–18h (12:00–18:00)</option>
+              <option value="C_18_24">Ca 18–24h (18:00–24:00)</option>
             </select>
             <span class="badge" id="craneImbalanceBadge">Cân bằng</span>
             <button class="panel-collapse-btn" onclick="togglePanelCollapse('panel-crane-hourly', this)">▲ Thu lại</button>
@@ -4797,13 +5061,20 @@ const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPA
 const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONFIG.BOT_SUPABASE_KEY);
 
 const PRESET_CRANES = ['QC10','QC09','QC08','QC07','QC12','QC11','TK07','TK10','QC06','QC05','TK06','TK05','TK12','TK11'];
+// Các vùng/khu thuộc nội bộ Cảng Tân Vũ (KHÔNG phải bãi ngoài): TV, VNTVP, TV1-TV5, CFS, KHM, DR
+function isInternalTvZone(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c || c === '---') return true;
+  const tok = c.split(/[-\s\/]+/)[0];
+  return /^(TV\d*|VNTVP|CFS\d*|KHM\d*|DR\d*)$/i.test(c) || /^(TV\d*|VNTVP|CFS\d*|KHM\d*|DR\d*)$/i.test(tok);
+}
+
 const DEFAULT_OFF_DOCK_CATALOG = [
   { code: 'GFW', name: 'Bãi GFW (Ngoài cảng)', distanceKm: 6, trucks: 5 },
   { code: 'HHH', name: 'Bãi Hoàng Huy (HHH)', distanceKm: 8, trucks: 5 },
   { code: 'SA', name: 'Bãi Sao Á (SA)', distanceKm: 5, trucks: 5 },
   { code: 'VNB DV', name: 'Bãi VNB Đình Vũ', distanceKm: 4, trucks: 5 },
-  { code: 'SI', name: 'Bãi SI (Ngoài cảng)', distanceKm: 7, trucks: 5 },
-  { code: 'KHM', name: 'Bãi KHM (Ngoài cảng)', distanceKm: 10, trucks: 5 }
+  { code: 'SI', name: 'Bãi SI (Ngoài cảng)', distanceKm: 7, trucks: 5 }
 ];
 const DEFAULT_PEAK_HOURS = [7, 8, 11, 12, 16, 17, 18];
 
@@ -4819,7 +5090,9 @@ function loadLocalOffDockCfg() {
   try {
     const raw = JSON.parse(localStorage.getItem('tos_offdock_cfg_v1') || 'null');
     if (raw && Array.isArray(raw.offDockCatalog) && Array.isArray(raw.peakHours)) {
-      raw.offDockCatalog = raw.offDockCatalog.map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
+      raw.offDockCatalog = raw.offDockCatalog
+        .filter(x => x && x.code && !isInternalTvZone(x.code))
+        .map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
       return raw;
     }
   } catch (e) {}
@@ -5652,7 +5925,7 @@ const CloudRepo = {
     delete this._lastAppliedSigs[sessionId];
     await VesselLocalStore.remove(sessionId).catch(() => {});
     PerfCache.invalidate();
-    await sb.from('dispatch_logs').delete().eq('session_id', sessionId);
+    await sb.from('dispatch_logs').delete().eq('session_id', sessionId).not('container_no', 'like', 'MSG_%');
     await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([
       `${sessionId}/final.json`,
       `${sessionId}/reserved.json`,
@@ -5862,7 +6135,9 @@ const CloudRepo = {
       if (s.stats_summary?.berth_depth && document.getElementById('cfgBerthDepth')) document.getElementById('cfgBerthDepth').value = s.stats_summary.berth_depth;
       state.setupCompleted = Boolean(s.stats_summary && s.stats_summary.setupCompleted);
       if (s.stats_summary && Array.isArray(s.stats_summary.offDockCatalog) && s.stats_summary.offDockCatalog.length) {
-        state.offDockCatalog = s.stats_summary.offDockCatalog.map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
+        state.offDockCatalog = s.stats_summary.offDockCatalog
+          .filter(x => x && x.code && !isInternalTvZone(x.code))
+          .map(x => ({ ...x, trucks: Math.max(1, parseInt(x.trucks, 10) || 5) }));
       }
       if (s.stats_summary && Array.isArray(s.stats_summary.peakHours)) {
         state.peakHours = s.stats_summary.peakHours;
@@ -5955,9 +6230,11 @@ const CloudRepo = {
       logsArr.forEach(entry => {
         if (!entry) return;
         if (typeof entry === 'string') {
-          state.calledContainers.add(entry);
+          const sC = entry.trim().toUpperCase();
+          if (sC && !sC.startsWith('MSG_')) state.calledContainers.add(sC);
         } else if (entry.container_no) {
           const cNo = String(entry.container_no).trim().toUpperCase();
+          if (!cNo || cNo.startsWith('MSG_')) return;
           state.calledContainers.add(cNo);
           state.calledDetails[cNo] = {
             craneId: entry.crane_id || '',
@@ -6044,12 +6321,17 @@ const CloudRepo = {
       const [sessRes, sigMap, logsRes] = await Promise.all([
         sb.from('vessel_sessions').select('*').eq('session_id', sessionId).limit(1),
         this.listSessionFileSignatures(sessionId, true),
-        sb.from('dispatch_logs').select('container_no, crane_id, target_slot, created_at').eq('session_id', sessionId)
+        sb.from('dispatch_logs').select('id, container_no, action_type, crane_id, target_slot, created_at').eq('session_id', sessionId).order('created_at', { ascending: true })
       ]);
       if (reqToken !== this._loadSeq) return;
 
       const remoteMeta = (sessRes && Array.isArray(sessRes.data) && sessRes.data.length) ? sessRes.data[0] : null;
-      const remoteLogs = (logsRes && Array.isArray(logsRes.data)) ? logsRes.data.filter(r => r && r.container_no).map(r => ({ container_no: String(r.container_no).trim().toUpperCase(), crane_id: r.crane_id || '', target_slot: r.target_slot || '', created_at: r.created_at || '' })) : [];
+      const allRemoteRows = (logsRes && Array.isArray(logsRes.data)) ? logsRes.data.filter(r => r && r.container_no) : [];
+      const remoteLogs = allRemoteRows
+        .filter(r => !String(r.container_no).trim().toUpperCase().startsWith('MSG_'))
+        .map(r => ({ container_no: String(r.container_no).trim().toUpperCase(), action_type: r.action_type || 'CALLED', crane_id: r.crane_id || '', target_slot: r.target_slot || '', created_at: r.created_at || '' }));
+      const remoteChatRows = allRemoteRows.filter(r => String(r.container_no).trim().toUpperCase().startsWith('MSG_'));
+      if (typeof AdminMessenger !== 'undefined') AdminMessenger.ingestRows(remoteChatRows, true);
       const cachedFiles = (cachedSnap && cachedSnap.files) ? { ...cachedSnap.files } : {};
       const cachedSigs = (cachedSnap && cachedSnap.fileSigs) ? { ...cachedSnap.fileSigs } : {};
 
@@ -6389,7 +6671,7 @@ const DataAdapters = {
       const isCancelled = cancelVal === true || cancelVal === 1 || cStr === 'true' || cStr === '1' || cStr === 'x' || cStr === 'yes' || cStr === 'checked';
       const tpRaw = String(r.transfer_port ?? r[lastColName] ?? '').trim().toUpperCase();
       const yardStatus = String(r.yard_status ?? r['Trạng thái Cont'] ?? '').trim();
-      const isOffDock = tpRaw !== '' && tpRaw !== 'TV' && tpRaw !== 'VNTVP';
+      const isOffDock = Boolean(tpRaw && !isInternalTvZone(tpRaw));
       return {
         cancel: isCancelled,
         cntr: String(r.cntr || r['Số Container'] || '').trim().toUpperCase(),
@@ -6643,7 +6925,7 @@ const OffDockTrafficEngine = {
   },
   getYardMeta(code) {
     const c = String(code || '').trim().toUpperCase();
-    if (!c || c === 'TV' || c === 'VNTVP') {
+    if (isInternalTvZone(c)) {
       return { code: 'TV', name: 'Nội bộ Cảng Tân Vũ (TV)', distanceKm: 0.8, trucks: 10 };
     }
     const found = (state.offDockCatalog || []).find(x => String(x.code || '').trim().toUpperCase() === c);
@@ -6651,8 +6933,11 @@ const OffDockTrafficEngine = {
     return { code: c, name: OFF_DOCK_LABELS[c] || ('Bãi ngoài ' + c), distanceKm: 7, trucks: 5 };
   },
   getOffDockCodeSet() {
-    const s = new Set(['KHM', 'HHH', 'SA', 'GFW', 'SI', 'VNB DV']);
-    (state.offDockCatalog || []).forEach(x => { if (x && x.code) s.add(String(x.code).trim().toUpperCase()); });
+    const s = new Set(['HHH', 'SA', 'GFW', 'SI', 'VNB DV']);
+    (state.offDockCatalog || []).forEach(x => {
+      const code = String(x?.code || '').trim().toUpperCase();
+      if (code && !isInternalTvZone(code)) s.add(code);
+    });
     return s;
   },
   estimateTransitMins(code, isOffDock, hour = this.getCurrentHour()) {
@@ -6727,8 +7012,9 @@ const UnifiedPoolBuilder = {
         cur.yardPos = f.yard_pos;
         cur.yardBlock = String(f.yard_pos).split('-')[0].trim().toUpperCase();
       }
-      cur.transferPort = f.transfer_port || 'TV';
-      cur.isOffDock = Boolean(f.is_off_dock);
+      const tpNorm = String(f.transfer_port || '').trim().toUpperCase();
+      cur.transferPort = isInternalTvZone(tpNorm) ? 'TV' : (tpNorm || 'TV');
+      cur.isOffDock = Boolean(tpNorm && !isInternalTvZone(tpNorm) && (!cur.yardBlock || !isInternalTvZone(cur.yardBlock)));
       cur.customs = Boolean(f.customs);
       if (f.ship_pos && f.ship_pos !== '--' && !cur.plannedPos) {
         const p6 = DataAdapters.parsePos6(f.ship_pos, deckTierMin);
@@ -6769,7 +7055,7 @@ const UnifiedPoolBuilder = {
         cur.yardPos = r.yard_pos;
         cur.yardBlock = r.block || String(r.yard_pos).split('-')[0].trim().toUpperCase();
       }
-      if (!cur.inFinal && offDockCodes.has(r.block)) {
+      if (!cur.inFinal && r.block && !isInternalTvZone(r.block) && offDockCodes.has(r.block)) {
         cur.transferPort = r.block;
         cur.isOffDock = true;
       }
@@ -6819,7 +7105,7 @@ const UnifiedPoolBuilder = {
       if (yp.size && (!cur.size || cur.size === '40HC')) cur.size = yp.size;
       if (yp.iso && !cur.iso) cur.iso = yp.iso;
       // Cập nhật lại trạng thái nội bộ TV hay bãi ngoài theo vùng thực tế mới
-      if (offDockCodes.has(newBlk)) {
+      if (newBlk && !isInternalTvZone(newBlk) && offDockCodes.has(newBlk)) {
         cur.isOffDock = true;
         cur.transferPort = newBlk;
       } else if (newBlk && newBlk !== '---') {
@@ -9421,15 +9707,19 @@ const CraneEngine = {
         allSlots = Array.from(uniqueSlotMap.values()).sort((a, b) => a.ts - b.ts);
       }
 
-      // Áp dụng bộ lọc khung giờ người dùng chọn
+      // Áp dụng bộ lọc khung giờ người dùng chọn (4 ca 6 tiếng: 0-6, 6-12, 12-18, 18-24)
       if (shiftMode === 'LAST_12H') {
         slots = allSlots.slice(-12);
-      } else if (shiftMode === 'DAY') {
-        slots = allSlots.filter(s => s.hour >= 7 && s.hour <= 18);
-      } else if (shiftMode === 'NIGHT') {
-        slots = allSlots.filter(s => s.hour >= 19 || s.hour <= 6);
+      } else if (shiftMode === 'C_00_06') {
+        slots = allSlots.filter(s => s.hour >= 0 && s.hour < 6);
+      } else if (shiftMode === 'C_06_12') {
+        slots = allSlots.filter(s => s.hour >= 6 && s.hour < 12);
+      } else if (shiftMode === 'C_12_18') {
+        slots = allSlots.filter(s => s.hour >= 12 && s.hour < 18);
+      } else if (shiftMode === 'C_18_24') {
+        slots = allSlots.filter(s => s.hour >= 18 && s.hour < 24);
       } else {
-        slots = allSlots; // ALL: hiện TẤT CẢ mọi giờ từ đầu đến giờ mới nhất (kể cả 21h, 22h, 23h!)
+        slots = allSlots; // ALL: hiện TẤT CẢ mọi giờ từ đầu đến giờ mới nhất
       }
 
       if (slots.length === 0) slots = allSlots.slice(-12);
@@ -15745,14 +16035,281 @@ function toggleCallableColSort(colKey) {
   renderCallableFilteredTable();
 }
 
+state.callableSelectedCntrs = new Set();
+window._latestCallableFiltered = [];
+
+function getCallableSizeGroup(item) {
+  const s = String(item?.size || '').trim().toUpperCase();
+  const iso = String(item?.iso || '').trim().toUpperCase();
+  if (/^2/.test(s) || /^2/.test(iso)) return '20';
+  return '40';
+}
+
+function getCallableBlockKey(item) {
+  if (!item) return '';
+  if (item.isOffDock) return 'NGOÀI:' + String(item.transferPort || 'KHÁC').toUpperCase();
+  const yp = String(item.yardPos || '').trim().toUpperCase();
+  if (!yp || yp === '---') return 'CHƯA RÕ';
+  return yp.split(/[-\s\/]+/)[0] || 'CHƯA RÕ';
+}
+
+function resolveAutoCraneForCallableItem(x) {
+  const activeCranes = (state.cranes || []).filter(c => c && c.active !== false);
+  const hNo = x?.ascRec?.holdNo || 0;
+  if (hNo > 0) {
+    const expMatch = activeCranes.find(c => c.mode !== 'IMPORT_ONLY' && Array.isArray(c.holds) && c.holds.includes(hNo));
+    if (expMatch) return expMatch.id;
+    const anyMatch = activeCranes.find(c => Array.isArray(c.holds) && c.holds.includes(hNo));
+    if (anyMatch) return anyMatch.id;
+  }
+  if (x?.jobCrane) return String(x.jobCrane).trim().toUpperCase();
+  return activeCranes[0]?.id || 'LOC';
+}
+
+function refreshCallableCraneAndBlockDropdowns(baseList) {
+  // 1. Block dropdown
+  const blkSel = document.getElementById('filterCallableBlock');
+  if (blkSel) {
+    const prevBlk = blkSel.value || 'ALL';
+    const blkMap = new Map();
+    (baseList || []).forEach(c => {
+      const k = getCallableBlockKey(c);
+      blkMap.set(k, (blkMap.get(k) || 0) + 1);
+    });
+    const sortedBlks = Array.from(blkMap.entries()).sort((a, b) => a[0].localeCompare(b[0], 'vi', { numeric: true }));
+    blkSel.innerHTML = `<option value="ALL">🧱 Tất cả Block (${sortedBlks.length})</option>` +
+      sortedBlks.map(([k, cnt]) => `<option value="${k}">${k} (${cnt})</option>`).join('');
+    blkSel.value = (prevBlk === 'ALL' || blkMap.has(prevBlk)) ? prevBlk : 'ALL';
+  }
+
+  // 2. Target crane dropdown for Bulk Call + Admin Messenger scope dropdown
+  const activeCranes = (state.cranes || []).filter(c => c && c.active !== false);
+  const bulkCraneSel = document.getElementById('bulkCallTargetCrane');
+  if (bulkCraneSel) {
+    const prev = bulkCraneSel.value || 'AUTO';
+    bulkCraneSel.innerHTML = `<option value="AUTO">🤖 Tự động theo Hầm (.ASC)</option>` +
+      activeCranes.map(c => {
+        const hTxt = Array.isArray(c.holds) && c.holds.length ? ` (H${c.holds.join(',')})` : '';
+        return `<option value="${c.id}">🏗️ Chỉ định ${c.id}${hTxt}</option>`;
+      }).join('');
+    bulkCraneSel.value = (prev === 'AUTO' || activeCranes.some(c => c.id === prev)) ? prev : 'AUTO';
+  }
+  if (typeof AdminMessenger !== 'undefined') AdminMessenger.refreshScopeDropdown();
+}
+
+function toggleCallableQuickChip(kind, val) {
+  if (kind === 'TYPE') {
+    const el = document.getElementById('filterCallableType');
+    if (el) el.value = (el.value === val) ? 'ALL' : val;
+  } else if (kind === 'SIZE') {
+    const el = document.getElementById('filterCallableSize');
+    if (el) el.value = (el.value === val) ? 'ALL' : val;
+  } else if (kind === 'YARD') {
+    const el = document.getElementById('filterCallableYard');
+    if (el) el.value = (el.value === val) ? 'ALL' : val;
+  } else if (kind === 'CALL') {
+    const el = document.getElementById('filterCallableCallState');
+    if (el) el.value = (el.value === val) ? 'ALL' : val;
+  }
+  renderCallableFilteredTable();
+}
+
+function renderCallableQuickChips(baseList) {
+  const host = document.getElementById('callableQuickChips');
+  if (!host) return;
+  const tVal = document.getElementById('filterCallableType')?.value || 'ALL';
+  const sVal = document.getElementById('filterCallableSize')?.value || 'ALL';
+  const yVal = document.getElementById('filterCallableYard')?.value || 'ALL';
+  const cVal = document.getElementById('filterCallableCallState')?.value || 'UNCALLED';
+
+  const cnt20 = baseList.filter(c => getCallableSizeGroup(c) === '20').length;
+  const cnt40 = baseList.filter(c => getCallableSizeGroup(c) === '40').length;
+  const cntUncalled = baseList.filter(c => c.jobStatus === 'B' && !state.calledContainers.has(c.cntr)).length;
+  const cntType = (t) => baseList.filter(c => classifyCargoTypes(c).includes(t)).length;
+
+  const chips = [
+    { kind: 'CALL', val: 'UNCALLED', label: `⏳ Chưa gọi (${cntUncalled})`, act: cVal === 'UNCALLED' },
+    { kind: 'SIZE', val: '20', label: `20' (${cnt20})`, act: sVal === '20' },
+    { kind: 'SIZE', val: '40', label: `40' (${cnt40})`, act: sVal === '40' },
+    { kind: 'TYPE', val: 'GP', label: `📦 GP (${cntType('GP')})`, act: tVal === 'GP' },
+    { kind: 'TYPE', val: 'RF', label: `❄️ RF (${cntType('RF')})`, act: tVal === 'RF' },
+    { kind: 'TYPE', val: 'DG', label: `☣️ DG (${cntType('DG')})`, act: tVal === 'DG' },
+    { kind: 'TYPE', val: 'OOG', label: `📐 OOG (${cntType('OOG')})`, act: tVal === 'OOG' },
+    { kind: 'TYPE', val: 'OT', label: `🔓 OT (${cntType('OT')})`, act: tVal === 'OT' },
+    { kind: 'TYPE', val: 'FR', label: `🧱 FR (${cntType('FR')})`, act: tVal === 'FR' },
+    { kind: 'YARD', val: 'TV', label: `📍 Nội bộ TV`, act: yVal === 'TV' },
+    { kind: 'YARD', val: 'OFF_DOCK', label: `🚚 Bãi ngoài`, act: yVal === 'OFF_DOCK' }
+  ];
+  host.innerHTML = `<span style="font-size:11px;font-weight:850;color:var(--muted);">Bấm lọc nhanh:</span>` +
+    chips.map(ch => `<button type="button" class="cq-chip ${ch.act ? 'active' : ''}" onclick="toggleCallableQuickChip('${ch.kind}','${ch.val}')">${ch.label}</button>`).join('');
+}
+
 function resetCallableFilters() {
   if (document.getElementById('filterCallablePod')) document.getElementById('filterCallablePod').value = 'ALL';
   if (document.getElementById('filterCallableWeight')) document.getElementById('filterCallableWeight').value = 'ALL';
   if (document.getElementById('filterCallableYard')) document.getElementById('filterCallableYard').value = 'ALL';
   if (document.getElementById('filterCallableType')) document.getElementById('filterCallableType').value = 'ALL';
+  if (document.getElementById('filterCallableSize')) document.getElementById('filterCallableSize').value = 'ALL';
+  if (document.getElementById('filterCallableBlock')) document.getElementById('filterCallableBlock').value = 'ALL';
+  if (document.getElementById('filterCallableCallState')) document.getElementById('filterCallableCallState').value = 'UNCALLED';
+  if (document.getElementById('filterCallableSearch')) document.getElementById('filterCallableSearch').value = '';
   if (document.getElementById('sortCallableTable')) document.getElementById('sortCallableTable').value = 'YARD_ASC';
   state.callableSortMode = 'YARD_ASC';
+  state.callableSelectedCntrs.clear();
   renderCallableFilteredTable();
+}
+
+function toggleSelectCallableRow(cntr, checked) {
+  if (checked) state.callableSelectedCntrs.add(cntr);
+  else state.callableSelectedCntrs.delete(cntr);
+  updateBulkCallButtonState();
+}
+
+function toggleSelectAllCallableVisible(checked) {
+  const list = (window._latestCallableFiltered || []).slice(0, 300);
+  list.forEach(x => {
+    if (x.jobStatus === 'B' && !state.calledContainers.has(x.cntr)) {
+      if (checked) state.callableSelectedCntrs.add(x.cntr);
+      else state.callableSelectedCntrs.delete(x.cntr);
+    }
+  });
+  document.querySelectorAll('#callableFilteredTableWrap input.chk-callable-row').forEach(cb => {
+    cb.checked = checked;
+  });
+  updateBulkCallButtonState();
+}
+
+function updateBulkCallButtonState() {
+  const btn = document.getElementById('btnBulkCallFiltered');
+  if (!btn) return;
+  const visible = window._latestCallableFiltered || [];
+  const callableVisible = visible.filter(x => x.jobStatus === 'B' && !state.calledContainers.has(x.cntr));
+  const selectedReady = callableVisible.filter(x => state.callableSelectedCntrs.has(x.cntr));
+
+  if (selectedReady.length > 0) {
+    btn.disabled = false;
+    btn.textContent = `📞 Bắn gọi ${selectedReady.length} cont đã chọn`;
+  } else if (callableVisible.length > 0) {
+    btn.disabled = false;
+    btn.textContent = `📞 Gọi tất cả ${callableVisible.length} cont đã lọc`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = `📞 Gọi các cont đã lọc (0)`;
+  }
+}
+
+async function bulkCallFilteredContainers() {
+  const visible = window._latestCallableFiltered || [];
+  const callableVisible = visible.filter(x => x.jobStatus === 'B' && !state.calledContainers.has(x.cntr));
+  const selectedReady = callableVisible.filter(x => state.callableSelectedCntrs.has(x.cntr));
+  const targets = selectedReady.length > 0 ? selectedReady : callableVisible;
+
+  if (!targets.length) {
+    toast('Không có container Job B chưa gọi nào trong danh sách đang lọc.');
+    return;
+  }
+
+  const targetCraneMode = document.getElementById('bulkCallTargetCrane')?.value || 'AUTO';
+  const noteInputEl = document.getElementById('bulkCallNoteInput');
+  const customNote = String(noteInputEl?.value || '').trim();
+  const autoNotify = Boolean(document.getElementById('chkBulkAutoNotify')?.checked);
+
+  if (targets.length > 10) {
+    const ok = confirm(`Bạn đang chuẩn bị BẮN LỆNH GỌI HÀNG LOẠT cho ${targets.length} container (${targetCraneMode === 'AUTO' ? 'Tự động chia theo Hầm .ASC' : 'Chỉ định ' + targetCraneMode}).\n\nXác nhận gọi ngay xuống máy Lái xe & Lái giàn?`);
+    if (!ok) return;
+  }
+
+  const btn = document.getElementById('btnBulkCallFiltered');
+  if (btn) { btn.disabled = true; btn.textContent = `⏳ Đang bắn ${targets.length} lệnh...`; }
+
+  const nowIso = new Date().toISOString();
+  const upsertRows = [];
+  const craneSet = new Set();
+
+  targets.forEach(x => {
+    const cNo = String(x.cntr || '').trim().toUpperCase();
+    if (!cNo) return;
+    const craneId = targetCraneMode === 'AUTO' ? resolveAutoCraneForCallableItem(x) : targetCraneMode;
+    const targetSlot = x.plannedPos || '';
+    craneSet.add(craneId);
+
+    state.calledContainers.add(cNo);
+    state.calledDetails[cNo] = { craneId, targetSlot, calledAt: nowIso };
+    state.callableSelectedCntrs.delete(cNo);
+    upsertRows.push({
+      session_id: state.sessionId,
+      container_no: cNo,
+      action_type: 'CALLED',
+      crane_id: craneId,
+      target_slot: targetSlot
+    });
+  });
+
+  ShiftHistoryManager.logAction(
+    'GỌI HÀNG LOẠT',
+    `Bắn gọi ${upsertRows.length} cont (${Array.from(craneSet).join(', ')})`,
+    customNote || targets.slice(0, 6).map(x => x.cntr).join(', ')
+  );
+
+  updateCalledContainersBadges();
+  renderDispatchRecommendations();
+  renderCallableFilteredTable();
+
+  try {
+    if (upsertRows.length && state.sessionId) {
+      const { error } = await sb.from('dispatch_logs').upsert(upsertRows, { onConflict: 'session_id,container_no' });
+      if (error) throw error;
+    }
+
+    // Gửi kèm thông báo lên thanh Messenger dưới chân trang Lái xe nếu được bật hoặc có lời nhắn
+    if ((autoNotify || customNote) && typeof AdminMessenger !== 'undefined') {
+      const scope = targetCraneMode !== 'AUTO' ? targetCraneMode : (craneSet.size === 1 ? Array.from(craneSet)[0] : 'ALL');
+      const filterDesc = buildCallableFilterSummaryText();
+      const autoSummary = `📞 Chỉ đạo vừa bắn gọi ${upsertRows.length} cont${filterDesc ? ' (' + filterDesc + ')' : ''}${craneSet.size ? ' → ' + Array.from(craneSet).join(', ') : ''}.`;
+      const finalMsg = customNote ? `${customNote} [${autoSummary}]` : autoSummary;
+      await AdminMessenger.sendMessage(finalMsg, scope, true);
+      if (noteInputEl) noteInputEl.value = '';
+    }
+
+    toast(`🚀 Đã bắn lệnh gọi thành công ${upsertRows.length} container xuống máy Lái xe & Lái giàn!`);
+  } catch (e) {
+    toast('⚠️ Lỗi lưu Cloud khi gọi hàng loạt: ' + (e.message || e));
+  } finally {
+    updateBulkCallButtonState();
+  }
+}
+
+function buildCallableFilterSummaryText() {
+  const parts = [];
+  const tVal = document.getElementById('filterCallableType')?.value || 'ALL';
+  const sVal = document.getElementById('filterCallableSize')?.value || 'ALL';
+  const podVal = document.getElementById('filterCallablePod')?.value || 'ALL';
+  const wVal = document.getElementById('filterCallableWeight')?.value || 'ALL';
+  const blkVal = document.getElementById('filterCallableBlock')?.value || 'ALL';
+  if (tVal !== 'ALL') parts.push(tVal);
+  if (sVal !== 'ALL') parts.push(sVal + "'");
+  if (podVal !== 'ALL') parts.push('POD ' + podVal);
+  if (wVal !== 'ALL') {
+    const b = WEIGHT_BANDS.find(x => x.id === wVal);
+    if (b) parts.push(b.label);
+  }
+  if (blkVal !== 'ALL') parts.push('Bãi ' + blkVal);
+  return parts.join(' · ');
+}
+
+function copyFilteredCallableList() {
+  const list = window._latestCallableFiltered || [];
+  if (!list.length) { toast('Không có container nào trong danh sách lọc.'); return; }
+  const hdr = `DS LỌC HÀNG GỌI (${list.length} cont${buildCallableFilterSummaryText() ? ' · ' + buildCallableFilterSummaryText() : ''}):`;
+  const lines = list.slice(0, 80).map((x, i) =>
+    `${i + 1}. ${x.cntr} | ${x.size} | ${x.pod} | ${(Number(x.weight) || 0).toFixed(1)}T | ${x.isOffDock ? x.transferPort : x.yardPos} → ${resolveAutoCraneForCallableItem(x)}`
+  );
+  const txt = [hdr, ...lines].join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast(`📋 Đã copy ${Math.min(list.length, 80)} cont đã lọc!`));
+  } else {
+    prompt('Copy danh sách:', txt);
+  }
 }
 
 function renderCallableFilteredTable(poolArg) {
@@ -15763,10 +16320,17 @@ function renderCallableFilteredTable(poolArg) {
   const cfg = getLiveVesselCfg();
   const pool = poolArg || window._latestExportPool || UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
   const baseList = getFilteredCallablePool(pool);
+  refreshCallableCraneAndBlockDropdowns(baseList);
+  renderCallableQuickChips(baseList);
+
   const podVal = document.getElementById('filterCallablePod')?.value || 'ALL';
   const wVal = document.getElementById('filterCallableWeight')?.value || 'ALL';
   const yVal = document.getElementById('filterCallableYard')?.value || 'ALL';
   const tVal = document.getElementById('filterCallableType')?.value || 'ALL';
+  const sVal = document.getElementById('filterCallableSize')?.value || 'ALL';
+  const blkVal = document.getElementById('filterCallableBlock')?.value || 'ALL';
+  const callStateVal = document.getElementById('filterCallableCallState')?.value || 'UNCALLED';
+  const qVal = String(document.getElementById('filterCallableSearch')?.value || '').trim().toUpperCase();
   const sortMode = state.callableSortMode || document.getElementById('sortCallableTable')?.value || 'YARD_ASC';
   const band = WEIGHT_BANDS.find(b => b.id === wVal);
 
@@ -15776,21 +16340,17 @@ function renderCallableFilteredTable(poolArg) {
     if (yVal === 'TV' && c.isOffDock) return false;
     if (yVal === 'OFF_DOCK' && !c.isOffDock) return false;
     if (tVal !== 'ALL' && !classifyCargoTypes(c).includes(tVal)) return false;
+    if (sVal !== 'ALL' && getCallableSizeGroup(c) !== sVal) return false;
+    if (blkVal !== 'ALL' && getCallableBlockKey(c) !== blkVal) return false;
+    const isCalled = state.calledContainers.has(c.cntr);
+    if (callStateVal === 'UNCALLED' && (isCalled || c.jobStatus !== 'B')) return false;
+    if (callStateVal === 'CALLED' && !isCalled) return false;
+    if (qVal) {
+      const hay = `${c.cntr} ${c.pod} ${c.size} ${c.yardPos} ${c.transferPort} ${c.plannedPos || ''}`.toUpperCase();
+      if (!hay.includes(qVal)) return false;
+    }
     return true;
   });
-
-  if (badge) badge.textContent = `${filtered.length} cont đủ điều kiện`;
-
-  const isFiltering = podVal !== 'ALL' || wVal !== 'ALL' || yVal !== 'ALL' || tVal !== 'ALL';
-  if (!isFiltering) {
-    wrap.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:6px 4px;">💡 Hãy chọn <b>Cảng dỡ (POD)</b> và/hoặc <b>Dải tấn</b> ở thanh lọc phía trên để hiện danh sách các container đủ điều kiện gọi ngay (hiện có <b>${baseList.length}</b> cont).</div>`;
-    return;
-  }
-
-  if (!filtered.length) {
-    wrap.innerHTML = `<div style="font-size:11.5px;color:var(--amber);padding:8px;">Không tìm thấy container nào thỏa mãn đồng thời các điều kiện đã chọn.</div>`;
-    return;
-  }
 
   const ascPodHoldMap = buildAscPodHoldMap(state, cfg.deck_tier_min);
   const enriched = filtered.map(c => ({
@@ -15817,31 +16377,52 @@ function renderCallableFilteredTable(poolArg) {
     }
   });
 
+  window._latestCallableFiltered = enriched;
+  const readyUncalledCnt = enriched.filter(x => x.jobStatus === 'B' && !state.calledContainers.has(x.cntr)).length;
+  if (badge) badge.textContent = `${enriched.length} cont lọc (${readyUncalledCnt} chưa gọi)`;
+  updateBulkCallButtonState();
+
+  if (!enriched.length) {
+    wrap.innerHTML = `<div style="font-size:12px;color:var(--amber);padding:10px;">Không tìm thấy container nào thỏa mãn đồng thời các điều kiện đang chọn. Hãy bấm <b>↺ Xóa lọc</b> hoặc đổi trạng thái gọi.</div>`;
+    return;
+  }
+
   const ico = (prefix) => {
     if (sortMode === prefix + '_ASC') return '<span class="sort-ico">▲</span>';
     if (sortMode === prefix + '_DESC') return '<span class="sort-ico">▼</span>';
     return '<span class="sort-ico">⇅</span>';
   };
   const cls = (prefix) => sortMode.startsWith(prefix + '_') ? 'sortable-th sort-active' : 'sortable-th';
+  const allReadyChecked = readyUncalledCnt > 0 && enriched.slice(0, 300).filter(x => x.jobStatus === 'B' && !state.calledContainers.has(x.cntr)).every(x => state.callableSelectedCntrs.has(x.cntr));
 
   wrap.innerHTML = `
     <table>
       <thead>
         <tr>
+          <th style="width:28px;text-align:center;" title="Chọn tất cả cont Job B chưa gọi">
+            <input type="checkbox" ${allReadyChecked ? 'checked' : ''} onchange="toggleSelectAllCallableVisible(this.checked)">
+          </th>
           <th>#</th>
-          <th class="${cls('CNTR')}" onclick="toggleCallableColSort('CNTR')" title="Bấm để sắp xếp theo Số Container">Số Container ${ico('CNTR')}</th>
-          <th class="${cls('SIZE')}" onclick="toggleCallableColSort('SIZE')" title="Bấm để sắp xếp theo Size">Size / Loại ${ico('SIZE')}</th>
-          <th class="${cls('POD')}" onclick="toggleCallableColSort('POD')" title="Bấm để sắp xếp theo POD">POD ${ico('POD')}</th>
-          <th class="${cls('WEIGHT')}" onclick="toggleCallableColSort('WEIGHT')" title="Bấm để sắp xếp theo Trọng lượng">TL (T) ${ico('WEIGHT')}</th>
-          <th class="${cls('YARD')}" onclick="toggleCallableColSort('YARD')" title="Bấm để sắp xếp Vị trí bãi A→Z & số Bay">Khu bãi / Vị trí ${ico('YARD')}</th>
-          <th class="${cls('STATUS')}" onclick="toggleCallableColSort('STATUS')" title="Bấm để sắp xếp theo Trạng thái">TT ${ico('STATUS')}</th>
-          <th class="${cls('SHIP_BAY')}" onclick="toggleCallableColSort('SHIP_BAY')" title="Bấm để sắp xếp theo số Bay trên tàu (.ASC)">Khuyến nghị Hầm (.ASC) ${ico('SHIP_BAY')}</th>
+          <th class="${cls('CNTR')}" onclick="toggleCallableColSort('CNTR')">Số Container ${ico('CNTR')}</th>
+          <th class="${cls('SIZE')}" onclick="toggleCallableColSort('SIZE')">Size / Loại ${ico('SIZE')}</th>
+          <th class="${cls('POD')}" onclick="toggleCallableColSort('POD')">POD ${ico('POD')}</th>
+          <th class="${cls('WEIGHT')}" onclick="toggleCallableColSort('WEIGHT')">TL (T) ${ico('WEIGHT')}</th>
+          <th class="${cls('YARD')}" onclick="toggleCallableColSort('YARD')">Khu bãi / Vị trí ${ico('YARD')}</th>
+          <th class="${cls('STATUS')}" onclick="toggleCallableColSort('STATUS')">TT ${ico('STATUS')}</th>
+          <th class="${cls('SHIP_BAY')}" onclick="toggleCallableColSort('SHIP_BAY')">Hầm / Máng (.ASC) ${ico('SHIP_BAY')}</th>
           <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>
-        ${enriched.slice(0, 300).map((x, i) => `
+        ${enriched.slice(0, 300).map((x, i) => {
+          const isCalled = state.calledContainers.has(x.cntr);
+          const canSelect = x.jobStatus === 'B' && !isCalled;
+          const autoCrane = resolveAutoCraneForCallableItem(x);
+          return `
           <tr>
+            <td style="text-align:center;">
+              ${canSelect ? `<input type="checkbox" class="chk-callable-row" ${state.callableSelectedCntrs.has(x.cntr) ? 'checked' : ''} onchange="toggleSelectCallableRow('${x.cntr}', this.checked)">` : (isCalled ? '✓' : '—')}
+            </td>
             <td>${i + 1}</td>
             <td><b>${x.cntr}</b></td>
             <td>${x.size} ${x.cargoTypes.map(t => `<span class="badge ${t === 'DG' ? 'red' : (t === 'OOG' ? 'purple' : (t === 'GP' ? 'green' : 'amber'))}">${t}</span>`).join('')}</td>
@@ -15849,11 +16430,12 @@ function renderCallableFilteredTable(poolArg) {
             <td><b>${(Number(x.weight) || 0).toFixed(2)}</b></td>
             <td>${x.isOffDock ? `<span class="badge amber">${x.transferPort} (~${x.etaMins}p)</span>` : `<span class="badge green">TV</span> <b>${x.yardPos}</b>${x.yardPosUpdated ? ' 🔄' : ''}`}</td>
             <td><span class="badge ${x.jobStatus === 'B' ? '' : (x.jobStatus === 'C' ? 'green' : 'amber')}">${x.jobStatus}</span></td>
-            <td><b>${x.ascRec.text}</b></td>
+            <td><b>${x.ascRec.text}</b> <span class="badge" style="margin-left:3px;">${autoCrane}</span></td>
             <td>
-              ${x.jobStatus === 'B' ? `<button class="primary sm" onclick="markContainerCalled('${x.cntr}','LOC','${x.plannedPos || ''}');renderCallableFilteredTable()">${state.calledContainers.has(x.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button>` : '—'}
+              ${x.jobStatus === 'B' ? `<button class="primary sm" onclick="markContainerCalled('${x.cntr}','${autoCrane}','${x.plannedPos || ''}');renderCallableFilteredTable()">${isCalled ? '✓ Đã gọi' : 'Gọi xe'}</button>` : '—'}
             </td>
-          </tr>`).join('')}
+          </tr>`;
+        }).join('')}
       </tbody>
     </table>`;
 }
@@ -16162,7 +16744,7 @@ function addOffDockCatalogItem() {
   const name = (document.getElementById('newYardName')?.value || '').trim() || ('Bãi ngoài ' + code);
   const km = parseFloat(document.getElementById('newYardKm')?.value) || 6;
   const trucks = Math.max(1, parseInt(document.getElementById('newYardTrucks')?.value, 10) || 5);
-  if (!code || code === 'TV' || code === 'VNTVP') { alert('Vui lòng nhập mã viết tắt bãi ngoài hợp lệ (khác TV).'); return; }
+  if (!code || isInternalTvZone(code)) { alert('Mã này thuộc bãi nội bộ Cảng Tân Vũ (TV/CFS/KHM/DR/TV2/TV3), không phải bãi ngoài.'); return; }
   const idx = state.offDockCatalog.findIndex(x => x.code.toUpperCase() === code);
   if (idx >= 0) state.offDockCatalog[idx] = { code, name, distanceKm: km, trucks };
   else state.offDockCatalog.push({ code, name, distanceKm: km, trucks });
@@ -18433,7 +19015,7 @@ function addYardFromWizard() {
   const name = (document.getElementById('wizNewYardName')?.value || '').trim() || ('Bãi ngoài ' + code);
   const km = parseFloat(document.getElementById('wizNewYardKm')?.value) || 6;
   const trucks = Math.max(1, parseInt(document.getElementById('wizNewYardTrucks')?.value, 10) || 5);
-  if (!code || code === 'TV' || code === 'VNTVP') return;
+  if (!code || isInternalTvZone(code)) { alert('Mã này thuộc bãi nội bộ Cảng Tân Vũ, không phải bãi ngoài.'); return; }
   const idx = state.offDockCatalog.findIndex(x => x.code.toUpperCase() === code);
   if (idx >= 0) state.offDockCatalog[idx] = { code, name, distanceKm: km, trucks };
   else state.offDockCatalog.push({ code, name, distanceKm: km, trucks });
@@ -22266,5 +22848,282 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 <!-- Đã thay thế MutationObserver toàn document.body bằng scheduleMarkDeadCards() chạy theo chu kỳ render -->
+
+<!-- NÚT NỔI & NGĂN KÉO MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN -->
+<button type="button" class="admin-msg-fab" id="adminMsgFab" onclick="toggleAdminMessenger()" title="Mở Messenger nhắn chung cho các xe vận chuyển &amp; lái giàn">
+  <span>💬 Chỉ đạo ↔ Xe</span>
+  <span class="msg-unread-dot" id="adminMsgFabBadge">0</span>
+</button>
+
+<aside class="admin-msg-drawer" id="adminMsgDrawer" aria-label="Messenger chỉ đạo tới xe vận chuyển">
+  <div class="admin-msg-head">
+    <h4>💬 Messenger Chỉ đạo ↔ Xe vận chuyển</h4>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <button type="button" class="sm" onclick="AdminMessenger.sync(true)" style="min-height:26px;padding:2px 7px;background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3);" title="Tải lại tin nhắn">🔄</button>
+      <button type="button" class="sm" onclick="toggleAdminMessenger(false)" style="min-height:26px;padding:2px 8px;background:#fff;color:#0b3a78;border-color:#fff;">✕</button>
+    </div>
+  </div>
+  <div class="admin-msg-list" id="adminMsgList">
+    <div style="text-align:center;color:var(--muted);font-size:12px;padding:18px 8px;">Chưa có tin nhắn giao tiếp cho chuyến tàu này. Tin nhắn gửi từ đây sẽ chạy ngay trên thanh Messenger dưới chân trang của Lái xe!</div>
+  </div>
+  <div class="admin-msg-presets">
+    <button type="button" class="sm" onclick="AdminMessenger.usePreset('⚡ Ưu tiên lấy gấp các cont vừa gọi!')">⚡ Ưu tiên gấp</button>
+    <button type="button" class="sm" onclick="AdminMessenger.usePreset('🔄 Tập trung xe về máng đang thiếu cont!')">🔄 Dồn xe về máng</button>
+    <button type="button" class="sm" onclick="AdminMessenger.usePreset('⏸️ Tạm dừng kéo hàng 10 phút chờ cẩu xử lý.')">⏸️ Tạm dừng 10p</button>
+    <button type="button" class="sm" onclick="AdminMessenger.usePreset('☕ Chuẩn bị đổi ca — Chạy nốt chuyến đang lấy.')">☕ Đổi ca</button>
+  </div>
+  <div class="admin-msg-compose">
+    <div class="admin-msg-row1">
+      <select id="adminMsgScope" style="min-height:30px;font-size:11.5px;font-weight:800;flex:1;">
+        <option value="ALL">📢 Gửi tất cả xe &amp; giàn</option>
+      </select>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:850;color:#dc2626;cursor:pointer;white-space:nowrap;">
+        <input type="checkbox" id="adminMsgUrgent" style="width:15px;height:15px;">
+        🚨 Khẩn (Đọc loa xe)
+      </label>
+    </div>
+    <div class="admin-msg-row2">
+      <input id="adminMsgInput" type="text" maxlength="320" placeholder="Nhập chỉ đạo gửi xuống thanh Messenger dưới chân trang Lái xe..." onkeydown="if(event.key==='Enter') AdminMessenger.sendFromInput()">
+      <button type="button" class="primary" id="btnAdminMsgSend" onclick="AdminMessenger.sendFromInput()" style="min-height:36px;padding:5px 13px;font-weight:900;">Gửi ➤</button>
+    </div>
+  </div>
+</aside>
+
+<script>
+// =========================================================================
+// MESSENGER GIAO TIẾP CHỈ ĐẠO ↔ XE VẬN CHUYỂN (ĐỒNG BỘ REALTIME QUA SUPABASE)
+// =========================================================================
+const AdminMessenger = {
+  messages: [],
+  open: false,
+  unreadCount: 0,
+  lastSeenTs: 0,
+  channel: null,
+  boundSessionId: '',
+
+  escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  },
+
+  parseRow(r) {
+    const rawAct = String(r.action_type || 'CHAT_ADMIN|Chỉ đạo').trim();
+    const parts = rawAct.split('|');
+    const code = (parts[0] || 'CHAT_ADMIN').trim().toUpperCase();
+    const sender = (parts[1] || (code.startsWith('CHAT_ADMIN') ? 'Chỉ đạo' : 'Lái xe')).trim();
+    const isAdmin = code.startsWith('CHAT_ADMIN');
+    const isUrgent = code === 'CHAT_ADMIN_URGENT';
+    const scope = String(r.crane_id || 'ALL').trim().toUpperCase() || 'ALL';
+    const text = String(r.target_slot || '').trim();
+    const createdAt = r.created_at || new Date().toISOString();
+    const ts = Date.parse(createdAt) || Date.now();
+    return {
+      key: String(r.container_no || '').trim(),
+      code, sender, isAdmin, isUrgent, scope, text, createdAt, ts
+    };
+  },
+
+  ingestRows(rows, isInitial = false) {
+    const parsed = (rows || [])
+      .filter(r => r && String(r.container_no || '').trim().toUpperCase().startsWith('MSG_') && String(r.target_slot || '').trim())
+      .map(r => this.parseRow(r))
+      .sort((a, b) => a.ts - b.ts);
+
+    const prevKeys = new Set(this.messages.map(m => m.key));
+    const newlyFromDriver = isInitial ? [] : parsed.filter(m => !prevKeys.has(m.key) && !m.isAdmin && m.ts > this.lastSeenTs);
+
+    this.messages = parsed.slice(-80);
+    if (isInitial) {
+      this.unreadCount = 0;
+      this.lastSeenTs = this.messages.length ? this.messages[this.messages.length - 1].ts : Date.now();
+    } else if (newlyFromDriver.length) {
+      if (!this.open) this.unreadCount += newlyFromDriver.length;
+      const last = newlyFromDriver[newlyFromDriver.length - 1];
+      if (typeof toast === 'function') toast(`💬 ${last.sender}: ${last.text.slice(0, 70)}`);
+    }
+    this.render();
+    this.ensureSubscribed();
+  },
+
+  ensureSubscribed() {
+    const sid = state?.sessionId || '';
+    if (!sid || this.boundSessionId === sid) return;
+    this.boundSessionId = sid;
+    if (this.channel) {
+      try { sb.removeChannel(this.channel); } catch (e) {}
+      this.channel = null;
+    }
+    try {
+      this.channel = sb
+        .channel('admin_messenger_' + sid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${sid}` }, () => {
+          this.sync(false);
+        })
+        .subscribe();
+    } catch (e) {}
+  },
+
+  async sync(showFeedback = false) {
+    const sid = state?.sessionId || '';
+    if (!sid) return;
+    this.ensureSubscribed();
+    try {
+      const { data, error } = await sb
+        .from('dispatch_logs')
+        .select('id, container_no, action_type, crane_id, target_slot, created_at')
+        .eq('session_id', sid)
+        .like('container_no', 'MSG_%')
+        .order('created_at', { ascending: true })
+        .limit(80);
+      if (error) throw error;
+      this.ingestRows(data || [], false);
+      if (showFeedback && typeof toast === 'function') toast('✓ Đã đồng bộ tin nhắn Messenger!');
+    } catch (e) {}
+  },
+
+  refreshScopeDropdown() {
+    const sel = document.getElementById('adminMsgScope');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const activeCranes = (state.cranes || []).filter(c => c && c.active !== false);
+    sel.innerHTML = `<option value="ALL">📢 Gửi tất cả xe &amp; giàn</option>` +
+      activeCranes.map(c => `<option value="${c.id}">🏗️ Riêng máng ${c.id}</option>`).join('');
+    sel.value = (prev === 'ALL' || activeCranes.some(c => c.id === prev)) ? prev : 'ALL';
+  },
+
+  usePreset(txt) {
+    const inp = document.getElementById('adminMsgInput');
+    if (!inp) return;
+    inp.value = txt;
+    inp.focus();
+  },
+
+  async sendFromInput() {
+    const inp = document.getElementById('adminMsgInput');
+    const scope = document.getElementById('adminMsgScope')?.value || 'ALL';
+    const isUrgent = Boolean(document.getElementById('adminMsgUrgent')?.checked);
+    const txt = String(inp?.value || '').trim();
+    if (!txt) { inp?.focus(); return; }
+    const btn = document.getElementById('btnAdminMsgSend');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    const ok = await this.sendMessage(txt, scope, isUrgent);
+    if (ok && inp) {
+      inp.value = '';
+      if (document.getElementById('adminMsgUrgent')) document.getElementById('adminMsgUrgent').checked = false;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Gửi ➤'; }
+  },
+
+  async sendMessage(text, scope = 'ALL', isUrgent = false) {
+    const sid = state?.sessionId || '';
+    const cleanText = String(text || '').trim().slice(0, 320);
+    if (!sid || !cleanText) {
+      if (typeof toast === 'function') toast('⚠️ Hãy chọn chuyến tàu trước khi gửi tin nhắn.');
+      return false;
+    }
+    const key = `MSG_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const actionType = isUrgent ? 'CHAT_ADMIN_URGENT|Chỉ đạo' : 'CHAT_ADMIN|Chỉ đạo';
+    const row = {
+      session_id: sid,
+      container_no: key,
+      action_type: actionType,
+      crane_id: String(scope || 'ALL').trim().toUpperCase(),
+      target_slot: cleanText
+    };
+    const optimistic = this.parseRow({ ...row, created_at: new Date().toISOString() });
+    this.messages.push(optimistic);
+    this.lastSeenTs = optimistic.ts;
+    this.render(true);
+    try {
+      const { error } = await sb.from('dispatch_logs').insert(row);
+      if (error) throw error;
+      if (typeof ShiftHistoryManager !== 'undefined') {
+        ShiftHistoryManager.logAction('NHẮN XE', `${isUrgent ? '[KHẨN] ' : ''}[${row.crane_id}] ${cleanText}`, '');
+      }
+      return true;
+    } catch (e) {
+      if (typeof toast === 'function') toast('❌ Lỗi gửi tin nhắn: ' + (e.message || e));
+      return false;
+    }
+  },
+
+  async deleteMessage(msgKey) {
+    const sid = state?.sessionId || '';
+    if (!sid || !msgKey) return;
+    this.messages = this.messages.filter(m => m.key !== msgKey);
+    this.render();
+    try {
+      await sb.from('dispatch_logs').delete().eq('session_id', sid).eq('container_no', msgKey);
+    } catch (e) {}
+  },
+
+  render(scrollToBottom = false) {
+    this.refreshScopeDropdown();
+    const listEl = document.getElementById('adminMsgList');
+    const fabBadge = document.getElementById('adminMsgFabBadge');
+    const topBadge = document.getElementById('adminMsgTopBadge');
+
+    if (fabBadge) {
+      fabBadge.textContent = String(this.unreadCount);
+      fabBadge.classList.toggle('show', this.unreadCount > 0);
+    }
+    if (topBadge) {
+      topBadge.textContent = String(this.unreadCount);
+      topBadge.style.display = this.unreadCount > 0 ? 'inline-block' : 'none';
+    }
+    if (!listEl) return;
+
+    if (!this.messages.length) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:18px 8px;">Chưa có tin nhắn giao tiếp cho chuyến tàu này.<br>Tin nhắn gửi từ đây sẽ chạy trực tiếp trên <b>thanh Messenger dưới chân trang của Lái xe</b>!</div>`;
+      return;
+    }
+
+    const fmtT = (iso) => {
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    };
+
+    listEl.innerHTML = this.messages.map(m => {
+      const scopeTxt = m.scope === 'ALL' ? '📢 Tất cả xe' : `🏗️ ${m.scope}`;
+      return `
+        <div class="msg-bubble ${m.isAdmin ? 'from-admin' : 'from-driver'} ${m.isUrgent ? 'is-urgent' : ''}">
+          <div class="msg-meta">
+            <span>${m.isUrgent ? '🚨 ' : (m.isAdmin ? '📣 ' : '🚛 ')}<b>${this.escapeHtml(m.sender)}</b> <span class="msg-scope-tag">${this.escapeHtml(scopeTxt)}</span></span>
+            <span style="display:inline-flex;align-items:center;gap:5px;">
+              <span>${fmtT(m.createdAt)}</span>
+              ${m.isAdmin ? `<button type="button" onclick="AdminMessenger.deleteMessage('${m.key}')" style="border:0;background:transparent;padding:0 2px;min-height:18px;font-size:11px;color:var(--muted);cursor:pointer;" title="Thu hồi tin nhắn">✕</button>` : ''}
+            </span>
+          </div>
+          <div class="msg-text">${this.escapeHtml(m.text)}</div>
+        </div>`;
+    }).join('');
+
+    if (scrollToBottom || this.open) {
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+  }
+};
+
+function toggleAdminMessenger(forceOpen) {
+  const drawer = document.getElementById('adminMsgDrawer');
+  if (!drawer) return;
+  const next = typeof forceOpen === 'boolean' ? forceOpen : !AdminMessenger.open;
+  AdminMessenger.open = next;
+  drawer.classList.toggle('open', next);
+  if (next) {
+    AdminMessenger.unreadCount = 0;
+    AdminMessenger.lastSeenTs = Date.now();
+    AdminMessenger.sync(false);
+    AdminMessenger.render(true);
+    setTimeout(() => document.getElementById('adminMsgInput')?.focus(), 80);
+  }
+}
+
+setInterval(() => {
+  if (typeof state !== 'undefined' && state.sessionId) {
+    AdminMessenger.sync(false);
+  }
+}, 6000);
+</script>
+
 </body>
 </html>
