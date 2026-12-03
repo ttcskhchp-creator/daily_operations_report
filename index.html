@@ -3855,6 +3855,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <option value="HOLD">Chỉ Dưới hầm</option>
             <option value="DECK">Chỉ Trên boong</option>
           </select>
+          <label class="hold3d-check" id="inline3dShowAscWrap" title="Bật / Tắt các container trắng dự kiến xếp theo .ASC để quan sát tiến độ thực tế rõ hơn">
+            <input type="checkbox" id="inline3dShowAsc" checked onchange="onHold3DControlChange('showAscPlanned', this.checked)"> 📋 Vị trí ASC
+          </label>
           <label class="hold3d-check" title="Tách riêng các Bay 20'/40' dọc trục để quan sát không bị che khuất">
             <input type="checkbox" id="inline3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
           </label>
@@ -3882,6 +3885,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <div class="hold3d-cam-bar">
             <button id="inline3dToolRotate" class="cam-tool-active" onclick="setHold3DDragTool('inline', 'ROTATE')" title="Chế độ kéo 1 ngón / chuột trái để xoay 360°">🔄 Xoay</button>
             <button id="inline3dToolPan" onclick="setHold3DDragTool('inline', 'PAN')" title="Chế độ kéo 1 ngón / chuột trái để kéo ngang &amp; kéo dọc xem các Bay">✋ Kéo</button>
+            <button id="inline3dAutoRotate" onclick="toggleHold3DAutoRotate('inline')" title="Bật / Tắt chế độ tự xoay 360° trình chiếu mô hình 3D">🎬 Tự xoay</button>
+            <button id="inline3dRotateSpeed" onclick="cycleHold3DRotateSpeed('inline')" style="display:none;" title="Đổi tốc độ tự xoay trình chiếu (0.5x / 1x / 1.7x)">1x</button>
             <button id="inline3dToggleLabels" onclick="toggleHold3DFloatingLabels()" title="Ẩn / Hiện các thẻ đen Hầm &amp; HUD để xem toàn cảnh sơ đồ 3D">🏷️ Ẩn thẻ</button>
             <span class="cam-sep"></span>
             <button onclick="setHold3DCameraPreset('inline', 'ISO')">🧊 3D</button>
@@ -4684,6 +4689,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <option value="HOLD">Chỉ Dưới hầm</option>
         <option value="DECK">Chỉ Trên boong</option>
       </select>
+      <label class="hold3d-check" id="modal3dShowAscWrap" title="Bật / Tắt các container trắng dự kiến xếp theo .ASC để quan sát tiến độ thực tế rõ hơn">
+        <input type="checkbox" id="modal3dShowAsc" checked onchange="onHold3DControlChange('showAscPlanned', this.checked)"> 📋 Vị trí ASC
+      </label>
       <label class="hold3d-check">
         <input type="checkbox" id="modal3dSeparateBays" onchange="onHold3DControlChange('separateBays', this.checked)"> Tách Bay
       </label>
@@ -4711,6 +4719,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div class="hold3d-cam-bar">
         <button id="modal3dToolRotate" class="cam-tool-active" onclick="setHold3DDragTool('modal', 'ROTATE')" title="Chế độ kéo 1 ngón / chuột trái để xoay 360°">🔄 Xoay</button>
         <button id="modal3dToolPan" onclick="setHold3DDragTool('modal', 'PAN')" title="Chế độ kéo 1 ngón / chuột trái để kéo ngang &amp; kéo dọc xem các Bay">✋ Kéo</button>
+        <button id="modal3dAutoRotate" onclick="toggleHold3DAutoRotate('modal')" title="Bật / Tắt chế độ tự xoay 360° trình chiếu mô hình 3D">🎬 Tự xoay</button>
+        <button id="modal3dRotateSpeed" onclick="cycleHold3DRotateSpeed('modal')" style="display:none;" title="Đổi tốc độ tự xoay trình chiếu (0.5x / 1x / 1.7x)">1x</button>
         <button id="modal3dToggleLabels" onclick="toggleHold3DFloatingLabels()" title="Ẩn / Hiện các thẻ đen Hầm &amp; HUD để xem toàn cảnh sơ đồ 3D">🏷️ Ẩn thẻ</button>
         <span class="cam-sep"></span>
         <button onclick="setHold3DCameraPreset('modal', 'ISO')">🧊 3D</button>
@@ -5370,6 +5380,7 @@ const state = {
     colorMode: 'POD', // 'POD' | 'WEIGHT'
     zoneFilter: 'ALL', // 'ALL' | 'HOLD' | 'DECK'
     separateBays: false,
+    showAscPlanned: true,
     showRob: true,
     extendedRob: true,
     showDischargedImp: false,
@@ -11872,6 +11883,7 @@ const ScreenStateManager = {
         colorMode: state.hold3d.colorMode || 'POD',
         zoneFilter: state.hold3d.zoneFilter || 'ALL',
         separateBays: Boolean(state.hold3d.separateBays),
+        showAscPlanned: state.hold3d.showAscPlanned !== false,
         showRob: Boolean(state.hold3d.showRob),
         extendedRob: Boolean(state.hold3d.extendedRob),
         robSchemaV2: true,
@@ -11986,6 +11998,7 @@ const ScreenStateManager = {
         prefs.showRob = true;
         prefs.extendedRob = true;
       }
+      if (prefs.showAscPlanned === undefined) prefs.showAscPlanned = true;
       Object.assign(state.hold3d, prefs);
       try { renderHold3DViews(); } catch (e) {}
     }
@@ -12136,6 +12149,9 @@ function closeModal(id) {
   if (el) {
     el.classList.remove('open');
     el.style.zIndex = '';
+  }
+  if (id === 'hold3DModal' && typeof hold3dControllers !== 'undefined' && hold3dControllers.modal) {
+    hold3dControllers.modal.setAutoRotate(false);
   }
   ModalStackManager.resetIfNoneOpen();
   if (typeof ScreenStateManager !== 'undefined' && (id === 'hold3DModal' || id === 'bayModal' || id === 'historyInboxModal')) {
@@ -14667,33 +14683,78 @@ function resolveContainerYardPosForChat(cntr) {
   return 'Bãi TV';
 }
 
+async function persistDispatchLogsBatch(sessionId, rawRows) {
+  const sid = String(sessionId || '').trim();
+  if (!sid || !Array.isArray(rawRows) || !rawRows.length) return { ok: true, count: 0 };
+
+  // Khử trùng container_no trong cùng 1 đợt & gắn created_at mới nhất để màn hình Lái xe luôn nhận là lệnh khẩn MỚI
+  const nowIso = new Date().toISOString();
+  const dedupMap = new Map();
+  rawRows.forEach(r => {
+    const cNo = String(r?.container_no || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cNo) return;
+    dedupMap.set(cNo, {
+      session_id: sid,
+      container_no: cNo,
+      action_type: String(r.action_type || 'CALLED').trim().toUpperCase(),
+      crane_id: String(r.crane_id || '').trim().toUpperCase(),
+      target_slot: String(r.target_slot || '').trim(),
+      created_at: r.created_at || nowIso
+    });
+  });
+
+  const rows = Array.from(dedupMap.values());
+  if (!rows.length) return { ok: true, count: 0 };
+
+  const CHUNK_SIZE = 40;
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + CHUNK_SIZE);
+    let { error } = await sb.from('dispatch_logs').upsert(chunk, { onConflict: 'session_id,container_no' });
+    if (error) {
+      // Fallback an toàn nếu schema DB thiếu unique constraint (session_id, container_no) hoặc bị lỗi conflict
+      const cntrs = chunk.map(x => x.container_no);
+      await sb.from('dispatch_logs').delete().eq('session_id', sid).in('container_no', cntrs);
+      const insRes = await sb.from('dispatch_logs').insert(chunk);
+      if (insRes.error) throw insRes.error;
+    }
+  }
+  return { ok: true, count: rows.length, rows };
+}
+
 async function markContainerCalled(cntr, craneId, targetSlot) {
-  const cleanCntr = String(cntr || '').trim().toUpperCase();
+  const cleanCntr = String(cntr || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!cleanCntr) return;
+  const cleanCrane = String(craneId || '').trim().toUpperCase();
   const nowIso = new Date().toISOString();
   state.calledContainers.add(cleanCntr);
   state.calledDetails[cleanCntr] = {
-    craneId: craneId || '',
+    craneId: cleanCrane,
     targetSlot: targetSlot || '',
     calledAt: nowIso,
     actionType: 'CALLED'
   };
-  ShiftHistoryManager.logAction('GỌI XE', `Gọi cont ${cleanCntr} cho ${craneId}`, targetSlot ? `Vị trí dự kiến: ${targetSlot}` : '');
+  ShiftHistoryManager.logAction('GỌI XE', `Gọi cont ${cleanCntr} cho ${cleanCrane || 'Máng tàu'}`, targetSlot ? `Vị trí dự kiến: ${targetSlot}` : '');
   updateCalledContainersBadges();
   renderDispatchRecommendations();
   try {
-    await sb.from('dispatch_logs').upsert({
-      session_id: state.sessionId, container_no: cleanCntr, action_type: 'CALLED', crane_id: craneId || '', target_slot: targetSlot || ''
-    }, { onConflict: 'session_id,container_no' });
+    await persistDispatchLogsBatch(state.sessionId, [{
+      container_no: cleanCntr,
+      action_type: 'CALLED',
+      crane_id: cleanCrane,
+      target_slot: targetSlot || '',
+      created_at: nowIso
+    }]);
     if (typeof AdminMessenger !== 'undefined') {
       const yardPos = resolveContainerYardPosForChat(cleanCntr);
       AdminMessenger.queueUrgentDispatchNotice({
         cntr: cleanCntr,
         yardPos,
-        craneId: craneId || 'Máng tàu'
+        craneId: cleanCrane || 'Máng tàu'
       });
     }
-  } catch (e) {}
+  } catch (e) {
+    if (typeof toast === 'function') toast('⚠️ Lỗi đẩy lệnh gọi lên Cloud: ' + (e.message || e));
+  }
 }
 
 async function unmarkContainerCalled(cntr, reopenFilter = null) {
@@ -16786,32 +16847,42 @@ async function bulkCallFilteredContainers() {
   if (btn) { btn.disabled = true; btn.textContent = `⏳ Đang bắn ${targets.length} lệnh...`; }
 
   const nowIso = new Date().toISOString();
-  const upsertRows = [];
+  const upsertMap = new Map();
   const craneSet = new Set();
+  const dispatchItems = [];
 
   targets.forEach(x => {
-    const cNo = String(x.cntr || '').trim().toUpperCase();
-    if (!cNo) return;
-    const craneId = targetCraneMode === 'AUTO' ? resolveAutoCraneForCallableItem(x) : targetCraneMode;
+    const cNo = String(x.cntr || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cNo || upsertMap.has(cNo)) return;
+    const rawCrane = targetCraneMode === 'AUTO' ? resolveAutoCraneForCallableItem(x) : targetCraneMode;
+    const craneId = String(rawCrane || '').trim().toUpperCase();
     const targetSlot = x.plannedPos || '';
-    craneSet.add(craneId);
+    if (craneId) craneSet.add(craneId);
 
     state.calledContainers.add(cNo);
     state.calledDetails[cNo] = { craneId, targetSlot, calledAt: nowIso, actionType: 'CALLED' };
     state.callableSelectedCntrs.delete(cNo);
-    upsertRows.push({
+    upsertMap.set(cNo, {
       session_id: state.sessionId,
       container_no: cNo,
       action_type: 'CALLED',
       crane_id: craneId,
-      target_slot: targetSlot
+      target_slot: targetSlot,
+      created_at: nowIso
+    });
+    dispatchItems.push({
+      cntr: cNo,
+      yardPos: (x.yardPos && x.yardPos !== '---') ? x.yardPos : resolveContainerYardPosForChat(cNo),
+      craneId
     });
   });
 
+  const upsertRows = Array.from(upsertMap.values());
+
   ShiftHistoryManager.logAction(
     'GỌI HÀNG LOẠT',
-    `Bắn gọi ${upsertRows.length} cont (${Array.from(craneSet).join(', ')})`,
-    customNote || targets.slice(0, 6).map(x => x.cntr).join(', ')
+    `Bắn gọi ${upsertRows.length} cont (${Array.from(craneSet).join(', ') || 'AUTO'})`,
+    customNote || upsertRows.slice(0, 6).map(x => x.container_no).join(', ')
   );
 
   updateCalledContainersBadges();
@@ -16820,18 +16891,12 @@ async function bulkCallFilteredContainers() {
 
   try {
     if (upsertRows.length && state.sessionId) {
-      const { error } = await sb.from('dispatch_logs').upsert(upsertRows, { onConflict: 'session_id,container_no' });
-      if (error) throw error;
+      await persistDispatchLogsBatch(state.sessionId, upsertRows);
     }
 
-    // Luôn ghi nhận lệnh gọi khẩn lên các màn hình chat với đầy đủ Container - Vị trí - Đến máng
-    if (typeof AdminMessenger !== 'undefined') {
-      const scope = targetCraneMode !== 'AUTO' ? targetCraneMode : (craneSet.size === 1 ? Array.from(craneSet)[0] : 'ALL');
-      const dispatchItems = targets.map(x => ({
-        cntr: String(x.cntr || '').trim().toUpperCase(),
-        yardPos: (x.yardPos && x.yardPos !== '---') ? x.yardPos : resolveContainerYardPosForChat(x.cntr),
-        craneId: targetCraneMode === 'AUTO' ? resolveAutoCraneForCallableItem(x) : targetCraneMode
-      }));
+    // Gửi thông báo lên Messenger nếu bật (đầy đủ Container - Vị trí - Đến máng)
+    if (autoNotify && typeof AdminMessenger !== 'undefined' && dispatchItems.length) {
+      const scope = targetCraneMode !== 'AUTO' ? String(targetCraneMode).trim().toUpperCase() : (craneSet.size === 1 ? Array.from(craneSet)[0] : 'ALL');
       await AdminMessenger.announceUrgentDispatch(dispatchItems, scope, customNote);
       if (noteInputEl) noteInputEl.value = '';
     }
@@ -19035,8 +19100,33 @@ function openHoldNeedDetailModal(holdNo) {
 
 async function callHoldNeedBatch(list, holdNo) {
   if (!Array.isArray(list) || !list.length) return;
-  for (const item of list) {
-    await markContainerCalled(item.cntr, item.craneId, item.slot);
+  const nowIso = new Date().toISOString();
+  const rows = [];
+  const dispatchItems = [];
+  const craneSet = new Set();
+  list.forEach(item => {
+    const cNo = String(item?.cntr || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cNo) return;
+    const craneId = String(item.craneId || '').trim().toUpperCase();
+    const targetSlot = String(item.slot || '').trim();
+    if (craneId) craneSet.add(craneId);
+    state.calledContainers.add(cNo);
+    state.calledDetails[cNo] = { craneId, targetSlot, calledAt: nowIso, actionType: 'CALLED' };
+    rows.push({ container_no: cNo, action_type: 'CALLED', crane_id: craneId, target_slot: targetSlot, created_at: nowIso });
+    dispatchItems.push({ cntr: cNo, yardPos: resolveContainerYardPosForChat(cNo), craneId: craneId || 'Máng tàu' });
+  });
+  ShiftHistoryManager.logAction('GỌI XE', `Gọi nhanh ${rows.length} cont Hầm ${holdNo} (${Array.from(craneSet).join(', ')})`, '');
+  updateCalledContainersBadges();
+  renderDispatchRecommendations();
+  try {
+    await persistDispatchLogsBatch(state.sessionId, rows);
+    if (typeof AdminMessenger !== 'undefined' && dispatchItems.length) {
+      const scope = craneSet.size === 1 ? Array.from(craneSet)[0] : 'ALL';
+      await AdminMessenger.announceUrgentDispatch(dispatchItems, scope, '');
+    }
+    if (typeof toast === 'function') toast(`🚀 Đã bắn gọi ${rows.length} cont Hầm ${holdNo} xuống máy Lái xe!`);
+  } catch (e) {
+    if (typeof toast === 'function') toast('⚠️ Lỗi gọi nhanh theo hầm: ' + (e.message || e));
   }
   openHoldNeedDetailModal(holdNo);
 }
@@ -21015,6 +21105,7 @@ const Hold3DEngine = {
     const bayFilter = opts.bayFilter || 'ALL';
     const zoneFilter = opts.zoneFilter || 'ALL';
     const separateBays = Boolean(opts.separateBays);
+    const showAscPlanned = opts.showAscPlanned !== false;
     const showRob = Boolean(opts.showRob); // Mặc định TẮT để tránh suy diễn ROB lung tung!
     const extendedRob = showRob && Boolean(opts.extendedRob);
     const showDischargedImp = Boolean(opts.showDischargedImp);
@@ -21542,9 +21633,10 @@ const Hold3DEngine = {
         }
       }
 
-      // Bước 1C: Lọc Bay/Vùng & Chiếu BÓNG CONT 40' / 20'
+      // Bước 1C: Lọc Bay/Vùng, Bật/Tắt vị trí dự kiến ASC (cont trắng) & Chiếu BÓNG CONT 40' / 20'
       const displayedRecords = [];
       const addDisplayed = (rec) => {
+        if (!showAscPlanned && rec.kind === 'PLANNED_ASC') return;
         if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
         const isDeck = rec.tierNum >= effDeckMin;
         if (zoneFilter === 'HOLD' && isDeck) return;
@@ -21562,6 +21654,7 @@ const Hold3DEngine = {
       if (needShadowProjection) {
         const existDisplayedKey = new Set(displayedRecords.map(r => `${r.bay}_${r.row}_${r.tier}`));
         rawSlotRecords.forEach(rec => {
+          if (!showAscPlanned && rec.kind === 'PLANNED_ASC') return;
           if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
           const isDeck = rec.tierNum >= effDeckMin;
           if (zoneFilter === 'HOLD' && isDeck) return;
@@ -21996,8 +22089,87 @@ class Hold3DCanvasController {
     this.hitPolys = [];
     this.hoveredBlockId = null;
     this.model = null;
+    this.autoRotate = false;
+    this.autoRotateSpeedIdx = 1; // 0: 0.5x (0.18), 1: 1x (0.36), 2: 1.7x (0.62)
+    this._autoRotateSpeeds = [
+      { label: '0.5x', rad: 0.18 },
+      { label: '1x',   rad: 0.36 },
+      { label: '1.7x', rad: 0.62 }
+    ];
+    this._autoRotateRaf = null;
+    this._autoRotateLastTs = 0;
+    this._autoRotateResumeTimer = null;
     this.bindEvents();
     this.syncDragToolUI();
+    this.syncAutoRotateUI();
+  }
+
+  isStageVisible() {
+    if (document.hidden || !this.stage) return false;
+    const modalOpen = Boolean(document.getElementById('hold3DModal')?.classList.contains('open'));
+    if (this.prefix === 'modal') return modalOpen;
+    if (modalOpen) return false;
+    const detailsActive = Boolean(document.getElementById('tab-details')?.classList.contains('active'));
+    const holdsHidden = Boolean(document.querySelector('[data-detail-sec="holds"]')?.classList.contains('hidden-sub'));
+    const panelCollapsed = Boolean(document.getElementById('panel-hold-3d')?.classList.contains('is-collapsed'));
+    return detailsActive && !holdsHidden && !panelCollapsed;
+  }
+
+  syncAutoRotateUI() {
+    const btn = document.getElementById(`${this.prefix}3dAutoRotate`);
+    const spdBtn = document.getElementById(`${this.prefix}3dRotateSpeed`);
+    if (btn) {
+      btn.classList.toggle('cam-tool-active', this.autoRotate);
+      btn.textContent = this.autoRotate ? '⏸️ Dừng xoay' : '🎬 Tự xoay';
+    }
+    if (spdBtn) {
+      spdBtn.style.display = this.autoRotate ? 'inline-flex' : 'none';
+      const spd = this._autoRotateSpeeds[this.autoRotateSpeedIdx] || this._autoRotateSpeeds[1];
+      spdBtn.textContent = `⏩ ${spd.label}`;
+    }
+  }
+
+  setAutoRotate(enabled) {
+    const next = Boolean(enabled);
+    if (this._autoRotateResumeTimer) {
+      clearTimeout(this._autoRotateResumeTimer);
+      this._autoRotateResumeTimer = null;
+    }
+    this.autoRotate = next;
+    if (this._autoRotateRaf) {
+      cancelAnimationFrame(this._autoRotateRaf);
+      this._autoRotateRaf = null;
+    }
+    if (next) {
+      // Tắt tự xoay ở canvas còn lại để tối ưu hiệu suất GPU/CPU
+      const otherKey = this.prefix === 'modal' ? 'inline' : 'modal';
+      if (typeof hold3dControllers !== 'undefined' && hold3dControllers[otherKey] && hold3dControllers[otherKey].autoRotate) {
+        hold3dControllers[otherKey].setAutoRotate(false);
+      }
+      this._autoRotateLastTs = performance.now();
+      this._autoRotateRaf = requestAnimationFrame(ts => this._stepAutoRotate(ts));
+    }
+    this.syncAutoRotateUI();
+  }
+
+  cycleAutoRotateSpeed() {
+    this.autoRotateSpeedIdx = (this.autoRotateSpeedIdx + 1) % this._autoRotateSpeeds.length;
+    this.syncAutoRotateUI();
+  }
+
+  _stepAutoRotate(nowTs) {
+    if (!this.autoRotate) {
+      this._autoRotateRaf = null;
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0, (nowTs - (this._autoRotateLastTs || nowTs)) / 1000));
+    this._autoRotateLastTs = nowTs;
+    if (!this.dragging && this.isStageVisible() && this.model) {
+      const spd = this._autoRotateSpeeds[this.autoRotateSpeedIdx] || this._autoRotateSpeeds[1];
+      this.yaw = (this.yaw + spd.rad * dt) % (Math.PI * 2);
+      this.draw();
+    }
+    this._autoRotateRaf = requestAnimationFrame(ts => this._stepAutoRotate(ts));
   }
 
   clampPan() {
@@ -23172,6 +23344,14 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
   document.getElementById(`${prefix}3dModePod`)?.classList.toggle('active', state.hold3d.colorMode === 'POD');
   document.getElementById(`${prefix}3dModeWeight`)?.classList.toggle('active', state.hold3d.colorMode === 'WEIGHT');
 
+  const showAscOn = state.hold3d.showAscPlanned !== false;
+  const cbAsc = document.getElementById(`${prefix}3dShowAsc`);
+  if (cbAsc) cbAsc.checked = showAscOn;
+  const wrapAsc = document.getElementById(`${prefix}3dShowAscWrap`);
+  if (wrapAsc) {
+    wrapAsc.style.borderColor = showAscOn ? '' : 'var(--green)';
+    wrapAsc.style.background = showAscOn ? '' : 'rgba(5,150,105,0.12)';
+  }
   const cbSep = document.getElementById(`${prefix}3dSeparateBays`);
   if (cbSep) cbSep.checked = Boolean(state.hold3d.separateBays);
   const showRobOn = Boolean(state.hold3d.showRob);
@@ -23206,12 +23386,13 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
     if (ovCnt) {
       const shTxt = c.shadow40 ? ` · Bóng 40'/20': ${c.shadow40}` : '';
       const robTxt = c.rob ? ` · ROB: ${c.rob}` : '';
+      const ascHiddenTag = !showAscOn ? ' · 👁️ Ẩn ASC (Thực tế)' : '';
       if (curCargo === 'IMPORT_ONLY') {
         ovCnt.textContent = `Nhập trên tàu: ${c.imp}${c.impDone ? ` · Đã dỡ C: ${c.impDone}` : ''}${shTxt}${robTxt}`;
       } else if (curCargo === 'EXPORT_ONLY') {
-        ovCnt.textContent = `Đã xếp C: ${c.loaded} · Dự kiến ASC: ${c.asc}${shTxt}${robTxt}`;
+        ovCnt.textContent = `Đã xếp C: ${c.loaded}${showAscOn ? ` · Dự kiến ASC: ${c.asc}` : ''}${ascHiddenTag}${shTxt}${robTxt}`;
       } else {
-        ovCnt.textContent = `Nhập còn: ${c.imp} · Đã xếp C: ${c.loaded} · Hiện xuất ASC: ${c.asc}${c.waitingExp ? ` · Chờ dỡ nhập: ${c.waitingExp}` : ''}${shTxt}${robTxt}`;
+        ovCnt.textContent = `Nhập còn: ${c.imp} · Đã xếp C: ${c.loaded}${showAscOn ? ` · Hiện xuất ASC: ${c.asc}` : ''}${c.waitingExp ? ` · Chờ dỡ nhập: ${c.waitingExp}` : ''}${ascHiddenTag}${shTxt}${robTxt}`;
       }
     }
     const ovTop = document.getElementById(`${prefix}3dOverlayTop`);
@@ -23264,7 +23445,9 @@ function renderHold3DLegend(elId, model) {
   }
 
   const cMode = state.hold3d.cargoMode || 'MIXED';
-  const ascSwatch = cMode !== 'IMPORT_ONLY' ? `
+  const showAscOn = state.hold3d.showAscPlanned !== false;
+  const ascSwatch = cMode !== 'IMPORT_ONLY'
+    ? (showAscOn ? `
     <span class="hold3d-swatch" title="Vị trí dự kiến theo ASC sẵn sàng (B) chưa xếp">
       <i class="hold3d-swatch-box" style="background:#ffffff;border:2px solid #1e293b;"></i>
       <span>Dự kiến Xuất (B)</span>
@@ -23272,7 +23455,10 @@ function renderHold3DLegend(elId, model) {
     <span class="hold3d-swatch" title="Vị trí dự kiến đang giữ lại (A) hoặc đã bấm Gọi xe (tự tắt viền cam khi đã xếp C)">
       <i class="hold3d-swatch-box" style="background:#ffffff;border:2px solid #f97316;"></i>
       <span>Viền cam: Đã gọi / Giữ (A)</span>
-    </span>` : '';
+    </span>` : `
+    <span class="hold3d-swatch" style="border-color:var(--green);color:var(--green);" title="Đã tắt các container trắng dự kiến xếp theo ASC để xem tiến độ thực tế">
+      <span>✓ Đã ẩn vị trí ASC (Chỉ hiện tiến độ thực tế)</span>
+    </span>`) : '';
   const impSwatch = cMode !== 'EXPORT_ONLY' ? `
     <span class="hold3d-swatch" title="Container hàng nhập đang còn trên tàu">
       <i class="hold3d-swatch-box" style="background:${Hold3DEngine.IMPORT_COLOR};"></i>
@@ -23457,10 +23643,27 @@ function onHold3DControlChange(key, value) {
     state.hold3d[key] = value;
     if (key === 'extendedRob' && value) state.hold3d.showRob = true;
     if (key === 'showRob' && !value) state.hold3d.extendedRob = false;
-    if (key === 'cargoMode' || key === 'showRob') state.hold3d.selectedBlockId = null;
+    if (key === 'cargoMode' || key === 'showRob' || key === 'showAscPlanned') state.hold3d.selectedBlockId = null;
   }
+  if (typeof PerfCache !== 'undefined') PerfCache.invalidate();
   renderHold3DViews();
   if (typeof ScreenStateManager !== 'undefined') ScreenStateManager.save();
+}
+
+function toggleHold3DAutoRotate(prefix) {
+  ensureHold3DControllers();
+  const ctrl = hold3dControllers[prefix];
+  if (!ctrl) return;
+  ctrl.setAutoRotate(!ctrl.autoRotate);
+  if (typeof toast === 'function') {
+    toast(ctrl.autoRotate ? '🎬 Đã bật chế độ Tự xoay mô hình 3D trình chiếu' : '⏸️ Đã dừng tự xoay mô hình 3D');
+  }
+}
+
+function cycleHold3DRotateSpeed(prefix) {
+  ensureHold3DControllers();
+  const ctrl = hold3dControllers[prefix];
+  if (ctrl) ctrl.cycleAutoRotateSpeed();
 }
 
 function setHold3DCameraPreset(prefix, preset) {
