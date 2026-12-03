@@ -3037,6 +3037,113 @@ const APP_CONFIG = {
 
 const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_KEY);
 
+// Bộ nhớ đệm IndexedDB cục bộ cho điện thoại lái xe (mở tức thì khi F5/sóng 4G yếu, tự dọn quá 5 tàu / 5 ngày)
+const FieldVesselCache = {
+  DB_NAME: 'tv_field_vessel_cache_v1',
+  STORE: 'snapshots',
+  MAX_ITEMS: 5,
+  MAX_AGE_MS: 5 * 24 * 60 * 60 * 1000,
+  _dbPromise: null,
+
+  open() {
+    if (this._dbPromise) return this._dbPromise;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    this._dbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(this.DB_NAME, 1);
+        req.onupgradeneeded = ev => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(this.STORE)) {
+            db.createObjectStore(this.STORE, { keyPath: 'session_id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return this._dbPromise;
+  },
+
+  async get(sid) {
+    if (!sid) return null;
+    const db = await this.open();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(this.STORE, 'readonly');
+        const req = tx.objectStore(this.STORE).get(sid);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async save(sid, snap) {
+    if (!sid || !snap) return;
+    const db = await this.open();
+    if (!db) return;
+    await new Promise(resolve => {
+      try {
+        const tx = db.transaction(this.STORE, 'readwrite');
+        tx.objectStore(this.STORE).put({ ...snap, session_id: sid, savedAt: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+    this.prune().catch(() => {});
+  },
+
+  async prune() {
+    const db = await this.open();
+    if (!db) return;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(this.STORE, 'readwrite');
+        const st = tx.objectStore(this.STORE);
+        const req = st.getAll();
+        req.onsuccess = () => {
+          const all = (Array.isArray(req.result) ? req.result : []).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+          const now = Date.now();
+          all.forEach((it, idx) => {
+            if (idx >= this.MAX_ITEMS || (now - (it.savedAt || 0)) > this.MAX_AGE_MS) {
+              st.delete(it.session_id);
+            }
+          });
+          resolve(true);
+        };
+        req.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+};
+
+// Bộ đệm tính toán buildMergedPool (tránh tạo lại Map & duyệt toàn bộ bảng 5-6 lần mỗi chu kỳ render)
+const PoolMemoCache = {
+  epoch: 1,
+  cachedEpoch: 0,
+  cachedAt: 0,
+  cachedPool: null,
+
+  invalidate() {
+    this.epoch++;
+    this.cachedPool = null;
+  },
+
+  getValid() {
+    if (this.cachedPool && this.cachedEpoch === this.epoch && (Date.now() - this.cachedAt) < 12000) {
+      return this.cachedPool;
+    }
+    return null;
+  },
+
+  set(pool) {
+    this.cachedPool = pool;
+    this.cachedEpoch = this.epoch;
+    this.cachedAt = Date.now();
+    return pool;
+  }
+};
+
 const appState = {
   role: localStorage.getItem('tv_field_role_v2') || 'TRUCK', // 'TRUCK' | 'RTG'
   myTruckNo: localStorage.getItem('tv_field_my_truck') || '',
@@ -4303,7 +4410,7 @@ function isVoiceReadingBlocked() {
 // Tính trạng thái mờ dần sau 15p - 30p trở về lệnh bình thường
 function computeUrgentDecayState(createdTs, nowTs = Date.now()) {
   const ts = Number(createdTs) || 0;
-  if (!ts) return { stage: 'NORMAL', intensity: 0, ageMin: 999 };
+  if (!ts) return { stage: 'HOT', intensity: 1, ageMin: 0 };
   const ageMin = Math.max(0, (nowTs - ts) / 60000);
   if (ageMin < 15) {
     return { stage: 'HOT', intensity: 1, ageMin };
@@ -4598,6 +4705,7 @@ function updateRegularVoiceButtonsUI() {
 const CircularAnnouncer = {
   running: false,
   speakingNow: false,
+  currentStyle: '',
   runToken: 0,
   cursorIdx: 0,
   gapTimer: null,
@@ -4643,12 +4751,18 @@ const CircularAnnouncer = {
       this.updateBarUI();
       return;
     }
-    if (!this.running) {
+    const isStalled = this.speakingNow && this.lastActivityTs > 0 && (Date.now() - this.lastActivityTs > 12000);
+    // Nếu đang đọc Job thường (REGULAR) hoặc bị treo speech -> cắt ngay để đổ chuông & đọc lệnh khẩn mới!
+    if (!this.running || this.currentStyle === 'REGULAR' || isStalled) {
+      AlertEngine.stopSpeaking();
       this.start(true);
     } else if (!this.speakingNow) {
       if (this.gapTimer) clearTimeout(this.gapTimer);
       this.gapTimer = null;
       this.step(this.runToken, true);
+    } else {
+      // Đang đọc lệnh khẩn khác: báo chuông nhẹ có thêm lô lệnh mới xếp đầu hàng đợi
+      AlertEngine.playSoftBell();
     }
   },
 
@@ -4803,6 +4917,7 @@ const CircularAnnouncer = {
     this.cursorIdx = (pickedIdx + 1) % total;
 
     this.speakingNow = true;
+    this.currentStyle = isRegularMode ? 'REGULAR' : 'URGENT';
     this.lastActivityTs = Date.now();
     if (isRegularMode) {
       if (appState.viewTab === 'READY') {
@@ -5159,9 +5274,29 @@ async function onSelectVessel(sessionId, isInit = false) {
   appState.craneConfig = Array.isArray(meta?.crane_config) ? meta.crane_config : [];
   appState.holdConfig = Array.isArray(meta?.hold_config) ? meta.hold_config : [];
 
+  PoolMemoCache.invalidate();
+  // Nạp tức thì từ IndexedDB cục bộ nếu có (giúp hiển thị ngay khi sóng 4G yếu ngoài bãi)
+  try {
+    const cached = await FieldVesselCache.get(sessionId);
+    if (cached && appState.sessionId === sessionId) {
+      if (Array.isArray(cached.jobsRows)) appState.jobsRows = cached.jobsRows;
+      if (Array.isArray(cached.sbpRows)) appState.sbpRows = cached.sbpRows;
+      if (Array.isArray(cached.finalRows)) appState.finalRows = cached.finalRows;
+      if (Array.isArray(cached.reservedRows)) appState.reservedRows = cached.reservedRows;
+      if (Array.isArray(cached.preStowageRows)) appState.preStowageRows = cached.preStowageRows;
+      if (cached.stowageInst && typeof cached.stowageInst === 'object') appState.stowageInst = cached.stowageInst;
+      if (Array.isArray(cached.yardOverrides)) appState.yardOverrides = cached.yardOverrides;
+      if (cached.fileSigs && typeof cached.fileSigs === 'object') appState.fileSigs = { ...cached.fileSigs };
+      if (Array.isArray(cached.craneConfig) && cached.craneConfig.length) appState.craneConfig = cached.craneConfig;
+      if (Array.isArray(cached.holdConfig) && cached.holdConfig.length) appState.holdConfig = cached.holdConfig;
+      PoolMemoCache.invalidate();
+      renderAll();
+    }
+  } catch (e) {}
+
   setLiveStatus(`Đang tải dữ liệu ${appState.vesselName}...`, false);
   await Promise.all([
-    syncSessionFiles(true),
+    syncSessionFiles(Object.keys(appState.fileSigs || {}).length === 0),
     syncDispatchLogs(true)
   ]);
   subscribeRealtimeDispatchLogs(sessionId);
@@ -5229,6 +5364,19 @@ async function syncSessionFiles(forceAll = false) {
     }
 
     if (anyChange || forceAll) {
+      PoolMemoCache.invalidate();
+      FieldVesselCache.save(sid, {
+        jobsRows: appState.jobsRows,
+        sbpRows: appState.sbpRows,
+        finalRows: appState.finalRows,
+        reservedRows: appState.reservedRows,
+        preStowageRows: appState.preStowageRows,
+        stowageInst: appState.stowageInst,
+        yardOverrides: appState.yardOverrides,
+        fileSigs: appState.fileSigs,
+        craneConfig: appState.craneConfig,
+        holdConfig: appState.holdConfig
+      }).catch(() => {});
       renderAll();
     }
     return anyChange;
@@ -5238,9 +5386,26 @@ async function syncSessionFiles(forceAll = false) {
   }
 }
 
+let _syncDispatchInFlight = false;
+let _syncDispatchQueued = false;
+let _realtimeSyncDebounceTmr = null;
+
+function scheduleRealtimeSyncDispatch() {
+  clearTimeout(_realtimeSyncDebounceTmr);
+  // Gom chuỗi sự kiện Realtime khi Chỉ đạo bắn hàng loạt nhiều job + tin nhắn trong 200ms thành 1 lượt đồng bộ sạch
+  _realtimeSyncDebounceTmr = setTimeout(() => {
+    syncDispatchLogs(false);
+  }, 200);
+}
+
 async function syncDispatchLogs(isInitial = false) {
   const sid = appState.sessionId;
   if (!sid) return;
+  if (_syncDispatchInFlight && !isInitial) {
+    _syncDispatchQueued = true;
+    return;
+  }
+  _syncDispatchInFlight = true;
   try {
     const { data, error } = await sb
       .from('dispatch_logs')
@@ -5248,6 +5413,7 @@ async function syncDispatchLogs(isInitial = false) {
       .eq('session_id', sid)
       .order('created_at', { ascending: false });
     if (error) throw error;
+    if (appState.sessionId !== sid) return;
 
     const nextMap = new Map();
     const newlyCalledCntrs = [];
@@ -5262,6 +5428,9 @@ async function syncDispatchLogs(isInitial = false) {
       }
       const cNo = normCntr(rawCntr);
       if (!cNo) return;
+      // Query đã sắp xếp created_at DESC -> giữ bản ghi MỚI NHẤT, tuyệt đối không để dòng cũ ghi đè dòng mới!
+      if (nextMap.has(cNo)) return;
+
       const actRaw = String(r.action_type || 'CALLED').trim().toUpperCase();
       const actMeta = parseActionMeta(actRaw);
       const rec = {
@@ -5300,10 +5469,6 @@ async function syncDispatchLogs(isInitial = false) {
       appState.knownDispatchSig.set(cNo, sig);
     });
 
-    if (typeof DriverMessenger !== 'undefined') {
-      DriverMessenger.ingestRows(chatRows, isInitial || !appState.hasLoadedFirstLogs);
-    }
-
     // Dọn knownDispatchSig cho cont đã bị Điều độ hủy gọi
     Array.from(appState.knownDispatchSig.keys()).forEach(k => {
       if (!nextMap.has(k)) appState.knownDispatchSig.delete(k);
@@ -5313,13 +5478,27 @@ async function syncDispatchLogs(isInitial = false) {
       newlyCalledCntrs.length > 0 ||
       Array.from(nextMap.entries()).some(([k, v]) => {
         const o = appState.dispatchMap.get(k);
-        return !o || o.action_type !== v.action_type || o.crane_id !== v.crane_id || o.target_slot !== v.target_slot;
+        return !o || o.action_type !== v.action_type || o.crane_id !== v.crane_id || o.target_slot !== v.target_slot || o.created_at !== v.created_at;
       });
 
     appState.dispatchMap = nextMap;
+    const wasFirstLoad = !appState.hasLoadedFirstLogs;
     appState.hasLoadedFirstLogs = true;
     appState.lastSyncAt = new Date().toLocaleTimeString('vi-VN');
     setLiveStatus(`TRỰC TIẾP · ${appState.vesselName} (${appState.berth}) · ${appState.lastSyncAt}`, false);
+
+    if (changed || isInitial || newlyCalledCntrs.length > 0) {
+      PoolMemoCache.invalidate();
+    }
+
+    // Đánh dấu mốc vừa nhận lệnh gọi trực tiếp trước khi nạp chat để Messenger không cắt ngang giọng đọc của CircularAnnouncer
+    if (newlyCalledCntrs.length > 0) {
+      appState._lastDirectCallAlertTs = Date.now();
+    }
+
+    if (typeof DriverMessenger !== 'undefined') {
+      DriverMessenger.ingestRows(chatRows, isInitial || wasFirstLoad);
+    }
 
     if (changed || isInitial) {
       renderAll();
@@ -5327,22 +5506,61 @@ async function syncDispatchLogs(isInitial = false) {
 
     if (newlyCalledCntrs.length > 0) {
       const pool = buildMergedPool();
-      // Lọc CHẶT theo Thiết bị (Máng cẩu) & Block đang chọn — không bắn chuông/đọc nhầm lệnh của thiết bị khác!
-      const alertTargets = appState.muteUrgentAlerts
-        ? []
-        : getFilteredItems(pool).filter(x => newlyCalledCntrs.includes(x.cntr) && !x.isLoaded && x.isUrgentHot && !isUrgentDismissed(x));
-      if (alertTargets.length) {
-        appState.alarmSilencedUntilSig = '';
-        UrgentRepeatReminderEngine.onUrgentArrived(alertTargets);
-        AlertEngine.vibrateUrgent();
-        AlertEngine.pushBrowserNotification(alertTargets);
-        if (appState.alertsArmed) {
-          CircularAnnouncer.notifyNewCalls(alertTargets.map(x => x.cntr));
+      // Nếu có cont vừa bắn chưa kịp nằm trong file dữ liệu tàu cục bộ -> kéo thêm file tàu nền
+      const knownFileCntrs = new Set([...(appState.jobsRows || []).map(x => x.cntr), ...(appState.finalRows || []).map(x => x.cntr)]);
+      if (newlyCalledCntrs.some(c => !knownFileCntrs.has(c))) {
+        syncSessionFiles(false);
+      }
+
+      if (!appState.muteUrgentAlerts) {
+        const newSet = new Set(newlyCalledCntrs);
+        const filteredTargets = getFilteredItems(pool).filter(
+          x => newSet.has(x.cntr) && !x.isLoaded && x.isUrgentHot && !isUrgentDismissed(x)
+        );
+        // Nếu bị ẩn bởi bộ lọc phụ (tìm kiếm/khu bãi/cỡ/tấn) nhưng ĐÚNG máng cẩu lái xe đang chọn -> cảnh báo để không lỡ lệnh
+        const craneMatchedAll = pool.filter(
+          x => newSet.has(x.cntr) && !x.isLoaded && x.isUrgentHot && !isUrgentDismissed(x) &&
+            (appState.selectedCranes.size === 0 || appState.selectedCranes.has(x.craneDisplay))
+        );
+        const alertTargets = filteredTargets.length > 0 ? filteredTargets : craneMatchedAll;
+
+        if (alertTargets.length) {
+          // Nếu lệnh mới khớp máng nhưng bị bộ lọc phụ chặn không hiện trong tab Gọi -> tự nới bộ lọc phụ đang chặn để hiện ngay vào mục Gọi
+          if (filteredTargets.length === 0 && craneMatchedAll.length > 0) {
+            const searchInp = document.getElementById('searchInput');
+            if (searchInp && searchInp.value.trim()) searchInp.value = '';
+            const needSize = appState.selectedSize !== 'ALL' && !craneMatchedAll.some(x => x.sizeGroup === appState.selectedSize);
+            const needWeight = appState.selectedWeightBand !== 'ALL' && !craneMatchedAll.some(x => getWeightBand(x.weight) === appState.selectedWeightBand);
+            const needBlock = appState.selectedBlocks.size > 0 && !craneMatchedAll.some(x => appState.selectedBlocks.has(x.areaKey));
+            if (needSize) appState.selectedSize = 'ALL';
+            if (needWeight) appState.selectedWeightBand = 'ALL';
+            if (needBlock) appState.selectedBlocks.clear();
+            saveFilterPrefs();
+            renderAll();
+            showToast(`🚨 Có ${craneMatchedAll.length} lệnh khẩn mới từ Chỉ đạo — Đã tự mở lọc để xếp vào mục 🔔 Gọi!`, 4200);
+          }
+
+          appState.alarmSilencedUntilSig = '';
+          UrgentRepeatReminderEngine.onUrgentArrived(alertTargets);
+          AlertEngine.vibrateUrgent();
+          AlertEngine.pushBrowserNotification(alertTargets);
+          if (appState.alertsArmed) {
+            CircularAnnouncer.notifyNewCalls(alertTargets.map(x => x.cntr));
+          } else if (AlertEngine.mediaUnlocked) {
+            // Đã chạm màn hình nhưng chưa bật chế độ đọc tuần hoàn -> vẫn đổ 1 nhịp chuông báo có lệnh gọi mới
+            AlertEngine.playPhoneRing();
+          }
         }
       }
     }
   } catch (e) {
     setLiveStatus('Lỗi đọc lệnh gọi: ' + e.message, true);
+  } finally {
+    _syncDispatchInFlight = false;
+    if (_syncDispatchQueued) {
+      _syncDispatchQueued = false;
+      setTimeout(() => syncDispatchLogs(false), 120);
+    }
   }
 }
 
@@ -5358,7 +5576,7 @@ function subscribeRealtimeDispatchLogs(sessionId) {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${sessionId}` },
-        () => { syncDispatchLogs(false); }
+        () => { scheduleRealtimeSyncDispatch(); }
       )
       .subscribe();
   } catch (e) {}
@@ -5483,16 +5701,17 @@ function resolveFriendlyCrane(rawLogCrane, jobCrane, holdNo, isLoaded = false) {
     if (!h && mB) h = inferHoldFromBay(mB[1]);
   }
 
-  // ƯU TIÊN SỐ 1 cho hàng chưa xếp (Job B & đang gọi): bám đúng bảng chia máng/thiết bị mới nhất của điều độ (crane_config)
+  // ƯU TIÊN TUYỆT ĐỐI: Nếu Chỉ đạo đã bắn lệnh và chỉ định rõ mã thiết bị hợp lệ trên dispatch_logs -> bám đúng thiết bị Chỉ đạo bắn!
+  if (!isLoaded && isRealCrane(normLog)) return normLog;
+
+  // Tiếp theo cho hàng chưa gọi (Job B): bám đúng bảng chia máng/thiết bị mới nhất của điều độ (crane_config)
   const matching = getMatchingCranesForHold(h);
   if (matching.length) {
-    if (isRealCrane(normLog) && matching.includes(normLog)) return normLog;
     if (isRealCrane(normJob) && matching.includes(normJob)) return normJob;
     return matching[0];
   }
 
-  // Dự phòng khi cont chưa có vị trí hầm: ưu tiên máng đã chỉ định trên dispatch_logs hoặc chỉ định riêng trong jobs.json
-  if (isRealCrane(normLog)) return normLog;
+  // Dự phòng khi cont chưa có vị trí hầm: ưu tiên máng trên jobs.json
   if (isRealCrane(normJob)) return normJob;
   if (normLog && !/^(LOC|PRIO)$/i.test(normLog)) return normLog;
 
@@ -5840,6 +6059,8 @@ function getOffDockCodeSet() {
 }
 
 function buildMergedPool() {
+  const cached = PoolMemoCache.getValid();
+  if (cached) return cached;
   const map = new Map();
   const exportJobs = (appState.jobsRows || []).filter(j => j.io === 'Export');
   const activeJobCntrs = new Set(exportJobs.filter(j => j.status === 'A' || j.status === 'B' || j.status === 'C').map(j => j.cntr));
@@ -6020,7 +6241,9 @@ function buildMergedPool() {
     const blockIsInternal = Boolean(cur.yardBlock && cur.yardBlock !== '---' && isInternalTvCode(cur.yardBlock));
     const blockIsOffDock = Boolean(cur.yardBlock && !isInternalTvCode(cur.yardBlock) && offDockSet.has(cur.yardBlock));
     // Bỏ container bãi ngoài — giữ nguyên toàn bộ bãi nội bộ Cảng Tân Vũ (gồm cả CFS, KHM, DR, TV2, TV3...)
-    if (!blockIsInternal && (cur.isOffDock || blockIsOffDock || calledAsOffDock)) return;
+    // Nếu Chỉ đạo bắn trực tiếp cho máng cầu tàu (không phải OFF_*) và không phải bãi ngoài chắc chắn -> luôn giữ vào pool
+    const calledForQuayCrane = Boolean(log && !calledAsOffDock && /^(QC|TK|STS)\d+/i.test(log.crane_id || ''));
+    if (!blockIsInternal && !calledForQuayCrane && (cur.isOffDock || blockIsOffDock || calledAsOffDock)) return;
 
     const posStr = cur.actualPos || cur.plannedPos || (log ? log.target_slot : '');
     const p6 = parsePos6(posStr, appState.deckTierMin);
@@ -6098,7 +6321,7 @@ function buildMergedPool() {
     });
   });
 
-  return out;
+  return PoolMemoCache.set(out);
 }
 
 function getFilteredItems(pool) {
@@ -6238,6 +6461,7 @@ async function updateCommandProgress(cntr, nextActionRaw, toastMsg) {
     log.claimed_truck = meta.truckNo;
     appState.knownDispatchSig.set(cntr, `${cleanAct}|${log.created_at}|${log.crane_id}`);
   }
+  PoolMemoCache.invalidate();
   renderAll();
   if (toastMsg) showToast(toastMsg);
   try {
@@ -6883,6 +7107,7 @@ async function claimJobWithTruck(cntr, rawTruckNo, opts = {}) {
     };
     appState.dispatchMap.set(cntr, rec);
     appState.knownDispatchSig.set(cntr, `${finalAct}|${rec.created_at}|${rec.crane_id}`);
+    PoolMemoCache.invalidate();
 
     const wasArmed = appState.alertsArmed;
     CircularAnnouncer.stop();
@@ -7042,6 +7267,7 @@ async function confirmTruckCancel() {
       // Lệnh tự nhận từ Kế hoạch B -> xóa bản ghi khỏi dispatch_logs để trả về Lệnh B chưa gọi
       appState.dispatchMap.delete(cntr);
       appState.knownDispatchSig.delete(cntr);
+      PoolMemoCache.invalidate();
       const { error } = await sb.from('dispatch_logs')
         .delete()
         .eq('session_id', appState.sessionId)
@@ -7059,6 +7285,7 @@ async function confirmTruckCancel() {
         // Cập nhật knownDispatchSig trước để máy vừa bấm hủy không tự hú còi lại
         appState.knownDispatchSig.set(cntr, `CALLED|${log.created_at}|${log.crane_id}`);
       }
+      PoolMemoCache.invalidate();
       const { error } = await sb.from('dispatch_logs')
         .update({ action_type: 'CALLED' })
         .eq('session_id', appState.sessionId)
@@ -7102,6 +7329,7 @@ async function ackAllVisibleUrgent() {
       appState.knownDispatchSig.set(cNo, `RTG_ACK|${log.created_at}|${log.crane_id}`);
     }
   });
+  PoolMemoCache.invalidate();
   AlertEngine.stopSpeaking();
   renderAll();
   showToast(`✅ Lái giàn đã xác nhận ${cntrs.length} lệnh gọi gấp!`);
@@ -8348,7 +8576,7 @@ setInterval(() => {
 }, APP_CONFIG.POLL_LOGS_MS);
 
 setInterval(() => {
-  if (appState.sessionId) syncSessionFiles(false);
+  if (appState.sessionId && (!document.hidden || appState.alertsArmed)) syncSessionFiles(false);
 }, APP_CONFIG.POLL_FILES_MS);
 
 // Tự đánh thức vòng đọc khi đang ở chế độ Nhận lệnh và có lệnh chờ
@@ -8366,9 +8594,10 @@ setInterval(() => {
   }
 }, 1500);
 
-// Cập nhật độ mờ dần 15p - 30p của lệnh khẩn & khung chat mỗi 15 giây
+// Cập nhật độ mờ dần 15p - 30p của lệnh khẩn & khung chat mỗi 15 giây (chỉ render khi đang mở màn hình)
 setInterval(() => {
-  if (appState.sessionId) {
+  if (appState.sessionId && !document.hidden) {
+    PoolMemoCache.invalidate();
     renderJobs();
     if (typeof DriverMessenger !== 'undefined') DriverMessenger.render(false);
   }
@@ -8592,7 +8821,10 @@ const DriverMessenger = {
           });
         } catch (e) {}
       }
-      if (appState.alertsArmed) {
+      // Nếu vừa có lệnh gọi trực tiếp kích hoạt CircularAnnouncer trong 5 giây gần nhất và đây là tin tự động phát lệnh -> tránh cắt ngang vòng đọc từng cont
+      const isAutoDispatchMsg = /chỉ đạo phát lệnh khẩn lấy các container/i.test(msg.text || '');
+      const recentDirectAlert = Boolean(appState._lastDirectCallAlertTs && (Date.now() - appState._lastDirectCallAlertTs) < 5500);
+      if (appState.alertsArmed && !(isAutoDispatchMsg && recentDirectAlert)) {
         await AlertEngine.playPhoneRing();
         await AlertEngine.speakVietnamese(`Thông báo khẩn từ chỉ đạo! ${msg.text}`, { silentWarn: true });
       }
