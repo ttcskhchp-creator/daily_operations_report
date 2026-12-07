@@ -3506,6 +3506,156 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   color: #fff;
   background: #ea580c;
 }
+
+/* ==================== REALTIME BOT ACTIVITY LOG SCREEN ==================== */
+.bot-log-modal-card {
+  width: min(1060px, 98vw) !important;
+  max-height: 93vh !important;
+  padding: 13px 14px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.bot-log-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .bot-log-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .bot-log-kpi-grid { grid-template-columns: 1fr; }
+}
+.bot-log-kpi {
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--bg);
+  font-size: 11px;
+  min-width: 0;
+}
+.bot-log-kpi small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 850;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.bot-log-kpi strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 2px 0;
+  white-space: normal;
+  word-break: break-word;
+}
+.bot-log-runs-wrap {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  max-height: 135px;
+  overflow: auto;
+}
+.bot-log-runs-wrap table {
+  font-size: 11px;
+}
+.bot-log-runs-wrap th, .bot-log-runs-wrap td {
+  padding: 4px 7px;
+}
+.bot-log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+.bot-log-toolbar select,
+.bot-log-toolbar input[type="search"] {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.bot-log-terminal {
+  background: #0b1220;
+  color: #e2e8f0;
+  border: 1.5px solid #1e3a5f;
+  border-radius: 10px;
+  padding: 9px 11px;
+  height: min(42vh, 360px);
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.bot-log-line {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.bot-log-line:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+.bot-log-line.lvl-SUCCESS { color: #4ade80; }
+.bot-log-line.lvl-WARN { color: #fbbf24; }
+.bot-log-line.lvl-ERROR { color: #f87171; background: rgba(239, 68, 68, 0.09); }
+.bot-log-ts {
+  color: #64748b;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.bot-log-lvl {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+.bot-log-line.lvl-SUCCESS .bot-log-lvl { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+.bot-log-line.lvl-WARN .bot-log-lvl { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+.bot-log-line.lvl-ERROR .bot-log-lvl { background: rgba(239, 68, 68, 0.28); color: #fecaca; }
+.bot-log-sess {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+.bot-log-msg {
+  flex: 1;
+  min-width: 0;
+}
+.bot-log-hl {
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 900;
+}
+.bot-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  margin-right: 4px;
+  animation: botPulse 1.4s infinite;
+}
+.bot-live-dot.offline {
+  background: #ef4444;
+  animation: none;
+}
 </style>
 </head>
 <body>
@@ -4266,6 +4416,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div id="botLiveSummaryText">Chưa khởi động Bot cho tàu này. Bấm <b>"Nhập TK/MK &amp; Khởi động Bot"</b> để máy Windows tự mở PL-TOS, đăng nhập, bấm F5 và đẩy dữ liệu lên Cloud mỗi 5 phút.</div>
         <div class="bot-actions">
           <button class="primary" onclick="openBotControlModal()">🚀 Nhập TK/MK &amp; Khởi động Bot</button>
+          <button onclick="openBotLiveLogModal()" title="Xem trực tiếp từng thao tác Bot đang làm & số dòng copy realtime">📺 Nhật ký Realtime</button>
           <button onclick="refreshBotCommandStatus(true)">🔄 Kiểm tra Bot</button>
           <button class="danger" id="btnQuickStopBot" style="display:none;" onclick="stopRemoteBot()">🛑 Dừng Bot</button>
         </div>
@@ -4888,7 +5039,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   <div class="modal-card" style="width:min(620px, 100%);">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;gap:8px;">
       <h3 style="margin:0;">🤖 Điều khiển Bot OM Tự động (Windows PL-TOS)</h3>
-      <button class="sm" onclick="closeModal('botControlModal')">✕ Đóng</button>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="primary sm" onclick="openBotLiveLogModal()" title="Mở màn hình theo dõi trực tiếp từng bước Bot đang làm & số dòng copy">📺 Nhật ký Realtime</button>
+        <button class="sm" onclick="closeModal('botControlModal')">✕ Đóng</button>
+      </div>
     </div>
 
     <div style="background:rgba(2,132,199,0.08);border:1px solid var(--cyan);border-radius:8px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;">
@@ -4948,10 +5102,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <input id="botVesselCode" placeholder="VD: KULU">
       </div>
       <div class="form-field" style="margin:0;">
-        <label>Năm / Lượt (VD: 2026 / 0006)</label>
+        <label>Năm / Số chuyến (Trống = Tự lấy chuyến cuối)</label>
         <div style="display:flex;gap:6px;">
           <input id="botVesselYear" value="2026" style="width:48%;" placeholder="2026">
-          <input id="botVesselSeq" value="0006" style="width:52%;" placeholder="0006">
+          <input id="botVesselSeq" value="" style="width:52%;" placeholder="Tự lấy chuyến cuối" title="Để trống để Bot tự chuyển sang ô Số chuyến và lấy số chuyến cuối cùng trong danh sách xổ ra">
         </div>
       </div>
       <div class="form-field" style="margin:0;">
@@ -5007,6 +5161,85 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   </div>
 </div>
 
+<!-- MODAL 4B: MÀN HÌNH NHẬT KÝ HOẠT ĐỘNG BOT REALTIME (THEO DÕI TRỰC TIẾP TỪNG BƯỚC & SỐ DÒNG COPY) -->
+<div class="modal-shade" id="botLiveLogModal" onclick="if(event.target===this) closeModal('botLiveLogModal')">
+  <div class="modal-card bot-log-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;">📺 Nhật ký Hoạt động Bot OM Realtime</h3>
+        <span class="badge" id="botLogConnBadge"><span class="bot-live-dot offline"></span>Đang kết nối...</span>
+        <span class="badge" id="botLogHostBadge">—</span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="sm primary" id="btnBotLogToggleAuto" onclick="BotLiveLogMonitor.toggleAuto()">⏸ Tạm dừng (2s)</button>
+        <button type="button" class="sm" onclick="BotLiveLogMonitor.fetchAndRender(true)">🔄 Tải ngay</button>
+        <button type="button" class="sm" onclick="BotLiveLogMonitor.copyLogs()">📋 Copy log</button>
+        <button type="button" class="sm" onclick="closeModal('botLiveLogModal')">✕ Đóng</button>
+      </div>
+    </div>
+
+    <!-- 4 THẺ TELEMETRY TRỰC TIẾP -->
+    <div class="bot-log-kpi-grid">
+      <div class="bot-log-kpi" style="border-left-color:var(--green);">
+        <small>🤖 Trạng thái &amp; Bước đang làm</small>
+        <strong id="botLogPhaseVal">Đang tải...</strong>
+        <div id="botLogActionSub" style="font-size:10px;color:var(--muted);white-space:normal;">—</div>
+      </div>
+      <div class="bot-log-kpi" style="border-left-color:var(--cyan);">
+        <small>📋 Số dòng Copy gần nhất (3 màn hình)</small>
+        <strong id="botLogCopyJobVal">Job: — · Res: — · Final: —</strong>
+        <div id="botLogCopySub" style="font-size:10px;color:var(--muted);white-space:normal;">Chưa ghi nhận lượt copy</div>
+      </div>
+      <div class="bot-log-kpi" style="border-left-color:var(--amber);">
+        <small>⏳ Hàng đợi FIFO đang chạy</small>
+        <strong id="botLogQueueVal">0 tàu</strong>
+        <div id="botLogQueueSub" style="font-size:10px;color:var(--muted);white-space:normal;">Rảnh / Chờ lệnh</div>
+      </div>
+      <div class="bot-log-kpi" style="border-left-color:var(--purple);">
+        <small>🖥️ Máy trạm Windows &amp; Nhịp tim</small>
+        <strong id="botLogHealthVal">—</strong>
+        <div id="botLogHealthSub" style="font-size:10px;color:var(--muted);white-space:normal;">—</div>
+      </div>
+    </div>
+
+    <!-- BẢNG TÓM TẮT CÁC LƯỢT COPY GẦN NHẤT -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:11px;">
+        <b style="color:var(--navy);">📊 Lịch sử các lượt Copy gần nhất (Màn hình · Số dòng copy · Lưới báo · Kết quả)</b>
+        <span style="color:var(--muted);" id="botLogRunsCount">0 lượt</span>
+      </div>
+      <div class="bot-log-runs-wrap" id="botLogRunsWrap">
+        <div style="padding:8px;font-size:11px;color:var(--muted);">Đang tải lịch sử các lượt copy từ Bot Windows...</div>
+      </div>
+    </div>
+
+    <!-- THANH LỌC NHẬT KÝ CHI TIẾT -->
+    <div class="bot-log-toolbar">
+      <select id="botLogLevelFilter" onchange="BotLiveLogMonitor.renderTerminal()">
+        <option value="ALL">Tất cả mức (INFO/OK/WARN/ERR)</option>
+        <option value="SUCCESS">✅ Chỉ Thành công / Đã copy</option>
+        <option value="WARN">⚠️ Chỉ Cảnh báo &amp; Lỗi</option>
+        <option value="ERROR">❌ Chỉ Lỗi</option>
+      </select>
+      <select id="botLogSessionFilter" onchange="BotLiveLogMonitor.renderTerminal()">
+        <option value="ALL">🚢 Tất cả các tàu</option>
+        <option value="CURRENT">🎯 Riêng tàu đang chọn</option>
+      </select>
+      <input type="search" id="botLogSearchInput" placeholder="🔎 Lọc nhanh (VD: dòng, CopyPass, AUTO_LATEST, F5...)" oninput="BotLiveLogMonitor.renderTerminal()" style="flex:1;min-width:170px;">
+      <label style="display:inline-flex;align-items:center;gap:4px;font-weight:750;cursor:pointer;margin:0;white-space:nowrap;">
+        <input type="checkbox" id="botLogAutoScroll" checked style="width:14px;height:14px;min-height:auto;">
+        Tự cuộn cuối
+      </label>
+      <span class="badge" id="botLogLinesBadge">0 dòng</span>
+    </div>
+
+    <!-- KHUNG CONSOLE NHẬT KÝ REALTIME -->
+    <div class="bot-log-terminal" id="botLogTerminal">
+      <div style="color:#94a3b8;">Đang kết nối luồng nhật ký realtime từ Bot Windows (_bot_control/live_log.json)...</div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL 7: TRÌNH HƯỚNG DẪN THIẾT LẬP TÀU 5 BƯỚC (ASC -> BOT MÁY TRẠM -> CHIA THIẾT BỊ -> THÔNG SỐ TÀU -> SETUP BÃI -> CHÀO MỪNG) -->
 <div class="modal-shade" id="vesselSetupWizardModal" onclick="if(event.target===this) closeModal('vesselSetupWizardModal')">
   <div class="modal-card" style="width:min(760px, 100%);">
@@ -5053,7 +5286,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div class="form-field" style="margin:0;"><label>Mật khẩu PL-TOS</label><input type="password" id="wizBotPass" placeholder="Tự xóa sau khi Bot đọc" autocomplete="new-password"></div>
         <div class="form-field" style="margin:0;"><label>Mã tàu OM (Vessel Code)</label><input id="wizBotCode" placeholder="VD: KULU"></div>
         <div class="form-field" style="margin:0;"><label>Năm / Lượt</label>
-          <div style="display:flex;gap:6px;"><input id="wizBotYear" value="2026" style="width:48%;"><input id="wizBotSeq" value="0006" style="width:52%;"></div>
+          <div style="display:flex;gap:6px;"><input id="wizBotYear" value="2026" style="width:48%;"><input id="wizBotSeq" value="" style="width:52%;" placeholder="Tự lấy chuyến cuối" title="Để trống = Bot tự chọn chuyến cuối trong danh sách xổ"></div>
         </div>
       </div>
       <div id="wizBotMsg" class="pin-msg"></div>
@@ -5477,7 +5710,7 @@ const AdminPinGuard = {
       }
     } else {
       // Đóng mọi modal đang mở (kể cả Bot OM) khi hết phiên 60 phút
-      ['bayModal','hold3DModal','bayDemandSummaryModal','botSchemaModal','botControlModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
+      ['bayModal','hold3DModal','bayDemandSummaryModal','botSchemaModal','botControlModal','botLiveLogModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
       document.body.classList.add('app-locked-blur');
       gate.classList.add('open');
       if (reasonText) {
@@ -9932,6 +10165,7 @@ const CraneEngine = {
     let slots = [];
     const hourlyMatrix = {};
     const hourlyIoMatrix = {};
+    const hourlyWaitMatrix = {};
 
     if (completedValid.length > 0) {
       // Sắp xếp theo thời gian hoàn tất thật (tăng dần)
@@ -9987,9 +10221,11 @@ const CraneEngine = {
       slots.forEach(sl => {
         hourlyMatrix[sl.key] = {};
         hourlyIoMatrix[sl.key] = {};
+        hourlyWaitMatrix[sl.key] = {};
         craneIds.forEach(id => {
           hourlyMatrix[sl.key][id] = 0;
           hourlyIoMatrix[sl.key][id] = { imp: 0, exp: 0, total: 0 };
+          hourlyWaitMatrix[sl.key][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
         });
       });
 
@@ -10023,9 +10259,11 @@ const CraneEngine = {
       slots.forEach(sl => {
         hourlyMatrix[sl.key] = {};
         hourlyIoMatrix[sl.key] = {};
+        hourlyWaitMatrix[sl.key] = {};
         craneIds.forEach(id => {
           hourlyMatrix[sl.key][id] = 0;
           hourlyIoMatrix[sl.key][id] = { imp: 0, exp: 0, total: 0 };
+          hourlyWaitMatrix[sl.key][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
         });
       });
     }
@@ -10084,6 +10322,74 @@ const CraneEngine = {
 
       const inProgressMoves = inProgressSlot ? (hourlyMatrix[inProgressSlot.key]?.[id] || 0) : 0;
 
+      // Tính Tỷ lệ thời gian cẩu bờ chờ xe (từ khoảng cách giữa 2 cont C liên tiếp cùng thiết bị)
+      // Chuẩn khai thác Tân Vũ: chu kỳ gắp chuẩn ~2.2p (~27 mv/h); khoảng trống > 3.5p và <= 20p (không phải chuyển hầm xa >= 10p) tính là chờ xe
+      const NORMAL_CYCLE_MIN = 2.2;
+      const WAIT_THRESHOLD_MIN = 3.5;
+      const MAX_WAIT_GAP_MIN = 20.0;
+      const sortedCJobs = [...craneJobsInScope].sort((a, b) => a._dt.ts - b._dt.ts);
+      let workingMin = 0;
+      let waitTruckMin = 0;
+      let waitTruckEvents = 0;
+      let downtimeMin = 0;
+      let maxWaitGapMin = 0;
+
+      if (sortedCJobs.length > 0) {
+        workingMin += NORMAL_CYCLE_MIN;
+        const firstBk = sortedCJobs[0]._dt.bucketKey;
+        if (hourlyWaitMatrix[firstBk]) {
+          if (!hourlyWaitMatrix[firstBk][id]) hourlyWaitMatrix[firstBk][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
+          hourlyWaitMatrix[firstBk][id].workMin += NORMAL_CYCLE_MIN;
+        }
+        for (let gi = 1; gi < sortedCJobs.length; gi++) {
+          const prevJ = sortedCJobs[gi - 1];
+          const curJ = sortedCJobs[gi];
+          const gapMin = Math.max(0, (curJ._dt.ts - prevJ._dt.ts) / 60000);
+          const pPrev = DataAdapters.parsePos6(prevJ.pos);
+          const pCur = DataAdapters.parsePos6(curJ.pos);
+          const movedDifferentHold = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) >= 4);
+          const bk = curJ._dt.bucketKey;
+          if (hourlyWaitMatrix[bk] && !hourlyWaitMatrix[bk][id]) {
+            hourlyWaitMatrix[bk][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
+          }
+
+          if (gapMin > MAX_WAIT_GAP_MIN || (movedDifferentHold && gapMin >= 10)) {
+            // Tách riêng thời gian dừng cẩu / đổi ca / chuyển hầm xa sang downtime (không tính oan vào chờ xe)
+            downtimeMin += gapMin;
+            workingMin += NORMAL_CYCLE_MIN;
+            if (hourlyWaitMatrix[bk]) hourlyWaitMatrix[bk][id].workMin += NORMAL_CYCLE_MIN;
+          } else {
+            const effGap = Math.max(0.5, gapMin);
+            workingMin += effGap;
+            if (hourlyWaitMatrix[bk]) hourlyWaitMatrix[bk][id].workMin += effGap;
+            if (gapMin > WAIT_THRESHOLD_MIN) {
+              const wMin = Math.max(0, gapMin - NORMAL_CYCLE_MIN);
+              waitTruckMin += wMin;
+              waitTruckEvents++;
+              if (wMin > maxWaitGapMin) maxWaitGapMin = wMin;
+              if (hourlyWaitMatrix[bk]) {
+                hourlyWaitMatrix[bk][id].waitMin += wMin;
+                hourlyWaitMatrix[bk][id].events += 1;
+              }
+            }
+          }
+        }
+      }
+
+      slots.forEach(sl => {
+        const hw = hourlyWaitMatrix[sl.key]?.[id];
+        if (hw) {
+          hw.waitMin = +hw.waitMin.toFixed(1);
+          hw.workMin = +hw.workMin.toFixed(1);
+          hw.waitPct = hw.workMin > 0 ? Math.min(99, Math.round((hw.waitMin / hw.workMin) * 100)) : 0;
+        }
+      });
+
+      const waitTruckPct = (sortedCJobs.length >= 2 && workingMin > 0)
+        ? Math.min(99, Math.round((waitTruckMin / workingMin) * 100))
+        : 0;
+      const lastCompletedWait = lastCompletedSlot ? (hourlyWaitMatrix[lastCompletedSlot.key]?.[id] || { waitMin: 0, workMin: 0, waitPct: 0, events: 0 }) : { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
+
       return {
         id,
         moves: totalMoves,
@@ -10105,9 +10411,30 @@ const CraneEngine = {
         lastCompletedImp,
         lastCompletedExp,
         inProgressWindow: inProgressSlot ? inProgressSlot.windowLabel : fmtHourWindow(nowReal.getHours()),
-        inProgressMoves
+        inProgressMoves,
+        workingMin: Math.round(workingMin),
+        waitTruckMin: Math.round(waitTruckMin),
+        waitTruckPct,
+        waitTruckEvents,
+        maxWaitGapMin: Math.round(maxWaitGapMin),
+        downtimeMin: Math.round(downtimeMin),
+        lastCompletedWaitPct: lastCompletedWait.waitPct || 0,
+        lastCompletedWaitMin: Math.round(lastCompletedWait.waitMin || 0)
       };
     });
+
+    // Tổng hợp tỷ lệ thời gian cẩu bờ chờ xe toàn tàu
+    const totalFleetWorkMin = craneMetrics.reduce((s, m) => s + (m.workingMin || 0), 0);
+    const totalFleetWaitMin = craneMetrics.reduce((s, m) => s + (m.waitTruckMin || 0), 0);
+    const totalFleetWaitEvents = craneMetrics.reduce((s, m) => s + (m.waitTruckEvents || 0), 0);
+    const totalFleetDowntimeMin = craneMetrics.reduce((s, m) => s + (m.downtimeMin || 0), 0);
+    const fleetWaitSummary = {
+      workingMin: totalFleetWorkMin,
+      waitTruckMin: totalFleetWaitMin,
+      waitTruckPct: totalFleetWorkMin > 0 ? Math.min(99, Math.round((totalFleetWaitMin / totalFleetWorkMin) * 100)) : 0,
+      waitTruckEvents: totalFleetWaitEvents,
+      downtimeMin: totalFleetDowntimeMin
+    };
 
     // Chỉ so sánh lệch nhịp trên các cẩu có phát sinh làm hàng (hoặc cẩu đang bật)
     const activeTotals = craneMetrics
@@ -10224,6 +10551,9 @@ const CraneEngine = {
       prevFullHourStartTs,
       craneIds: CraneRailOrder.sortCranesOnRail(craneIds),
       hourlyMatrix,
+      hourlyIoMatrix,
+      hourlyWaitMatrix,
+      fleetWaitSummary,
       craneMetrics,
       totals: activeTotals,
       totalCompletedValid: completedValid.length,
@@ -10366,7 +10696,10 @@ const CraneEngine = {
             const detailSplit = m.lastCompletedExp > 0 || m.lastCompletedImp > 0
               ? ` (Xuất: ${m.lastCompletedExp}, Nhập: ${m.lastCompletedImp})`
               : '';
-            advice = `⚠️ Năng suất thấp / Sản lượng thấp khung ${evalWindow}: ${evalMoves} mv ${cargoTag}${detailSplit} — dưới ${stdLabel}${m.completedAvgRate > 0 ? ` (TB giờ đã xong: ${m.completedAvgRate} mv/h)` : ''}. Ưu tiên cấp bãi TV gần & kiểm tra xe kéo bãi ngoài cho ${c.id}.`;
+            const waitNote = (m.waitTruckPct >= 20 || m.lastCompletedWaitPct >= 25)
+              ? ` · 🚛 Cẩu bờ chờ xe: <b>${m.lastCompletedWaitPct > 0 ? m.lastCompletedWaitPct : m.waitTruckPct}%</b> (${m.lastCompletedWaitMin > 0 ? m.lastCompletedWaitMin + 'p khung vừa chốt' : m.waitTruckMin + 'p toàn ca'})`
+              : '';
+            advice = `⚠️ Năng suất thấp / Sản lượng thấp khung ${evalWindow}: ${evalMoves} mv ${cargoTag}${detailSplit} — dưới ${stdLabel}${m.completedAvgRate > 0 ? ` (TB giờ đã xong: ${m.completedAvgRate} mv/h)` : ''}${waitNote}. Ưu tiên cấp bãi TV gần & kiểm tra xe kéo bãi ngoài cho ${c.id}.`;
           }
         }
       }
@@ -12190,6 +12523,9 @@ function closeModal(id) {
   if (id === 'hold3DModal' && typeof hold3dControllers !== 'undefined' && hold3dControllers.modal) {
     hold3dControllers.modal.setAutoRotate(false);
   }
+  if (id === 'botLiveLogModal' && typeof BotLiveLogMonitor !== 'undefined') {
+    BotLiveLogMonitor.stopPolling();
+  }
   ModalStackManager.resetIfNoneOpen();
   if (typeof ScreenStateManager !== 'undefined' && (id === 'hold3DModal' || id === 'bayModal' || id === 'historyInboxModal')) {
     ScreenStateManager.save(true);
@@ -13078,8 +13414,9 @@ function renderCraneHourlyChart() {
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
   const shift = document.getElementById('shiftFilter')?.value || 'ALL';
   const {
-    slots, craneIds, hourlyMatrix, hourlyIoMatrix = {}, craneMetrics, totals,
-    totalCompletedValid, completedMissingTime, reallocSuggestions
+    slots, craneIds, hourlyMatrix, hourlyIoMatrix = {}, hourlyWaitMatrix = {},
+    fleetWaitSummary = { workingMin: 0, waitTruckMin: 0, waitTruckPct: 0, waitTruckEvents: 0, downtimeMin: 0 },
+    craneMetrics, totals, totalCompletedValid, completedMissingTime, reallocSuggestions
   } = CraneEngine.analyzeCraneBalance(state, pool, shift);
 
   // Bộ lọc xem từng thiết bị qua từng giờ hoặc xem tất cả
@@ -13122,7 +13459,9 @@ function renderCraneHourlyChart() {
     shownCraneIds.forEach(id => {
       const v = hourlyMatrix[sl.key]?.[id] || 0;
       rowObj[id] = v;
-      ioRowObj[id] = hourlyIoMatrix[sl.key]?.[id] || { imp: 0, exp: 0, total: v };
+      const baseIo = hourlyIoMatrix[sl.key]?.[id] || { imp: 0, exp: 0, total: v };
+      const hwCell = hourlyWaitMatrix[sl.key]?.[id] || { waitMin: 0, waitPct: 0, events: 0 };
+      ioRowObj[id] = { ...baseIo, waitPct: hwCell.waitPct || 0, waitMin: Math.round(hwCell.waitMin || 0) };
       sumH += v;
     });
     const segs = shownCraneIds.map(id => {
@@ -13155,11 +13494,15 @@ function renderCraneHourlyChart() {
     barsWrap.scrollLeft = barsWrap.scrollWidth;
   }
 
-  // Render Bảng Năng suất Cẩu thực tế (chỉ tính cont C có Ngày hoàn tất)
+  // Render Bảng Năng suất Cẩu thực tế + Tỷ lệ thời gian cẩu bờ chờ xe (tính từ Cột 9: Ngày hoàn tất)
   const prodStrip = document.getElementById('craneProdStrip');
   const activeMetrics = craneMetrics.filter(m => m.moves > 0).sort((a, b) => b.avgRate - a.avgRate);
+  const waitColorOf = (pct) => pct >= 30 ? 'var(--red)' : (pct >= 15 ? 'var(--amber)' : 'var(--green)');
   if (prodStrip) {
-    prodStrip.innerHTML = activeMetrics.length ? activeMetrics.map(m => `
+    prodStrip.innerHTML = activeMetrics.length ? activeMetrics.map(m => {
+      const wCol = waitColorOf(m.waitTruckPct || 0);
+      const waitTitle = `Khoảng trống > 3.5p đến 20p giữa 2 cont liên tiếp (đã trừ chu kỳ chuẩn 2.2p & loại trừ dừng cẩu/chuyển hầm ${m.downtimeMin || 0}p). Tối đa 1 nhịp: ${m.maxWaitGapMin || 0}p.`;
+      return `
       <div class="crane-prod-card" style="border-left-color:${colorMap[m.id] || 'var(--cyan)'}">
         <div class="cp-head">
           <span>${m.id}</span>
@@ -13169,15 +13512,24 @@ function renderCraneHourlyChart() {
           Tổng C: <b style="color:var(--ink);">${m.moves}</b> (${m.activeHours}h) · ${m.lastCompletedWindow ? `Đã chốt ${m.lastCompletedWindow}: <b>${m.lastCompletedMoves}</b>` : `${m.lastHourLabel}: <b>${m.lastHourMoves}</b>`}
         </div>
         <div style="color:var(--muted);font-size:10px;">Nhập ${m.impMoves} · Xuất ${m.expMoves}</div>
-      </div>
-    `).join('') : '';
+        <div style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--line);" title="${waitTitle}">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;">
+            <span style="font-weight:750;color:var(--ink);">🚛 Chờ xe:</span>
+            <b style="color:${wCol};">${m.moves >= 2 ? `${m.waitTruckPct}% (${m.waitTruckMin}p · ${m.waitTruckEvents} nhịp)` : '—'}</b>
+          </div>
+          <div class="prog-track" style="height:4px;margin:3px 0 1px;"><div class="prog-fill" style="width:${m.moves >= 2 ? m.waitTruckPct : 0}%;background:${wCol};"></div></div>
+          ${m.downtimeMin > 0 ? `<div style="font-size:9.5px;color:var(--muted);">⏸ Dừng/chuyển hầm tách riêng: ${m.downtimeMin}p</div>` : ''}
+        </div>
+      </div>`;
+    }).join('') : '';
   }
 
-  // Render Bảng Sản lượng chi tiết theo từng khung giờ x thiết bị TK/QC
+  // Render Bảng Sản lượng chi tiết theo từng khung giờ x thiết bị TK/QC (có cột Tỷ lệ Chờ xe %)
   const matrixWrap = document.getElementById('craneHourlyMatrixTable');
   if (matrixWrap) {
     const activeCranes = craneIds.filter(id => slots.some(sl => (hourlyMatrix[sl.key]?.[id] || 0) > 0)).sort();
     if (activeCranes.length && totalCompletedValid > 0) {
+      const fleetWCol = waitColorOf(fleetWaitSummary.waitTruckPct || 0);
       matrixWrap.innerHTML = `
         <table>
           <thead>
@@ -13186,11 +13538,13 @@ function renderCraneHourlyChart() {
               ${slots.map(sl => `<th style="text-align:center;">${sl.hourLabel}</th>`).join('')}
               <th style="text-align:right;">Tổng C</th>
               <th style="text-align:right;">TB mv/h</th>
+              <th style="text-align:right;" title="Tỷ lệ thời gian cẩu bờ chờ xe (khoảng trống 3.5p–20p giữa 2 cont C liên tiếp, đã trừ chu kỳ 2.2p & tách riêng dừng/chuyển hầm)">🚛 Chờ xe (%)</th>
             </tr>
           </thead>
           <tbody>
             ${activeCranes.map(id => {
-              const m = craneMetrics.find(x => x.id === id) || { moves: 0, avgRate: 0 };
+              const m = craneMetrics.find(x => x.id === id) || { moves: 0, avgRate: 0, waitTruckPct: 0, waitTruckMin: 0, waitTruckEvents: 0 };
+              const wCol = waitColorOf(m.waitTruckPct || 0);
               return `<tr>
                 <td><b style="color:${colorMap[id] || 'var(--ink)'}">${id}</b></td>
                 ${slots.map(sl => {
@@ -13199,6 +13553,7 @@ function renderCraneHourlyChart() {
                 }).join('')}
                 <td style="text-align:right;font-weight:900;">${m.moves}</td>
                 <td style="text-align:right;font-weight:900;color:var(--cyan);">${m.avgRate}</td>
+                <td style="text-align:right;font-weight:900;color:${wCol};" data-sort-val="${m.waitTruckPct || 0}" title="Chờ xe ${m.waitTruckMin}p / ${m.workingMin || 0}p khai thác (${m.waitTruckEvents || 0} nhịp >3.5p)">${m.moves >= 2 ? `${m.waitTruckPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${m.waitTruckMin}p)</span>` : '—'}</td>
               </tr>`;
             }).join('')}
             <tr style="background:var(--bg);font-weight:900;">
@@ -13209,6 +13564,7 @@ function renderCraneHourlyChart() {
               }).join('')}
               <td style="text-align:right;">${activeCranes.reduce((a, id) => a + ((craneMetrics.find(x => x.id === id)?.moves) || 0), 0)}</td>
               <td style="text-align:right;">—</td>
+              <td style="text-align:right;color:${fleetWCol};" title="Tỷ lệ cẩu bờ chờ xe bình quân toàn tàu: ${fleetWaitSummary.waitTruckMin}p / ${fleetWaitSummary.workingMin}p khai thác (${fleetWaitSummary.waitTruckEvents} nhịp)">${fleetWaitSummary.workingMin > 0 ? `${fleetWaitSummary.waitTruckPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${fleetWaitSummary.waitTruckMin}p)</span>` : '—'}</td>
             </tr>
           </tbody>
         </table>
@@ -13230,6 +13586,12 @@ function renderCraneHourlyChart() {
   } else {
     document.getElementById('craneImbalanceBadge').textContent = `${totalCompletedValid} moves C`;
     adviceHtml = `Đã ghi nhận <b>${totalCompletedValid}</b> container hoàn thành (C) qua <b>${slots.length}</b> khung giờ.`;
+  }
+
+  if (totalCompletedValid >= 2 && fleetWaitSummary.workingMin > 0) {
+    const worstWaitCrane = [...activeMetrics].filter(m => m.moves >= 2).sort((a, b) => b.waitTruckPct - a.waitTruckPct)[0];
+    const fwCol = waitColorOf(fleetWaitSummary.waitTruckPct);
+    adviceHtml += `<div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);">🚛 <b>Tỷ lệ thời gian cẩu bờ chờ xe toàn tàu:</b> <b style="color:${fwCol};">${fleetWaitSummary.waitTruckPct}%</b> (${fleetWaitSummary.waitTruckMin}p / ${fleetWaitSummary.workingMin}p khai thác · ${fleetWaitSummary.waitTruckEvents} nhịp chờ >3.5p${fleetWaitSummary.downtimeMin > 0 ? ` · đã tách riêng ${fleetWaitSummary.downtimeMin}p dừng/chuyển hầm` : ''})${worstWaitCrane && worstWaitCrane.waitTruckPct > 0 ? ` · Cao nhất: <b>${worstWaitCrane.id} (${worstWaitCrane.waitTruckPct}% · ${worstWaitCrane.waitTruckMin}p)</b>` : ''}.</div>`;
   }
 
   if (reallocSuggestions.length) {
@@ -13452,6 +13814,7 @@ function renderHorizontalShipRailCard() {
           <span>C: <b style="color:var(--ink);">${m.moves}</b> (N:${m.impMoves}/X:${m.expMoves})</span>
           <span>Còn B: <b style="color:${hReadyB > 0 ? 'var(--cyan)' : 'var(--green)'};">${hReadyB}</b></span>
         </div>
+        ${m.moves >= 2 ? `<div style="font-size:10px;display:flex;justify-content:space-between;color:var(--muted);margin-top:2px;" title="Tỷ lệ thời gian cẩu bờ chờ xe (${m.waitTruckMin || 0}p / ${m.workingMin || 0}p khai thác)"><span>🚛 Chờ xe:</span><b style="color:${(m.waitTruckPct || 0) >= 30 ? 'var(--red)' : ((m.waitTruckPct || 0) >= 15 ? 'var(--amber)' : 'var(--green)')};">${m.waitTruckPct || 0}% (${m.waitTruckMin || 0}p)</b></div>` : ''}
         ${etdBoxHtml}
       </div>
       ${barrierHtml}
@@ -13665,10 +14028,12 @@ function buildHourBreakdownHtml(labelTitle, dataObj) {
       const imp = Number(raw.imp) || 0;
       const exp = Number(raw.exp) || 0;
       const tot = Number(raw.total) || (imp + exp);
-      return [k, { imp, exp, total: tot }];
+      const waitPct = Number(raw.waitPct) || 0;
+      const waitMin = Number(raw.waitMin) || 0;
+      return [k, { imp, exp, total: tot, waitPct, waitMin }];
     }
     const tot = Number(raw) || 0;
-    return [k, { imp: 0, exp: 0, total: tot }];
+    return [k, { imp: 0, exp: 0, total: tot, waitPct: 0, waitMin: 0 }];
   }).sort((a, b) => b[1].total - a[1].total);
   const total = entries.reduce((s, e) => s + e[1].total, 0);
   const sumImp = entries.reduce((s, e) => s + e[1].imp, 0);
@@ -13678,7 +14043,7 @@ function buildHourBreakdownHtml(labelTitle, dataObj) {
   return `
     <div style="font-weight:850;color:var(--cyan);margin-bottom:4px;">🕒 Khung ${labelTitle} · Tổng <b>${total}</b> cont (📥 Nhập: <b>${sumImp}</b> · 📤 Xuất: <b>${sumExp}</b>)</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
-      ${entries.map(([k, v]) => `<span>• <b>${k}</b>: <b>${v.total}</b> <span style="opacity:0.85;">(Nhập ${v.imp} · Xuất ${v.exp})</span>${k === lowKey && total > 0 ? ' <span class="badge red">Ít nhất</span>' : ''}</span>`).join('')}
+      ${entries.map(([k, v]) => `<span>• <b>${k}</b>: <b>${v.total}</b> <span style="opacity:0.85;">(Nhập ${v.imp} · Xuất ${v.exp}${v.total >= 2 ? ` · 🚛 Chờ xe <b style="color:${v.waitPct >= 30 ? 'var(--red)' : (v.waitPct >= 15 ? 'var(--amber)' : 'var(--green)')};">${v.waitPct}%</b>` : ''})</span>${k === lowKey && total > 0 ? ' <span class="badge red">Ít nhất</span>' : ''}</span>`).join('')}
     </div>
   `;
 }
@@ -17562,7 +17927,7 @@ function runHourlyCraneEfficiencyReview(manualTrigger = false) {
     return `
       <div class="eff-alert-row ${cls}">
         <div style="flex:1;min-width:200px;">
-          <div><b>${ev.crane.id}</b> ${badge} <span style="color:var(--muted);font-size:10.5px;">(Hầm: ${ev.crane.holds.join(',') || '—'} · Đất làm còn: ${ev.remImp} nhập, ${ev.remExpB}B/${ev.remExpA}A xuất)</span></div>
+          <div><b>${ev.crane.id}</b> ${badge} ${ev.metrics && ev.metrics.moves >= 2 ? `<span class="badge ${ev.metrics.waitTruckPct >= 30 ? 'red' : (ev.metrics.waitTruckPct >= 15 ? 'amber' : 'green')}" title="Tỷ lệ thời gian cẩu bờ chờ xe (nhịp trống > 3.5p đến 20p)">🚛 Chờ xe: ${ev.metrics.waitTruckPct}% (${ev.metrics.waitTruckMin}p)</span>` : ''} <span style="color:var(--muted);font-size:10.5px;">(Hầm: ${ev.crane.holds.join(',') || '—'} · Đất làm còn: ${ev.remImp} nhập, ${ev.remExpB}B/${ev.remExpA}A xuất)</span></div>
           <div style="margin-top:2px;">${ev.advice}</div>
         </div>
         ${actionBtns}
@@ -19727,7 +20092,7 @@ function goWizardStep(stepNo) {
     document.getElementById('wizBotUser').value = document.getElementById('botTosUser')?.value || '';
     document.getElementById('wizBotCode').value = document.getElementById('botVesselCode')?.value || '';
     document.getElementById('wizBotYear').value = document.getElementById('botVesselYear')?.value || '2026';
-    document.getElementById('wizBotSeq').value = document.getElementById('botVesselSeq')?.value || '0006';
+    document.getElementById('wizBotSeq').value = document.getElementById('botVesselSeq')?.value || '';
     document.getElementById('wizBotMsg').textContent = '';
   } else if (stepNo === 3) {
     renderWizardCranes();
@@ -20576,7 +20941,8 @@ function renderBotStatusUI(rec) {
     if (rec.tos_user && !document.getElementById('botTosUser').value) document.getElementById('botTosUser').value = rec.tos_user;
     if (rec.vessel_code) document.getElementById('botVesselCode').value = rec.vessel_code;
     if (rec.vessel_year) document.getElementById('botVesselYear').value = rec.vessel_year;
-    if (rec.vessel_seq) document.getElementById('botVesselSeq').value = rec.vessel_seq;
+    if (rec.vessel_seq && rec.vessel_seq !== 'AUTO_LATEST') document.getElementById('botVesselSeq').value = rec.vessel_seq;
+    else if (rec.vessel_seq === 'AUTO_LATEST') document.getElementById('botVesselSeq').value = '';
     if (rec.exe_path) document.getElementById('botExePath').value = rec.exe_path;
     if (rec.extract_mode) document.getElementById('botExtractMode').value = rec.extract_mode;
     if (rec.interval_minutes) document.getElementById('botIntervalMin').value = rec.interval_minutes;
@@ -20774,7 +21140,8 @@ async function startRemoteBot() {
   const pass = document.getElementById('botTosPass').value;
   const vCode = document.getElementById('botVesselCode').value.trim().toUpperCase();
   const vYear = document.getElementById('botVesselYear').value.trim();
-  const vSeq = document.getElementById('botVesselSeq').value.trim();
+  const vSeqRaw = document.getElementById('botVesselSeq').value.trim();
+  const vSeq = (!vSeqRaw || vSeqRaw.toUpperCase() === 'AUTO') ? 'AUTO_LATEST' : vSeqRaw;
   const exePath = document.getElementById('botExePath').value.trim();
   const mode = document.getElementById('botExtractMode').value;
   const intervalMin = Math.max(1, parseInt(document.getElementById('botIntervalMin').value, 10) || 5);
@@ -20834,7 +21201,7 @@ async function startRemoteBot() {
     // Xóa mật khẩu ngay khỏi ô input trên trình duyệt
     document.getElementById('botTosPass').value = '';
     msgEl.style.color = 'var(--green)';
-    msgEl.textContent = `✓ Đã xếp [${state.sessionId}] vào hàng đợi FIFO! Job List quét ${intervalMin}p/lần · Reserved & Final 20p/lần.`;
+    msgEl.textContent = `✓ Đã xếp [${state.sessionId}] vào hàng đợi FIFO (${vSeq === 'AUTO_LATEST' ? 'Chuyến: Tự lấy cuối danh sách' : 'Chuyến: ' + vSeq})! Job List quét ${intervalMin}p/lần · Res/Final 20p/lần.`;
 
     // Tự động bật chế độ Web tự tải dữ liệu từ Bot mỗi 60s
     if (!state.autoPollEnabled) toggleBotAutoPoll();
@@ -21507,6 +21874,286 @@ const OmRemoteProcessControl = {
   }
 };
 
+
+// ==================== MÀN HÌNH NHẬT KÝ HOẠT ĐỘNG BOT REALTIME ====================
+const BotLiveLogMonitor = {
+  PATH: '_bot_control/live_log.json',
+  POLL_MS: 2000,
+  _timer: null,
+  _busy: false,
+  _autoEnabled: true,
+  _lastSnap: null,
+
+  escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  highlightKeyMetrics(escapedText) {
+    return escapedText
+      .replace(/(\b\d+\s*dòng\b|\bLines:\d+\b|\bExpectedRows=\d+\b|\b\d+\/\d+\s*\(\d+%\)|\bAUTO_LATEST:[A-Z0-9_\[\]\(\)]+)/gi,
+        '<span class="bot-log-hl">$1</span>');
+  },
+
+  async open() {
+    if (!(await AdminPinGuard.requireAuth('xem nhật ký hoạt động Bot realtime'))) return;
+    const modal = document.getElementById('botLiveLogModal');
+    if (modal) modal.classList.add('open');
+    this._autoEnabled = true;
+    this.updateAutoBtn();
+    await this.fetchAndRender(true);
+    this.startPolling();
+  },
+
+  startPolling() {
+    this.stopPolling();
+    if (!this._autoEnabled) return;
+    this._timer = setInterval(() => {
+      const modal = document.getElementById('botLiveLogModal');
+      if (!modal || !modal.classList.contains('open')) {
+        this.stopPolling();
+        return;
+      }
+      if (!document.hidden) this.fetchAndRender(false);
+    }, this.POLL_MS);
+  },
+
+  stopPolling() {
+    if (this._timer) {
+      clearInterval(this._timer);
+      this._timer = null;
+    }
+  },
+
+  toggleAuto() {
+    this._autoEnabled = !this._autoEnabled;
+    this.updateAutoBtn();
+    if (this._autoEnabled) {
+      this.fetchAndRender(true);
+      this.startPolling();
+    } else {
+      this.stopPolling();
+    }
+  },
+
+  updateAutoBtn() {
+    const btn = document.getElementById('btnBotLogToggleAuto');
+    if (!btn) return;
+    btn.textContent = this._autoEnabled ? '⏸ Tạm dừng (2s)' : '▶ Tiếp tục realtime';
+    btn.className = this._autoEnabled ? 'sm primary' : 'sm warning';
+  },
+
+  async fetchAndRender(forceNow = false) {
+    if (this._busy && !forceNow) return;
+    this._busy = true;
+    try {
+      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${this.PATH}?t=${Date.now()}&r=${Math.random().toString(36).slice(2, 6)}`;
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      });
+      if (!res.ok) {
+        this.renderEmpty(`Chưa tìm thấy luồng nhật ký realtime trên Cloud (HTTP ${res.status}). Hãy đảm bảo máy Windows đang chạy bản Bot OM v2.42 trở lên.`);
+        return;
+      }
+      const snap = await res.json();
+      if (!snap || typeof snap !== 'object') {
+        this.renderEmpty('Dữ liệu nhật ký realtime chưa sẵn sàng.');
+        return;
+      }
+      this._lastSnap = snap;
+      this.renderTelemetry(snap);
+      this.renderRuns(snap);
+      this.renderTerminal();
+    } catch (e) {
+      this.renderEmpty('Lỗi tải luồng nhật ký realtime: ' + e.message);
+    } finally {
+      this._busy = false;
+    }
+  },
+
+  renderEmpty(msg) {
+    const conn = document.getElementById('botLogConnBadge');
+    if (conn) {
+      conn.className = 'badge amber';
+      conn.innerHTML = '<span class="bot-live-dot offline"></span>Chờ Bot v2.42';
+    }
+    const term = document.getElementById('botLogTerminal');
+    if (term && !this._lastSnap) {
+      term.innerHTML = `<div style="color:#fbbf24;">⚠️ ${this.escapeHtml(msg)}</div>`;
+    }
+  },
+
+  renderTelemetry(snap) {
+    const hbMs = snap.heartbeat_at ? Date.parse(snap.heartbeat_at) : 0;
+    const ageSec = hbMs ? Math.max(0, Math.round((Date.now() - hbMs) / 1000)) : 9999;
+    const isOnline = ageSec <= 35;
+
+    const connBadge = document.getElementById('botLogConnBadge');
+    if (connBadge) {
+      connBadge.className = `badge ${isOnline ? 'green' : 'red'}`;
+      connBadge.innerHTML = `<span class="bot-live-dot ${isOnline ? '' : 'offline'}"></span>${isOnline ? `ONLINE · ${ageSec}s trước` : `OFFLINE (${ageSec > 3600 ? '>1h' : ageSec + 's'} trước)`}`;
+    }
+
+    const hostBadge = document.getElementById('botLogHostBadge');
+    if (hostBadge) {
+      hostBadge.textContent = `${snap.version || 'v2.42'} · ${snap.bot_host || 'Windows'} · PID ${snap.bot_pid || '—'}`;
+    }
+
+    const phaseEl = document.getElementById('botLogPhaseVal');
+    const actEl = document.getElementById('botLogActionSub');
+    if (phaseEl) {
+      const stateTag = snap.active_session
+        ? `🔄 [${snap.active_session}] · ${snap.phase || 'Đang quét'}`
+        : `🕒 ${snap.phase || 'Đang rảnh / Chờ lệnh'}`;
+      phaseEl.textContent = stateTag;
+      phaseEl.style.color = snap.active_session ? 'var(--green)' : 'var(--ink)';
+    }
+    if (actEl) {
+      actEl.textContent = snap.current_action || '—';
+    }
+
+    const lc = snap.last_copy_stats || {};
+    const copyValEl = document.getElementById('botLogCopyJobVal');
+    const copySubEl = document.getElementById('botLogCopySub');
+    if (copyValEl) {
+      const jTxt = lc.job_rows !== null && lc.job_rows !== undefined ? `${lc.job_rows} dòng${lc.job_pct !== null && lc.job_pct !== undefined ? ` (${lc.job_pct}%)` : ''}` : '—';
+      const rTxt = lc.reserved_rows !== null && lc.reserved_rows !== undefined ? `${lc.reserved_rows}` : '—';
+      const fTxt = lc.final_rows !== null && lc.final_rows !== undefined ? `${lc.final_rows}` : '—';
+      copyValEl.innerHTML = `Job: <span style="color:var(--cyan);">${jTxt}</span> · Res: <b>${rTxt}</b> · Final: <b>${fTxt}</b>`;
+    }
+    if (copySubEl) {
+      const fmtT = (iso) => iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
+      const bits = [];
+      if (lc.session_id) bits.push(`Tàu: ${lc.session_id}`);
+      if (lc.job_at) bits.push(`Job ${fmtT(lc.job_at)}`);
+      if (lc.reserved_at) bits.push(`Res ${fmtT(lc.reserved_at)}`);
+      if (lc.final_at) bits.push(`Final ${fmtT(lc.final_at)}${lc.final_offdock ? ` (Ngoài: ${lc.final_offdock})` : ''}`);
+      copySubEl.textContent = bits.length ? bits.join(' · ') : 'Chưa ghi nhận lượt copy nào trong phiên Bot này';
+    }
+
+    const qVal = document.getElementById('botLogQueueVal');
+    const qSub = document.getElementById('botLogQueueSub');
+    const qList = Array.isArray(snap.queue) ? snap.queue : [];
+    if (qVal) qVal.textContent = `${qList.length} tàu trong hàng đợi`;
+    if (qSub) {
+      qSub.textContent = qList.length
+        ? qList.slice(0, 3).map(q => `#${q.rank} ${q.session_id}${q.urgent ? ' ⚡' : ''}`).join(' → ')
+        : 'Đang rảnh · Chưa có tàu xếp hàng';
+    }
+
+    const hVal = document.getElementById('botLogHealthVal');
+    const hSub = document.getElementById('botLogHealthSub');
+    if (hVal) {
+      const up = Number(snap.uptime_min) || 0;
+      const upStr = up >= 60 ? `${Math.floor(up / 60)}g ${up % 60}p` : `${up} phút`;
+      hVal.textContent = `Uptime: ${upStr} · Lỗi liên tiếp: ${snap.consecutive_fails || 0}`;
+      hVal.style.color = (snap.consecutive_fails || 0) >= 2 ? 'var(--red)' : 'var(--ink)';
+    }
+    if (hSub) {
+      const hbClock = hbMs ? new Date(hbMs).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
+      hSub.textContent = `Nhịp tim cuối: ${hbClock} · Mã/Chuyến đang chạy: ${snap.active_vessel_code || '—'} / ${snap.active_vessel_seq || '—'}`;
+    }
+  },
+
+  renderRuns(snap) {
+    const wrap = document.getElementById('botLogRunsWrap');
+    const cntEl = document.getElementById('botLogRunsCount');
+    const runs = Array.isArray(snap.recent_runs) ? snap.recent_runs : [];
+    if (cntEl) cntEl.textContent = `${runs.length} lượt gần nhất`;
+    if (!wrap) return;
+    if (!runs.length) {
+      wrap.innerHTML = '<div style="padding:7px 9px;font-size:11px;color:var(--muted);">Chưa có lượt copy nào được ghi nhận trong phiên chạy Bot này.</div>';
+      return;
+    }
+    const screenName = (sc) => sc === 'JOBS' ? '📋 Công việc tàu (Job)' : (sc === 'RESERVED' ? '📦 Reserved' : (sc === 'FINAL' ? '🚢 Final Loading' : sc));
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Giờ</th>
+            <th>Tàu</th>
+            <th>Màn hình</th>
+            <th style="text-align:right;">Đã Copy</th>
+            <th style="text-align:right;">Lưới báo</th>
+            <th>Kết quả &amp; Chi tiết</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${runs.map(r => {
+            const ok = r.status === 'OK';
+            const dur = r.duration_ms > 0 ? ` · ${(r.duration_ms / 1000).toFixed(1)}s` : '';
+            return `<tr>
+              <td><code>${this.escapeHtml(r.clock || '')}</code></td>
+              <td><b>${this.escapeHtml(r.session_id || '—')}</b></td>
+              <td>${screenName(r.screen)}</td>
+              <td style="text-align:right;font-weight:900;color:${ok ? 'var(--green)' : 'var(--red)'};">${r.rows} dòng</td>
+              <td style="text-align:right;color:var(--muted);">${r.expected_rows > 0 ? r.expected_rows + ' dòng' : '—'}</td>
+              <td style="white-space:normal;">${ok ? '<span class="badge green">✓ OK</span>' : '<span class="badge red">✕ Lỗi</span>'} ${this.escapeHtml(r.note || '')}${dur}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  },
+
+  renderTerminal() {
+    const term = document.getElementById('botLogTerminal');
+    const badge = document.getElementById('botLogLinesBadge');
+    if (!term || !this._lastSnap) return;
+
+    const lvlFilter = document.getElementById('botLogLevelFilter')?.value || 'ALL';
+    const sessFilter = document.getElementById('botLogSessionFilter')?.value || 'ALL';
+    const kw = (document.getElementById('botLogSearchInput')?.value || '').trim().toLowerCase();
+    const autoScroll = Boolean(document.getElementById('botLogAutoScroll')?.checked);
+
+    const allEntries = Array.isArray(this._lastSnap.entries) ? this._lastSnap.entries : [];
+    const filtered = allEntries.filter(e => {
+      if (lvlFilter === 'SUCCESS' && e.level !== 'SUCCESS' && !/copy thành công|Đã đẩy|HOÀN TẤT/i.test(e.msg || '')) return false;
+      if (lvlFilter === 'WARN' && e.level !== 'WARN' && e.level !== 'ERROR') return false;
+      if (lvlFilter === 'ERROR' && e.level !== 'ERROR') return false;
+      if (sessFilter === 'CURRENT' && state.sessionId && e.session && e.session !== state.sessionId) return false;
+      if (kw) {
+        const hay = `${e.clock || ''} ${e.level || ''} ${e.session || ''} ${e.phase || ''} ${e.msg || ''}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    if (badge) badge.textContent = `${filtered.length}/${allEntries.length} dòng`;
+    if (!filtered.length) {
+      term.innerHTML = '<div style="color:#94a3b8;">Không có dòng nhật ký nào khớp bộ lọc hiện tại.</div>';
+      return;
+    }
+
+    const prevScrollBottom = (term.scrollHeight - term.scrollTop - term.clientHeight) < 35;
+    term.innerHTML = filtered.map(e => {
+      const lvl = ['INFO', 'SUCCESS', 'WARN', 'ERROR'].includes(e.level) ? e.level : 'INFO';
+      const escMsg = this.highlightKeyMetrics(this.escapeHtml(e.msg || ''));
+      const sessTag = e.session ? `<span class="bot-log-sess">[${this.escapeHtml(e.session)}]</span>` : '';
+      return `<div class="bot-log-line lvl-${lvl}"><span class="bot-log-ts">${this.escapeHtml(e.clock || '')}</span><span class="bot-log-lvl">${lvl}</span>${sessTag}<span class="bot-log-msg">${escMsg}</span></div>`;
+    }).join('');
+
+    if (autoScroll || prevScrollBottom) {
+      term.scrollTop = term.scrollHeight;
+    }
+  },
+
+  copyLogs() {
+    if (!this._lastSnap || !Array.isArray(this._lastSnap.entries)) return;
+    const txt = this._lastSnap.entries.map(e => `[${e.clock}] [${e.level}]${e.session ? ' [' + e.session + ']' : ''} ${e.msg}`).join('\n');
+    navigator.clipboard?.writeText(txt).then(() => {
+      if (typeof toast === 'function') toast(`📋 Đã copy ${this._lastSnap.entries.length} dòng nhật ký Bot!`);
+      else alert(`Đã copy ${this._lastSnap.entries.length} dòng nhật ký Bot!`);
+    }).catch(() => {});
+  }
+};
+
+function openBotLiveLogModal() {
+  BotLiveLogMonitor.open();
+}
 
 // =========================================================================
 // [PHẦN 6] MÔ PHỎNG HẦM HÀNG 3D ĐA HẦM TRỰC QUAN (SO SÁNH & CĂN CHỈNH TIẾN ĐỘ)
