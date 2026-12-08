@@ -3744,7 +3744,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     </div>
     <div class="topbar-btn-group">
       <button class="primary" onclick="createNewVesselSession()">+ Tàu mới</button>
-      <button class="ghost" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu từ Supabase Cloud &amp; Bot ePort">🔄 Cloud</button>
+      <button class="ghost" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud &amp; Bot OM">🔄 Cloud</button>
       <button class="ghost" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
     </div>
     <div class="tb-mini">
@@ -3765,9 +3765,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 <!-- THANH KPI LIVE -->
 <div class="kpi-strip">
   <div class="kpi-card">
-    <small>Tiến độ ePort Tân Vũ</small>
+    <small>Tiến độ Thực tế (Bot OM)</small>
     <strong id="kpiEportProgress" style="color:var(--cyan)">Đang đồng bộ...</strong>
-    <div class="kpi-sub" id="kpiEportSub">Bot ePort Live</div>
+    <div class="kpi-sub" id="kpiEportSub">Nhập · Xuất · Job tàu</div>
   </div>
   <div class="kpi-card" style="cursor:pointer;" onclick="expandAndScrollTo('vesselAttitudeBar')" title="Bấm để báo trạng thái Nghiêng / Chúi tàu">
     <small>Cân bằng Tàu (Nghiêng / Chúi)</small>
@@ -3911,7 +3911,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <input type="datetime-local" id="etdInputRail" onchange="onEtdDateTimeChange(this.value)">
             <span class="badge" id="etdSourceBadge" title="Nguồn giờ rời cầu ETD">🔄 Đồng bộ lịch tàu</span>
             <span class="etd-quick-btns" title="Đặt nhanh thời gian còn lại tới lúc rời tàu">
-              <button type="button" class="sm" onclick="syncEtdFromLiveFeed(true)" title="Lấy lại giờ rời cầu tự động từ vesselcalldaily (ePort + Cảng vụ)">🔄 Lịch tàu</button>
+              <button type="button" class="sm" onclick="syncEtdFromLiveFeed(true)" title="Lấy lại giờ rời cầu tự động từ Lịch Cảng vụ">🔄 Lịch tàu</button>
               <button type="button" class="sm" onclick="setEtdHoursFromNow(2)">2h</button>
               <button type="button" class="sm" onclick="setEtdHoursFromNow(4)">4h</button>
               <button type="button" class="sm" onclick="setEtdHoursFromNow(5)">5h</button>
@@ -4582,9 +4582,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             <div>
               <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
                 <span>Cầu bến <span id="cfgBerthModeBadge" class="badge" style="font-size:9.5px;padding:1px 6px;vertical-align:middle;">📡 Tự động</span></span>
-                <button type="button" class="sm" style="min-height:20px;padding:0 6px;font-size:10px;" onclick="resetBerthToAuto(true)" title="Bỏ ghi tay & lấy lại cầu bến tự động từ vesselcalldaily / ePort">🔄 Lấy tự động</button>
+                <button type="button" class="sm" style="min-height:20px;padding:0 6px;font-size:10px;" onclick="resetBerthToAuto(true)" title="Bỏ ghi tay & lấy lại cầu bến tự động từ Lịch Cảng vụ">🔄 Lấy tự động</button>
               </label>
-              <input id="cfgBerth" list="tvBerthOptionsList" value="" placeholder="Tự lấy vesselcalldaily / ePort hoặc gõ tay..." style="width:100%;margin-top:2px;" onchange="onManualBerthInput(this.value)">
+              <input id="cfgBerth" list="tvBerthOptionsList" value="" placeholder="Tự lấy Lịch Cảng vụ hoặc gõ tay..." style="width:100%;margin-top:2px;" onchange="onManualBerthInput(this.value)">
               <datalist id="tvBerthOptionsList">
                 <option value="TV1">Cầu TV1 (B1 - Thượng lưu)</option>
                 <option value="TV2">Cầu TV2 (B2)</option>
@@ -5083,7 +5083,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
       </div>
       <div id="autoSchedStatusLine" style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">
-        Đang theo dõi lịch tàu Tân Vũ trong ngày (ePort + Cảng vụ). Tàu đã cập hoặc còn ≤ 60 phút tới giờ cập sẽ tự tạo &amp; xếp hàng đợi Bot.
+        Đang theo dõi lịch tàu Tân Vũ trong ngày (Lịch Cảng vụ). Tàu đã cập hoặc còn ≤ 60 phút tới giờ cập sẽ tự tạo &amp; xếp hàng đợi Bot.
       </div>
       <div id="autoSchedVesselList" style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
     </div>
@@ -5324,7 +5324,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div class="grid-form" style="grid-template-columns:repeat(2, minmax(0, 1fr));gap:9px;">
         <div class="form-field" style="margin:0;"><label>Tên tàu</label><input id="wizVesselName"></div>
-        <div class="form-field" style="margin:0;"><label>Cầu bến (Tự lấy ePort · Gõ tay để đè)</label><input id="wizBerth" list="tvBerthOptionsList" placeholder="Tự lấy vesselcalldaily / ePort..."></div>
+        <div class="form-field" style="margin:0;"><label>Cầu bến (Tự lấy Cảng vụ · Gõ tay để đè)</label><input id="wizBerth" list="tvBerthOptionsList" placeholder="Tự lấy Lịch Cảng vụ..."></div>
         <div class="form-field" style="margin:0;"><label>Hướng cập mạn</label>
           <select id="wizBerthSide" style="width:100%;">
             <option value="PORT">⬅️ Mạn Trái (Port · Mũi hướng Thượng lưu)</option>
@@ -5442,11 +5442,11 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <!-- NHÓM 1: TÀU ĐANG Ở CẦU & CHUẨN BỊ CẬP -->
     <div style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-        <span style="font-weight:850;font-size:12px;color:var(--cyan);">1. Gợi ý Tàu đang ở cầu (ePort Tân Vũ) & Tàu chuẩn bị cập (Kế hoạch Cảng vụ)</span>
+        <span style="font-weight:850;font-size:12px;color:var(--cyan);">1. Gợi ý Tàu đang ở cầu &amp; Tàu chuẩn bị cập (Lịch Cảng vụ HP &amp; Bot OM)</span>
         <button class="sm" onclick="refreshNewVesselSuggestions(true)">🔄 Quét lại danh sách</button>
       </div>
       <div id="nvAtBerthWrap" style="margin-bottom:8px;">
-        <div style="font-size:11px;font-weight:800;color:var(--green);margin-bottom:4px;">🟢 Đang làm hàng tại cầu (ePort Live):</div>
+        <div style="font-size:11px;font-weight:800;color:var(--green);margin-bottom:4px;">🟢 Đang ở cầu / Đang làm hàng (Lịch Cảng vụ &amp; Bot OM):</div>
         <div class="vessel-suggest-list" id="nvAtBerthList"><div style="font-size:11px;color:var(--muted);">Đang tải...</div></div>
       </div>
       <div id="nvUpcomingWrap">
@@ -5464,8 +5464,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <input id="nvVesselName" placeholder="VD: SITC HAI PHONG" autocomplete="off">
         </div>
         <div class="form-field" style="margin:0;">
-          <label>Cầu bến (Tự lấy ePort · Gõ tay đè)</label>
-          <input id="nvBerth" list="tvBerthOptionsList" placeholder="Tự lấy vesselcalldaily / ePort..." autocomplete="off" oninput="window._nvBerthEditedManually = Boolean(this.value.trim());">
+          <label>Cầu bến (Tự lấy Cảng vụ · Gõ tay đè)</label>
+          <input id="nvBerth" list="tvBerthOptionsList" placeholder="Tự lấy Lịch Cảng vụ..." autocomplete="off" oninput="window._nvBerthEditedManually = Boolean(this.value.trim());">
         </div>
         <div class="form-field" style="margin:0;">
           <label>Chiều dài LOA (m)</label>
@@ -5606,15 +5606,15 @@ const state = {
   berthingSide: 'PORT', // 'PORT' (Mạn Trái - Mũi hướng Thượng lưu) | 'STARBOARD' (Mạn Phải - Mũi ra Cửa biển)
   bridgeLayout: 'STERN_ALL_FWD', // 'STERN_ALL_FWD' (Buồng lái sau cùng phía lái ~22%L) | 'STERN_1_AFT_BAY' (Có 1 hầm sau cabin) | 'MID_AFT' (Buồng lái 3/4 tàu)
   etdAt: '', // ISO datetime rời tàu dự kiến (ETD)
-  etdSource: 'AUTO', // 'EPORT' | 'CANGVU' | 'MANUAL' | 'AUTO'
+  etdSource: 'AUTO', // 'CANGVU' | 'MANUAL' | 'AUTO'
   etdManualOverride: false,
   berthManualOverride: false,
-  berthSource: 'AUTO', // 'EPORT' | 'CANGVU' | 'MANUAL' | 'AUTO'
+  berthSource: 'AUTO', // 'CANGVU' | 'MANUAL' | 'AUTO'
   vesselDepartedManual: false,
   etdRedThreshold: 25, // Ngưỡng cảnh báo đỏ (mv/h)
   etdMaxRateQc: 27, // Năng suất tối đa 1 QC (25–27 mv/h)
   etdMaxRateTk: 26, // Năng suất tối đa 1 TK (25–27 mv/h)
-  eportJobs: {},
+  botCommandStatsMap: {},
   cangVuCalls: [],
   vesselCatalog: {},
   tanVuLiveVessels: [],
@@ -6511,15 +6511,21 @@ const CloudRepo = {
   },
 
   async listAllVessels() {
-    const [dbRes, liveFeedRes, deletedSet] = await Promise.allSettled([
+    const [dbRes, cmdRes, liveFeedRes, deletedSet] = await Promise.allSettled([
       sb.from('vessel_sessions').select('session_id, vessel_name, berth, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(50),
+      sb.from('bot_commands').select('session_id, status, last_stats, updated_at').order('updated_at', { ascending: false }).limit(80),
       TanVuLiveFeed.refresh(),
       this.getDeletedVessels()
     ]);
     const sessions = (dbRes.status === 'fulfilled' && Array.isArray(dbRes.value.data)) ? dbRes.value.data : [];
-    const eportMap = (liveFeedRes.status === 'fulfilled' && liveFeedRes.value?.eportMap) ? liveFeedRes.value.eportMap : (state.eportJobs || {});
+    const botStatsMap = {};
+    if (cmdRes.status === 'fulfilled' && Array.isArray(cmdRes.value.data)) {
+      cmdRes.value.data.forEach(c => {
+        if (c && c.session_id) botStatsMap[c.session_id] = c;
+      });
+    }
     const deleted = (deletedSet.status === 'fulfilled' && deletedSet.value instanceof Set) ? deletedSet.value : new Set();
-    return { sessions, eportMap, deleted };
+    return { sessions, botStatsMap, deleted };
   },
 
   async fetchUpcomingVessels() {
@@ -6559,17 +6565,7 @@ const CloudRepo = {
       }
     } catch (e) {}
 
-    // Bổ sung các tàu từ ePort Tân Vũ đang có tiến độ = 0% (mới cập hoặc chuẩn bị làm hàng)
-    Object.entries(state.eportJobs || {}).forEach(([vKey, ej]) => {
-      if ((ej.pct || 0) === 0 || (ej.doneCont || 0) === 0) {
-        pushItem({
-          vessel_name: vKey,
-          berth: ej.berth || 'TV',
-          action: 'Chuẩn bị làm hàng (ePort 0%)',
-          eta: ej.eta || ''
-        });
-      }
-    });
+    // Chỉ dùng Lịch Cảng vụ & dữ liệu thực tế từ Bot OM
 
     state.upcomingVessels = upcoming;
     return upcoming;
@@ -11238,7 +11234,7 @@ const TanVuLiveFeed = {
     if (!val) return null;
     const s = String(val).trim();
     if (!s) return null;
-    // 1. DD/MM/YYYY HH:mm(:ss) (chuẩn ePort BerthMap Tân Vũ)
+    // 1. DD/MM/YYYY HH:mm(:ss) (chuẩn giờ Việt Nam)
     let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
     if (m) {
       let day = parseInt(m[1], 10), month = parseInt(m[2], 10), year = parseInt(m[3], 10);
@@ -11281,23 +11277,20 @@ const TanVuLiveFeed = {
     return s;
   },
 
-  // Cách 1: Gọi trực tiếp 3 nguồn JSON công khai (CORS đầy đủ) từ vesselcalldaily.vercel.app
+  // Gọi nguồn Lịch Cảng vụ HP & Danh mục thông số tàu (tiến độ sản lượng lấy trực tiếp từ Bot OM thực tế)
   async refresh() {
     const SB_BUCKET = APP_CONFIG.VESSEL_DAILY_PUBLIC_BUCKET;
     const CANGVU_API = APP_CONFIG.VESSEL_DAILY_CANGVU_API;
     const nocache = `?t=${Date.now()}`;
 
-    const [epRes, cvRes, catRes] = await Promise.allSettled([
-      fetch(`${SB_BUCKET}/eport_tanvu_jobs.json${nocache}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+    const [cvRes, catRes] = await Promise.allSettled([
       fetch(CANGVU_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
       fetch(`${SB_BUCKET}/vessel_catalog.json${nocache}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
     ]);
 
-    const eportOk = epRes.status === 'fulfilled' && epRes.value && typeof epRes.value === 'object';
     const cvOk = cvRes.status === 'fulfilled' && cvRes.value && Array.isArray(cvRes.value.calls);
     const catOk = catRes.status === 'fulfilled' && catRes.value && typeof catRes.value === 'object';
 
-    const eportMap = eportOk ? epRes.value : (state.eportJobs || {});
     const allCalls = cvOk ? cvRes.value.calls : [];
     const catalog = catOk ? catRes.value : (state.vesselCatalog || {});
 
@@ -11310,7 +11303,7 @@ const TanVuLiveFeed = {
     const nowMs = Date.now();
     const merged = new Map();
 
-    // 1. Lọc tàu tại Tân Vũ trong ngày từ lịch Cảng vụ (loại tàu cũ thiếu ngày rời ETD)
+    // Lọc tàu tại Tân Vũ trong ngày từ lịch Cảng vụ
     tanVuCalls.forEach(c => {
       if (!c.etb) return;
       const etbDt = this.parseDateTime(c.etb);
@@ -11321,13 +11314,13 @@ const TanVuLiveFeed = {
         const etdD = String(c.etd).split('T')[0];
         keepCall = (etbD <= todayVN && etdD >= todayVN);
       } else if (etbDt) {
-        // Nếu Cảng vụ chưa có ngày rời (ETD trống), chỉ giữ tàu cập trong vòng 24h qua đến 48h tới
         const diffH = (etbDt.getTime() - nowMs) / 3600000;
         keepCall = (diffH >= -24 && diffH <= 48);
       }
       if (keepCall) {
         const name = String(c.vessel || '').trim().toUpperCase();
         const spec = catalog[name] || {};
+        const isAtBerth = Boolean(etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60000));
         merged.set(name, {
           vessel: name,
           berth: this.normalizeBerth(c.berth || ''),
@@ -11340,58 +11333,25 @@ const TanVuLiveFeed = {
           teu: Number(spec.teu) || 0,
           etb: c.etb,
           etd: c.etd || '',
-          progress_pct: null,
-          done_plan: '',
-          cont_teu: '',
-          on_berth_eport: false,
-          is_barge: false,
+          on_berth_now: isAtBerth,
+          is_barge: Boolean(/^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(spec.type || ''))),
           source: 'CANGVU'
         });
       }
     });
 
-    // 2. Hợp nhất dữ liệu trực tiếp từ ePort BerthMap Tân Vũ
-    Object.entries(eportMap).forEach(([rawName, ep]) => {
-      if (!ep || typeof ep !== 'object') return;
-      const name = rawName.trim().toUpperCase();
-      const spec = catalog[name] || {};
-      const cur = merged.get(name) || {
-        vessel: name,
-        operator: ep.cargoType || spec.agent || '',
-        vessel_type: spec.type || 'Container',
-        imo: spec.imo || '',
-        loa: Number(spec.loa) || 0,
-        beam: Number(spec.beam) || 0,
-        dwt: spec.dwt || '',
-        teu: Number(spec.teu) || 0
-      };
-      merged.set(name, {
-        ...cur,
-        berth: this.normalizeBerth(ep.berth || cur.berth || ''),
-        etb: ep.atb || cur.etb || '',
-        etd: ep.etd || cur.etd || '',
-        progress_pct: typeof ep.pct === 'number' ? ep.pct : null,
-        done_plan: ep.donePlanStr || (ep.doneCont !== undefined && ep.totalCont !== undefined ? `${ep.doneCont}/${ep.totalCont}` : ''),
-        cont_teu: ep.contTeuStr || '',
-        on_berth_eport: true,
-        is_barge: Boolean(ep.isBarge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name)),
-        source: 'EPORT'
-      });
-    });
-
     const liveList = Array.from(merged.values()).sort((a, b) => String(a.berth).localeCompare(String(b.berth)));
 
-    state.eportJobs = eportMap;
     if (cvOk) state.cangVuCalls = tanVuCalls;
     if (catOk) state.vesselCatalog = catalog;
     state.tanVuLiveVessels = liveList;
-    state.liveFeedLoaded = Boolean(eportOk || cvOk);
+    state.liveFeedLoaded = Boolean(cvOk);
     state.liveFeedUpdatedAt = new Date().toISOString();
 
-    return { eportMap, tanVuCalls, catalog, liveList };
+    return { tanVuCalls, catalog, liveList };
   },
 
-  // Khớp thông tin tàu đang mở trên Web với 3 nguồn dữ liệu vesselcalldaily
+  // Khớp thông tin tàu đang mở trên Web với Lịch Cảng vụ & Danh mục thông số kỹ thuật
   matchCurrentVessel(st) {
     const sid = String(st.sessionId || '').trim();
     const cfgName = String(document.getElementById('cfgVesselName')?.value || '').trim().toUpperCase();
@@ -11408,18 +11368,7 @@ const TanVuLiveFeed = {
       return false;
     };
 
-    // 1. Kiểm tra trên ePort BerthMap Tân Vũ (đang ở cầu)
-    let eportRec = null;
-    let eportKey = '';
-    for (const [k, ep] of Object.entries(st.eportJobs || {})) {
-      if (ep && typeof ep === 'object' && matchName(k)) {
-        eportRec = ep;
-        eportKey = k.trim().toUpperCase();
-        break;
-      }
-    }
-
-    // 2. Kiểm tra lịch Cảng vụ Hải Phòng (ưu tiên chuyến có etb/etd gần hiện tại nhất)
+    // 1. Kiểm tra lịch Cảng vụ Hải Phòng (ưu tiên chuyến có etb/etd gần hiện tại nhất)
     const nowMs = Date.now();
     const cvMatches = (st.cangVuCalls || []).filter(c => matchName(c.vessel));
     let cvRec = null;
@@ -11432,7 +11381,7 @@ const TanVuLiveFeed = {
       cvRec = cvMatches[0];
     }
 
-    // 3. Tra thông số kỹ thuật tàu trong vessel_catalog.json
+    // 2. Tra thông số kỹ thuật tàu trong vessel_catalog.json
     let specRec = null;
     for (const [k, sp] of Object.entries(st.vesselCatalog || {})) {
       if (sp && typeof sp === 'object' && matchName(k)) {
@@ -11441,27 +11390,25 @@ const TanVuLiveFeed = {
       }
     }
 
-    if (!eportRec && !cvRec && !specRec) return null;
+    if (!cvRec && !specRec) return null;
 
-    const etdRaw = (eportRec && eportRec.etd) ? eportRec.etd : ((cvRec && cvRec.etd) ? cvRec.etd : '');
-    const etbRaw = (eportRec && eportRec.atb) ? eportRec.atb : ((cvRec && cvRec.etb) ? cvRec.etb : '');
+    const etdRaw = (cvRec && cvRec.etd) ? cvRec.etd : '';
+    const etbRaw = (cvRec && cvRec.etb) ? cvRec.etb : '';
     const etdDate = this.parseDateTime(etdRaw);
     const etbDate = this.parseDateTime(etbRaw);
-    const etdSource = (eportRec && eportRec.etd) ? 'EPORT' : ((cvRec && cvRec.etd) ? 'CANGVU' : '');
+    const etdSource = (cvRec && cvRec.etd) ? 'CANGVU' : '';
 
-    const eportBerth = this.normalizeBerth(eportRec?.berth || eportRec?.berthNo || eportRec?.berth_name || '');
     const cvBerth = this.normalizeBerth(cvRec?.berth || cvRec?.berthNo || cvRec?.to_berth || '');
-    const liveBerth = eportBerth || cvBerth || '';
-    const berthSource = eportBerth ? 'EPORT' : (cvBerth ? 'CANGVU' : '');
+    const berthSource = cvBerth ? 'CANGVU' : '';
+    const onBerthBySchedule = Boolean(etbDate && etbDate.getTime() <= nowMs && (!etdDate || etdDate.getTime() >= nowMs - 30 * 60000));
 
     return {
-      vessel: eportKey || (cvRec?.vessel ? String(cvRec.vessel).trim().toUpperCase() : rawTarget),
-      onBerthEport: Boolean(eportRec),
+      vessel: cvRec?.vessel ? String(cvRec.vessel).trim().toUpperCase() : rawTarget,
+      onBerthBySchedule,
       inCangVu: Boolean(cvRec),
-      berth: liveBerth,
+      berth: cvBerth,
       berthSource,
-      eportRec,
-      operator: (cvRec?.operator) || (eportRec?.cargoType) || (specRec?.agent) || '',
+      operator: (cvRec?.operator) || (specRec?.agent) || '',
       vesselType: specRec?.type || 'Container',
       imo: specRec?.imo || '',
       loa: Number(cvRec?.loa) || Number(specRec?.loa) || 0,
@@ -11473,23 +11420,20 @@ const TanVuLiveFeed = {
       etbIso: etbDate ? etbDate.toISOString() : '',
       etdIso: etdDate ? etdDate.toISOString() : '',
       etdSource,
-      eportPct: typeof eportRec?.pct === 'number' ? eportRec.pct : null,
-      donePlan: eportRec?.donePlanStr || (eportRec?.doneCont !== undefined && eportRec?.totalCont !== undefined ? `${eportRec.doneCont}/${eportRec.totalCont}` : ''),
-      contTeu: eportRec?.contTeuStr || '',
-      isBarge: Boolean(eportRec?.isBarge)
+      isBarge: Boolean(/BARGE|SÀ LAN|SA LAN/i.test(String(specRec?.type || '')))
     };
   },
 
-  // Áp dụng thông tin tàu & giờ rời cầu (ETD) tự động từ vesselcalldaily
+  // Áp dụng thông tin tàu & giờ rời cầu (ETD) tự động từ Lịch Cảng vụ
   applyMatchedInfoToState(st, forceOverrideEtd = false) {
     const info = this.matchCurrentVessel(st);
     st._matchedLiveVessel = info;
     if (!info) return null;
 
-    // 1. Tự ăn giờ rời cầu (ETD) nếu tìm thấy từ ePort hoặc Cảng vụ (và chưa bị khóa chỉnh tay)
+    // 1. Tự ăn giờ rời cầu (ETD) từ Lịch Cảng vụ (nếu chưa bị khóa chỉnh tay)
     if (info.etdIso && (forceOverrideEtd || !st.etdManualOverride || !st.etdAt)) {
       st.etdAt = info.etdIso;
-      st.etdSource = info.etdSource || 'EPORT';
+      st.etdSource = info.etdSource || 'CANGVU';
       if (forceOverrideEtd) {
         st.etdManualOverride = false;
         st.vesselDepartedManual = false;
@@ -11505,12 +11449,12 @@ const TanVuLiveFeed = {
     if (beamEl && info.beam >= 10 && (!beamEl.value || Number(beamEl.value) === 27.6)) {
       beamEl.value = info.beam;
     }
-    // 3. Tự động lấy Cầu bến theo vesselcalldaily / ePort khi chưa bị ghi tay đè (hoặc khi người dùng bấm đồng bộ lại)
+    // 3. Tự động lấy Cầu bến theo Lịch Cảng vụ khi chưa bị ghi tay đè
     const berthEl = document.getElementById('cfgBerth');
     const normB = this.normalizeBerth(info.berth || '');
     if (berthEl && normB && (forceOverrideEtd || !st.berthManualOverride)) {
       berthEl.value = normB;
-      st.berthSource = info.berthSource || 'EPORT';
+      st.berthSource = info.berthSource || 'CANGVU';
       if (forceOverrideEtd) st.berthManualOverride = false;
     }
     if (typeof updateBerthModeBadgeUI === 'function') updateBerthModeBadgeUI();
@@ -11528,6 +11472,76 @@ function getEffectiveBerth(st = state) {
   return liveVal || cfgVal || '';
 }
 
+function computeActualBotProgress(st = state, poolArg = null) {
+  const allJobs = Array.isArray(st?.liveJobs) ? st.liveJobs : [];
+  const deckTier = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+  const pool = Array.isArray(poolArg) ? poolArg : (window._latestExportPool || UnifiedPoolBuilder.build(st, deckTier));
+
+  // 1. Hàng Nhập (Import): hợp nhất Job tàu Nhập + SBP Nhập (nếu có) để không sót cont chưa bắn job
+  const impAllSet = new Set();
+  const impDoneSet = new Set();
+  let impJobTotal = 0;
+  let impJobDone = 0;
+  let jobDone = 0;
+
+  for (let i = 0; i < allJobs.length; i++) {
+    const j = allJobs[i];
+    if (!j) continue;
+    const isDone = j.status === 'C';
+    if (isDone) jobDone++;
+    const isImp = (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
+    if (isImp) {
+      impJobTotal++;
+      if (isDone) impJobDone++;
+      const k = UnifiedPoolBuilder.normCntr(j.cntr) || `IMP_${i}`;
+      impAllSet.add(k);
+      if (isDone) impDoneSet.add(k);
+    }
+  }
+  const sbpRows = Array.isArray(st?.sbpImport) ? st.sbpImport : [];
+  for (let i = 0; i < sbpRows.length; i++) {
+    const k = UnifiedPoolBuilder.normCntr(sbpRows[i]?.cntr);
+    if (k) impAllSet.add(k);
+  }
+  const impTotal = Math.max(impJobTotal, impAllSet.size);
+  const impDone = Math.max(impJobDone, impDoneSet.size);
+  const impRem = Math.max(0, impTotal - impDone);
+  const impPct = impTotal > 0 ? Math.round((impDone / impTotal) * 100) : 0;
+
+  // 2. Hàng Xuất (Export): lấy trực tiếp từ dữ liệu thực tế Bot cào (Final/Reserved chưa Cancel + Job Xuất)
+  let expDone = 0, expReadyB = 0, expHoldA = 0;
+  for (let i = 0; i < pool.length; i++) {
+    const stJ = pool[i]?.jobStatus;
+    if (stJ === 'C') expDone++;
+    else if (stJ === 'B') expReadyB++;
+    else if (stJ === 'A') expHoldA++;
+  }
+  const expNoJob = UnifiedPoolBuilder.getNoJobFromFinal(st, pool).length;
+  const expJobTotal = expDone + expReadyB + expHoldA;
+  const expTotal = expJobTotal + expNoJob;
+  const expRem = Math.max(0, expTotal - expDone);
+  const expPct = expTotal > 0 ? Math.round((expDone / expTotal) * 100) : 0;
+
+  // 3. Job tàu thuần (tổng công việc cào được từ màn hình Thay đổi công việc tàu)
+  const jobTotal = allJobs.length;
+  const jobRem = Math.max(0, jobTotal - jobDone);
+  const jobPct = jobTotal > 0 ? Math.round((jobDone / jobTotal) * 100) : 0;
+
+  // 4. Tổng thực tế toàn tàu (Nhập + Xuất + Job tàu)
+  const grandTotal = impTotal + expTotal;
+  const grandDone = impDone + expDone;
+  const grandRem = Math.max(0, grandTotal - grandDone);
+  const grandPct = grandTotal > 0 ? Math.round((grandDone / grandTotal) * 100) : 0;
+
+  return {
+    hasData: grandTotal > 0 || jobTotal > 0,
+    grandTotal, grandDone, grandRem, grandPct,
+    impTotal, impDone, impRem, impPct, impJobTotal, impJobDone,
+    expTotal, expDone, expRem, expPct, expReadyB, expHoldA, expNoJob, expJobTotal,
+    jobTotal, jobDone, jobRem, jobPct
+  };
+}
+
 function updateBerthModeBadgeUI() {
   const badge = document.getElementById('cfgBerthModeBadge');
   if (!badge) return;
@@ -11536,28 +11550,30 @@ function updateBerthModeBadgeUI() {
   const liveB = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
   if (state.berthManualOverride && cfgVal) {
     badge.className = 'badge amber';
-    badge.textContent = liveB && liveB !== cfgVal ? `✏️ Ghi tay (ePort: ${liveB})` : '✏️ Ghi tay đè';
+    badge.textContent = liveB && liveB !== cfgVal ? `✏️ Ghi tay (Cảng vụ: ${liveB})` : '✏️ Ghi tay đè';
   } else if (liveB) {
     badge.className = 'badge green';
-    badge.textContent = state.berthSource === 'CANGVU' ? '📋 Tự động (Cảng vụ)' : '📡 Tự động (vesselcalldaily/ePort)';
+    badge.textContent = '📋 Tự động (Lịch Cảng vụ)';
   } else {
     badge.className = 'badge';
     badge.textContent = '📡 Tự động';
   }
 }
 
-function syncCurrentVesselOptionLabel() {
+function syncCurrentVesselOptionLabel(poolArg = null) {
   const sel = document.getElementById('vesselSelect');
   if (!sel || !state.sessionId) return;
   const opt = Array.from(sel.options).find(o => o.value === state.sessionId);
   if (!opt) return;
   const vName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(state.sessionId).name || state.sessionId).trim().toUpperCase();
   const effB = getEffectiveBerth(state);
-  const liveInfo = state._matchedLiveVessel || TanVuLiveFeed.matchCurrentVessel(state);
-  const ePct = (liveInfo && liveInfo.eportPct !== null && liveInfo.eportPct !== undefined)
-    ? ` · ePort ${liveInfo.eportPct}%`
-    : ((opt.textContent.match(/(·\s*ePort\s*\d+%)/i) || [])[1] ? ` ${opt.textContent.match(/(·\s*ePort\s*\d+%)/i)[1]}` : '');
-  opt.textContent = `${vName}${effB ? ` - ${effB}` : ''}${ePct}`;
+  const prog = computeActualBotProgress(state, poolArg);
+  const cmdRec = state.botCommandStatsMap?.[state.sessionId];
+  const botPct = prog.hasData
+    ? prog.grandPct
+    : (typeof cmdRec?.last_stats?.pct === 'number' ? cmdRec.last_stats.pct : null);
+  const pctTag = (botPct !== null && botPct !== undefined) ? ` · Bot ${botPct}%` : '';
+  opt.textContent = `${vName}${effB ? ` - ${effB}` : ''}${pctTag}`;
 }
 
 function onManualBerthInput(rawVal) {
@@ -11595,9 +11611,9 @@ async function resetBerthToAuto(showMsg = false) {
   renderHorizontalShipRailCard();
   if (showMsg) {
     if (matched && matched.berth) {
-      if (typeof toast === 'function') toast(`📡 Đã lấy cầu bến tự động: ${effB} (${matched.berthSource === 'CANGVU' ? 'Lịch Cảng vụ' : 'vesselcalldaily / ePort'})`);
+      if (typeof toast === 'function') toast(`📋 Đã lấy cầu bến tự động: ${effB} (Lịch Cảng vụ)`);
     } else {
-      if (typeof toast === 'function') toast('ℹ️ Chưa tìm thấy tàu này trên vesselcalldaily / ePort hôm nay — bạn có thể gõ tay cầu bến.');
+      if (typeof toast === 'function') toast('ℹ️ Chưa tìm thấy tàu này trong Lịch Cảng vụ hôm nay — bạn có thể gõ tay cầu bến.');
     }
   }
 }
@@ -11612,12 +11628,12 @@ const EtdPaceEngine = {
   },
 
   ensureDefaultEtd(st) {
-    // Luôn ưu tiên ăn theo dữ liệu live từ vesselcalldaily (ePort / Cảng vụ) nếu chưa chỉnh tay
+    // Ưu tiên lấy giờ rời cầu theo Lịch Cảng vụ nếu chưa chỉnh tay
     const liveInfo = TanVuLiveFeed.applyMatchedInfoToState(st, false);
     if (st.etdAt && !isNaN(Date.parse(st.etdAt))) return st.etdAt;
     if (liveInfo && liveInfo.etdIso) {
       st.etdAt = liveInfo.etdIso;
-      st.etdSource = liveInfo.etdSource || 'EPORT';
+      st.etdSource = liveInfo.etdSource || 'CANGVU';
       return st.etdAt;
     }
     // Fallback cuối cùng nếu tàu hoàn toàn không có trong lịch (5 tiếng từ hiện tại)
@@ -11703,14 +11719,12 @@ const EtdPaceEngine = {
     const unmappedRem = opsPoolEtdAll.filter(c => c.jobStatus !== 'C' && !DataAdapters.parsePos6(c.actualPos || c.plannedPos)).length;
     const vesselTotalRem = totalShipRem + unmappedRem;
 
-    // 2. XÁC ĐỊNH CHÍNH XÁC TÀU ĐÃ RỜI CẦU HAY CHƯA (KHÔNG BAO GIỜ BÁO "QUÁ ETD" KHI TÀU ĐÃ RỜI!)
-    const onBerthEport = Boolean(liveInfo && liveInfo.onBerthEport);
-    const eportFinished = Boolean(liveInfo && liveInfo.eportPct !== null && liveInfo.eportPct >= 100);
-    const allCargoDone = (vesselTotalRem === 0 && (totalShipDone > 0 || eportFinished));
+    // 2. XÁC ĐỊNH CHÍNH XÁC TÀU ĐÃ RỜI CẦU HAY CHƯA DỰA TRÊN DỮ LIỆU BOT CÀO THỰC TẾ
+    const hasActualBotCargo = Boolean((st.liveJobs && st.liveJobs.length > 0) || totalShipDone > 0 || vesselTotalRem > 0);
+    const allCargoDone = (vesselTotalRem === 0 && totalShipDone > 0);
     const departedBySchedule = isPastEtd && (
       allCargoDone ||
-      eportFinished ||
-      (st.liveFeedLoaded && !onBerthEport)
+      (!hasActualBotCargo && diffMs < -6 * 3600000)
     );
     const isDeparted = Boolean(st.vesselDepartedManual || departedBySchedule);
     const isCompletedWaitingSail = !isDeparted && allCargoDone && !isPastEtd;
@@ -13635,22 +13649,25 @@ function renderHorizontalShipRailCard() {
   const inpTk = document.getElementById('cfgMaxRateTk');
   if (inpTk) inpTk.value = etdEval.maxRateTk;
 
-  // Dải thông tin tàu trực tiếp ăn theo vesselcalldaily.vercel.app
+  // Dải thông tin tàu & tiến độ thực tế trực tiếp từ Bot OM cào được
   const liveMetaBar = document.getElementById('liveVesselMetaBar');
   if (liveMetaBar) {
     const lv = etdEval.liveInfo;
-    if (lv) {
+    const bp = computeActualBotProgress(state, pool);
+    const vDisp = lv?.vessel || (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(state.sessionId).name || state.sessionId || '').trim().toUpperCase();
+    if (lv || bp.hasData) {
+      const effB = getEffectiveBerth(state);
+      const statusBadgeTxt = etdEval.isDeparted
+        ? '🚢 ĐÃ RỜI CẦU'
+        : (bp.hasData ? '🤖 Đang khai thác (Bot OM thực tế)' : (lv?.onBerthBySchedule ? '🟢 Đang ở cầu (Cảng vụ)' : '🟡 Theo lịch Cảng vụ'));
       liveMetaBar.style.display = 'flex';
       liveMetaBar.innerHTML = `
-        <span class="badge ${etdEval.isDeparted ? '' : 'green'}">${etdEval.isDeparted ? '🚢 ĐÃ RỜI CẦU' : (lv.onBerthEport ? '🟢 Đang làm tại cầu (ePort)' : '🟡 Theo lịch Cảng vụ')}</span>
-        <span><b>${lv.vessel}</b>${(() => {
-          const effB = getEffectiveBerth(state);
-          return effB ? ` · Bến <b>${effB}</b>${state.berthManualOverride ? ' <span style="font-size:10px;color:var(--amber);">(ghi tay)</span>' : ''}` : '';
-        })()}${lv.operator ? ` · ${lv.operator}` : ''}</span>
-        ${lv.loa ? `<span>· LOA <b>${lv.loa}m</b>${lv.beam ? ` × ${lv.beam}m` : ''}${lv.dwt ? ` · ${lv.dwt}T` : ''}</span>` : ''}
-        ${lv.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
-        ${lv.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
-        ${lv.eportPct !== null ? `<span>· ePort: <b style="color:var(--cyan);">${lv.eportPct}%</b>${lv.donePlan ? ` (${lv.donePlan})` : ''}</span>` : ''}
+        <span class="badge ${etdEval.isDeparted ? '' : 'green'}">${statusBadgeTxt}</span>
+        <span><b>${vDisp}</b>${effB ? ` · Bến <b>${effB}</b>${state.berthManualOverride ? ' <span style="font-size:10px;color:var(--amber);">(ghi tay)</span>' : ''}` : ''}${lv?.operator ? ` · ${lv.operator}` : ''}</span>
+        ${lv?.loa ? `<span>· LOA <b>${lv.loa}m</b>${lv.beam ? ` × ${lv.beam}m` : ''}${lv.dwt ? ` · ${lv.dwt}T` : ''}</span>` : ''}
+        ${lv?.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
+        ${lv?.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
+        ${bp.hasData ? `<span>· Thực tế Bot: <b style="color:var(--cyan);">${bp.grandPct}%</b> (${bp.grandDone}/${bp.grandTotal} · N:${bp.impDone}/${bp.impTotal} · X:${bp.expDone}/${bp.expTotal} · Job:${bp.jobDone}/${bp.jobTotal})</span>` : ''}
       `;
     } else {
       liveMetaBar.style.display = 'none';
@@ -13660,8 +13677,7 @@ function renderHorizontalShipRailCard() {
   const srcBadge = document.getElementById('etdSourceBadge');
   if (srcBadge) {
     const srcMap = {
-      EPORT: { txt: '📡 ePort Live', cls: 'green' },
-      CANGVU: { txt: '📋 Lịch Cảng vụ', cls: '' },
+      CANGVU: { txt: '📋 Lịch Cảng vụ', cls: 'green' },
       MANUAL: { txt: '✏️ Chỉnh tay', cls: 'amber' },
       DEFAULT: { txt: '⚙️ Mặc định', cls: '' },
       AUTO: { txt: '🔄 Tự động', cls: '' }
@@ -16169,7 +16185,7 @@ async function saveVesselSessionToCloud() {
   }
   if (!typedBerth) {
     state.berthManualOverride = false;
-    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'CANGVU') : 'AUTO';
     if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = liveBerth;
   } else if (state.berthManualOverride || (liveBerth && typedBerth !== liveBerth)) {
     state.berthManualOverride = true;
@@ -16177,7 +16193,7 @@ async function saveVesselSessionToCloud() {
     if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = typedBerth;
   } else {
     state.berthManualOverride = false;
-    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    state.berthSource = liveBerth ? (liveInfo?.berthSource || 'CANGVU') : 'AUTO';
     if (document.getElementById('cfgBerth')) document.getElementById('cfgBerth').value = typedBerth;
   }
 
@@ -16189,7 +16205,7 @@ async function saveVesselSessionToCloud() {
     syncCurrentVesselOptionLabel();
     updateEportBanner(state.sessionId);
     renderAll();
-    alert(`✓ Đã lưu cấu hình tàu ${vName}${effBerth ? ' - Bến ' + effBerth : ''} (${state.berthManualOverride ? 'Ghi tay' : 'Tự động vesselcalldaily/ePort'}) lên Supabase!`);
+    alert(`✓ Đã lưu cấu hình tàu ${vName}${effBerth ? ' - Bến ' + effBerth : ''} (${state.berthManualOverride ? 'Ghi tay' : 'Tự động Lịch Cảng vụ'}) lên Supabase!`);
   } catch (e) { alert('Lỗi lưu: ' + e.message); }
 }
 
@@ -16252,15 +16268,19 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
   }
 
   const liveAll = state.tanVuLiveVessels || [];
-  const atBerth = liveAll.filter(v => v.on_berth_eport && !v.is_barge);
-  const upcoming = liveAll.filter(v => !v.on_berth_eport && !v.is_barge);
+  const atBerth = liveAll.filter(v => v.on_berth_now && !v.is_barge);
+  const upcoming = liveAll.filter(v => !v.on_berth_now && !v.is_barge);
 
-  // 1. Danh sách tàu đang làm hàng tại cầu (ePort BerthMap + Catalog + Cảng vụ)
+  // 1. Danh sách tàu đang ở cầu / làm hàng theo Lịch Cảng vụ + tiến độ thực tế Bot OM (nếu đã cào)
   if (atBerthEl) {
     atBerthEl.innerHTML = atBerth.length ? atBerth.map(v => {
       const safeName = v.vessel.replace(/'/g, "\\'");
       const safeBerth = TanVuLiveFeed.normalizeBerth(v.berth || '').replace(/'/g, "\\'");
       const safeEtd = String(v.etd || '').replace(/'/g, "\\'");
+      const coreV = normVesselCoreName(v.vessel);
+      const matchedCmd = Object.values(state.botCommandStatsMap || {}).find(c => normVesselCoreName(parseVesselNameFromSessionId(c.session_id).name) === coreV);
+      const bStats = matchedCmd?.last_stats;
+      const botStr = (bStats && typeof bStats.pct === 'number') ? `Bot OM: <b>${bStats.pct}%</b> (${bStats.doneC || 0}/${bStats.total || 0})` : `Cập: <b>${TanVuLiveFeed.fmtVN(v.etb)}</b>`;
       return `
         <div class="vessel-suggest-card" onclick="pickSuggestedVessel('${safeName}', '${safeBerth}', ${v.loa || 172}, ${v.beam || 0}, '${safeEtd}')">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
@@ -16268,11 +16288,11 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
             <span class="badge green">${safeBerth || 'TV'}</span>
           </div>
           <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
-            ePort: <b>${v.progress_pct !== null ? v.progress_pct + '%' : '—'}</b> ${v.done_plan ? `(${v.done_plan})` : ''} · Rời: <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(v.etd)}</b>
+            ${botStr} · Rời: <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(v.etd)}</b>
           </div>
         </div>
       `;
-    }).join('') : '<div style="font-size:11px;color:var(--muted);">Chưa lấy được danh sách tàu từ ePort Tân Vũ (bạn có thể gõ tay tên tàu bên dưới).</div>';
+    }).join('') : '<div style="font-size:11px;color:var(--muted);">Chưa thấy tàu đang ở cầu theo lịch Cảng vụ hôm nay (bạn có thể gõ tay tên tàu bên dưới).</div>';
   }
 
   // 2. Danh sách tàu chuẩn bị cập cầu (Lịch Cảng vụ HP từ vesselcalldaily)
@@ -16339,7 +16359,7 @@ async function submitNewVesselModal() {
   const pickedEtdDt = window._nvPickedEtdRaw ? TanVuLiveFeed.parseDateTime(window._nvPickedEtdRaw) : null;
   if (pickedEtdDt) {
     state.etdAt = pickedEtdDt.toISOString();
-    state.etdSource = 'EPORT';
+    state.etdSource = 'CANGVU';
     state.etdManualOverride = false;
     state.vesselDepartedManual = false;
   } else {
@@ -16401,8 +16421,8 @@ async function syncAllCloudData(opts = {}) {
     const sel = document.getElementById('vesselSelect');
     const savedScreen = (typeof ScreenStateManager !== 'undefined') ? ScreenStateManager.load() : {};
     const prevSelected = state.sessionId || sel.value || savedScreen.sessionId || '';
-    const { sessions, eportMap, deleted } = await CloudRepo.listAllVessels();
-    state.eportJobs = eportMap;
+    const { sessions, botStatsMap, deleted } = await CloudRepo.listAllVessels();
+    state.botCommandStatsMap = botStatsMap || {};
 
     sel.innerHTML = '';
     const addedIds = new Set();
@@ -16412,8 +16432,7 @@ async function syncAllCloudData(opts = {}) {
       return !u || deleted.has(u);
     };
 
-    // Helper tìm tàu khớp chính xác trong ePort / vesselcalldaily (không bao giờ nhầm PEGASUS HOPE với PEGASUS DREAM)
-    const findLiveBerthAndPct = (dispName, sid) => {
+    const findLiveBerthAndBotPct = (dispName, sid) => {
       const nDisp = normVesselCoreName(dispName);
       const nSid = normVesselCoreName(sid);
       const matchCore = (cand) => {
@@ -16424,15 +16443,14 @@ async function syncAllCloudData(opts = {}) {
         if (nc.length >= 5 && nSid.length >= 5 && nSid.includes(nc)) return true;
         return false;
       };
-      const eKey = Object.keys(eportMap).find(k => matchCore(k));
-      const ej = eKey ? eportMap[eKey] : null;
       const liveRec = (state.tanVuLiveVessels || []).find(v => matchCore(v.vessel));
-      const liveBerth = TanVuLiveFeed.normalizeBerth(ej?.berth || liveRec?.berth || '');
-      const pct = (ej && ej.pct !== undefined) ? ej.pct : null;
+      const liveBerth = TanVuLiveFeed.normalizeBerth(liveRec?.berth || '');
+      const cmdRec = state.botCommandStatsMap[sid] || Object.values(state.botCommandStatsMap).find(c => matchCore(parseVesselNameFromSessionId(c.session_id).name));
+      const pct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? cmdRec.last_stats.pct : null;
       return { liveBerth, pct };
     };
 
-    // 1. Ưu tiên tuyệt đối các tàu đã khởi tạo trên Supabase (vessel_sessions), lọc trùng theo tên tàu chuẩn (bỏ số chuyến)
+    // Chỉ hiển thị các tàu đã khởi tạo trên Supabase (vessel_sessions), % tiến độ lấy thẳng từ Bot OM thực tế
     sessions.forEach(s => {
       const sid = String(s.session_id || '').trim();
       if (!sid || addedIds.has(sid) || isDeletedId(sid)) return;
@@ -16443,33 +16461,15 @@ async function syncAllCloudData(opts = {}) {
       addedIds.add(sid);
       if (coreDisp) addedVesselNames.add(coreDisp);
 
-      const { liveBerth, pct } = findLiveBerthAndPct(dispName, sid);
+      const { liveBerth, pct } = findLiveBerthAndBotPct(dispName, sid);
       const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
       const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
       const effBerth = isManualB ? dbBerth : (liveBerth || dbBerth);
-      const ePct = (pct !== null && pct !== undefined) ? ` · ePort ${pct}%` : '';
+      const bPct = (pct !== null && pct !== undefined) ? ` · Bot ${pct}%` : '';
 
       const opt = document.createElement('option');
       opt.value = sid;
-      opt.textContent = `${dispName}${effBerth ? ` - ${effBerth}` : ''}${ePct}`;
-      sel.appendChild(opt);
-    });
-
-    // 2. Chỉ bổ sung tàu từ ePort Tân Vũ nếu CHƯA CÓ bất kỳ bản ghi nào trùng tên trong vessel_sessions
-    Object.entries(eportMap).forEach(([vKey, ej]) => {
-      if (!ej || typeof ej !== 'object' || ej.berth === undefined) return;
-      const sid = vKey.trim().replace(/\s+/g, '_').toUpperCase();
-      const coreName = normVesselCoreName(vKey);
-      if (!coreName || addedIds.has(sid) || addedVesselNames.has(coreName)) return;
-      const deletedByPrefix = Array.from(deleted).some(d => d === sid || d.startsWith(sid + '_') || normVesselCoreName(d).startsWith(coreName));
-      if (isDeletedId(sid) || deleted.has(vKey.trim().toUpperCase()) || deletedByPrefix) return;
-
-      addedIds.add(sid);
-      addedVesselNames.add(coreName);
-      const opt = document.createElement('option');
-      opt.value = sid;
-      const normEjBerth = TanVuLiveFeed.normalizeBerth(ej.berth || '');
-      opt.textContent = `${vKey.trim().toUpperCase()}${normEjBerth ? ` - ${normEjBerth}` : ''} · ePort ${ej.pct || 0}%`;
+      opt.textContent = `${dispName}${effBerth ? ` - ${effBerth}` : ''}${bPct}`;
       sel.appendChild(opt);
     });
 
@@ -16499,28 +16499,48 @@ async function syncAllCloudData(opts = {}) {
   }
 }
 
-function updateEportBanner(sessionId) {
+function updateEportBanner(sessionId, poolArg = null) {
   const sid = String(sessionId || state.sessionId || '');
-  if (!sid) return;
-  const targetName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(sid).name || sid).trim().toUpperCase();
-  const nTarget = normVesselCoreName(targetName);
-  const key = Object.keys(state.eportJobs || {}).find(k => {
-    const nk = normVesselCoreName(k);
-    if (!nk || !nTarget) return false;
-    return nk === nTarget || (nk.length >= 5 && nTarget.length >= 5 && (nk.includes(nTarget) || nTarget.includes(nk)));
-  });
-  if (key && state.eportJobs[key]) {
-    const ej = state.eportJobs[key];
-    const cfgB = TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || '');
-    const liveB = TanVuLiveFeed.normalizeBerth(ej.berth || '');
-    const effB = (state.berthManualOverride && cfgB) ? cfgB : (liveB || cfgB || 'TV');
-    document.getElementById('kpiEportProgress').textContent = `${ej.doneCont} / ${ej.totalCont} ${ej.cargoUnit} (${ej.pct}%)`;
-    document.getElementById('kpiEportSub').textContent = `Cầu ${effB} · Còn lại: ${ej.remCont} ${ej.cargoUnit}`;
-  } else {
-    const effB = getEffectiveBerth(state);
-    document.getElementById('kpiEportProgress').textContent = 'Chưa có tiến độ ePort';
-    document.getElementById('kpiEportSub').textContent = effB ? `Cầu ${effB} · Chưa lên ePort Live` : 'Bot ePort Live';
+  const mainEl = document.getElementById('kpiEportProgress');
+  const subEl = document.getElementById('kpiEportSub');
+  if (!mainEl || !subEl) return;
+
+  const effB = getEffectiveBerth(state);
+  const berthPrefix = effB ? `Cầu ${effB} · ` : '';
+
+  if (sid && sid === state.sessionId) {
+    const p = computeActualBotProgress(state, poolArg);
+    if (p.hasData) {
+      mainEl.textContent = `${p.grandDone} / ${p.grandTotal} cont (${p.grandPct}%)`;
+      mainEl.style.color = p.grandPct >= 100 ? 'var(--green)' : 'var(--cyan)';
+      const jobPart = p.jobTotal > 0 ? ` · Job: ${p.jobDone}/${p.jobTotal} (${p.jobPct}%)` : '';
+      subEl.textContent = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%)${jobPart}`;
+      return;
+    }
   }
+
+  // Dự phòng khi đang chuyển tàu chưa load xong file: đọc từ bot_commands.last_stats
+  const cmdRec = sid ? state.botCommandStatsMap?.[sid] : null;
+  const ls = cmdRec?.last_stats;
+  if (ls && ls.total > 0) {
+    const doneC = Number(ls.doneC) || 0;
+    const total = Number(ls.total) || 0;
+    const pct = typeof ls.pct === 'number' ? ls.pct : Math.round((doneC / total) * 100);
+    const impC = Number(ls.importC) || 0;
+    const impTot = Number(ls.importTotal) || 0;
+    const expC = Number(ls.exportC) || 0;
+    const expTot = Number(ls.exportTotal) || 0;
+    const jTot = Number(ls.jobTotal) || total;
+    const jDone = Number(ls.jobDoneC) || doneC;
+    mainEl.textContent = `${doneC} / ${total} cont (${pct}%)`;
+    mainEl.style.color = pct >= 100 ? 'var(--green)' : 'var(--cyan)';
+    subEl.textContent = `${berthPrefix}N: ${impC}/${impTot} · X: ${expC}/${expTot} · Job: ${jDone}/${jTot}`;
+    return;
+  }
+
+  mainEl.textContent = 'Chưa có dữ liệu Bot OM';
+  mainEl.style.color = 'var(--muted)';
+  subEl.textContent = `${berthPrefix}Chờ Bot cào Nhập/Xuất & Job tàu`;
 }
 
 async function onSelectVesselSession(val) {
@@ -20192,7 +20212,7 @@ function applyWizardStep4() {
   const liveB = TanVuLiveFeed.normalizeBerth(liveInfo?.berth || '');
   if (!wizB) {
     state.berthManualOverride = false;
-    state.berthSource = liveB ? (liveInfo?.berthSource || 'EPORT') : 'AUTO';
+    state.berthSource = liveB ? (liveInfo?.berthSource || 'CANGVU') : 'AUTO';
     document.getElementById('cfgBerth').value = liveB;
   } else if (liveB && wizB !== liveB) {
     state.berthManualOverride = true;
@@ -20768,6 +20788,8 @@ function renderAll() {
   if (kpiOffEl) {
     kpiOffEl.textContent = `Bãi ngoài: ${offRemKpi} · TV: ${tvRemKpi} · Cancel: ${cancelCnt}${noJob ? ` · ${noJob} chưa job` : ''}`;
   }
+  updateEportBanner(state.sessionId, pool);
+  syncCurrentVesselOptionLabel(pool);
   syncIncludeNoJobUI(pool);
   updateCalledContainersBadges(pool);
   updateAdminPinHeaderBtn();
@@ -21336,7 +21358,7 @@ async function deleteCurrentVesselSession() {
     await VesselLocalStore.remove(sid).catch(() => {});
     PerfCache.invalidate();
 
-    // 4. Ghi nhận vào danh sách đã xóa trên Cloud (_deleted_vessels.json) để ePort không tự kéo lại sau khi F5
+    // 4. Ghi nhận vào danh sách đã xóa trên Cloud (_deleted_vessels.json) để lịch tự động không tạo lại sau khi F5
     await CloudRepo.markVesselDeleted(sid);
 
     // 5. Xóa khỏi dropdown & nạp lại danh sách thực tế từ CSDL (tuyệt đối không tự tạo lại KUO LUNG!)
@@ -21485,13 +21507,11 @@ const AutoScheduleBotEngine = {
       const vName = String(v.vessel).trim().toUpperCase();
       if (v.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(vName)) return false;
       if (/BARGE|SÀ LAN|SA LAN/i.test(String(v.vessel_type || ''))) return false;
-      if (typeof v.progress_pct === 'number' && v.progress_pct >= 100) return false;
-
       const etbDt = TanVuLiveFeed.parseDateTime(v.etb);
       const etdDt = TanVuLiveFeed.parseDateTime(v.etd);
       if (etdDt && etdDt.getTime() < nowMs - 30 * 60 * 1000) return false;
 
-      if (v.on_berth_eport) return true;
+      if (v.on_berth_now) return true;
       if (!etbDt) return false;
 
       const etbDateVN = etbDt.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -21502,7 +21522,7 @@ const AutoScheduleBotEngine = {
       const etdDt = TanVuLiveFeed.parseDateTime(v.etd);
       const leadMsLocal = (this.cfg.lead_minutes || 60) * 60 * 1000;
       const triggerAtMs = etbDt ? (etbDt.getTime() - leadMsLocal) : nowMs;
-      const isBerthed = Boolean(v.on_berth_eport || (etbDt && etbDt.getTime() <= nowMs));
+      const isBerthed = Boolean(v.on_berth_now || (etbDt && etbDt.getTime() <= nowMs));
       const isDueNow = isBerthed || (etbDt && nowMs >= triggerAtMs);
       return {
         ...v,
@@ -21569,7 +21589,7 @@ const AutoScheduleBotEngine = {
     if (sel && !Array.from(sel.options).some(o => o.value === sid)) {
       const opt = document.createElement('option');
       opt.value = sid;
-      opt.textContent = `${rawName}${berth ? ` - ${berth}` : ''}${v.progress_pct !== null ? ` · ePort ${v.progress_pct}%` : ' · Tự tạo'}`;
+      opt.textContent = `${rawName}${berth ? ` - ${berth}` : ''} · Tự tạo`;
       sel.appendChild(opt);
     }
     return sid;
@@ -24367,7 +24387,7 @@ function renderHold3DEtdHud(prefix, model) {
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
         <span class="badge ${pillCls}">${pillTxt}</span>
         <strong>${etd.isDeparted ? etd.countdownText : '⏱️ ' + etd.countdownText}</strong>
-        <span style="font-size:10.5px;color:var(--muted);">(Nguồn: ${etd.etdSource === 'EPORT' ? 'ePort' : (etd.etdSource === 'CANGVU' ? 'Cảng vụ' : (etd.etdSource === 'MANUAL' ? 'Chỉnh tay' : 'Tự động'))} · Trần QC/TK: ${etd.maxRateQc}/${etd.maxRateTk} mv/h)</span>
+        <span style="font-size:10.5px;color:var(--muted);">(Nguồn: ${etd.etdSource === 'CANGVU' ? 'Cảng vụ' : (etd.etdSource === 'MANUAL' ? 'Chỉnh tay' : 'Tự động')} · Trần QC/TK: ${etd.maxRateQc}/${etd.maxRateTk} mv/h)</span>
       </div>
       <div style="font-size:11px;font-weight:${lv === 'OVERLOAD' || lv === 'RED' ? '750' : '600'};">${summaryMsg}</div>
     </div>
