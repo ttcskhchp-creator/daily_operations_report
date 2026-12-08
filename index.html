@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.47 (Năng suất Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative · Đồng bộ vesselcalldaily · Tự thay cẩu 30p) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.48 (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -14057,11 +14057,236 @@ const VesselOpsFeedPublisher = {
   _lastPublishAt: 0,
   _busy: false,
 
+  _calcPctile(sortedArr, p) {
+    if (!sortedArr || !sortedArr.length) return null;
+    const idx = Math.min(sortedArr.length - 1, Math.max(0, Math.floor((sortedArr.length - 1) * p)));
+    return Number(sortedArr[idx].toFixed(1));
+  },
+
+  _buildFullOpsMetrics(st, prog, vp) {
+    const nowMs = Date.now();
+    const rows = Array.isArray(st?.liveJobs) ? st.liveJobs : [];
+    const craneMap = new Map();
+    const truckMap = new Map();
+    const hourMap = new Map();
+    let vesselFirstDoneMs = 0;
+    let vesselLastDoneMs = 0;
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || String(r.status || '').toUpperCase() !== 'C') continue;
+      const dt = DataAdapters.parseDoneAt(r.done_at);
+      const ts = dt ? dt.ts : 0;
+      const craneId = String(r.crane || '').trim().toUpperCase();
+      const truckId = String(r.truck || '').trim().toUpperCase();
+      const isExp = (r.io === 'Export' || /xếp\s*tàu/i.test(r.job_type || ''));
+
+      if (ts > 0) {
+        if (!vesselFirstDoneMs || ts < vesselFirstDoneMs) vesselFirstDoneMs = ts;
+        if (ts > vesselLastDoneMs) vesselLastDoneMs = ts;
+
+        const hk = dt.bucketKey;
+        let hRec = hourMap.get(hk);
+        if (!hRec) {
+          hRec = { hour_key: hk, label: `${dt.shortDate} ${dt.hourLabel}`, total_moves: 0, by_crane: {} };
+          hourMap.set(hk, hRec);
+        }
+        hRec.total_moves += 1;
+        if (craneId) hRec.by_crane[craneId] = (hRec.by_crane[craneId] || 0) + 1;
+      }
+
+      if (craneId) {
+        let cRec = craneMap.get(craneId);
+        if (!cRec) {
+          cRec = { crane_id: craneId, moves_done: 0, import_done: 0, export_done: 0, timestamps: [], trucks: new Set() };
+          craneMap.set(craneId, cRec);
+        }
+        cRec.moves_done += 1;
+        if (isExp) cRec.export_done += 1; else cRec.import_done += 1;
+        if (ts > 0) cRec.timestamps.push(ts);
+        if (truckId) cRec.trucks.add(truckId);
+      }
+
+      if (truckId && ts > 0) {
+        let tRec = truckMap.get(truckId);
+        if (!tRec) {
+          tRec = { truck_id: truckId, trips: 0, timestamps: [], last_crane: '', last_done_ms: 0 };
+          truckMap.set(truckId, tRec);
+        }
+        tRec.trips += 1;
+        tRec.timestamps.push(ts);
+        if (ts >= tRec.last_done_ms) {
+          tRec.last_done_ms = ts;
+          if (craneId) tRec.last_crane = craneId;
+        }
+      }
+    }
+
+    const isDoneAll = Boolean(prog && prog.grandTotal > 0 && prog.grandRem <= 0);
+    const refNowMs = (!isDoneAll && vesselLastDoneMs > 0 && (nowMs - vesselLastDoneMs) <= 15 * 60000) ? nowMs : (vesselLastDoneMs || nowMs);
+    const allCraneGapsUnder30 = [];
+    const allCraneWaitExcess = [];
+    let totalStalls5to30 = 0;
+    let totalStallMin = 0;
+    let totalLongStopsOver30 = 0;
+    let totalActiveCraneHours = 0;
+    let vesselLast60mMoves = 0;
+
+    const byCrane = [];
+    for (const cid of Array.from(craneMap.keys()).sort()) {
+      const c = craneMap.get(cid);
+      c.timestamps.sort((a, b) => a - b);
+      const firstMs = c.timestamps[0] || 0;
+      const lastMs = c.timestamps[c.timestamps.length - 1] || 0;
+
+      let activeMin = 0;
+      const gapsUnder30 = [];
+      const waitExcessList = [];
+      let stalls5to30 = 0;
+      let stallMin = 0;
+      let longStops = 0;
+      let maxGapUnder30 = 0;
+
+      for (let k = 1; k < c.timestamps.length; k++) {
+        const gapMin = (c.timestamps[k] - c.timestamps[k - 1]) / 60000;
+        if (gapMin <= 0) continue;
+        if (gapMin <= 30) {
+          activeMin += gapMin;
+          gapsUnder30.push(gapMin);
+          allCraneGapsUnder30.push(gapMin);
+          if (gapMin > maxGapUnder30) maxGapUnder30 = gapMin;
+          const waitEx = Math.max(0, gapMin - 2.5);
+          waitExcessList.push(waitEx);
+          allCraneWaitExcess.push(waitEx);
+          if (gapMin >= 5) {
+            stalls5to30 += 1;
+            stallMin += (gapMin - 2.5);
+          }
+        } else {
+          longStops += 1;
+        }
+      }
+      totalStalls5to30 += stalls5to30;
+      totalStallMin += stallMin;
+      totalLongStopsOver30 += longStops;
+
+      const elapsedHr = (firstMs && lastMs > firstMs) ? Math.max(0.25, (lastMs - firstMs) / 3600000) : (c.moves_done > 0 ? 0.5 : 0);
+      const activeHr = activeMin > 0 ? Math.max(0.15, activeMin / 60) : elapsedHr;
+      totalActiveCraneHours += activeHr;
+
+      const last60mCnt = c.timestamps.filter(t => t >= (refNowMs - 3600000) && t <= refNowMs).length;
+      vesselLast60mMoves += last60mCnt;
+      const idleNowMin = lastMs > 0 ? Number(Math.max(0, (nowMs - lastMs) / 60000).toFixed(1)) : null;
+
+      let craneStatus = 'ACTIVE';
+      if (isDoneAll) craneStatus = 'DONE';
+      else if (idleNowMin !== null && idleNowMin > 25) craneStatus = 'PAUSED';
+      else if (idleNowMin !== null && idleNowMin > 10) craneStatus = 'WAITING_TRUCK';
+
+      byCrane.push({
+        crane_id: cid,
+        moves_done: c.moves_done,
+        import_done: c.import_done,
+        export_done: c.export_done,
+        active_trucks_seen: c.trucks.size,
+        first_done_at: firstMs ? new Date(firstMs).toISOString() : '',
+        last_done_at: lastMs ? new Date(lastMs).toISOString() : '',
+        active_hours: Number(activeHr.toFixed(2)),
+        gross_mph: elapsedHr > 0 ? Number((c.moves_done / elapsedHr).toFixed(1)) : 0,
+        net_mph: activeHr > 0 ? Number((c.moves_done / activeHr).toFixed(1)) : 0,
+        last_60m_mph: last60mCnt,
+        avg_cycle_min: gapsUnder30.length ? Number((gapsUnder30.reduce((a, b) => a + b, 0) / gapsUnder30.length).toFixed(2)) : null,
+        avg_wait_truck_min: waitExcessList.length ? Number((waitExcessList.reduce((a, b) => a + b, 0) / waitExcessList.length).toFixed(2)) : null,
+        stalls_5_to_30m: stalls5to30,
+        stall_wait_min: Number(stallMin.toFixed(1)),
+        max_gap_under_30m: Number(maxGapUnder30.toFixed(1)),
+        long_stops_over_30m: longStops,
+        current_idle_min: idleNowMin,
+        status: craneStatus
+      });
+    }
+
+    const allTractorCycles = [];
+    const byTruck = [];
+    for (const t of truckMap.values()) {
+      t.timestamps.sort((a, b) => a - b);
+      const cycles = [];
+      for (let k = 1; k < t.timestamps.length; k++) {
+        const diffMin = (t.timestamps[k] - t.timestamps[k - 1]) / 60000;
+        if (diffMin >= 3 && diffMin <= 45) {
+          cycles.push(diffMin);
+          allTractorCycles.push(diffMin);
+        }
+      }
+      const avgCyc = cycles.length ? Number((cycles.reduce((a, b) => a + b, 0) / cycles.length).toFixed(1)) : null;
+      byTruck.push({
+        truck_id: t.truck_id,
+        trips: t.trips,
+        sample_cycles: cycles.length,
+        avg_cycle_min: avgCyc,
+        last_crane: t.last_crane,
+        last_done_at: t.last_done_ms ? new Date(t.last_done_ms).toISOString() : ''
+      });
+    }
+    allTractorCycles.sort((a, b) => a - b);
+    byTruck.sort((a, b) => (b.avg_cycle_min || 0) - (a.avg_cycle_min || 0) || b.trips - a.trips);
+
+    const activeCranesNow = byCrane.filter(c => c.status === 'ACTIVE' || c.status === 'WAITING_TRUCK').length || byCrane.length;
+    const vesselGrossMph = vp?.finalGrossMph ?? 0;
+    const vesselNetMph = vp?.finalNetMph ?? vesselGrossMph;
+    const remaining = Math.max(0, prog?.grandRem || 0);
+    const estRate = vesselLast60mMoves >= 8 ? vesselLast60mMoves : (vesselGrossMph > 0 ? vesselGrossMph : 0);
+    const estHoursRemaining = (remaining > 0 && estRate > 0) ? Number((remaining / estRate).toFixed(2)) : (remaining === 0 ? 0 : null);
+    const estEtcAt = estHoursRemaining !== null ? new Date(nowMs + estHoursRemaining * 3600000).toISOString() : '';
+
+    const hourly = Array.from(hourMap.values())
+      .sort((a, b) => a.hour_key.localeCompare(b.hour_key))
+      .slice(-48);
+
+    return {
+      cranes: {
+        active_crane_count: activeCranesNow,
+        active_crane_ids: byCrane.map(c => c.crane_id),
+        total_cranes_worked: byCrane.length,
+        vessel_gross_mph: vesselGrossMph,
+        vessel_net_mph: vesselNetMph,
+        vessel_final_gross_mph: vesselGrossMph,
+        vessel_final_net_mph: vesselNetMph,
+        vessel_last_60m_mph: vesselLast60mMoves,
+        est_hours_remaining: estHoursRemaining,
+        est_etc_at: estEtcAt,
+        first_move_at: vesselFirstDoneMs ? new Date(vesselFirstDoneMs).toISOString() : '',
+        last_move_at: vesselLastDoneMs ? new Date(vesselLastDoneMs).toISOString() : '',
+        by_crane: byCrane,
+        hourly
+      },
+      truck_wait: {
+        crane_wait: {
+          avg_cycle_min: allCraneGapsUnder30.length ? Number((allCraneGapsUnder30.reduce((a, b) => a + b, 0) / allCraneGapsUnder30.length).toFixed(2)) : null,
+          avg_wait_excess_min: allCraneWaitExcess.length ? Number((allCraneWaitExcess.reduce((a, b) => a + b, 0) / allCraneWaitExcess.length).toFixed(2)) : null,
+          stalls_5_to_30m: totalStalls5to30,
+          total_stall_min: Number(totalStallMin.toFixed(1)),
+          long_stops_over_30m: totalLongStopsOver30
+        },
+        tractor_cycle: {
+          active_trucks_count: truckMap.size,
+          trucks_per_crane: activeCranesNow > 0 ? Number((truckMap.size / activeCranesNow).toFixed(1)) : 0,
+          sample_cycles: allTractorCycles.length,
+          avg_cycle_min: allTractorCycles.length ? Number((allTractorCycles.reduce((a, b) => a + b, 0) / allTractorCycles.length).toFixed(1)) : null,
+          median_cycle_min: this._calcPctile(allTractorCycles, 0.5),
+          p90_cycle_min: this._calcPctile(allTractorCycles, 0.9),
+          top_slow_trucks: byTruck.slice(0, 15)
+        }
+      }
+    };
+  },
+
   async publishCurrentVessel(st = state, poolArg = null, force = false) {
     if (!st || !st.sessionId || this._busy) return;
     if (!force && (Date.now() - this._lastPublishAt) < 45000) return;
-    const jobs = Array.isArray(st.liveJobs) ? st.liveJobs : [];
-    const prog = computeActualBotProgress(st, poolArg);
+    const deckTier = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+    const pool = Array.isArray(poolArg) ? poolArg : (window._latestExportPool || UnifiedPoolBuilder.build(st, deckTier));
+    const prog = computeActualBotProgress(st, pool);
     if (!prog.hasData) return;
 
     this._busy = true;
@@ -14070,18 +14295,10 @@ const VesselOpsFeedPublisher = {
       const nowMs = Date.now();
       const effBerth = getEffectiveBerth(st);
       const vName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(st.sessionId).name || st.sessionId).trim().toUpperCase();
-      const { activityMap } = CraneAutoSyncEngine.analyzeJobsByCrane(st);
-      const byCrane = Object.values(activityMap).map(r => ({
-        crane_id: r.id,
-        moves_done: r.doneMoves,
-        last_60m_mph: r.movesLast60m,
-        current_idle_min: r.idleMin,
-        status: r.isStaleOver30m ? 'PAUSED' : 'ACTIVE'
-      }));
-      const vesselLast60mMph = byCrane.reduce((s, c) => s + (c.last_60m_mph || 0), 0);
-      const activeCranes = (st.cranes || []).filter(c => c.active && !c.paused).map(c => c.id);
-
       const vp = typeof VesselProductivityEngine !== 'undefined' ? VesselProductivityEngine.compute(st, prog) : null;
+      const fullMetrics = this._buildFullOpsMetrics(st, prog, vp);
+      const offDockCount = (pool || []).filter(x => x && x.isOffDock).length;
+
       const summaryObj = {
         schema_version: '1.2',
         session_id: st.sessionId,
@@ -14099,8 +14316,20 @@ const VesselOpsFeedPublisher = {
           remaining: prog.grandRem,
           pct: prog.grandPct,
           import: { total: prog.impTotal, done: prog.impDone, remaining: prog.impRem, pct: prog.impPct },
-          export: { basis: prog.expBasis || 'TENTATIVE', tentative_total: prog.tentativeTotal || 0, extra_outside_tentative: prog.extraOutsideTentative || 0, total: prog.expTotal, done: prog.expDone, remaining: prog.expRem, ready_b: prog.expReadyB, hold_a: prog.expHoldA, no_job: prog.expNoJob, pct: prog.expPct },
-          jobs_raw: { total: prog.jobTotal, done_c: prog.jobDone, pct: prog.jobPct }
+          export: {
+            basis: prog.expBasis || 'TENTATIVE',
+            tentative_total: prog.tentativeTotal || 0,
+            extra_outside_tentative: prog.extraOutsideTentative || 0,
+            total: prog.expTotal,
+            done: prog.expDone,
+            remaining: prog.expRem,
+            ready_b: prog.expReadyB,
+            hold_a: prog.expHoldA,
+            no_job: prog.expNoJob,
+            off_dock: offDockCount,
+            pct: prog.expPct
+          },
+          jobs_raw: { total: prog.jobTotal, done_c: prog.jobDone, ready_b: prog.expReadyB, hold_a: prog.expHoldA, pct: prog.jobPct }
         },
         vessel_productivity: vp && vp.hasData ? {
           is_finalized: vp.isFinalized,
@@ -14134,14 +14363,8 @@ const VesselOpsFeedPublisher = {
             delta_vs_prev: pt.deltaVsPrev
           }))
         } : null,
-        cranes: {
-          active_crane_count: activeCranes.length || byCrane.length,
-          active_crane_ids: activeCranes,
-          vessel_last_60m_mph: vesselLast60mMph,
-          vessel_final_gross_mph: vp?.finalGrossMph ?? 0,
-          vessel_final_net_mph: vp?.finalNetMph ?? 0,
-          by_crane: byCrane
-        }
+        cranes: fullMetrics.cranes,
+        truck_wait: fullMetrics.truck_wait
       };
 
       // 1. Ghi file riêng của tàu: {session_id}/ops_summary.json
@@ -14169,37 +14392,37 @@ const VesselOpsFeedPublisher = {
         const ts = Date.parse(v.updated_at || '');
         if (!isNaN(ts) && (nowMs - ts) <= keepMs) mergedMap.set(v.session_id, v);
       });
-      // Bảo toàn trường truck_wait / hourly nếu Bot OM v2.45 đã tính trước đó
-      const oldRec = mergedMap.get(st.sessionId);
-      if (oldRec) {
-        if (oldRec.truck_wait && !summaryObj.truck_wait) summaryObj.truck_wait = oldRec.truck_wait;
-        if (oldRec.cranes?.hourly && !summaryObj.cranes.hourly) summaryObj.cranes.hourly = oldRec.cranes.hourly;
-      }
       mergedMap.set(st.sessionId, summaryObj);
 
       const vesselsList = Array.from(mergedMap.values()).sort((a, b) =>
         String(a.berth || 'ZZZ').localeCompare(String(b.berth || 'ZZZ'))
       );
+      const running = vesselsList.filter(v => v.bot_status !== 'COMPLETED_100' && v.bot_status !== 'STOPPED');
+      const fleetTotal = vesselsList.reduce((s, v) => s + (v.progress?.total || 0), 0);
+      const fleetDone = vesselsList.reduce((s, v) => s + (v.progress?.done_c || 0), 0);
       const feedDoc = {
-        schema_version: '1.1',
-        source: 'DAILY_OPS_WEB_v2.47',
+        schema_version: '1.2',
+        source: 'DAILY_OPS_WEB_v2.48',
         generated_at: new Date(nowMs).toISOString(),
         summary: {
           total_vessels: vesselsList.length,
-          active_vessels: vesselsList.filter(v => v.bot_status !== 'COMPLETED_100' && v.bot_status !== 'STOPPED').length,
-          fleet_last_60m_mph: vesselsList.reduce((s, v) => s + (v.cranes?.vessel_last_60m_mph || 0), 0),
-          fleet_done_c: vesselsList.reduce((s, v) => s + (v.progress?.done_c || 0), 0),
-          fleet_total: vesselsList.reduce((s, v) => s + (v.progress?.total || 0), 0)
+          active_vessels: running.length,
+          active_cranes: running.reduce((s, v) => s + (v.cranes?.active_crane_count || 0), 0),
+          fleet_last_60m_mph: running.reduce((s, v) => s + (v.cranes?.vessel_last_60m_mph || 0), 0),
+          fleet_done_c: fleetDone,
+          fleet_total: fleetTotal,
+          fleet_pct: fleetTotal > 0 ? Math.round((fleetDone / fleetTotal) * 100) : 0
         },
         vessels: vesselsList
       };
+
       await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
         APP_CONFIG.VESSEL_OPS_FEED_PATH,
         new Blob([JSON.stringify(feedDoc)], { type: 'application/json' }),
         { upsert: true, cacheControl: '0' }
       );
     } catch (_) {
-      // Không làm gián đoạn thao tác điều độ khi mạng chập chờn
+      // Không làm gián đoạn render UI khi mất mạng tạm thời
     } finally {
       this._busy = false;
     }
