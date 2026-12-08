@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.45 (Đồng bộ Cầu bến vesselcalldaily · Tự chia Thiết bị Ray &amp; Thay cẩu 30p · Ưu tiên 0 Đảo chuyển) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.46 (Mốc % Xuất theo Tentative Loading List · Ghép Vị trí bãi Final · Đồng bộ Cầu bến vesselcalldaily · Tự thay cẩu 30p) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4527,24 +4527,24 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
           <div class="upload-card" id="card-reserved">
             <div>
-              <span class="badge">Ô 2 · Hàng xuất (Có thể chạy Bot OM)</span>
-              <h4 style="margin:6px 0 4px;">2. Danh sách Xuất - Reserved (Chạy Bot được)</h4>
+              <span class="badge">Ô 2 · Mốc % Xuất chuẩn (Có thể chạy Bot OM)</span>
+              <h4 style="margin:6px 0 4px;">2. Tentative Loading List (Dự kiến xuất · Chạy Bot)</h4>
               <div style="font-size:11px;color:var(--muted);">
-                Màn hình OM: <i>Danh sách Container Xuất tàu</i> (<b>có thể chạy Bot OM tự động</b>). Lọc <b>Chọn = 1</b>, đọc Block, Cảng dỡ, TL Hàng, Kích cỡ.
+                Màn hình OM: <i>DS Container Xuất tàu → thẻ <b>Tentative Loading List</b></i> (đã bỏ Reserved). Làm <b>mốc chuẩn tính % hoàn thành Hàng xuất</b>, tự ghép <b>Vị trí bãi</b> từ Ô 3 (Final).
               </div>
             </div>
             <div>
-              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleUploadExcel(event, 'reserved')">
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleUploadExcel(event, 'tentative')">
               <div id="stat-reserved" style="font-size:11px;font-weight:700;margin-top:4px;color:var(--muted);">Chưa nạp</div>
             </div>
           </div>
 
           <div class="upload-card" id="card-final">
             <div>
-              <span class="badge amber">Ô 3 · Bãi ngoài (Có thể chạy Bot OM)</span>
-              <h4 style="margin:6px 0 4px;">3. Danh sách Final Loading List (Chạy Bot được)</h4>
+              <span class="badge amber">Ô 3 · Vị trí bãi &amp; Bãi ngoài (Có thể chạy Bot OM)</span>
+              <h4 style="margin:6px 0 4px;">3. Final Loading List (Có Vị trí bãi · Chạy Bot)</h4>
               <div style="font-size:11px;color:var(--muted);">
-                <b>Có thể chạy Bot OM tự động</b>. Đọc cột cuối <b>Cảng chuyển</b> (lọc <b>GFW, HHH, SA, VNB DV, SI</b>), <b>Vị trí bãi, TL hải quan, Cancel</b>.
+                <b>Có thể chạy Bot OM tự động</b>. Lấy <b>Vị trí bãi, TL hải quan, Vị trí tàu, Cancel, Cảng chuyển</b> (GFW, HHH, SA, VNB DV, SI). Cont dư ngoài Tentative được tách riêng, không làm lệch % Xuất.
               </div>
             </div>
             <div>
@@ -5139,7 +5139,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 
     <div style="background:rgba(2,132,199,0.08);border:1px solid var(--cyan);border-radius:8px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;">
       <div><b>Tàu đang chọn:</b> <span id="botModalSessionId" style="color:var(--cyan);font-weight:900;"></span> · <b>Trạng thái:</b> <span class="badge" id="botModalStatusBadge">IDLE</span></div>
-      <div id="botModalLastMsg" style="margin-top:4px;color:var(--muted);">1 Bot đa tàu (FIFO): Job List <b>5p/lần</b> · Reserved &amp; Final <b>20p/lần</b>. Nếu OM đã mở &amp; đăng nhập sẵn thì <b>có thể bỏ trống MK</b> để xếp thẳng vào hàng đợi!</div>
+      <div id="botModalLastMsg" style="margin-top:4px;color:var(--muted);">1 Bot đa tàu (FIFO): Job List <b>5p/lần</b> · Tentative &amp; Final (Vị trí bãi) <b>20p/lần</b> · % Xuất tính theo Tentative. Nếu OM đã mở &amp; đăng nhập sẵn thì <b>có thể bỏ trống MK</b> để xếp thẳng vào hàng đợi!</div>
     </div>
 
     <div id="botModalQueueWrap" style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:12px;font-size:11.5px;">
@@ -5203,9 +5203,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div class="form-field" style="margin:0;">
         <label>Chế độ trích xuất dữ liệu</label>
         <select id="botExtractMode" style="width:100%;">
-          <option value="EXCEL_ALL">TRỌN BỘ 3 MÀN HÌNH: Công việc tàu + Reserved + Final Loading</option>
-          <option value="EXCEL">EXCEL: Công việc tàu (+ Reserved/Final nếu đã căn chỉnh)</option>
-          <option value="EXCEL_EXPORT_ONLY">CHỈ XUẤT TÀU: Reserved + Final Loading List (Xuất Excel)</option>
+          <option value="EXCEL_ALL">TRỌN BỘ 3 MÀN HÌNH: Công việc tàu + Tentative + Final Loading (Vị trí bãi)</option>
+          <option value="EXCEL">EXCEL: Công việc tàu (+ Tentative/Final nếu đã căn chỉnh)</option>
+          <option value="EXCEL_EXPORT_ONLY">CHỈ XUẤT TÀU: Tentative Loading List + Final Loading List</option>
           <option value="CLIPBOARD">CLIPBOARD NHANH: Chỉ Công việc tàu (Ctrl+Shift+End → Ctrl+C)</option>
         </select>
       </div>
@@ -5279,7 +5279,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div class="bot-log-kpi" style="border-left-color:var(--cyan);">
         <small>📋 Số dòng Copy gần nhất (3 màn hình)</small>
-        <strong id="botLogCopyJobVal">Job: — · Res: — · Final: —</strong>
+        <strong id="botLogCopyJobVal">Job: — · Tent: — · Final: —</strong>
         <div id="botLogCopySub" style="font-size:10px;color:var(--muted);white-space:normal;">Chưa ghi nhận lượt copy</div>
       </div>
       <div class="bot-log-kpi" style="border-left-color:var(--amber);">
@@ -6662,10 +6662,12 @@ const state = {
   autoPollTimer: null,
   jobsSource: 'EXCEL_WEB',
   jobsUpdatedAt: '',
+  tentativeUpdatedAt: '',
   reservedUpdatedAt: '',
   finalUpdatedAt: '',
   sbpImport: [],
   finalLoading: [],
+  tentativeExport: [],
   reservedExport: [],
   yardPositionOverrides: [],
   yardOverridesUpdatedAt: '',
@@ -7308,6 +7310,7 @@ const PerfCache = {
       st.includeNoJobInHolds ? 1 : 0,
       st.jobsUpdatedAt || '', (st.liveJobs || []).length,
       st.finalUpdatedAt || '', (st.finalLoading || []).length,
+      st.tentativeUpdatedAt || '', (st.tentativeExport || []).length,
       st.reservedUpdatedAt || '', (st.reservedExport || []).length,
       (st.preStowagePlan || []).length, (st.sbpImport || []).length,
       st.yardOverridesUpdatedAt || '', (st.yardPositionOverrides || []).length, st.yardBridgeUpdatedAt || '',
@@ -7490,6 +7493,7 @@ const CloudRepo = {
     PerfCache.invalidate();
     await sb.from('dispatch_logs').delete().eq('session_id', sessionId).not('container_no', 'like', 'MSG_%');
     await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([
+      `${sessionId}/tentative.json`,
       `${sessionId}/final.json`,
       `${sessionId}/reserved.json`,
       `${sessionId}/jobs.json`,
@@ -7761,14 +7765,33 @@ const CloudRepo = {
     if (f['final.json']) {
       state.finalLoading = DataAdapters.normalizeFinalLoading(f['final.json']);
       state.finalUpdatedAt = f['final.json'].updated_at || '';
-      setCardStatus('final', `✓ ${f['final.json'].source || sourceTag}: ${state.finalLoading.length} cont Final Loading`, true);
+      const extraOut = Number(f['final.json'].extra_outside_tentative_count || 0);
+      setCardStatus('final', `✓ ${f['final.json'].source || sourceTag}: ${state.finalLoading.length} cont Final${extraOut > 0 ? ` (Dư ngoài Tent: ${extraOut})` : ''}`, true);
     } else { state.finalLoading = []; state.finalUpdatedAt = ''; setCardStatus('final', 'Chưa nạp cho tàu này', false); }
 
-    if (f['reserved.json']) {
-      state.reservedExport = DataAdapters.normalizeReserved(f['reserved.json']);
-      state.reservedUpdatedAt = f['reserved.json'].updated_at || '';
-      setCardStatus('reserved', `✓ ${f['reserved.json'].source || sourceTag}: ${state.reservedExport.length} cont Reserved`, true);
-    } else { state.reservedExport = []; state.reservedUpdatedAt = ''; setCardStatus('reserved', 'Chưa nạp cho tàu này', false); }
+    const resObj = f['reserved.json'];
+    const isResActuallyTentative = Boolean(resObj && (resObj.list_type === 'TENTATIVE_LOADING_LIST' || String(resObj.source || '').includes('TENTATIVE')));
+    const tentObj = f['tentative.json'] || (isResActuallyTentative ? resObj : null);
+    if (tentObj) {
+      state.tentativeExport = DataAdapters.normalizeTentative(tentObj);
+      state.tentativeUpdatedAt = tentObj.updated_at || '';
+      state.reservedExport = state.tentativeExport;
+      state.reservedUpdatedAt = state.tentativeUpdatedAt;
+      const ypMatched = Number(tentObj.matched_yard_pos_count || 0);
+      setCardStatus('reserved', `✓ ${tentObj.source || sourceTag}: ${state.tentativeExport.length} cont Tentative${ypMatched > 0 ? ` (${ypMatched} vị trí bãi)` : ''}`, true);
+    } else if (resObj) {
+      state.tentativeExport = [];
+      state.tentativeUpdatedAt = '';
+      state.reservedExport = DataAdapters.normalizeReserved(resObj);
+      state.reservedUpdatedAt = resObj.updated_at || '';
+      setCardStatus('reserved', `✓ ${resObj.source || sourceTag}: ${state.reservedExport.length} cont Reserved (cũ)`, true);
+    } else {
+      state.tentativeExport = [];
+      state.tentativeUpdatedAt = '';
+      state.reservedExport = [];
+      state.reservedUpdatedAt = '';
+      setCardStatus('reserved', 'Chưa nạp Tentative cho tàu này', false);
+    }
 
     if (f['jobs.json']) {
       const norm = DataAdapters.normalizeJobsPayload(f['jobs.json'], sessionId);
@@ -7838,6 +7861,8 @@ const CloudRepo = {
 
     state.sbpImport = [];
     state.finalLoading = [];
+    state.tentativeExport = [];
+    state.tentativeUpdatedAt = '';
     state.reservedExport = [];
     state.yardPositionOverrides = [];
     state.yardOverridesUpdatedAt = '';
@@ -7913,7 +7938,7 @@ const CloudRepo = {
       const cachedFiles = (cachedSnap && cachedSnap.files) ? { ...cachedSnap.files } : {};
       const cachedSigs = (cachedSnap && cachedSnap.fileSigs) ? { ...cachedSnap.fileSigs } : {};
 
-      const fileNames = ['sbp.json', 'final.json', 'reserved.json', 'jobs.json', 'edi_stowage.json', 'yard_positions.json', 'shift_history.json'];
+      const fileNames = ['sbp.json', 'tentative.json', 'final.json', 'reserved.json', 'jobs.json', 'edi_stowage.json', 'yard_positions.json', 'shift_history.json'];
       let downloadedCount = 0;
       let anyChange = !renderedFromCache;
 
@@ -7994,7 +8019,7 @@ const CloudRepo = {
 
     if (!this._lastAppliedSigs[sid]) this._lastAppliedSigs[sid] = {};
     const applied = this._lastAppliedSigs[sid];
-    const watchFiles = ['jobs.json', 'reserved.json', 'final.json', 'yard_positions.json'];
+    const watchFiles = ['jobs.json', 'tentative.json', 'reserved.json', 'final.json', 'yard_positions.json'];
     const changedFiles = watchFiles.filter(fn => sigMap.has(fn) && sigMap.get(fn) !== applied[fn]);
 
     if (changedFiles.length === 0) return false;
@@ -8023,9 +8048,29 @@ const CloudRepo = {
         changed = true;
       }
     }
-    if (fetched['reserved.json']) {
+    if (fetched['tentative.json']) {
+      const tentJson = fetched['tentative.json'];
+      if (!state.tentativeUpdatedAt || tentJson.updated_at !== state.tentativeUpdatedAt) {
+        state.tentativeExport = DataAdapters.normalizeTentative(tentJson);
+        state.tentativeUpdatedAt = tentJson.updated_at || '';
+        state.reservedExport = state.tentativeExport;
+        state.reservedUpdatedAt = state.tentativeUpdatedAt;
+        setCardStatus('reserved', `✓ ${tentJson.source || 'OM_AUTO_BOT_TENTATIVE'}: ${state.tentativeExport.length} Tentative (${nowStr})`, true);
+        changed = true;
+      }
+    } else if (fetched['reserved.json']) {
       const resJson = fetched['reserved.json'];
-      if (!state.reservedUpdatedAt || resJson.updated_at !== state.reservedUpdatedAt) {
+      const isTent = Boolean(resJson.list_type === 'TENTATIVE_LOADING_LIST' || String(resJson.source || '').includes('TENTATIVE'));
+      if (isTent) {
+        if (!state.tentativeUpdatedAt || resJson.updated_at !== state.tentativeUpdatedAt) {
+          state.tentativeExport = DataAdapters.normalizeTentative(resJson);
+          state.tentativeUpdatedAt = resJson.updated_at || '';
+          state.reservedExport = state.tentativeExport;
+          state.reservedUpdatedAt = state.tentativeUpdatedAt;
+          setCardStatus('reserved', `✓ ${resJson.source || 'OM_AUTO_BOT_TENTATIVE'}: ${state.tentativeExport.length} Tentative (${nowStr})`, true);
+          changed = true;
+        }
+      } else if (!state.reservedUpdatedAt || resJson.updated_at !== state.reservedUpdatedAt) {
         state.reservedExport = DataAdapters.normalizeReserved(resJson);
         state.reservedUpdatedAt = resJson.updated_at || '';
         setCardStatus('reserved', `✓ ${resJson.source || 'OM_AUTO_BOT'}: ${state.reservedExport.length} Reserved (${nowStr})`, true);
@@ -8268,7 +8313,14 @@ const DataAdapters = {
         yard_pos: String(r.yard_pos || r['Vị trí bãi'] || '').trim(),
         pod: String(r.pod || r['Cảng dỡ'] || '').trim().toUpperCase(),
         fpod: String(r.fpod || r['Cảng đích'] || '').trim().toUpperCase(),
-        customs: Boolean(r.customs ?? r['TL hải quan']),
+        customs: (() => {
+          const cv = r.customs ?? r['TL hải quan'];
+          if (typeof cv === 'boolean') return cv;
+          const cs = String(cv ?? '').trim().toLowerCase();
+          return cs === 'true' || cs === '1' || cs === 'yes' || cs === 'ok' || cs === 'cleared';
+        })(),
+        in_tentative: r.in_tentative !== undefined && r.in_tentative !== null ? Boolean(r.in_tentative) : null,
+        stt_hang_tau: String(r.stt_hang_tau || r['STT Hãng tàu'] || '').trim(),
         ship_pos: String(r.ship_pos || r['Vị trí tàu'] || '').trim(),
         note: String(r.note || r['Ghi chú'] || '').trim(),
         transhipment: String(r.transhipment || r['Là container chuyển cảng'] || '').trim(),
@@ -8283,6 +8335,60 @@ const DataAdapters = {
       console.warn(`[normalizeFinalLoading] Phát hiện ${cancelCnt}/${out.length} dòng bị Cancel bất thường -> Tự động khôi phục về hiệu lực.`);
       out.forEach(x => { x.cancel = false; });
     }
+    return out;
+  },
+
+  normalizeTentative(rawPayload) {
+    const rows = Array.isArray(rawPayload) ? rawPayload : (rawPayload?.rows || []);
+    const seen = new Set();
+    const out = [];
+    rows.forEach(r => {
+      if (!r || typeof r !== 'object') return;
+      const cntr = String(r.cntr || r['Số Container'] || '').trim().toUpperCase();
+      if (!cntr || seen.has(cntr)) return;
+      seen.add(cntr);
+      const cancelVal = r.cancel ?? r['Cancel'];
+      const cStr = String(cancelVal ?? '').trim().toLowerCase();
+      const isCancelled = cancelVal === true || cancelVal === 1 || cStr === 'true' || cStr === '1' || cStr === 'x' || cStr === 'yes';
+      const tpRaw = String(r.transfer_port ?? r['Cảng chuyển'] ?? '').trim().toUpperCase();
+      const isOffDock = Boolean(tpRaw && !isInternalTvZone(tpRaw));
+      const yardPos = String(r.yard_pos || r['Vị trí bãi'] || '').trim().toUpperCase();
+      const blk = String(r.block || r['Block'] || (yardPos && yardPos !== '---' && yardPos.includes('-') ? yardPos.split('-')[0] : '')).trim().toUpperCase();
+      const tlhqRaw = String(r.tlhq ?? r['TLHQ'] ?? '').trim();
+      const customsVal = typeof r.customs === 'boolean'
+        ? r.customs
+        : /^(true|1|yes|cleared|ok|released)$/i.test(tlhqRaw);
+      out.push({
+        cancel: isCancelled,
+        stt_hang_tau: String(r.stt_hang_tau || r['STT Hãng tàu'] || '').trim(),
+        cntr,
+        opr: String(r.opr || r['Hãng khai thác'] || '').trim().toUpperCase(),
+        booking: String(r.booking || r['BOOKING'] || r['Số Booking'] || '').trim(),
+        size: String(r.size || r['Kích cỡ'] || '').trim(),
+        iso: String(r.iso || r['Kích cỡ ISO'] || '').trim(),
+        fe: String(r.fe || r['F/E'] || '').trim().toUpperCase(),
+        pod: String(r.pod || r['Cảng dỡ'] || '').trim().toUpperCase(),
+        fpod: String(r.fpod || r['Cảng đích'] || '').trim().toUpperCase(),
+        cargo_type: String(r.cargo_type || r['Loại hàng'] || '').trim(),
+        weight: parseFloat(r.weight ?? r['TL Hàng'] ?? 0) || 0,
+        unno: String(r.unno || r['UNNo'] || '').trim(),
+        dg_code: String(r.dg_code || r['DG Code'] || '').trim(),
+        temp: String(r.temp || r['Nhiệt độ'] || '').trim(),
+        block: blk,
+        yard_pos: yardPos || '---',
+        yard_status: String(r.yard_status || r['Trạng thái Cont'] || '').trim(),
+        ship_pos: String(r.ship_pos || r['Vị trí tàu'] || r['Vị trí xếp chỉ định'] || '').trim(),
+        ptgn: String(r.ptgn || r['PTGN'] || '').trim(),
+        transport: String(r.transport || r['PT vận chuyển'] || '').trim(),
+        barge_code: String(r.barge_code || r['Mã Sà lan'] || '').trim(),
+        transfer_port: tpRaw || 'TV',
+        is_off_dock: isOffDock,
+        stowage_inst: String(r.stowage_inst || r['Chỉ dẫn xếp dỡ'] || '').trim(),
+        note: String(r.note || r['Ghi chú'] || '').trim(),
+        tlhq: tlhqRaw,
+        customs: customsVal
+      });
+    });
     return out;
   },
 
@@ -8558,10 +8664,14 @@ const UnifiedPoolBuilder = {
       j.io === 'Export' || j.job_type === 'Xếp tàu' || /xuất\s*tàu/i.test(j.out_plan || '')
     );
     const hasLiveJobs = exportJobs.length > 0 || (Array.isArray(st.liveJobs) && st.liveJobs.length > 0);
+    const hasTentative = Array.isArray(st.tentativeExport) && st.tentativeExport.length > 0;
     const hasFinal = Array.isArray(st.finalLoading) && st.finalLoading.length > 0;
-    const hasAuthoritativeList = hasFinal || exportJobs.length > 0;
+    const hasFinalTentativeFlag = hasFinal && st.finalLoading.some(f => f && f.in_tentative === false);
+    const hasAuthoritativeList = hasTentative || hasFinal || exportJobs.length > 0;
 
     const cancelledSet = new Set(this.getCancelledList(st).map(f => this.normCntr(f.cntr)).filter(Boolean));
+    const exportJobSet = new Set(exportJobs.map(j => this.normCntr(j.cntr)).filter(Boolean));
+    const tentativeSet = new Set((st.tentativeExport || []).filter(t => t && !t.cancel).map(t => this.normCntr(t.cntr)).filter(Boolean));
     const offDockCodes = OffDockTrafficEngine.getOffDockCodeSet();
 
     const ensure = (rawCntr) => {
@@ -8572,7 +8682,7 @@ const UnifiedPoolBuilder = {
           cntr, plannedPos: '', actualPos: '', size: '40HC', iso: '', weight: 0,
           pod: 'SGSIN', yardPos: '---', yardBlock: '', yardStatus: '',
           transferPort: 'TV', isOffDock: false, isTranshipment: false, isBargeToTV: false,
-          inAsc: false, inReserved: false, inFinal: false, hasJobInOM: false,
+          inAsc: false, inTentative: false, inReserved: false, inFinal: false, hasJobInOM: false,
           transport: '', bargeCode: '',
           customs: true, jobStatus: hasLiveJobs ? 'NO_JOB' : 'A',
           crane: '', inst: '', instFlags: DataAdapters.parseInstructionFlags('')
@@ -8581,12 +8691,48 @@ const UnifiedPoolBuilder = {
       return map.get(cntr);
     };
 
-    // 1. Nạp danh sách chuẩn từ Final Loading List (không bị Cancel thực sự)
+    // 0. MỐC CHUẨN HÀNG XUẤT: Nạp danh sách dự kiến từ Tentative Loading List (nếu có)
+    if (hasTentative) {
+      (st.tentativeExport || []).forEach(t => {
+        const key = this.normCntr(t.cntr);
+        if (!key || t.cancel || cancelledSet.has(key)) return;
+        const cur = ensure(key);
+        if (!cur) return;
+        cur.inTentative = true;
+        cur.inReserved = true;
+        if (t.size) cur.size = t.size;
+        if (t.iso) cur.iso = t.iso;
+        if (t.weight > 0) cur.weight = t.weight;
+        if (t.pod) cur.pod = t.pod;
+        if (t.yard_status) cur.yardStatus = t.yard_status;
+        if (t.yard_pos && t.yard_pos !== '---') {
+          cur.yardPos = t.yard_pos;
+          cur.yardBlock = t.block || String(t.yard_pos).split('-')[0].trim().toUpperCase();
+        }
+        const tpNorm = String(t.transfer_port || '').trim().toUpperCase();
+        cur.transferPort = isInternalTvZone(tpNorm) ? 'TV' : (tpNorm || 'TV');
+        cur.isOffDock = Boolean(tpNorm && !isInternalTvZone(tpNorm) && (!cur.yardBlock || !isInternalTvZone(cur.yardBlock)));
+        if (t.customs) cur.customs = true;
+        if (t.stowage_inst) cur.inst = t.stowage_inst;
+        if (t.ship_pos && t.ship_pos !== '--' && !cur.plannedPos) {
+          const p6 = DataAdapters.parsePos6(t.ship_pos, deckTierMin);
+          if (p6) cur.plannedPos = p6.raw;
+        }
+      });
+    }
+
+    // 1. Nạp & ghép Vị trí bãi, TL hải quan, Vị trí tàu từ Final Loading List
+    //    (Khi ĐÃ có Tentative: chỉ ghép cho cont thuộc Tentative hoặc đã có Job OM -> KHÔNG cộng cont dư ngoài Tentative vào tổng xuất!)
     (st.finalLoading || []).forEach(f => {
-      if (f.cancel && cancelledSet.has(this.normCntr(f.cntr))) return;
-      const cur = ensure(f.cntr);
+      const key = this.normCntr(f.cntr);
+      if (!key || (f.cancel && cancelledSet.has(key))) return;
+      const outsideTentative = (hasTentative && !tentativeSet.has(key)) || (!hasTentative && hasFinalTentativeFlag && f.in_tentative === false);
+      if (outsideTentative && !exportJobSet.has(key)) return;
+
+      const cur = ensure(key);
       if (!cur) return;
       cur.inFinal = true;
+      if (f.in_tentative === true) cur.inTentative = true;
       if (f.size) cur.size = f.size;
       if (f.iso) cur.iso = f.iso;
       if (f.weight > 0) cur.weight = f.weight;
@@ -8598,8 +8744,10 @@ const UnifiedPoolBuilder = {
         cur.yardBlock = String(f.yard_pos).split('-')[0].trim().toUpperCase();
       }
       const tpNorm = String(f.transfer_port || '').trim().toUpperCase();
-      cur.transferPort = isInternalTvZone(tpNorm) ? 'TV' : (tpNorm || 'TV');
-      cur.isOffDock = Boolean(tpNorm && !isInternalTvZone(tpNorm) && (!cur.yardBlock || !isInternalTvZone(cur.yardBlock)));
+      if (!cur.inTentative || (tpNorm && !isInternalTvZone(tpNorm))) {
+        cur.transferPort = isInternalTvZone(tpNorm) ? 'TV' : (tpNorm || cur.transferPort || 'TV');
+      }
+      cur.isOffDock = Boolean(cur.transferPort && !isInternalTvZone(cur.transferPort) && (!cur.yardBlock || !isInternalTvZone(cur.yardBlock)));
       cur.customs = Boolean(f.customs);
       if (f.ship_pos && f.ship_pos !== '--' && !cur.plannedPos) {
         const p6 = DataAdapters.parsePos6(f.ship_pos, deckTierMin);
@@ -8620,31 +8768,32 @@ const UnifiedPoolBuilder = {
       if (j.status === 'C' && j.pos) cur.actualPos = j.pos;
     });
 
-    // 3. Bổ sung thông tin Reserved (phương tiện Sà lan / Truck, trọng lượng, vị trí bãi nếu Final chưa có)
-    (st.reservedExport || []).forEach(r => {
-      const key = this.normCntr(r.cntr);
-      if (!key || cancelledSet.has(key)) return;
-      // Nếu đã có Final/OM thì chỉ bổ sung cho cont có trong danh sách; nếu chưa có thì thêm mới
-      if (hasAuthoritativeList && !map.has(key)) return;
-      const cur = ensure(key);
-      if (!cur) return;
-      cur.inReserved = true;
-      if (r.size && !cur.size) cur.size = r.size;
-      if (r.iso && !cur.iso) cur.iso = r.iso;
-      if (r.weight > 0 && cur.weight === 0) cur.weight = r.weight;
-      if (r.pod && (!cur.pod || cur.pod === 'SGSIN')) cur.pod = r.pod;
-      if (r.transport) cur.transport = r.transport;
-      if (r.barge_code) cur.bargeCode = r.barge_code;
+    // 3. Tương thích ngược Reserved (chỉ dùng cho các tàu cũ chưa có Tentative)
+    if (!hasTentative) {
+      (st.reservedExport || []).forEach(r => {
+        const key = this.normCntr(r.cntr);
+        if (!key || cancelledSet.has(key)) return;
+        if (hasAuthoritativeList && !map.has(key)) return;
+        const cur = ensure(key);
+        if (!cur) return;
+        cur.inReserved = true;
+        if (r.size && !cur.size) cur.size = r.size;
+        if (r.iso && !cur.iso) cur.iso = r.iso;
+        if (r.weight > 0 && cur.weight === 0) cur.weight = r.weight;
+        if (r.pod && (!cur.pod || cur.pod === 'SGSIN')) cur.pod = r.pod;
+        if (r.transport) cur.transport = r.transport;
+        if (r.barge_code) cur.bargeCode = r.barge_code;
 
-      if ((!cur.yardPos || cur.yardPos === '---') && r.yard_pos && r.yard_pos !== '---') {
-        cur.yardPos = r.yard_pos;
-        cur.yardBlock = r.block || String(r.yard_pos).split('-')[0].trim().toUpperCase();
-      }
-      if (!cur.inFinal && r.block && !isInternalTvZone(r.block) && offDockCodes.has(r.block)) {
-        cur.transferPort = r.block;
-        cur.isOffDock = true;
-      }
-    });
+        if ((!cur.yardPos || cur.yardPos === '---') && r.yard_pos && r.yard_pos !== '---') {
+          cur.yardPos = r.yard_pos;
+          cur.yardBlock = r.block || String(r.yard_pos).split('-')[0].trim().toUpperCase();
+        }
+        if (!cur.inFinal && r.block && !isInternalTvZone(r.block) && offDockCodes.has(r.block)) {
+          cur.transferPort = r.block;
+          cur.isOffDock = true;
+        }
+      });
+    }
 
     // 4. Ghép sơ đồ dự kiến .ASC / .EDI (chỉ bổ sung vị trí dự kiến & chỉ dẫn, KHÔNG cộng dồn cont ngoài Final/OM làm nhân đôi tổng!)
     (st.preStowagePlan || []).forEach(p => {
@@ -8767,10 +8916,30 @@ const UnifiedPoolBuilder = {
     return list;
   },
 
-  // Chưa có job OM = cont trong Final Loading List (không bị Cancel) và KHÔNG có trong danh sách Thay đổi công việc tàu
+  // Chưa có job OM: ưu tiên tính trong Tentative Loading List (tránh đếm nhầm cont dư của Final không xuất); fallback về Final nếu tàu cũ chưa có Tentative
   getNoJobFromFinal(st, pool) {
     const allJobCntrs = new Set((st.liveJobs || []).map(j => this.normCntr(j.cntr)).filter(Boolean));
+    const hasTent = Array.isArray(st?.tentativeExport) && st.tentativeExport.length > 0;
+    if (hasTent) {
+      return (pool || []).filter(x => x.inTentative && !allJobCntrs.has(this.normCntr(x.cntr)));
+    }
     return (pool || []).filter(x => x.inFinal && !allJobCntrs.has(this.normCntr(x.cntr)));
+  },
+
+  // Danh sách cont nằm trong Final Loading List (chưa Cancel) nhưng KHÔNG thuộc Tentative Loading List & chưa có Job OM
+  getExtraOutsideTentative(st) {
+    const finals = Array.isArray(st?.finalLoading) ? st.finalLoading : [];
+    if (!finals.length) return [];
+    const hasTent = Array.isArray(st?.tentativeExport) && st.tentativeExport.length > 0;
+    const tentSet = new Set((st?.tentativeExport || []).filter(t => t && !t.cancel).map(t => this.normCntr(t.cntr)).filter(Boolean));
+    const jobSet = new Set((st?.liveJobs || []).map(j => this.normCntr(j.cntr)).filter(Boolean));
+    return finals.filter(f => {
+      if (!f || f.cancel) return false;
+      const k = this.normCntr(f.cntr);
+      if (!k || jobSet.has(k)) return false;
+      if (hasTent) return !tentSet.has(k);
+      return f.in_tentative === false;
+    });
   }
 };
 
@@ -13397,7 +13566,7 @@ const VesselOpsFeedPublisher = {
           remaining: prog.grandRem,
           pct: prog.grandPct,
           import: { total: prog.impTotal, done: prog.impDone, remaining: prog.impRem, pct: prog.impPct },
-          export: { total: prog.expTotal, done: prog.expDone, remaining: prog.expRem, ready_b: prog.expReadyB, hold_a: prog.expHoldA, no_job: prog.expNoJob, pct: prog.expPct },
+          export: { basis: prog.expBasis || 'TENTATIVE', tentative_total: prog.tentativeTotal || 0, extra_outside_tentative: prog.extraOutsideTentative || 0, total: prog.expTotal, done: prog.expDone, remaining: prog.expRem, ready_b: prog.expReadyB, hold_a: prog.expHoldA, no_job: prog.expNoJob, pct: prog.expPct },
           jobs_raw: { total: prog.jobTotal, done_c: prog.jobDone, pct: prog.jobPct }
         },
         cranes: {
@@ -13446,7 +13615,7 @@ const VesselOpsFeedPublisher = {
       );
       const feedDoc = {
         schema_version: '1.1',
-        source: 'DAILY_OPS_WEB_v2.45',
+        source: 'DAILY_OPS_WEB_v2.46',
         generated_at: new Date(nowMs).toISOString(),
         summary: {
           total_vessels: vesselsList.length,
@@ -13530,7 +13699,7 @@ function computeActualBotProgress(st = state, poolArg = null) {
   const impRem = Math.max(0, impTotal - impDone);
   const impPct = impTotal > 0 ? Math.round((impDone / impTotal) * 100) : 0;
 
-  // 2. Hàng Xuất (Export): lấy trực tiếp từ dữ liệu thực tế Bot cào (Final/Reserved chưa Cancel + Job Xuất)
+  // 2. Hàng Xuất (Export): Phần trăm hoàn thành tính SO SÁNH TRỰC TIẾP VỚI TENTATIVE LOADING LIST (không cộng cont dư ngoài Tentative từ Final!)
   let expDone = 0, expReadyB = 0, expHoldA = 0;
   for (let i = 0; i < pool.length; i++) {
     const stJ = pool[i]?.jobStatus;
@@ -13538,28 +13707,34 @@ function computeActualBotProgress(st = state, poolArg = null) {
     else if (stJ === 'B') expReadyB++;
     else if (stJ === 'A') expHoldA++;
   }
+  const tentativeValid = (st?.tentativeExport || []).filter(t => t && !t.cancel);
+  const hasTentative = tentativeValid.length > 0;
+  const extraOutsideTentative = UnifiedPoolBuilder.getExtraOutsideTentative(st).length;
   const expNoJob = UnifiedPoolBuilder.getNoJobFromFinal(st, pool).length;
   const expJobTotal = expDone + expReadyB + expHoldA;
-  const expTotal = expJobTotal + expNoJob;
+  const expBasis = hasTentative ? 'TENTATIVE' : (expJobTotal > 0 ? 'JOB' : 'FINAL');
+  const expTotal = hasTentative ? tentativeValid.length : (expJobTotal + expNoJob);
   const expRem = Math.max(0, expTotal - expDone);
-  const expPct = expTotal > 0 ? Math.round((expDone / expTotal) * 100) : 0;
+  const expPct = expTotal > 0 ? Math.min(100, Math.round((expDone / expTotal) * 100)) : 0;
 
   // 3. Job tàu thuần (tổng công việc cào được từ màn hình Thay đổi công việc tàu)
   const jobTotal = allJobs.length;
   const jobRem = Math.max(0, jobTotal - jobDone);
   const jobPct = jobTotal > 0 ? Math.round((jobDone / jobTotal) * 100) : 0;
 
-  // 4. Tổng thực tế toàn tàu (Nhập + Xuất + Job tàu)
+  // 4. Tổng thực tế toàn tàu (Nhập + Xuất theo Tentative)
   const grandTotal = impTotal + expTotal;
   const grandDone = impDone + expDone;
+  const grandDoneCapped = impDone + Math.min(expDone, expTotal);
   const grandRem = Math.max(0, grandTotal - grandDone);
-  const grandPct = grandTotal > 0 ? Math.round((grandDone / grandTotal) * 100) : 0;
+  const grandPct = grandTotal > 0 ? Math.min(100, Math.round((grandDoneCapped / grandTotal) * 100)) : 0;
 
   return {
     hasData: grandTotal > 0 || jobTotal > 0,
     grandTotal, grandDone, grandRem, grandPct,
     impTotal, impDone, impRem, impPct, impJobTotal, impJobDone,
     expTotal, expDone, expRem, expPct, expReadyB, expHoldA, expNoJob, expJobTotal,
+    expBasis, tentativeTotal: tentativeValid.length, extraOutsideTentative,
     jobTotal, jobDone, jobRem, jobPct
   };
 }
@@ -14997,10 +15172,42 @@ function handleUploadExcel(evt, kind) {
       state.finalLoading = DataAdapters.normalizeFinalLoading(rows);
       payload = { schema_version: APP_CONFIG.SCHEMA_VERSION, session_id: state.sessionId, updated_at: new Date().toISOString(), rows: state.finalLoading };
       setCardStatus('final', `✓ Đã nạp ${state.finalLoading.length} cont Final Loading`, true);
-    } else if (kind === 'reserved') {
-      state.reservedExport = DataAdapters.normalizeReserved(rows);
-      payload = { schema_version: APP_CONFIG.SCHEMA_VERSION, session_id: state.sessionId, updated_at: new Date().toISOString(), rows: state.reservedExport };
-      setCardStatus('reserved', `✓ Đã lọc ${state.reservedExport.length} cont (Chọn=1)`, true);
+    } else if (kind === 'tentative' || kind === 'reserved') {
+      const hasTentCols = rows.some(r => r && (r['STT Hãng tàu'] !== undefined || r['BOOKING'] !== undefined || r['TLHQ'] !== undefined || r['Chỉ dẫn xếp dỡ'] !== undefined));
+      if (kind === 'tentative' || hasTentCols) {
+        const tentRows = DataAdapters.normalizeTentative(rows);
+        // Tự ghép Vị trí bãi từ Final Loading List nếu đã nạp trước đó
+        const finMap = new Map((state.finalLoading || []).map(f => [UnifiedPoolBuilder.normCntr(f.cntr), f]));
+        let matchedYp = 0;
+        tentRows.forEach(tr => {
+          const fr = finMap.get(UnifiedPoolBuilder.normCntr(tr.cntr));
+          if (fr && fr.yard_pos && fr.yard_pos !== '---') {
+            tr.yard_pos = fr.yard_pos;
+            tr.block = fr.yard_pos.includes('-') ? fr.yard_pos.split('-')[0].trim().toUpperCase() : '';
+            matchedYp++;
+          }
+          if (fr && fr.customs) tr.customs = true;
+          if (fr && fr.cancel) tr.cancel = true;
+        });
+        state.tentativeExport = tentRows;
+        state.tentativeUpdatedAt = new Date().toISOString();
+        state.reservedExport = tentRows;
+        state.reservedUpdatedAt = state.tentativeUpdatedAt;
+        payload = {
+          schema_version: APP_CONFIG.SCHEMA_VERSION,
+          list_type: 'TENTATIVE_LOADING_LIST',
+          source: 'EXCEL_WEB_TENTATIVE',
+          session_id: state.sessionId,
+          matched_yard_pos_count: matchedYp,
+          updated_at: state.tentativeUpdatedAt,
+          rows: tentRows
+        };
+        setCardStatus('reserved', `✓ Tentative: ${tentRows.length} cont (Mốc % Xuất${matchedYp ? ` · ${matchedYp} vị trí bãi` : ''})`, true);
+      } else {
+        state.reservedExport = DataAdapters.normalizeReserved(rows);
+        payload = { schema_version: APP_CONFIG.SCHEMA_VERSION, session_id: state.sessionId, updated_at: new Date().toISOString(), rows: state.reservedExport };
+        setCardStatus('reserved', `✓ Đã lọc ${state.reservedExport.length} cont (Chọn=1)`, true);
+      }
     } else if (kind === 'jobs') {
       // Đọc thêm theo vị trí cột để khóa chắc Cột 9 = Ngày hoàn tất, Cột 10 = Mã thiết bị (TK/QC)
       const matrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
@@ -15035,7 +15242,12 @@ function handleUploadExcel(evt, kind) {
     HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
     try {
       await CloudRepo.saveSessionMeta();
-      await CloudRepo.uploadFile(state.sessionId, `${kind}.json`, payload);
+      if (kind === 'tentative' || payload?.list_type === 'TENTATIVE_LOADING_LIST') {
+        await CloudRepo.uploadFile(state.sessionId, 'tentative.json', payload);
+        await CloudRepo.uploadFile(state.sessionId, 'reserved.json', payload);
+      } else {
+        await CloudRepo.uploadFile(state.sessionId, `${kind}.json`, payload);
+      }
     } catch (err) {}
     renderAll();
   };
@@ -15658,7 +15870,7 @@ function renderHorizontalShipRailCard() {
         ${lv?.loa ? `<span>· LOA <b>${lv.loa}m</b>${lv.beam ? ` × ${lv.beam}m` : ''}${lv.dwt ? ` · ${lv.dwt}T` : ''}</span>` : ''}
         ${lv?.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
         ${lv?.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
-        ${bp.hasData ? `<span>· Thực tế Bot: <b style="color:var(--cyan);">${bp.grandPct}%</b> (${bp.grandDone}/${bp.grandTotal} · N:${bp.impDone}/${bp.impTotal} · X:${bp.expDone}/${bp.expTotal} · Job:${bp.jobDone}/${bp.jobTotal})</span>` : ''}
+        ${bp.hasData ? `<span>· Thực tế Bot: <b style="color:var(--cyan);">${bp.grandPct}%</b> (${bp.grandDone}/${bp.grandTotal} · N:${bp.impDone}/${bp.impTotal} · X:${bp.expDone}/${bp.expTotal} (${bp.expPct}%${bp.expBasis === 'TENTATIVE' ? ' Tentative' : ''})${bp.extraOutsideTentative ? ` · Dư Final:${bp.extraOutsideTentative}` : ''} · Job:${bp.jobDone}/${bp.jobTotal})</span>` : ''}
       `;
     } else {
       liveMetaBar.style.display = 'none';
@@ -18221,6 +18433,8 @@ async function clearExportDataOnly() {
   if (!(await AdminPinGuard.requireAuth(`xóa toàn bộ dữ liệu Hàng xuất của tàu ${state.sessionId}`))) return;
   if (!confirm(`Xác nhận XÓA dữ liệu Hàng xuất của tàu [${state.sessionId}] trên Cloud để nạp lại?\n(Sơ đồ nhập SBP & thông số tàu giữ nguyên)`)) return;
   state.finalLoading = [];
+  state.tentativeExport = [];
+  state.tentativeUpdatedAt = '';
   state.reservedExport = [];
   state.yardPositionOverrides = [];
   state.yardOverridesUpdatedAt = '';
@@ -18523,7 +18737,8 @@ function updateEportBanner(sessionId, poolArg = null) {
       mainEl.textContent = `${p.grandDone} / ${p.grandTotal} cont (${p.grandPct}%)`;
       mainEl.style.color = p.grandPct >= 100 ? 'var(--green)' : 'var(--cyan)';
       const jobPart = p.jobTotal > 0 ? ` · Job: ${p.jobDone}/${p.jobTotal} (${p.jobPct}%)` : '';
-      subEl.textContent = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%)${jobPart}`;
+      const expTag = p.expBasis === 'TENTATIVE' ? ' Tent' : '';
+      subEl.textContent = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%${expTag})${jobPart}`;
       return;
     }
   }
@@ -22807,6 +23022,7 @@ function renderAll() {
   const expRem = bReady + aHold;
   const noJob = UnifiedPoolBuilder.getNoJobFromFinal(state, pool).length;
   const cancelCnt = UnifiedPoolBuilder.getCancelledList(state).length;
+  const extraFinalCnt = UnifiedPoolBuilder.getExtraOutsideTentative(state).length;
   const expRemShown = state.includeNoJobInHolds ? (expRem + noJob) : expRem;
   const kpiPoolEl = document.getElementById('kpiExportPool');
   if (kpiPoolEl) {
@@ -22816,7 +23032,7 @@ function renderAll() {
   }
   const kpiOffEl = document.getElementById('kpiOffDockSummary');
   if (kpiOffEl) {
-    kpiOffEl.textContent = `Bãi ngoài: ${offRemKpi} · TV: ${tvRemKpi} · Cancel: ${cancelCnt}${noJob ? ` · ${noJob} chưa job` : ''}`;
+    kpiOffEl.textContent = `Bãi ngoài: ${offRemKpi} · TV: ${tvRemKpi} · Cancel: ${cancelCnt}${noJob ? ` · ${noJob} chưa job` : ''}${extraFinalCnt ? ` · Dư Final: ${extraFinalCnt}` : ''}`;
   }
   updateEportBanner(state.sessionId, pool);
   syncCurrentVesselOptionLabel(pool);
@@ -23386,7 +23602,7 @@ async function deleteCurrentVesselSession() {
     const folderFiles = await CloudRepo.listExistingSessionFiles(sid, true);
     const toRemove = folderFiles && folderFiles.size > 0
       ? Array.from(folderFiles).map(fn => `${sid}/${fn}`)
-      : [`${sid}/sbp.json`, `${sid}/final.json`, `${sid}/reserved.json`, `${sid}/jobs.json`, `${sid}/edi_stowage.json`];
+      : [`${sid}/sbp.json`, `${sid}/tentative.json`, `${sid}/final.json`, `${sid}/reserved.json`, `${sid}/jobs.json`, `${sid}/edi_stowage.json`];
     await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove(toRemove);
     delete CloudRepo._folderFilesCache[sid];
     delete CloudRepo._folderFileSigsCache[sid];
@@ -24077,16 +24293,19 @@ const BotLiveLogMonitor = {
     const copySubEl = document.getElementById('botLogCopySub');
     if (copyValEl) {
       const jTxt = lc.job_rows !== null && lc.job_rows !== undefined ? `${lc.job_rows} dòng${lc.job_pct !== null && lc.job_pct !== undefined ? ` (${lc.job_pct}%)` : ''}` : '—';
-      const rTxt = lc.reserved_rows !== null && lc.reserved_rows !== undefined ? `${lc.reserved_rows}` : '—';
+      const tVal = (lc.tentative_rows !== null && lc.tentative_rows !== undefined) ? lc.tentative_rows : lc.reserved_rows;
+      const tTxt = tVal !== null && tVal !== undefined ? `${tVal}` : '—';
       const fTxt = lc.final_rows !== null && lc.final_rows !== undefined ? `${lc.final_rows}` : '—';
-      copyValEl.innerHTML = `Job: <span style="color:var(--cyan);">${jTxt}</span> · Res: <b>${rTxt}</b> · Final: <b>${fTxt}</b>`;
+      const expPctTxt = (lc.job_exp_pct !== null && lc.job_exp_pct !== undefined) ? ` · X:${lc.job_exp_pct}%` : '';
+      copyValEl.innerHTML = `Job: <span style="color:var(--cyan);">${jTxt}${expPctTxt}</span> · Tent: <b>${tTxt}</b> · Final: <b>${fTxt}</b>`;
     }
     if (copySubEl) {
       const fmtT = (iso) => iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
       const bits = [];
       if (lc.session_id) bits.push(`Tàu: ${lc.session_id}`);
       if (lc.job_at) bits.push(`Job ${fmtT(lc.job_at)}`);
-      if (lc.reserved_at) bits.push(`Res ${fmtT(lc.reserved_at)}`);
+      const tentAt = lc.tentative_at || lc.reserved_at;
+      if (tentAt) bits.push(`Tentative ${fmtT(tentAt)}`);
       if (lc.final_at) bits.push(`Final ${fmtT(lc.final_at)}${lc.final_offdock ? ` (Ngoài: ${lc.final_offdock})` : ''}`);
       copySubEl.textContent = bits.length ? bits.join(' · ') : 'Chưa ghi nhận lượt copy nào trong phiên Bot này';
     }
@@ -24125,7 +24344,7 @@ const BotLiveLogMonitor = {
       wrap.innerHTML = '<div style="padding:7px 9px;font-size:11px;color:var(--muted);">Chưa có lượt copy nào được ghi nhận trong phiên chạy Bot này.</div>';
       return;
     }
-    const screenName = (sc) => sc === 'JOBS' ? '📋 Công việc tàu (Job)' : (sc === 'RESERVED' ? '📦 Reserved' : (sc === 'FINAL' ? '🚢 Final Loading' : sc));
+    const screenName = (sc) => sc === 'JOBS' ? '📋 Công việc tàu (Job)' : (sc === 'TENTATIVE' ? '📋 Tentative Loading' : (sc === 'RESERVED' ? '📦 Reserved (cũ)' : (sc === 'FINAL' ? '🚢 Final Loading (Vị trí bãi)' : sc)));
     wrap.innerHTML = `
       <table>
         <thead>
