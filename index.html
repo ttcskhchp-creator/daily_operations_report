@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.44 (Tích hợp Tình trạng Bãi & Ưu tiên 0 Đảo chuyển) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -3656,6 +3656,68 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   background: #ef4444;
   animation: none;
 }
+
+/* === YARD LIVE BRIDGE (v2.44 - TÌNH TRẠNG BÃI & ƯU TIÊN ÍT ĐẢO CHUYỂN) === */
+.yb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 850;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.yb-pill.free { background: rgba(5,150,105,0.12); color: #047857; border-color: rgba(5,150,105,0.35); }
+.yb-pill.mod  { background: rgba(2,132,199,0.12); color: #0369a1; border-color: rgba(2,132,199,0.35); }
+.yb-pill.busy { background: rgba(217,119,6,0.14); color: #b45309; border-color: rgba(217,119,6,0.40); }
+.yb-pill.cong { background: rgba(220,38,38,0.14); color: #b91c1c; border-color: rgba(220,38,38,0.42); }
+.yb-pill.gate { background: rgba(124,58,237,0.13); color: #6d28d9; border-color: rgba(124,58,237,0.38); }
+.yb-tab-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.yb-tab-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.yb-tab-btn.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+.yb-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.yb-kpi-card {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--bg);
+}
+.yb-kpi-lbl { font-size: 10px; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+.yb-kpi-val { font-size: 16px; font-weight: 900; color: var(--ink); margin-top: 2px; }
+.yb-split-card {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--bg);
+  margin-bottom: 8px;
+}
 </style>
 </head>
 <body>
@@ -3825,6 +3887,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
         <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi</button>
         <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
+        <button class="sm" id="btnOpenYardBridgeTop" onclick="openYardBridgeModal('overview')" style="border-color:var(--green);color:var(--green);font-weight:900;" title="Tình trạng Bãi realtime, Sóng gọi hàng ít đảo chuyển &amp; Gợi ý chỗ Nhập tàu">🏗️ Bãi &amp; Đảo chuyển <span class="badge green" id="yardBridgeTopBadge" style="margin-left:2px;">...</span></button>
         <button class="sm" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Nghiêng</button>
       </div>
     </div>
@@ -4204,6 +4267,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
             </select>
             <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
             <select id="sortCallableTable" onchange="onCallableSortDropdownChange(this.value)" style="min-height:30px;font-size:11.5px;border-color:var(--cyan);font-weight:700;">
+              <option value="REHANDLE_ASC">⚡ Ít đảo chuyển nhất + Thoáng bãi (Wave)</option>
               <option value="YARD_ASC">↕️ Vị trí bãi: A→Z &amp; Số Bay tăng</option>
               <option value="YARD_DESC">↕️ Vị trí bãi: Z→A &amp; Số Bay giảm</option>
               <option value="SHIP_BAY_ASC">↕️ Bay tàu (.ASC): Nhỏ → Lớn</option>
@@ -4716,6 +4780,28 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <button type="button" class="sm" onclick="closeModal('holdNeedDetailModal')">✕</button>
     </div>
     <div class="modal-body" id="holdNeedDetailBody" style="padding:10px 12px;max-height:76vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- MODAL TÌNH TRẠNG BÃI REALTIME, SÓNG GỌI HÀNG XUẤT ÍT ĐẢO CHUYỂN & CHỌN CHỖ NHẬP TÀU (v2.44) -->
+<div class="modal-shade" id="yardBridgeModal" onclick="if(event.target===this) closeModal('yardBridgeModal')">
+  <div class="modal-card" style="width:min(1080px, 98vw);padding:0;overflow:hidden;">
+    <div class="modal-head">
+      <div>
+        <h3 id="yardBridgeModalTitle" style="margin:0;">🏗️ Tình trạng Bãi Tân Vũ · Sóng Gọi Xuất (0 Đảo chuyển) &amp; Chọn chỗ Nhập tàu</h3>
+        <div id="yardBridgeModalSub" style="font-size:11px;color:var(--muted);margin-top:2px;">Đang kết nối tos-snapshots (4 tệp realtime)...</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="sm primary" onclick="refreshYardBridgeNow(true)">🔄 Làm mới Bãi</button>
+        <button type="button" class="sm" onclick="closeModal('yardBridgeModal')">✕</button>
+      </div>
+    </div>
+    <div class="yb-tab-bar" id="yardBridgeTabBar">
+      <button type="button" class="yb-tab-btn active" data-ybtab="overview" onclick="switchYardBridgeTab('overview')">📊 Toàn cảnh Bãi &amp; Nghẽn Block</button>
+      <button type="button" class="yb-tab-btn" data-ybtab="export" onclick="switchYardBridgeTab('export')">⚡ Sóng Gọi Hàng Xuất (0 Đảo chuyển)</button>
+      <button type="button" class="yb-tab-btn" data-ybtab="import" onclick="switchYardBridgeTab('import')">🧭 Gợi ý Chỗ Nhập tàu (Quy hoạch TV)</button>
+    </div>
+    <div class="modal-body" id="yardBridgeModalBody" style="padding:12px;max-height:74vh;overflow-y:auto;"></div>
   </div>
 </div>
 <footer class="app-footer">
@@ -5529,6 +5615,988 @@ const APP_CONFIG = {
 const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_KEY);
 const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONFIG.BOT_SUPABASE_KEY);
 
+// ==================== [PHẦN 1.2B] CỔNG KẾT NỐI TÌNH TRẠNG BÃI TÂN VŨ & ƯU TIÊN ÍT ĐẢO CHUYỂN (v2.44) ====================
+const YARD_BRIDGE_CFG = {
+  SNAPSHOT_BASE: 'https://yahjghnicwomhezbqotv.supabase.co/storage/v1/object/public/tos-snapshots/snapshots',
+  REFRESH_MS: 60000
+};
+
+const YardLiveBridgeAdapter = {
+  bridge: null,
+  ready: false,
+  syncing: false,
+  lastSyncAt: '',
+  sourceMode: 'DIRECT_GZ',
+  totals: null,
+  rawYard: null,
+  rawCurJobs: null,
+  rawDailyJobs: null,
+  rawGateTurnaround: null,
+  cntrIndex: new Map(),      // CNTR -> { id, pos, blk, bay, row, tier, buriedBy, blockingCntrs, hq, customsCleared, congestionScore, blockLevel, gateOpen, bayGateConflict, rehandle60m, activeEquips, onYard }
+  blockIndex: new Map(),     // BLK  -> { blockId, area, totalSlots, teu, maxBay, estCapTeu, fillPct, free20, free40, gateOpen, jobs15m, jobs60m, rehandle60m, activeEquips, congestionScore, level, byBayGateCount, byBayOcc }
+  zonesList: [],
+  waveRankMap: new Map(),    // CNTR -> { callRank, waveNo, warnings }
+  lastExportPlan: null,
+
+  normId(s) {
+    return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  },
+
+  inferArea(blk) {
+    const u = String(blk || '').trim().toUpperCase();
+    if (!u || u === 'VÙNG KHÁC') return 'KHÁC';
+    if (/^KH|^SOI/.test(u)) return 'KH';
+    if (u === 'DV') return 'DV';
+    if (u === 'DR1' || u === 'DR2' || u === 'DR') return 'DR';
+    if (u === 'DQ') return 'DQ';
+    if (u === 'BP' || u === 'BQ') return 'B';
+    if (u === 'CL') return 'C';
+    if (/^[ABCDE]/.test(u) && u.length <= 3) return u[0];
+    return 'KHÁC';
+  },
+
+  classifyLevel(score) {
+    if (score >= 70) return 'CONGESTED';
+    if (score >= 45) return 'BUSY';
+    if (score >= 20) return 'MODERATE';
+    return 'FREE';
+  },
+
+  // Khoảng cách tương đối từ Block tới cầu tàu CT1..CT5 (m) để ưu tiên gần cầu tàu
+  estimateDistanceToBerth(blk, berth = 'CT2') {
+    const bNum = parseInt(String(berth || '').replace(/\D/g, ''), 10) || 2;
+    const u = String(blk || '').toUpperCase();
+    const area = this.inferArea(u);
+    const areaBase = { A: 180, B: 260, C: 360, D: 480, E: 560, DV: 320, DQ: 520, DR: 580, KH: 420 }[area] || 500;
+    const chCode = u.length >= 2 ? (u.charCodeAt(1) - 65) : 5;
+    const berthPos = Math.max(0, Math.min(12, (bNum - 1) * 3));
+    return Math.round(areaBase + Math.abs(chCode - berthPos) * 28);
+  },
+
+  async fetchGzJson(fileName) {
+    const url = `${YARD_BRIDGE_CFG.SNAPSHOT_BASE}/${fileName}?t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const buf = await res.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+    if (isGzip && typeof DecompressionStream !== 'undefined') {
+      const ds = new DecompressionStream('gzip');
+      const stream = new Blob([bytes]).stream().pipeThrough(ds);
+      const text = await new Response(stream).text();
+      return JSON.parse(text);
+    }
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  },
+
+  async refresh(force = false) {
+    if (this.syncing) return;
+    if (!force && this.lastSyncAt && (Date.now() - Date.parse(this.lastSyncAt)) < 25000) return;
+    this.syncing = true;
+    try {
+      // Ưu tiên 1: Nếu người dùng có nhúng kèm tanvu-yard-bridge.js -> dùng SDK chính thức
+      if (typeof window.TanVuYardBridge !== 'undefined' && typeof window.TanVuYardBridge.createBridge === 'function') {
+        if (!this.bridge) this.bridge = window.TanVuYardBridge.createBridge();
+        await this.bridge.refresh();
+        const ov = this.bridge.getYardOverview ? this.bridge.getYardOverview({}) : null;
+        this.ingestFromOfficialBridge(ov);
+        this.sourceMode = 'SDK_TANVU_BRIDGE';
+        this.ready = true;
+        this.lastSyncAt = new Date().toISOString();
+      } else {
+        // Mặc định độc lập 1 file HTML: tải & giải nén trực tiếp 4 tệp .json.gz từ tos-snapshots
+        const [yard, curJobs, dailyJobs, gateTurn] = await Promise.all([
+          this.fetchGzJson('latest_yard.json.gz').catch(() => null),
+          this.fetchGzJson('latest_current_jobs.json.gz').catch(() => null),
+          this.fetchGzJson('latest_daily_jobs.json.gz').catch(() => null),
+          this.fetchGzJson('latest_gate_turnaround.json.gz').catch(() => null)
+        ]);
+        if (yard && Array.isArray(yard.slots)) {
+          this.rawYard = yard;
+          this.rawCurJobs = curJobs;
+          this.rawDailyJobs = dailyJobs;
+          this.rawGateTurnaround = gateTurn;
+          this.buildLocalIndex(yard, curJobs, dailyJobs, gateTurn);
+          this.sourceMode = 'DIRECT_GZ';
+          this.ready = true;
+          this.lastSyncAt = yard.ts || new Date().toISOString();
+        }
+      }
+
+      if (this.ready) {
+        if (typeof state !== 'undefined') state.yardBridgeUpdatedAt = this.lastSyncAt;
+        if (typeof PerfCache !== 'undefined') PerfCache._poolKey = '';
+        this.updateTopBadge();
+      }
+    } catch (err) {
+      console.warn('[YardLiveBridgeAdapter] Lỗi đồng bộ bãi realtime:', err);
+      this.updateTopBadge(true);
+    } finally {
+      this.syncing = false;
+    }
+  },
+
+  updateTopBadge(isErr = false) {
+    const bEl = document.getElementById('yardBridgeTopBadge');
+    if (!bEl) return;
+    if (isErr && !this.ready) {
+      bEl.textContent = 'Offline';
+      bEl.className = 'badge red';
+      return;
+    }
+    if (!this.ready || !this.totals) {
+      bEl.textContent = '...';
+      return;
+    }
+    const cong = Number(this.totals.congestedBlocks || 0);
+    const busy = Number(this.totals.busyBlocks || 0);
+    if (cong > 0) {
+      bEl.textContent = `${cong} nghẽn`;
+      bEl.className = 'badge red';
+    } else if (busy > 0) {
+      bEl.textContent = `${busy} bận`;
+      bEl.className = 'badge amber';
+    } else {
+      bEl.textContent = `✓ ${this.totals.blocks || 0} blk`;
+      bEl.className = 'badge green';
+    }
+  },
+
+  ingestFromOfficialBridge(ov) {
+    this.blockIndex.clear();
+    const blocks = (ov && (ov.blocks || ov.byBlock)) || [];
+    const list = Array.isArray(blocks) ? blocks : Object.values(blocks);
+    let totalCont = 0, totalTeu = 0, gateOpenAll = 0, rehAll = 0, congCnt = 0, busyCnt = 0;
+    list.forEach(b => {
+      const id = String(b.blockId || b.id || b.blk || '').toUpperCase();
+      if (!id) return;
+      const score = Number(b.congestionScore ?? 0);
+      const level = b.congestionLevel || b.level || this.classifyLevel(score);
+      const rec = {
+        blockId: id,
+        area: b.area || this.inferArea(id),
+        totalSlots: Number(b.totalSlots || b.containers || b.count || 0),
+        teu: Number(b.teu || 0),
+        maxBay: Number(b.maxBay || 24),
+        estCapTeu: Number(b.capacityTeu || b.estCapTeu || 400),
+        fillPct: Number(b.fillPct || b.occupancyPct || 0),
+        free20: Number(b.free20 || 0),
+        free40: Number(b.free40 || 0),
+        gateOpen: Number(b.gateOpen || b.openGateJobs || 0),
+        jobs15m: Number(b.jobs15m || 0),
+        jobs60m: Number(b.jobs60m || 0),
+        rehandle60m: Number(b.rehandle60m || 0),
+        activeEquips: Array.isArray(b.activeEquips) ? b.activeEquips : [],
+        congestionScore: score,
+        level,
+        byBayGateCount: b.byBayGateCount || {},
+        byBayOcc: b.byBayOcc || {}
+      };
+      this.blockIndex.set(id, rec);
+      totalCont += rec.totalSlots;
+      totalTeu += rec.teu;
+      gateOpenAll += rec.gateOpen;
+      rehAll += rec.rehandle60m;
+      if (level === 'CONGESTED') congCnt++;
+      else if (level === 'BUSY') busyCnt++;
+    });
+    this.zonesList = Array.isArray(ov?.zones) ? ov.zones : [];
+    this.totals = {
+      blocks: this.blockIndex.size,
+      containers: Number(ov?.totals?.containers || totalCont),
+      teu: Number(ov?.totals?.teu || totalTeu),
+      gateOpen: Number(ov?.totals?.gateOpen || gateOpenAll),
+      rehandle60m: Number(ov?.totals?.rehandle60m || rehAll),
+      congestedBlocks: congCnt,
+      busyBlocks: busyCnt
+    };
+  },
+
+  buildLocalIndex(yard, curJobs, dailyJobs, gateTurn) {
+    this.cntrIndex.clear();
+    this.blockIndex.clear();
+    this.zonesList = Array.isArray(yard.zones) ? yard.zones : [];
+
+    const stacks = new Map(); // "BLK|BAY|ROW" -> [slot...]
+    const blkStats = new Map();
+    const ensureBlk = (blk) => {
+      if (!blkStats.has(blk)) {
+        blkStats.set(blk, {
+          blockId: blk,
+          area: this.inferArea(blk),
+          totalSlots: 0, teu: 0, maxBay: 12, maxRow: 6, maxTier: 4,
+          gateOpen: 0, jobs15m: 0, jobs60m: 0, rehandle60m: 0,
+          activeEquips: new Set(), byBayGateCount: {}, byBayOcc: {},
+          oprs: {}, cargos: {}
+        });
+      }
+      return blkStats.get(blk);
+    };
+
+    // 1. Quét toàn bộ slot tồn bãi & gom chồng BLK-BAY-ROW
+    for (const s of (yard.slots || [])) {
+      const id = this.normId(s.id);
+      if (!id || !s.blk) continue;
+      const blk = String(s.blk).toUpperCase();
+      const bay = Number(s.bay) || 0;
+      const row = Number(s.row) || 0;
+      const tier = Number(s.tier) || 0;
+      const key = `${blk}|${bay}|${row}`;
+      if (!stacks.has(key)) stacks.set(key, []);
+      stacks.get(key).push({ ...s, id, blk, bay, row, tier });
+
+      const b = ensureBlk(blk);
+      b.totalSlots++;
+      const is20 = String(s.iso || s.sz || '').startsWith('2');
+      b.teu += is20 ? 1 : 2;
+      if (bay > b.maxBay) b.maxBay = bay;
+      if (row > b.maxRow) b.maxRow = row;
+      if (tier > b.maxTier) b.maxTier = tier;
+      b.byBayOcc[bay] = (b.byBayOcc[bay] || 0) + 1;
+      if (s.opr) b.oprs[s.opr] = (b.oprs[s.opr] || 0) + 1;
+      if (s.cargo) b.cargos[s.cargo] = (b.cargos[s.cargo] || 0) + 1;
+    }
+
+    // 2. Tính chính xác số container đè phía trên (buriedBy) & danh sách mã cont chặn trên (blockingCntrs)
+    const cntrToPos = new Map();
+    for (const stack of stacks.values()) {
+      stack.sort((a, b) => a.tier - b.tier);
+      for (let i = 0; i < stack.length; i++) {
+        const cur = stack[i];
+        const above = stack.slice(i + 1).map(x => x.id);
+        const rec = {
+          id: cur.id,
+          pos: cur.pos || `${cur.blk}-${String(cur.bay).padStart(2, '0')}-${String(cur.row).padStart(2, '0')}-${cur.tier}`,
+          blk: cur.blk,
+          bay: cur.bay,
+          row: cur.row,
+          tier: cur.tier,
+          buriedBy: above.length,
+          blockingCntrs: above,
+          hq: cur.hq || '',
+          customsCleared: !/hold/i.test(String(cur.hq || '')),
+          opr: cur.opr || '',
+          sz: cur.sz || '',
+          iso: cur.iso || '',
+          cargo: cur.cargo || '',
+          wt: Number(cur.wt) || 0,
+          onYard: true
+        };
+        this.cntrIndex.set(cur.id, rec);
+        cntrToPos.set(cur.id, rec);
+      }
+    }
+
+    // 2B. Ghi nhận các cont ở vùng ngoài block (nếu có)
+    for (const [rawId, zName] of Object.entries(yard._zoneContPos || {})) {
+      const id = this.normId(rawId);
+      if (!id || this.cntrIndex.has(id)) continue;
+      const zn = String(zName || '').toUpperCase();
+      this.cntrIndex.set(id, {
+        id, pos: zn, blk: zn, bay: 0, row: 0, tier: 1,
+        buriedBy: 0, blockingCntrs: [], hq: '', customsCleared: true,
+        onYard: true, isNonBlockZone: true
+      });
+    }
+
+    // 3. Khớp xe cổng đang mở (latest_current_jobs.json.gz + latest_gate_turnaround.json.gz) vào đúng Block & Bay
+    const seenGateCntrs = new Set();
+    for (const gj of (curJobs?.gateJobs || [])) {
+      if (gj.timeOut) continue;
+      const cid = this.normId(gj.cont);
+      if (!cid || seenGateCntrs.has(cid)) continue;
+      seenGateCntrs.add(cid);
+      const posRec = cntrToPos.get(cid);
+      if (!posRec) continue;
+      const b = ensureBlk(posRec.blk);
+      b.gateOpen++;
+      b.byBayGateCount[posRec.bay] = (b.byBayGateCount[posRec.bay] || 0) + 1;
+    }
+    if (gateTurn && gateTurn.byDate) {
+      Object.values(gateTurn.byDate).forEach(dayMap => {
+        Object.values(dayMap || {}).forEach(rec => {
+          if (!rec || rec.status !== 'OPEN') return;
+          const cid = this.normId(rec.cont);
+          if (!cid || seenGateCntrs.has(cid)) return;
+          const posRec = cntrToPos.get(cid);
+          const blk = posRec ? posRec.blk : String(rec.yardBlk || '').toUpperCase();
+          if (!blk || blk === 'VÙNG KHÁC') return;
+          seenGateCntrs.add(cid);
+          const b = ensureBlk(blk);
+          b.gateOpen++;
+          if (posRec && posRec.bay) {
+            b.byBayGateCount[posRec.bay] = (b.byBayGateCount[posRec.bay] || 0) + 1;
+          }
+        });
+      });
+    }
+
+    // 4. Đếm sản lượng thiết bị RTG/RS 15p & 60p gần nhất + đảo chuyển (rehandle60m)
+    const nowMs = Date.now();
+    const parseVnTs = (raw) => {
+      const m = String(raw || '').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\s+(\d{1,2}):(\d{2})/);
+      if (!m) return 0;
+      let y = parseInt(m[3], 10); if (y < 100) y += 2000;
+      const p = n => String(n).padStart(2, '0');
+      return Date.parse(`${y}-${p(m[2])}-${p(m[1])}T${p(m[4])}:${p(m[5])}:00+07:00`) || 0;
+    };
+    for (const j of (dailyJobs?.jobs || [])) {
+      const ts = parseVnTs(j.doneAt);
+      if (!ts) continue;
+      const ageMin = (nowMs - ts) / 60000;
+      if (ageMin < -5 || ageMin > 60) continue;
+      const posRec = cntrToPos.get(this.normId(j.cntr));
+      if (!posRec) continue;
+      const b = ensureBlk(posRec.blk);
+      b.jobs60m++;
+      if (ageMin <= 15) b.jobs15m++;
+      if (/đảo|rehandl|dời|shift/i.test(String(j.jobType || ''))) b.rehandle60m++;
+      if (j.equip && j.equip !== 'N/A') b.activeEquips.add(String(j.equip).toUpperCase());
+    }
+
+    // 5. Tính congestionScore (0–100) cho từng Block & gắn ngược vào từng container
+    let totalCont = 0, totalTeu = 0, gateOpenAll = 0, rehAll = 0, congCnt = 0, busyCnt = 0;
+    for (const b of blkStats.values()) {
+      const stdRows = Math.max(6, Math.min(8, b.maxRow || 6));
+      const stdTiers = Math.max(4, Math.min(5, b.maxTier || 4));
+      const stdBays20 = Math.max(16, b.maxBay % 2 === 0 ? b.maxBay : b.maxBay + 1);
+      const estCapTeu = Math.max(120, Math.round(stdBays20 * stdRows * stdTiers * 0.78));
+      const fillPct = Math.min(100, Math.round((b.teu / estCapTeu) * 100));
+      const freeTeu = Math.max(0, estCapTeu - b.teu);
+      const fillPenalty = fillPct >= 75 ? Math.round((fillPct - 70) * 0.85) : 0;
+      const score = Math.min(100, b.gateOpen * 14 + b.jobs15m * 4 + fillPenalty);
+      const level = this.classifyLevel(score);
+
+      const rec = {
+        blockId: b.blockId,
+        area: b.area,
+        totalSlots: b.totalSlots,
+        teu: b.teu,
+        maxBay: stdBays20,
+        estCapTeu,
+        fillPct,
+        free20: freeTeu,
+        free40: Math.floor(freeTeu / 2),
+        gateOpen: b.gateOpen,
+        jobs15m: b.jobs15m,
+        jobs60m: b.jobs60m,
+        rehandle60m: b.rehandle60m,
+        activeEquips: Array.from(b.activeEquips).sort(),
+        congestionScore: score,
+        level,
+        byBayGateCount: b.byBayGateCount,
+        byBayOcc: b.byBayOcc,
+        oprs: b.oprs,
+        cargos: b.cargos
+      };
+      this.blockIndex.set(b.blockId, rec);
+      totalCont += b.totalSlots;
+      totalTeu += b.teu;
+      gateOpenAll += b.gateOpen;
+      rehAll += b.rehandle60m;
+      if (level === 'CONGESTED') congCnt++;
+      else if (level === 'BUSY') busyCnt++;
+    }
+
+    for (const rec of this.cntrIndex.values()) {
+      const blkInfo = this.blockIndex.get(rec.blk);
+      rec.congestionScore = blkInfo ? blkInfo.congestionScore : 0;
+      rec.blockLevel = blkInfo ? blkInfo.level : 'FREE';
+      rec.gateOpen = blkInfo ? blkInfo.gateOpen : 0;
+      rec.rehandle60m = blkInfo ? blkInfo.rehandle60m : 0;
+      rec.activeEquips = blkInfo ? blkInfo.activeEquips : [];
+      rec.bayGateConflict = blkInfo ? Number(blkInfo.byBayGateCount[rec.bay] || 0) : 0;
+    }
+
+    const zoneContTotal = this.zonesList.reduce((s, z) => s + (Number(z.total) || 0), 0);
+    this.totals = {
+      blocks: this.blockIndex.size,
+      containers: totalCont + zoneContTotal,
+      slotContainers: totalCont,
+      zoneContainers: zoneContTotal,
+      teu: totalTeu,
+      gateOpen: gateOpenAll,
+      rehandle60m: rehAll,
+      congestedBlocks: congCnt,
+      busyBlocks: busyCnt
+    };
+  },
+
+  lookupBatch(cntrIds, berth = '') {
+    if (this.bridge && typeof this.bridge.lookupContainers === 'function') {
+      const res = this.bridge.lookupContainers(cntrIds, berth) || [];
+      const arr = Array.isArray(res) ? res : Object.values(res);
+      arr.forEach(item => {
+        const id = this.normId(item.id || item.cntr || item.containerId);
+        if (!id) return;
+        const blk = String(item.blk || item.block || (item.pos ? String(item.pos).split('-')[0] : '')).toUpperCase();
+        const blkInfo = this.blockIndex.get(blk);
+        this.cntrIndex.set(id, {
+          id,
+          pos: item.pos || item.yardPos || '---',
+          blk,
+          bay: Number(item.bay || 0),
+          row: Number(item.row || 0),
+          tier: Number(item.tier || 0),
+          buriedBy: Number(item.buriedBy ?? 0),
+          blockingCntrs: Array.isArray(item.blockingCntrs) ? item.blockingCntrs : [],
+          hq: item.hq || item.customsStatus || '',
+          customsCleared: item.customsCleared !== undefined ? Boolean(item.customsCleared) : !/hold/i.test(String(item.hq || '')),
+          congestionScore: Number(item.congestionScore ?? blkInfo?.congestionScore ?? 0),
+          blockLevel: item.blockLevel || item.congestionLevel || blkInfo?.level || 'FREE',
+          gateOpen: Number(item.gateOpen ?? blkInfo?.gateOpen ?? 0),
+          bayGateConflict: Number(item.bayGateConflict || (item.gateConflict ? 1 : 0)),
+          rehandle60m: Number(item.rehandle60m ?? blkInfo?.rehandle60m ?? 0),
+          activeEquips: item.activeEquips || blkInfo?.activeEquips || [],
+          distanceToBerth: item.distanceToBerth ?? this.estimateDistanceToBerth(blk, berth),
+          onYard: item.onYard !== false && Boolean(item.pos && item.pos !== '---')
+        });
+      });
+    }
+    return this.cntrIndex;
+  },
+
+  buildExportCallPlan({ berth = 'CT2', containerIds = [], weightOrder = 'HEAVY_FIRST', maxPerBlockWave = 3, poolMap = null } = {}) {
+    if (this.bridge && typeof this.bridge.buildExportCallPlan === 'function') {
+      const plan = this.bridge.buildExportCallPlan({ berth, containerIds, weightOrder, maxPerBlockWave });
+      this.waveRankMap.clear();
+      (plan?.orderedQueue || []).forEach((q, idx) => {
+        const id = this.normId(q.id || q.cntr || q.containerId);
+        if (!id) return;
+        this.waveRankMap.set(id, {
+          callRank: idx + 1,
+          waveNo: q.wave || Math.floor(idx / Math.max(1, maxPerBlockWave * 2)) + 1,
+          warnings: Array.isArray(q.warnings) ? q.warnings : []
+        });
+      });
+      this.lastExportPlan = plan;
+      return plan;
+    }
+
+    this.waveRankMap.clear();
+    const byBlk = new Map();
+    const warnings = [];
+    const uniqueIds = Array.from(new Set((containerIds || []).map(x => this.normId(x)).filter(Boolean)));
+
+    uniqueIds.forEach(id => {
+      const yInfo = this.cntrIndex.get(id);
+      const pItem = poolMap ? poolMap.get(id) : null;
+      const wList = [];
+      if (!yInfo || !yInfo.onYard) {
+        if (!pItem || !pItem.isOffDock) {
+          wList.push('NOT_ON_YARD');
+          warnings.push({ cntr: id, code: 'NOT_ON_YARD', message: `${id}: Chưa thấy trên tồn bãi Tân Vũ` });
+        }
+        return;
+      }
+      if (!yInfo.customsCleared) {
+        wList.push('CUSTOMS_HOLD');
+        warnings.push({ cntr: id, code: 'CUSTOMS_HOLD', message: `${id} (${yInfo.pos}): Hải quan đang Hold` });
+      }
+      if (yInfo.buriedBy >= 2) {
+        wList.push('DEEP_REHANDLE');
+        warnings.push({ cntr: id, code: 'DEEP_REHANDLE', message: `${id} (${yInfo.pos}): Bị đè ${yInfo.buriedBy} cont (${yInfo.blockingCntrs.join(', ')})` });
+      }
+      if (yInfo.bayGateConflict > 0) {
+        wList.push('GATE_CONFLICT');
+        warnings.push({ cntr: id, code: 'GATE_CONFLICT', message: `${id} (${yInfo.pos}): Trùng Bay với ${yInfo.bayGateConflict} xe cổng` });
+      }
+      const blk = yInfo.blk || 'KHÁC';
+      if (!byBlk.has(blk)) byBlk.set(blk, []);
+      byBlk.get(blk).push({
+        id,
+        pos: yInfo.pos,
+        blk,
+        bay: yInfo.bay,
+        row: yInfo.row,
+        tier: yInfo.tier,
+        buriedBy: yInfo.buriedBy,
+        blockingCntrs: yInfo.blockingCntrs,
+        bayGateConflict: yInfo.bayGateConflict,
+        congestionScore: yInfo.congestionScore,
+        blockLevel: yInfo.blockLevel,
+        customsCleared: yInfo.customsCleared,
+        weight: Number(pItem?.weight || yInfo.wt || 0),
+        pod: pItem?.pod || '',
+        size: pItem?.size || yInfo.sz || '',
+        plannedPos: pItem?.plannedPos || '',
+        distM: this.estimateDistanceToBerth(blk, berth),
+        warnings: wList
+      });
+    });
+
+    // Sắp xếp nội bộ từng Block: ưu tiên 0 đảo chuyển -> HQ Cleared -> không trùng xe cổng -> trọng lượng theo chiến thuật -> tầng cao trước
+    for (const list of byBlk.values()) {
+      list.sort((a, b) =>
+        (a.buriedBy - b.buriedBy) ||
+        ((a.customsCleared ? 0 : 1) - (b.customsCleared ? 0 : 1)) ||
+        (a.bayGateConflict - b.bayGateConflict) ||
+        (weightOrder === 'HEAVY_FIRST' ? (b.weight - a.weight) : (weightOrder === 'LIGHT_FIRST' ? (a.weight - b.weight) : 0)) ||
+        (b.tier - a.tier)
+      );
+    }
+
+    // Sắp thứ tự Block tham gia Sóng: ưu tiên Block thoáng xe cổng & gần cầu tàu
+    const sortedBlocks = Array.from(byBlk.keys()).sort((a, b) => {
+      const ba = this.blockIndex.get(a);
+      const bb = this.blockIndex.get(b);
+      const scoreA = (ba?.congestionScore ?? 30) + this.estimateDistanceToBerth(a, berth) * 0.04;
+      const scoreB = (bb?.congestionScore ?? 30) + this.estimateDistanceToBerth(b, berth) * 0.04;
+      return scoreA - scoreB;
+    });
+
+    const byBlockSummary = sortedBlocks.map(blk => {
+      const arr = byBlk.get(blk) || [];
+      const bInfo = this.blockIndex.get(blk);
+      return {
+        blockId: blk,
+        total: arr.length,
+        zeroRehandle: arr.filter(x => x.buriedBy === 0).length,
+        deepRehandle: arr.filter(x => x.buriedBy >= 2).length,
+        gateConflict: arr.filter(x => x.bayGateConflict > 0).length,
+        congestionScore: bInfo?.congestionScore ?? 0,
+        level: bInfo?.level || 'FREE',
+        activeEquips: bInfo?.activeEquips || [],
+        distM: this.estimateDistanceToBerth(blk, berth)
+      };
+    });
+
+    // Chạy Wave Round-Robin (tối đa maxPerBlockWave cont/Block mỗi Sóng) để cân bằng RTG/RS
+    const orderedQueue = [];
+    const queues = new Map(sortedBlocks.map(blk => [blk, [...byBlk.get(blk)]]));
+    let wave = 1;
+    let rank = 0;
+    let hasMore = true;
+    while (hasMore) {
+      hasMore = false;
+      for (const blk of sortedBlocks) {
+        const arr = queues.get(blk);
+        const take = arr.splice(0, Math.max(1, Number(maxPerBlockWave) || 3));
+        if (take.length) hasMore = true;
+        take.forEach(item => {
+          rank++;
+          const qItem = { ...item, wave, callRank: rank };
+          orderedQueue.push(qItem);
+          this.waveRankMap.set(item.id, { callRank: rank, waveNo: wave, warnings: item.warnings });
+        });
+      }
+      wave++;
+    }
+
+    const plan = { berth, orderedQueue, byBlockSummary, warnings };
+    this.lastExportPlan = plan;
+    return plan;
+  },
+
+  // Gợi ý chọn chỗ Nhập tàu theo đúng quy hoạch Cảng Tân Vũ (fallback chuẩn khi chạy 1 file HTML)
+  suggestImportSlots({ berth = 'CT2', count = 40, size = '40', cargo = 'GP', opr = '', avoidBusyBlocks = true } = {}) {
+    if (this.bridge && typeof this.bridge.suggestImportSlots === 'function') {
+      return this.bridge.suggestImportSlots({ berth, count, size, cargo, opr, avoidBusyBlocks });
+    }
+    const cargoU = String(cargo || 'GP').toUpperCase();
+    const is20 = String(size || '40').startsWith('2');
+    const needCnt = Math.max(1, Number(count) || 20);
+    const oprU = String(opr || '').trim().toUpperCase();
+
+    // Quy hoạch khóa vùng Cảng Tân Vũ:
+    // - Loại DR1/DR2/SOI, bãi ô tô AM..AQ, khu kiểm hóa KHx/BP/BQ/CL
+    const forbiddenRe = /^(DR1|DR2|DR|SOI|AM|AN|AO|AP|AQ|KH\d*|BP|BQ|CL)$/i;
+    const dgBlocks = new Set(['BG', 'CD', 'CE', 'CG']);
+    const rfBlocks = new Set(['CF', 'DF']);
+    const oogBlocks = new Set(['DG', 'DH']);
+
+    const candidates = [];
+    for (const b of this.blockIndex.values()) {
+      const id = b.blockId;
+      if (forbiddenRe.test(id)) continue;
+      if (cargoU === 'DG' || cargoU === 'DR') {
+        if (!dgBlocks.has(id) && !(cargoU === 'DR' && rfBlocks.has(id))) continue;
+      } else if (cargoU === 'RF') {
+        if (!rfBlocks.has(id)) continue;
+      } else if (cargoU === 'FR' || cargoU === 'OT' || cargoU === 'OH') {
+        if (!oogBlocks.has(id)) continue;
+      } else if (cargoU === 'DOM') {
+        if (id !== 'CC') continue;
+      } else if (cargoU === 'GP') {
+        // Hàng khô GP né các block chuyên dụng DG/RF nếu không cần
+        if (rfBlocks.has(id)) continue;
+      }
+
+      const freeSlots = is20 ? b.free20 : b.free40;
+      if (freeSlots < 4) continue;
+
+      const distM = this.estimateDistanceToBerth(id, berth);
+      const sameOprBonus = (oprU && b.oprs && b.oprs[oprU] > 0) ? 14 : 0;
+      const busyPenalty = avoidBusyBlocks
+        ? (b.level === 'CONGESTED' ? 65 : (b.level === 'BUSY' ? 32 : (b.level === 'MODERATE' ? 10 : 0)))
+        : (b.congestionScore * 0.25);
+
+      const score = Math.round(
+        100
+        + Math.min(35, freeSlots * 0.45)
+        + sameOprBonus
+        - (distM / 18)
+        - busyPenalty
+        - (b.fillPct >= 80 ? (b.fillPct - 75) * 1.4 : 0)
+      );
+
+      // Lọc ra các Bay đang thoáng (ít cont nhất & không dính xe cổng)
+      const bayStep = is20 ? 2 : 2;
+      const startBay = is20 ? 1 : 2;
+      const emptyBays = [];
+      for (let bay = startBay; bay <= Math.max(18, b.maxBay); bay += bayStep) {
+        const occ = Number((b.byBayOcc && b.byBayOcc[bay]) || 0);
+        const gateBusy = Number((b.byBayGateCount && b.byBayGateCount[bay]) || 0);
+        if (occ <= 14 && gateBusy === 0) {
+          emptyBays.push({ bay: String(bay).padStart(2, '0'), occ, estFree: Math.max(0, 20 - occ) });
+        }
+      }
+      emptyBays.sort((x, y) => x.occ - y.occ);
+
+      candidates.push({
+        blockId: id,
+        area: b.area,
+        score,
+        freeSlots,
+        fillPct: b.fillPct,
+        congestionScore: b.congestionScore,
+        level: b.level,
+        gateOpen: b.gateOpen,
+        jobs15m: b.jobs15m,
+        activeEquips: b.activeEquips,
+        distM,
+        sameOprCount: (oprU && b.oprs && b.oprs[oprU]) || 0,
+        suggestedBays: emptyBays.slice(0, 8)
+      });
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    const recommendations = candidates.slice(0, 8);
+
+    // Phương án chia nhánh nhiều Block cho lô lớn
+    const multiBlockSplitPlan = [];
+    let rem = needCnt;
+    for (const rec of recommendations) {
+      if (rem <= 0) break;
+      const alloc = Math.min(rem, Math.max(8, Math.floor(rec.freeSlots * 0.65)));
+      if (alloc <= 0) continue;
+      multiBlockSplitPlan.push({
+        blockId: rec.blockId,
+        allocatedCount: alloc,
+        freeSlots: rec.freeSlots,
+        level: rec.level,
+        distM: rec.distM,
+        bays: rec.suggestedBays.slice(0, 5).map(x => x.bay)
+      });
+      rem -= alloc;
+    }
+
+    return {
+      query: { berth, count: needCnt, size, cargo: cargoU, opr: oprU, avoidBusyBlocks },
+      recommendations,
+      multiBlockSplitPlan,
+      unallocated: Math.max(0, rem)
+    };
+  }
+};
+
+function renderYardRehandleBadge(item) {
+  if (!item || item.isOffDock) return '';
+  if (!item.yardLiveMatched) {
+    return YardLiveBridgeAdapter.ready
+      ? ` <span class="badge" title="Chưa thấy trong tồn bãi realtime Tân Vũ">? Bãi</span>`
+      : '';
+  }
+  const b = Number(item.buriedBy ?? 0);
+  const blockList = (item.blockingCntrs || []).join(', ');
+  const rehHtml = b === 0
+    ? `<span class="yb-pill free" title="Tầng trên cùng — 0 đảo chuyển, rút lấy ngay">⚡ 0 đảo</span>`
+    : (b === 1
+      ? `<span class="yb-pill busy" title="Đè trên 1 cont: ${blockList}">⚠️ Đè 1</span>`
+      : `<span class="yb-pill cong" title="Đè sâu ${b} cont: ${blockList}">🔴 Đè ${b}</span>`);
+
+  const congHtml = item.blockLevel === 'CONGESTED'
+    ? ` <span class="yb-pill cong" title="Block ${item.yardBlock} nghẽn (${item.blockCongestion}/100 · ${item.blockActiveEquips?.join(',') || 'RTG'})">🔥 Nghẽn</span>`
+    : (item.blockLevel === 'BUSY'
+      ? ` <span class="yb-pill busy" title="Block ${item.yardBlock} đang bận (${item.blockCongestion}/100)">🟠 Bận</span>`
+      : '');
+
+  const gateHtml = item.bayGateConflict > 0
+    ? ` <span class="yb-pill gate" title="Cùng Bay đang có ${item.bayGateConflict} xe cổng tranh chấp thiết bị">🚧 Cổng</span>`
+    : '';
+
+  const hqHtml = item.customs === false
+    ? ` <span class="yb-pill cong" title="Hải quan đang Hold trên tồn bãi">🛑 HQ</span>`
+    : '';
+
+  return ` ${rehHtml}${congHtml}${gateHtml}${hqHtml}`;
+}
+
+window._yardBridgeActiveTab = 'overview';
+function openYardBridgeModal(tab = 'overview') {
+  window._yardBridgeActiveTab = tab || 'overview';
+  const modal = document.getElementById('yardBridgeModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  switchYardBridgeTab(window._yardBridgeActiveTab);
+  if (!YardLiveBridgeAdapter.ready) {
+    refreshYardBridgeNow(true);
+  }
+}
+
+async function refreshYardBridgeNow(force = true) {
+  const sub = document.getElementById('yardBridgeModalSub');
+  if (sub) sub.textContent = '⏳ Đang tải & giải nén 4 tệp realtime từ tos-snapshots...';
+  await YardLiveBridgeAdapter.refresh(force);
+  renderAll();
+  if (document.getElementById('yardBridgeModal')?.classList.contains('open')) {
+    renderYardBridgeModalContent();
+  }
+  if (typeof toast === 'function' && YardLiveBridgeAdapter.ready) {
+    toast(`✅ Đã cập nhật bãi realtime: ${YardLiveBridgeAdapter.totals?.blocks || 0} Block · ${YardLiveBridgeAdapter.totals?.containers || 0} cont`);
+  }
+}
+
+function switchYardBridgeTab(tab) {
+  window._yardBridgeActiveTab = tab || 'overview';
+  document.querySelectorAll('#yardBridgeTabBar .yb-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ybtab === window._yardBridgeActiveTab);
+  });
+  renderYardBridgeModalContent();
+}
+
+function renderYardBridgeModalContent() {
+  const body = document.getElementById('yardBridgeModalBody');
+  const sub = document.getElementById('yardBridgeModalSub');
+  if (!body) return;
+
+  if (!YardLiveBridgeAdapter.ready) {
+    if (sub) sub.textContent = 'Chưa có dữ liệu tồn bãi realtime (bấm Làm mới Bãi).';
+    body.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);">
+      ⏳ Đang kết nối <code>tos-snapshots/snapshots/latest_yard.json.gz</code>...
+      <div style="margin-top:8px;"><button type="button" class="sm primary" onclick="refreshYardBridgeNow(true)">🔄 Tải lại ngay</button></div>
+    </div>`;
+    return;
+  }
+
+  const tsStr = YardLiveBridgeAdapter.lastSyncAt
+    ? new Date(YardLiveBridgeAdapter.lastSyncAt).toLocaleTimeString('vi-VN', { hour12: false })
+    : '—';
+  const tot = YardLiveBridgeAdapter.totals || {};
+  if (sub) {
+    sub.textContent = `Đồng bộ lúc ${tsStr} (${YardLiveBridgeAdapter.sourceMode}) · ${tot.blocks || 0} Block · ${(tot.containers || 0).toLocaleString('vi-VN')} cont · ${tot.gateOpen || 0} xe cổng đang mở`;
+  }
+
+  const tab = window._yardBridgeActiveTab || 'overview';
+  if (tab === 'overview') {
+    const areaFilter = window._ybAreaFilter || 'ALL';
+    const onlyActive = Boolean(window._ybOnlyActive);
+    const allBlks = Array.from(YardLiveBridgeAdapter.blockIndex.values());
+    const areas = Array.from(new Set(allBlks.map(b => b.area))).sort();
+    const filtered = allBlks.filter(b => {
+      if (areaFilter !== 'ALL' && b.area !== areaFilter) return false;
+      if (onlyActive && b.gateOpen === 0 && b.jobs15m === 0) return false;
+      return true;
+    }).sort((a, b) => (b.congestionScore - a.congestionScore) || (b.gateOpen - a.gateOpen) || (b.jobs15m - a.jobs15m));
+
+    const lvlPill = (lvl, score) => {
+      const cls = lvl === 'CONGESTED' ? 'cong' : (lvl === 'BUSY' ? 'busy' : (lvl === 'MODERATE' ? 'mod' : 'free'));
+      return `<span class="yb-pill ${cls}">${lvl} (${score})</span>`;
+    };
+
+    body.innerHTML = `
+      <div class="yb-kpi-grid">
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Tổng tồn bãi</div><div class="yb-kpi-val">${(tot.containers || 0).toLocaleString('vi-VN')} cont</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Tổng TEU</div><div class="yb-kpi-val">${(tot.teu || 0).toLocaleString('vi-VN')}</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Xe cổng đang mở</div><div class="yb-kpi-val" style="color:var(--purple);">${tot.gateOpen || 0} xe</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Block nghẽn / Bận</div><div class="yb-kpi-val" style="color:${(tot.congestedBlocks || 0) ? 'var(--red)' : 'var(--amber)'};">${tot.congestedBlocks || 0} / ${tot.busyBlocks || 0}</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Đảo chuyển 60p</div><div class="yb-kpi-val" style="color:var(--amber);">${tot.rehandle60m || 0} lượt</div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <select onchange="window._ybAreaFilter=this.value;renderYardBridgeModalContent();" style="min-height:28px;font-size:11.5px;">
+          <option value="ALL" ${areaFilter === 'ALL' ? 'selected' : ''}>Tất cả Khu (${allBlks.length} Block)</option>
+          ${areas.map(a => `<option value="${a}" ${areaFilter === a ? 'selected' : ''}>Khu ${a}</option>`).join('')}
+        </select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;cursor:pointer;">
+          <input type="checkbox" ${onlyActive ? 'checked' : ''} onchange="window._ybOnlyActive=this.checked;renderYardBridgeModalContent();">
+          Chỉ hiện Block đang có xe cổng / thiết bị chạy
+        </label>
+        <span style="margin-left:auto;font-size:11px;color:var(--muted);">Hiển thị ${filtered.length} Block · Xếp theo độ nghẽn giảm dần</span>
+      </div>
+      <div class="table-wrap" style="max-height:50vh;">
+        <table>
+          <thead>
+            <tr><th>Block</th><th>Khu</th><th>Mức nghẽn</th><th>Tồn / Đầy</th><th>Trống (20'/40')</th><th>Xe cổng mở</th><th>Job 15p / 60p</th><th>Đảo 60p</th><th>Thiết bị đang chạy</th></tr>
+          </thead>
+          <tbody>
+            ${filtered.map(b => `
+              <tr>
+                <td><b>${b.blockId}</b></td>
+                <td>${b.area}</td>
+                <td>${lvlPill(b.level, b.congestionScore)}</td>
+                <td><b>${b.totalSlots}</b> cont (${b.fillPct}%)</td>
+                <td>${b.free20} / ${b.free40}</td>
+                <td>${b.gateOpen ? `<b style="color:var(--purple);">${b.gateOpen} xe</b>` : '0'}</td>
+                <td><b>${b.jobs15m}</b> / ${b.jobs60m}</td>
+                <td>${b.rehandle60m ? `<b style="color:var(--amber);">${b.rehandle60m}</b>` : '0'}</td>
+                <td style="font-size:10.5px;">${b.activeEquips.join(', ') || '—'}</td>
+              </tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">Không có Block phù hợp bộ lọc.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (tab === 'export') {
+    const cfg = getLiveVesselCfg();
+    const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
+    const poolMap = new Map(pool.map(x => [x.cntr, x]));
+    const readyB = pool.filter(x => x.jobStatus === 'B' && !state.calledContainers.has(x.cntr) && !x.isOffDock);
+    const effBerth = (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || 'CT2';
+    const wOrder = document.getElementById('weightStrategy')?.value || 'HEAVY_FIRST';
+    const plan = YardLiveBridgeAdapter.buildExportCallPlan({
+      berth: effBerth,
+      containerIds: readyB.map(x => x.cntr),
+      weightOrder: wOrder,
+      maxPerBlockWave: 3,
+      poolMap
+    });
+    const q = plan.orderedQueue || [];
+    const wave1 = q.filter(x => x.wave === 1).slice(0, 12);
+    const wave1Payload = encodeURIComponent(JSON.stringify(
+      wave1.map(x => ({ cntr: x.id, pos: x.plannedPos || '', yard: 'TV' }))
+    ));
+    const zeroCnt = q.filter(x => x.buriedBy === 0).length;
+    const buried1Cnt = q.filter(x => x.buriedBy === 1).length;
+    const deepCnt = q.filter(x => x.buriedBy >= 2).length;
+    const gateConfCnt = q.filter(x => x.bayGateConflict > 0).length;
+
+    body.innerHTML = `
+      <div class="yb-kpi-grid">
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">Khớp tồn bãi TV (Job B)</div><div class="yb-kpi-val">${q.length} cont</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">⚡ 0 đảo chuyển (Lấy ngay)</div><div class="yb-kpi-val" style="color:var(--green);">${zeroCnt} cont</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">⚠️ Đè 1 cont</div><div class="yb-kpi-val" style="color:var(--amber);">${buried1Cnt} cont</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">🔴 Đè sâu ≥2 cont</div><div class="yb-kpi-val" style="color:var(--red);">${deepCnt} cont</div></div>
+        <div class="yb-kpi-card"><div class="yb-kpi-lbl">🚧 Trùng Bay xe cổng</div><div class="yb-kpi-val" style="color:var(--purple);">${gateConfCnt} cont</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${(plan.byBlockSummary || []).slice(0, 10).map(bs => {
+            const cls = bs.level === 'CONGESTED' ? 'cong' : (bs.level === 'BUSY' ? 'busy' : 'free');
+            return `<span class="yb-pill ${cls}">Blk ${bs.blockId}: ${bs.zeroRehandle}/${bs.total} (0đảo) · ${bs.distM}m</span>`;
+          }).join('')}
+        </div>
+        ${wave1.length ? `<button type="button" class="sm success" onclick="callBatchHatchContainers(0, 'WAVE_1', '${wave1Payload}');renderYardBridgeModalContent();">📞 Gọi nhanh Sóng 1 (${wave1.length} cont 0 đảo)</button>` : ''}
+      </div>
+      <div class="table-wrap" style="max-height:48vh;">
+        <table>
+          <thead>
+            <tr><th>Sóng / #</th><th>Số Container</th><th>Vị trí bãi thực</th><th>Độ đè / Tình trạng</th><th>TL / POD</th><th>Vị trí tàu</th><th>Thao tác</th></tr>
+          </thead>
+          <tbody>
+            ${q.slice(0, 150).map(it => {
+              const pItem = poolMap.get(it.id) || {};
+              const autoCr = typeof resolveAutoCraneForCallableItem === 'function' ? resolveAutoCraneForCallableItem(pItem) : 'Máng tàu';
+              const isCalled = state.calledContainers.has(it.id);
+              return `<tr>
+                <td><span class="badge">W${it.wave}</span> #${it.callRank}</td>
+                <td><b>${it.id}</b> <span class="badge">${it.size || pItem.size || ''}</span></td>
+                <td><b>${it.pos}</b> <span style="font-size:10px;color:var(--muted);">(${it.distM}m)</span></td>
+                <td>${renderYardRehandleBadge(pItem)}</td>
+                <td><b>${(it.weight || 0).toFixed(1)}T</b> · ${it.pod || '—'}</td>
+                <td><b>${it.plannedPos || 'Tự chọn'}</b> <span class="badge">${autoCr}</span></td>
+                <td>${isCalled
+                  ? '<span class="badge green">✓ Đã gọi</span>'
+                  : `<button type="button" class="sm primary" onclick="markContainerCalled('${it.id}','${autoCr}','${it.plannedPos || ''}');renderYardBridgeModalContent();">📞 Gọi</button>`}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="7" style="color:var(--muted);">Chưa có container Job B nào khớp tồn bãi Tân Vũ.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  // Tab 3: Chọn chỗ Nhập tàu (suggestImportSlots theo quy hoạch Tân Vũ)
+  const impQ = window._ybImportQuery || {
+    berth: (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || 'CT2',
+    count: 60, size: '40', cargo: 'GP', opr: '', avoidBusyBlocks: true
+  };
+  const plan = YardLiveBridgeAdapter.suggestImportSlots(impQ);
+  body.innerHTML = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);margin-bottom:10px;">
+      <select id="ybImpBerth" style="min-height:28px;font-size:11.5px;">
+        ${['CT1','CT2','CT3','CT4','CT5'].map(ct => `<option value="${ct}" ${impQ.berth === ct ? 'selected' : ''}>Cầu ${ct}</option>`).join('')}
+      </select>
+      <input id="ybImpCount" type="number" min="1" max="1200" value="${impQ.count}" style="width:78px;min-height:28px;font-size:11.5px;" title="Số lượng cont nhập">
+      <select id="ybImpSize" style="min-height:28px;font-size:11.5px;">
+        <option value="40" ${impQ.size === '40' ? 'selected' : ''}>Cỡ 40'</option>
+        <option value="20" ${impQ.size === '20' ? 'selected' : ''}>Cỡ 20'</option>
+      </select>
+      <select id="ybImpCargo" style="min-height:28px;font-size:11.5px;">
+        <option value="GP" ${impQ.cargo === 'GP' ? 'selected' : ''}>📦 GP (Hàng khô)</option>
+        <option value="RF" ${impQ.cargo === 'RF' ? 'selected' : ''}>❄️ RF (Lạnh → CF/DF)</option>
+        <option value="DG" ${impQ.cargo === 'DG' ? 'selected' : ''}>☣️ DG (Nguy hiểm → BG/CD/CE/CG)</option>
+        <option value="DR" ${impQ.cargo === 'DR' ? 'selected' : ''}>❄️☣️ DR (Lạnh nguy hiểm)</option>
+        <option value="FR" ${impQ.cargo === 'FR' ? 'selected' : ''}>🧱 FR/OT/OH (Quá khổ → DG/DH)</option>
+        <option value="MT" ${impQ.cargo === 'MT' ? 'selected' : ''}>⬜ MT (Rỗng)</option>
+        <option value="DOM" ${impQ.cargo === 'DOM' ? 'selected' : ''}>🇻🇳 Hàng nội (→ CC)</option>
+      </select>
+      <input id="ybImpOpr" type="text" placeholder="Hãng tàu (VD: MSK)" value="${impQ.opr || ''}" style="width:120px;min-height:28px;font-size:11.5px;">
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;">
+        <input id="ybImpAvoid" type="checkbox" ${impQ.avoidBusyBlocks ? 'checked' : ''}> Né Block nghẽn
+      </label>
+      <button type="button" class="sm primary" onclick="runYardImportSuggestFromUI()">🧭 Tính phương án bãi</button>
+    </div>
+
+    <div class="yb-split-card">
+      <div style="font-size:11.5px;font-weight:900;color:var(--navy);margin-bottom:5px;">
+        📋 Phương án chia nhánh cho ${plan.query.count} cont ${plan.query.size}' (${plan.query.cargo}) cập ${plan.query.berth}:
+        ${plan.unallocated > 0 ? `<span class="badge red">Còn thiếu ${plan.unallocated} chỗ</span>` : '<span class="badge green">✓ Đủ chỗ</span>'}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${(plan.multiBlockSplitPlan || []).map(sp => `
+          <span class="yb-pill free" style="padding:3px 8px;font-size:11px;">
+            <b>Block ${sp.blockId}</b>: +${sp.allocatedCount} cont (Bay ${sp.bays.join(', ') || 'trống'} · ${sp.distM}m · ${sp.level})
+          </span>`).join('') || '<span style="color:var(--amber);font-size:11.5px;">Không tìm thấy Block phù hợp theo quy hoạch hiện tại.</span>'}
+      </div>
+    </div>
+
+    <div class="table-wrap" style="max-height:42vh;">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Block đề xuất</th><th>Điểm</th><th>Chỗ trống (${plan.query.size}')</th><th>Độ đầy / Nghẽn</th><th>Khoảng cách</th><th>Danh sách Bay thoáng (ít cont, 0 xe cổng)</th></tr>
+        </thead>
+        <tbody>
+          ${(plan.recommendations || []).map((r, idx) => {
+            const cls = r.level === 'CONGESTED' ? 'cong' : (r.level === 'BUSY' ? 'busy' : (r.level === 'MODERATE' ? 'mod' : 'free'));
+            return `<tr>
+              <td><b>#${idx + 1}</b></td>
+              <td><b>${r.blockId}</b> <span style="font-size:10px;color:var(--muted);">(Khu ${r.area})</span></td>
+              <td><b style="color:var(--cyan);">${r.score}</b></td>
+              <td><b>${r.freeSlots}</b> chỗ</td>
+              <td>${r.fillPct}% · <span class="yb-pill ${cls}">${r.level} (${r.congestionScore})</span></td>
+              <td>~${r.distM}m</td>
+              <td style="font-size:11px;">${(r.suggestedBays || []).map(x => `<span class="badge">Bay ${x.bay} (còn ${x.estFree})</span>`).join(' ') || '—'}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="7" style="color:var(--muted);">Chưa có gợi ý Block.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function runYardImportSuggestFromUI() {
+  window._ybImportQuery = {
+    berth: document.getElementById('ybImpBerth')?.value || 'CT2',
+    count: parseInt(document.getElementById('ybImpCount')?.value, 10) || 40,
+    size: document.getElementById('ybImpSize')?.value || '40',
+    cargo: document.getElementById('ybImpCargo')?.value || 'GP',
+    opr: String(document.getElementById('ybImpOpr')?.value || '').trim().toUpperCase(),
+    avoidBusyBlocks: Boolean(document.getElementById('ybImpAvoid')?.checked)
+  };
+  renderYardBridgeModalContent();
+}
+
+
 const PRESET_CRANES = ['QC10','QC09','QC08','QC07','QC12','QC11','TK07','TK10','QC06','QC05','TK06','TK05','TK12','TK11'];
 // Các vùng/khu thuộc nội bộ Cảng Tân Vũ (KHÔNG phải bãi ngoài): TV, VNTVP, TV1-TV5, CFS, KHM, DR
 function isInternalTvZone(code) {
@@ -5589,6 +6657,9 @@ const state = {
   reservedExport: [],
   yardPositionOverrides: [],
   yardOverridesUpdatedAt: '',
+  yardBridgeUpdatedAt: '',
+  callableZeroRehandleOnly: false,
+  callableSortMode: 'REHANDLE_ASC',
   liveJobs: [],
   stowageInstructions: {},
   preStowagePlan: [],
@@ -6219,7 +7290,7 @@ const PerfCache = {
       st.finalUpdatedAt || '', (st.finalLoading || []).length,
       st.reservedUpdatedAt || '', (st.reservedExport || []).length,
       (st.preStowagePlan || []).length, (st.sbpImport || []).length,
-      st.yardOverridesUpdatedAt || '', (st.yardPositionOverrides || []).length,
+      st.yardOverridesUpdatedAt || '', (st.yardPositionOverrides || []).length, st.yardBridgeUpdatedAt || '',
       Object.keys(st.stowageInstructions || {}).length,
       st.calledContainers ? st.calledContainers.size : 0,
       att.heel || 'EVEN', att.trim || 'EVEN',
@@ -7601,6 +8672,59 @@ const UnifiedPoolBuilder = {
         cur.transferPort = 'TV';
       }
     });
+
+
+    // 5B. Đối soát vị trí bãi realtime, độ đè (buriedBy), tải Block & Sóng Wave Round-Robin từ YardLiveBridgeAdapter
+    if (typeof YardLiveBridgeAdapter !== 'undefined' && YardLiveBridgeAdapter.ready) {
+      const effBerth = (typeof getEffectiveBerth === 'function') ? getEffectiveBerth(st) : 'CT2';
+      const allIds = Array.from(map.keys());
+      const yIdx = YardLiveBridgeAdapter.lookupBatch(allIds, effBerth);
+      const readyIds = allIds.filter(id => map.get(id)?.jobStatus === 'B');
+      YardLiveBridgeAdapter.buildExportCallPlan({
+        berth: effBerth || 'CT2',
+        containerIds: readyIds,
+        weightOrder: document.getElementById('weightStrategy')?.value || 'HEAVY_FIRST',
+        maxPerBlockWave: 3,
+        poolMap: map
+      });
+
+      for (const [key, cur] of map.entries()) {
+        const yInfo = yIdx.get(key);
+        const waveInfo = YardLiveBridgeAdapter.waveRankMap.get(key);
+        if (yInfo && yInfo.onYard && yInfo.pos && yInfo.pos !== '---') {
+          if (cur.yardPos && cur.yardPos !== '---' && cur.yardPos !== yInfo.pos) {
+            cur.oldYardPos = cur.yardPos;
+            cur.yardPosUpdated = true;
+          }
+          cur.yardPos = yInfo.pos;
+          cur.yardBlock = yInfo.blk || cur.yardBlock;
+          cur.yardBay = yInfo.bay || 0;
+          cur.yardRow = yInfo.row || 0;
+          cur.yardTier = yInfo.tier || 0;
+          cur.buriedBy = Number(yInfo.buriedBy ?? 0);
+          cur.blockingCntrs = Array.isArray(yInfo.blockingCntrs) ? yInfo.blockingCntrs : [];
+          cur.blockCongestion = Number(yInfo.congestionScore ?? 0);
+          cur.blockLevel = yInfo.blockLevel || 'FREE';
+          cur.bayGateConflict = Number(yInfo.bayGateConflict ?? 0);
+          cur.blockActiveEquips = yInfo.activeEquips || [];
+          cur.blockRehandle60m = Number(yInfo.rehandle60m ?? 0);
+          cur.yardLiveMatched = true;
+          cur.isOffDock = false;
+          cur.transferPort = 'TV';
+          if (yInfo.customsCleared === false) cur.customs = false;
+        } else {
+          cur.buriedBy = null;
+          cur.blockingCntrs = [];
+          cur.blockCongestion = 0;
+          cur.blockLevel = cur.isOffDock ? 'OFF_DOCK' : 'UNKNOWN';
+          cur.bayGateConflict = 0;
+          cur.yardLiveMatched = false;
+        }
+        cur.yardWaveNo = waveInfo ? waveInfo.waveNo : 99;
+        cur.yardCallRank = waveInfo ? waveInfo.callRank : 9999;
+        cur.yardWarnings = waveInfo ? waveInfo.warnings : [];
+      }
+    }
 
     const list = Array.from(map.values());
     list.forEach(item => {
@@ -9581,6 +10705,48 @@ const DispatchEngine = {
         reasons.push(`⬆️ QC rà Boong tầng ${qcInfo.deckLevel}`);
       }
 
+
+      // === ƯU TIÊN TRUY XUẤT BÃI ÍT ĐẢO CHUYỂN NHẤT TRƯỚC & NÉ BLOCK/BAY NGHẼN XE CỔNG ===
+      if (!c.isOffDock && c.yardLiveMatched) {
+        const buried = Number(c.buriedBy ?? 0);
+        if (buried === 0) {
+          score += 68;
+          reasons.push('⚡ Tầng trên cùng (0 đảo chuyển)');
+        } else if (buried === 1) {
+          score += 18;
+          reasons.push(`⚠️ Đè 1 (${(c.blockingCntrs || [])[0] || 'cont'})`);
+        } else if (buried === 2) {
+          score -= 48;
+          reasons.push(`🔶 Đè 2 cont (${(c.blockingCntrs || []).join(', ')})`);
+        } else {
+          score -= (75 + buried * 22);
+          reasons.push(`🔴 Đè sâu ${buried} cont (${(c.blockingCntrs || []).slice(0, 3).join(', ')})`);
+        }
+
+        if (c.bayGateConflict > 0) {
+          score -= Math.min(45, c.bayGateConflict * 24);
+          reasons.push(`🚧 Trùng Bay ${c.bayGateConflict} xe cổng`);
+        }
+
+        if (c.blockLevel === 'FREE') {
+          score += 18;
+        } else if (c.blockLevel === 'BUSY') {
+          score -= 22;
+          reasons.push(`🟠 Block ${c.yardBlock} bận (${c.blockCongestion}đ)`);
+        } else if (c.blockLevel === 'CONGESTED') {
+          score -= 52;
+          reasons.push(`🔥 Block ${c.yardBlock} nghẽn (${c.blockCongestion}đ)`);
+        }
+
+        if (c.yardWaveNo && c.yardWaveNo <= 3) {
+          score += (4 - c.yardWaveNo) * 6;
+        }
+        if (c.customs === false) {
+          score -= 140;
+          reasons.push('🛑 HQ Hold');
+        }
+      }
+
       return { ...c, holdNo, bottomOk, score, reasons, qcOnlyInfo: qcInfo };
     }).sort((a, b) => b.score - a.score);
 
@@ -9713,7 +10879,7 @@ const DispatchEngine = {
             tolTag: weightDiff <= 3.0 ? '±3T' : '3–5T',
             isFreeSlot: !cand.plannedPos
           };
-        }).sort((a, b) => (a.isFreeSlot !== b.isFreeSlot ? (a.isFreeSlot ? -1 : 1) : a.weightDiff - b.weightDiff)).slice(0, 3);
+        }).sort((a, b) => (a.isFreeSlot !== b.isFreeSlot ? (a.isFreeSlot ? -1 : 1) : ((a.buriedBy ?? 9) - (b.buriedBy ?? 9)) || ((a.blockCongestion ?? 50) - (b.blockCongestion ?? 50)) || (a.weightDiff - b.weightDiff))).slice(0, 3);
         return { missing: m, substitutes };
       });
       return { hold: h.hold, label: h.label, bays: h.bays, count: items.length, items };
@@ -14933,7 +16099,7 @@ function openCraneDispatchDetailPopup(craneId) {
               <td data-sort-val="${item.pod || ''}"><span class="badge green">${item.pod}</span></td>
               <td data-sort-val="${(item.weight || 0).toFixed(2)}"><b>${(item.weight || 0).toFixed(1)}T</b></td>
               <td data-sort-val="${item.plannedPos || '999999'}">${item.plannedPos ? `<button type="button" class="detail-jump-link" onclick="closeModal('exceptionModal');openBayPopup('${String(item.plannedPos).slice(0,2)}')">${item.plannedPos}</button> (H${item.holdNo || '?'})` : 'Tự chọn'}</td>
-              <td data-sort-val="${item.isOffDock ? '1-' + (item.transferPort || '') : '0-' + (item.yardPos || item.yardBlock || '')}">${item.isOffDock ? `<span class="badge amber">🚛 ${item.transferPort}</span>` : `<span class="badge green">TV</span> <b>${item.yardPos || item.yardBlock || '---'}</b>`}</td>
+              <td data-sort-val="${item.isOffDock ? '1-' + (item.transferPort || '') : '0-' + (item.buriedBy ?? 9) + '-' + (item.yardPos || item.yardBlock || '')}">${item.isOffDock ? `<span class="badge amber">🚛 ${item.transferPort}</span>` : `<span class="badge green">TV</span> <b>${item.yardPos || item.yardBlock || '---'}</b>${renderYardRehandleBadge(item)}`}</td>
               <td style="font-size:10.5px;color:var(--muted);">${(item.reasons || []).slice(0, 2).join(' · ') || 'Chuẩn ASC'}</td>
               <td><button type="button" class="primary sm" style="min-height:22px;padding:1px 7px;" onclick="markContainerCalled('${item.cntr}','${safeId}','${item.plannedPos || ''}');openCraneDispatchDetailPopup('${safeId}')">${state.calledContainers.has(item.cntr) ? '✓ Đã gọi' : 'Gọi xe'}</button></td>
             </tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">Hết container sẵn sàng B.</td></tr>'}
@@ -14985,7 +16151,7 @@ function renderDispatchRecommendations() {
                         <span>${item.cntr}</span>
                         <span class="badge">${item.size}</span>
                         <span class="badge green">${item.pod}</span>
-                        ${item.qcOnlyInfo?.qcOnly ? `<span class="badge purple" style="font-size:9px;padding:0 4px;">QC rà</span>` : ''}
+                        ${item.qcOnlyInfo?.qcOnly ? `<span class="badge purple" style="font-size:9px;padding:0 4px;">QC rà</span>` : ''}${renderYardRehandleBadge(item)}
                       </div>
                       <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
                         Tàu <b>${item.plannedPos || 'Tự chọn'}</b> · <b>${item.weight.toFixed(1)}T</b> · <b>${srcShort}</b>
@@ -15043,7 +16209,7 @@ function renderDispatchRecommendations() {
                       ${item.reassignedPos ? `<span class="badge purple">🔁 từ ${item.reassignedFromPos}</span>` : (item.inAsc && item.plannedPos ? `<span class="badge">📋 ASC</span>` : '')}
                       ${item.inst ? `<span class="badge amber">${item.inst}</span>` : ''}
                       ${item.qcOnlyInfo?.qcOnly ? `<span class="badge purple">🏗️ QC rà</span>` : ''}
-                      ${!item.bottomOk ? `<span class="badge red">Chờ tầng dưới</span>` : ''}
+                      ${!item.bottomOk ? `<span class="badge red">Chờ tầng dưới</span>` : ''}${renderYardRehandleBadge(item)}
                     </div>
                     <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">
                       Tàu: <b>${item.plannedPos || 'Tự chọn'}</b> (H${item.holdNo || '?'}) · <b>${item.weight.toFixed(1)}T</b> ·
@@ -15600,7 +16766,7 @@ function renderRollingChaseByHold() {
                         <button type="button" class="chase-sub-btn ${isCalled ? 'is-called' : ''}"
                           onclick="callChaseSubstituteContainer('${safeSub}', ${g.hold}, '${safePos}', '${safeMiss}')"
                           title="${isCalled ? 'Bấm để hủy lệnh gọi cont này' : 'Bấm để phát lệnh gọi ngay cont thay thế này xuống lái xe'}">
-                          ${isCalled ? '✓ Đã gọi' : '📞'} ${s.cntr} (${s.weight.toFixed(1)}T, Δ${s.weightDiff.toFixed(1)}T · ${s.isOffDock ? s.transferPort : 'TV'}${s.plannedPos ? ' · Đảo ' + s.plannedPos : ''})
+                          ${isCalled ? '✓ Đã gọi' : '📞'} ${s.cntr} (${s.weight.toFixed(1)}T, Δ${s.weightDiff.toFixed(1)}T · ${s.isOffDock ? s.transferPort : (s.yardPos || 'TV')}${!s.isOffDock && s.yardLiveMatched ? (s.buriedBy === 0 ? ' · ⚡0đảo' : ' · Đè ' + s.buriedBy) : ''}${s.plannedPos ? ' · Slot ' + s.plannedPos : ''})
                         </button>`;
                     }).join('') || '<span style="color:var(--muted)">Chờ mở B hoặc chưa có cont thay phù hợp</span>'}
                   </div>
@@ -16493,6 +17659,7 @@ async function syncAllCloudData(opts = {}) {
       document.getElementById('kpiTideLive').textContent = `Đỉnh ${tide.high_val}m (${tide.high_time}) · Ròng ${tide.low_val}m (${tide.low_time})`;
     }
     await CloudRepo.loadSessionFromCloud(sel.value, opts);
+    YardLiveBridgeAdapter.refresh(false).then(() => { if (YardLiveBridgeAdapter.ready) renderAll(); }).catch(() => {});
     AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false }).catch(() => {});
   } catch (e) {
     CloudRepo.setStatus('⚠ Lỗi đồng bộ', true);
@@ -17129,6 +18296,8 @@ function toggleCallableQuickChip(kind, val) {
   } else if (kind === 'CALL') {
     const el = document.getElementById('filterCallableCallState');
     if (el) el.value = (el.value === val) ? 'ALL' : val;
+  } else if (kind === 'ZERO_REH') {
+    state.callableZeroRehandleOnly = !state.callableZeroRehandleOnly;
   }
   renderCallableFilteredTable();
 }
@@ -17146,9 +18315,13 @@ function renderCallableQuickChips(baseList) {
   const cntUncalled = baseList.filter(c => c.jobStatus === 'B' && !state.calledContainers.has(c.cntr)).length;
   const cntType = (t) => baseList.filter(c => classifyCargoTypes(c).includes(t)).length;
 
+  const cntZeroReh = baseList.filter(c => !c.isOffDock && c.yardLiveMatched && c.buriedBy === 0 && c.jobStatus === 'B' && !state.calledContainers.has(c.cntr)).length;
   const chips = [
     { kind: 'CALL', val: 'UNCALLED', label: `⏳ Chưa gọi (${cntUncalled})`, act: cVal === 'UNCALLED' }
   ];
+  if (cntZeroReh > 0 || state.callableZeroRehandleOnly) {
+    chips.push({ kind: 'ZERO_REH', val: '1', label: `⚡ 0 đảo chuyển (${cntZeroReh})`, act: Boolean(state.callableZeroRehandleOnly) });
+  }
   if (cnt20 > 0) chips.push({ kind: 'SIZE', val: '20', label: `20' (${cnt20})`, act: sVal === '20' });
   if (cnt40 > 0) chips.push({ kind: 'SIZE', val: '40', label: `40' (${cnt40})`, act: sVal === '40' });
 
@@ -17199,8 +18372,9 @@ function resetCallableFilters() {
   if (document.getElementById('filterCallableBlock')) document.getElementById('filterCallableBlock').value = 'ALL';
   if (document.getElementById('filterCallableCallState')) document.getElementById('filterCallableCallState').value = 'UNCALLED';
   if (document.getElementById('filterCallableSearch')) document.getElementById('filterCallableSearch').value = '';
-  if (document.getElementById('sortCallableTable')) document.getElementById('sortCallableTable').value = 'YARD_ASC';
-  state.callableSortMode = 'YARD_ASC';
+  if (document.getElementById('sortCallableTable')) document.getElementById('sortCallableTable').value = 'REHANDLE_ASC';
+  state.callableSortMode = 'REHANDLE_ASC';
+  state.callableZeroRehandleOnly = false;
   state.callableSelectedCntrs.clear();
   renderCallableFilteredTable();
 }
@@ -17397,6 +18571,7 @@ function renderCallableFilteredTable(poolArg) {
     if (band && !band.match(Number(c.weight) || 0)) return false;
     if (yVal === 'TV' && c.isOffDock) return false;
     if (yVal === 'OFF_DOCK' && !c.isOffDock) return false;
+    if (state.callableZeroRehandleOnly && (c.isOffDock || !c.yardLiveMatched || c.buriedBy !== 0)) return false;
     if (tVal !== 'ALL' && !classifyCargoTypes(c).includes(tVal)) return false;
     if (sVal !== 'ALL' && getCallableSizeGroup(c) !== sVal) return false;
     if (blkVal !== 'ALL' && getCallableBlockKey(c) !== blkVal) return false;
@@ -17430,6 +18605,13 @@ function renderCallableFilteredTable(poolArg) {
     cargoTypes: classifyCargoTypes(c)
   })).sort((a, b) => {
     switch (sortMode) {
+      case 'REHANDLE_ASC':
+        return ((a.isOffDock ? 1 : 0) - (b.isOffDock ? 1 : 0))
+          || ((a.buriedBy ?? 99) - (b.buriedBy ?? 99))
+          || ((a.bayGateConflict ?? 0) - (b.bayGateConflict ?? 0))
+          || ((a.blockCongestion ?? 50) - (b.blockCongestion ?? 50))
+          || ((a.yardCallRank ?? 9999) - (b.yardCallRank ?? 9999))
+          || compareYardPos(a, b);
       case 'YARD_ASC': return compareYardPos(a, b);
       case 'YARD_DESC': return compareYardPos(b, a);
       case 'SHIP_BAY_ASC': return compareShipBay(a, b, cfg.deck_tier_min);
@@ -17499,7 +18681,7 @@ function renderCallableFilteredTable(poolArg) {
             <td>${x.size} ${x.cargoTypes.map(t => `<span class="badge ${t === 'DG' ? 'red' : (t === 'OOG' ? 'purple' : (t === 'GP' ? 'green' : 'amber'))}">${t}</span>`).join('')}</td>
             <td><span class="badge">${x.pod}</span></td>
             <td><b>${(Number(x.weight) || 0).toFixed(2)}</b></td>
-            <td>${x.isOffDock ? `<span class="badge amber">${x.transferPort} (~${x.etaMins}p)</span>` : `<span class="badge green">TV</span> <b>${x.yardPos}</b>${x.yardPosUpdated ? ' 🔄' : ''}`}</td>
+            <td>${x.isOffDock ? `<span class="badge amber">${x.transferPort} (~${x.etaMins}p)</span>` : `<span class="badge green">TV</span> <b>${x.yardPos}</b>${x.yardPosUpdated ? ' 🔄' : ''}${renderYardRehandleBadge(x)}`}</td>
             <td><span class="badge ${x.jobStatus === 'B' ? '' : (x.jobStatus === 'C' ? 'green' : 'amber')}">${x.jobStatus}</span></td>
             <td><b>${x.ascRec.text}</b> <span class="badge" style="margin-left:3px;">${autoCrane}</span></td>
             <td>
@@ -18808,6 +19990,12 @@ const BayDemandSummaryEngine = {
             const bUrgOff = b.isOffDock && b._isUnder ? 1 : 0;
             if (aUrgOff !== bUrgOff) return bUrgOff - aUrgOff;
             if (a.isOffDock !== b.isOffDock) return a.isOffDock ? 1 : -1; // Ưu tiên TV
+            const rehDiff = (a.buriedBy ?? 99) - (b.buriedBy ?? 99);
+            if (rehDiff !== 0) return rehDiff;
+            const gateDiff = (a.bayGateConflict ?? 0) - (b.bayGateConflict ?? 0);
+            if (gateDiff !== 0) return gateDiff;
+            const congDiff = (a.blockCongestion ?? 50) - (b.blockCongestion ?? 50);
+            if (congDiff !== 0) return congDiff;
             return compareYardPos(a, b);
           });
 
@@ -18971,7 +20159,7 @@ function renderBayDemandSummaryModal() {
           <td><b>${(Number(it.weight) || 0).toFixed(1)}T</b></td>
           <td>${it.isOffDock
             ? `<span class="badge amber">🚛 ${it.transferPort} (~${it.etaMins}p)</span>`
-            : `<span class="badge green">TV</span> <b>${it.yardPos || '---'}</b>${it.yardPosUpdated ? ' 🔄' : ''}`}</td>
+            : `<span class="badge green">TV</span> <b>${it.yardPos || '---'}</b>${it.yardPosUpdated ? ' 🔄' : ''}${renderYardRehandleBadge(it)}`}</td>
           <td><b>${it.plannedPos || '---'}</b>${it.reassignedPos ? ` <span class="badge purple" title="${(it.reassignedReason || '').replace(/"/g, '&quot;')}">🔁 mới (từ ${it.reassignedFromPos})</span>` : ''} <span style="font-size:10px;color:var(--muted);">(${it._isDeck ? 'Boong' : 'Hầm'})</span></td>
           <td><span class="badge ${it.jobStatus === 'B' ? 'green' : 'amber'}">${it.jobStatus}</span></td>
           <td>${it.jobStatus === 'B'
@@ -19496,7 +20684,7 @@ function openHoldNeedDetailModal(holdNo) {
           <tr><th>Số Container</th><th>Cỡ</th><th>Cảng (POD)</th><th>Tấn</th><th>Vị trí bãi</th><th>Vị trí tàu</th><th>Gọi xe</th></tr>
         </thead>
         <tbody>
-          ${hd.items.sort((a,b) => (Number(b.weight)||0) - (Number(a.weight)||0)).map(it => {
+          ${hd.items.sort((a,b) => ((a.isOffDock ? 1 : 0) - (b.isOffDock ? 1 : 0)) || ((a.buriedBy ?? 99) - (b.buriedBy ?? 99)) || ((a.blockCongestion ?? 50) - (b.blockCongestion ?? 50)) || ((Number(b.weight)||0) - (Number(a.weight)||0))).map(it => {
             const isCalled = state.calledContainers.has(it.cntr);
             const targetCr = craneId || resolveAutoCraneForCallableItem(it);
             const safeC = it.cntr.replace(/'/g, "\\'");
@@ -19508,7 +20696,7 @@ function openHoldNeedDetailModal(holdNo) {
               <td>${it.size || '—'}</td>
               <td><b>${it.pod || '—'}</b></td>
               <td>${it.weight ? Number(it.weight).toFixed(1) + 'T' : '—'}</td>
-              <td>${locTxt}</td>
+              <td>${locTxt}${renderYardRehandleBadge(it)}</td>
               <td>${it.plannedPos || '—'}</td>
               <td>${isCalled
                 ? '<span class="badge green">✓ Đã gọi</span>'
@@ -24989,6 +26177,21 @@ window.addEventListener('DOMContentLoaded', () => {
       updateAdminPinHeaderBtn();
     }
   }, 10000);
+
+  // Khởi động đồng bộ tình trạng bãi realtime ngay khi mở trang & tự làm mới mỗi 60 giây
+  YardLiveBridgeAdapter.refresh(true).then(() => { if (YardLiveBridgeAdapter.ready) renderAll(); }).catch(() => {});
+  setInterval(() => {
+    if (!document.hidden && AdminPinGuard.isUnlocked()) {
+      YardLiveBridgeAdapter.refresh(true).then(() => {
+        if (YardLiveBridgeAdapter.ready) {
+          renderAll();
+          if (document.getElementById('yardBridgeModal')?.classList.contains('open')) {
+            renderYardBridgeModalContent();
+          }
+        }
+      }).catch(() => {});
+    }
+  }, YARD_BRIDGE_CFG.REFRESH_MS);
 
   // Kiểm tra trạng thái Bot mỗi 15 giây & kiểm tra chu kỳ nhắc khuyến nghị nạp .ASC / .EDI (10 phút/lần)
   botStatusTimer = setInterval(() => {
