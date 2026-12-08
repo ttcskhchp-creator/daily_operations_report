@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.46 (Mốc % Xuất theo Tentative Loading List · Ghép Vị trí bãi Final · Đồng bộ Cầu bến vesselcalldaily · Tự thay cẩu 30p) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.47 (Năng suất Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative · Đồng bộ vesselcalldaily · Tự thay cẩu 30p) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -3658,6 +3658,91 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   animation: none;
 }
 
+/* === VESSEL PRODUCTIVITY OVER TIME & FINAL OVERALL (v2.47) === */
+.vp-box {
+  border: 1.5px solid var(--cyan);
+  border-radius: 10px;
+  padding: 10px 11px;
+  margin-bottom: 11px;
+  background: linear-gradient(135deg, rgba(2,132,199,0.06), rgba(5,150,105,0.04));
+}
+.vp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.vp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 9px;
+}
+@media (max-width: 960px) { .vp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .vp-kpi-grid { grid-template-columns: 1fr; } }
+.vp-kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.vp-kpi.final-card { border-left-color: var(--green); }
+.vp-kpi.net-card { border-left-color: var(--purple); }
+.vp-kpi.pace-card { border-left-color: var(--amber); }
+.vp-kpi small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 850;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.vp-kpi strong {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--navy);
+  margin: 2px 0;
+}
+:root[data-theme="dark"] .vp-kpi strong { color: #f1f5f9; }
+.vp-kpi .vp-sub { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.vp-chart-wrap {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 9px 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.vp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 750;
+  margin-bottom: 5px;
+  color: var(--muted);
+}
+.vp-leg-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.vp-leg-line {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: 3px;
+  margin-right: 4px;
+}
+
 /* === YARD LIVE BRIDGE (v2.44 - TÌNH TRẠNG BÃI & ƯU TIÊN ÍT ĐẢO CHUYỂN) === */
 .yb-pill {
   display: inline-flex;
@@ -4399,7 +4484,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <div class="detail-sub-sec hidden-sub" data-detail-sec="cranes">
       <div class="panel is-collapsed" data-cat="equip" id="panel-crane-hourly">
         <div class="panel-head">
-          <h3>📊 Sản lượng Cẩu theo Khung giờ <button type="button" class="help-q-btn" onclick="openHelpPopup('cranes')" title="Cơ chế tính năng suất Cẩu & Cắt cẩu">?</button></h3>
+          <h3>📊 Năng suất Tàu Xuyên suốt · Năng suất Tổng cả tàu &amp; Sản lượng Cẩu từng giờ <button type="button" class="help-q-btn" onclick="openHelpPopup('cranes')" title="Cơ chế tính năng suất Tàu &amp; Cẩu">?</button></h3>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <select id="craneChartDeviceFilter" onchange="renderCraneHourlyChart()" title="Xem năng suất tất cả thiết bị hoặc riêng từng thiết bị theo từng giờ"><option value="ALL">🏗️ Tất cả thiết bị</option></select>
             <select id="shiftFilter" onchange="renderCraneHourlyChart()">
@@ -4415,6 +4500,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           </div>
         </div>
         <div class="panel-body">
+          <div id="vesselProductivitySection"></div>
+          <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:6px 0 4px;">📊 Chi tiết Sản lượng Từng giờ theo từng Thiết bị (QC / TK)</div>
           <div class="crane-legend" id="craneChartLegend"></div>
           <div class="hourly-bars" id="craneHourlyBars"></div>
           <div class="hour-detail-bar" id="mobileHourDetail"></div>
@@ -11485,6 +11572,451 @@ const CraneRailOrder = {
   }
 };
 
+// ==================== [PHẦN 3.5A] TÍNH NĂNG SUẤT TÀU XUYÊN SUỐT THEO THỜI GIAN LÀM & NĂNG SUẤT TỔNG CUỐI CÙNG CẢ TÀU (v2.47) ====================
+const VesselProductivityEngine = {
+  VESSEL_DOWNTIME_GAP_MIN: 30, // Khoảng ngừng toàn tàu > 30p (đổi ca/thời tiết/chờ lệnh) tách riêng để tính NS thực làm (Net)
+
+  formatDurationHm(hoursVal) {
+    const h = Math.max(0, Number(hoursVal) || 0);
+    const totalMin = Math.round(h * 60);
+    const hh = Math.floor(totalMin / 60);
+    const mm = totalMin % 60;
+    return hh > 0 ? `${hh}g ${String(mm).padStart(2, '0')}p` : `${mm}p`;
+  },
+
+  fmtShortClock(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toLocaleString('vi-VN', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+      hour12: false, timeZone: 'Asia/Ho_Chi_Minh'
+    });
+  },
+
+  // Tính Năng suất Tàu xuyên suốt (lũy kế từ cont C đầu tiên qua từng mốc giờ) & Năng suất Tổng cuối cùng cả tàu
+  // (Tách bạch hoàn toàn với sản lượng từng giờ đơn lẻ và KHÔNG bị cắt bởi bộ lọc Ca 6h/12h!)
+  compute(st = state, progArg = null) {
+    const rawJobs = Array.isArray(st?.liveJobs) ? st.liveJobs : [];
+    const completed = [];
+    for (let i = 0; i < rawJobs.length; i++) {
+      const j = rawJobs[i];
+      if (!j || String(j.status || '').toUpperCase() !== 'C') continue;
+      const dt = DataAdapters.parseDoneAt(j.done_at);
+      if (!dt) continue;
+      completed.push({ ...j, _dt: dt });
+    }
+
+    if (completed.length === 0) {
+      return {
+        hasData: false,
+        totalMoves: 0, impMoves: 0, expMoves: 0,
+        firstMoveMs: 0, lastMoveMs: 0, firstMoveIso: '', lastMoveIso: '',
+        elapsedGrossHr: 0, activeNetHr: 0, vesselDowntimeMin: 0,
+        finalGrossMph: 0, finalNetMph: 0, berthMph: null, berthElapsedHr: null,
+        craneIntensity: 0, avgCraneGrossMph: 0, totalCranesWorked: 0,
+        last60mMph: 0, latestHourMph: 0, peakHourMph: 0, peakHourLabel: '',
+        isFinalized: false, statusLabel: 'Chưa có cont hoàn tất C',
+        timeline: []
+      };
+    }
+
+    completed.sort((a, b) => a._dt.ts - b._dt.ts);
+    const firstMs = completed[0]._dt.ts;
+    const lastMs = completed[completed.length - 1]._dt.ts;
+    const totalMoves = completed.length;
+    const impMoves = completed.filter(j => j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '')).length;
+    const expMoves = totalMoves - impMoves;
+
+    const prog = progArg || (typeof computeActualBotProgress === 'function' ? computeActualBotProgress(st) : null);
+    const lv = st?._matchedLiveVessel || (typeof TanVuLiveFeed !== 'undefined' ? TanVuLiveFeed.matchCurrentVessel(st) : null);
+    const isDeparted = Boolean(st?.vesselDepartedManual || (window._latestEtdEval && window._latestEtdEval.isDeparted));
+    const isCompleted100 = Boolean(prog && prog.hasData && prog.grandRem <= 0 && prog.grandTotal > 0);
+    const isFinalized = isCompleted100 || isDeparted;
+
+    // 1. Tính tổng thời gian nghỉ toàn tàu (>30p không có bất kỳ cẩu nào phát sinh move) & tổng giờ làm máy cẩu
+    let vesselDowntimeMs = 0;
+    const downtimeIntervals = [];
+    for (let i = 1; i < completed.length; i++) {
+      const gapMs = completed[i]._dt.ts - completed[i - 1]._dt.ts;
+      if (gapMs > this.VESSEL_DOWNTIME_GAP_MIN * 60000) {
+        vesselDowntimeMs += gapMs;
+        downtimeIntervals.push([completed[i - 1]._dt.ts, completed[i]._dt.ts]);
+      }
+    }
+
+    // Mốc thời gian làm tàu (từ cont C đầu tiên -> cont C cuối cùng; nếu mới làm < 9p kẹp tối thiểu 0.15h tránh vọt ảo)
+    const rawSpanHr = (lastMs - firstMs) / 3600000;
+    const elapsedGrossHr = Math.max(0.15, rawSpanHr);
+    const activeNetHr = Math.max(0.15, (Math.max(0, (lastMs - firstMs) - vesselDowntimeMs)) / 3600000);
+    const finalGrossMph = +(totalMoves / elapsedGrossHr).toFixed(1);
+    const finalNetMph = +(totalMoves / activeNetHr).toFixed(1);
+
+    // 2. Năng suất cầu bến từ giờ cập ETB (nếu có ETB hợp lệ trước cont cuối trong phạm vi <= 120h)
+    let berthMph = null;
+    let berthElapsedHr = null;
+    if (lv && lv.etbIso) {
+      const etbMs = Date.parse(lv.etbIso);
+      if (!isNaN(etbMs) && etbMs < lastMs && (lastMs - etbMs) <= 120 * 3600000) {
+        berthElapsedHr = +Math.max(0.25, (lastMs - etbMs) / 3600000).toFixed(2);
+        berthMph = +(totalMoves / berthElapsedHr).toFixed(1);
+      }
+    }
+
+    // 3. Cường độ cẩu (Crane Intensity) & NS bình quân 1 cẩu toàn chuyến
+    const craneSpanMap = new Map();
+    completed.forEach(j => {
+      const cid = String(j.crane || 'KHÁC').trim().toUpperCase();
+      if (!craneSpanMap.has(cid)) craneSpanMap.set(cid, { first: j._dt.ts, last: j._dt.ts, moves: 0, downtimeMs: 0, prevTs: 0 });
+      const rec = craneSpanMap.get(cid);
+      if (rec.prevTs > 0 && (j._dt.ts - rec.prevTs) > 30 * 60000) {
+        rec.downtimeMs += (j._dt.ts - rec.prevTs);
+      }
+      rec.prevTs = j._dt.ts;
+      rec.last = j._dt.ts;
+      rec.moves++;
+    });
+    let totalCraneActiveHr = 0;
+    for (const rec of craneSpanMap.values()) {
+      const cNetHr = Math.max(0.15, ((rec.last - rec.first) - rec.downtimeMs) / 3600000);
+      totalCraneActiveHr += cNetHr;
+    }
+    const craneIntensity = elapsedGrossHr > 0 ? +(totalCraneActiveHr / elapsedGrossHr).toFixed(2) : 0;
+    const avgCraneGrossMph = totalCraneActiveHr > 0 ? +(totalMoves / totalCraneActiveHr).toFixed(1) : 0;
+
+    // 4. Tốc độ 60 phút gần nhất tính đến mốc cont cuối cùng
+    const nowMs = Date.now();
+    const ref60End = (!isFinalized && (nowMs - lastMs) <= 20 * 60000) ? nowMs : lastMs;
+    const last60mMph = completed.filter(j => j._dt.ts >= (ref60End - 3600000) && j._dt.ts <= ref60End).length;
+
+    // 5. Dựng đường NĂNG SUẤT TÀU XUYÊN SUỐT theo từng khung giờ liên tiếp (từ giờ mở máng -> giờ mới nhất)
+    const pad = n => String(n).padStart(2, '0');
+    const minDt = completed[0]._dt;
+    const maxDt = completed[completed.length - 1]._dt;
+    const startFloor = new Date(minDt.year, minDt.month - 1, minDt.day, minDt.hour, 0, 0).getTime();
+    const endFloor = new Date(maxDt.year, maxDt.month - 1, maxDt.day, maxDt.hour, 0, 0).getTime();
+    const spanSlots = Math.max(0, Math.round((endFloor - startFloor) / 3600000));
+
+    const bucketMap = new Map();
+    completed.forEach(j => {
+      const bk = j._dt.bucketKey;
+      if (!bucketMap.has(bk)) {
+        bucketMap.set(bk, { moves: 0, imp: 0, exp: 0, cranes: new Set(), lastTsInBucket: 0 });
+      }
+      const b = bucketMap.get(bk);
+      b.moves++;
+      if (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '')) b.imp++; else b.exp++;
+      if (j.crane) b.cranes.add(String(j.crane).trim().toUpperCase());
+      if (j._dt.ts > b.lastTsInBucket) b.lastTsInBucket = j._dt.ts;
+    });
+
+    const slotList = [];
+    if (spanSlots <= 72) {
+      for (let i = 0; i <= spanSlots; i++) {
+        const d = new Date(startFloor + i * 3600000);
+        slotList.push({
+          key: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}`,
+          shortDate: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`,
+          hour: d.getHours(),
+          hourLabel: `${pad(d.getHours())}h`,
+          windowLabel: `${pad(d.getHours())}h–${pad((d.getHours() + 1) % 24)}h`,
+          startTs: d.getTime(),
+          endTs: d.getTime() + 3600000
+        });
+      }
+    } else {
+      Array.from(bucketMap.keys()).sort().forEach(k => {
+        const [ymd, hh] = k.split(' ');
+        const [yy, mo, dd] = ymd.split('-').map(Number);
+        const hNum = parseInt(hh, 10) || 0;
+        const stTs = new Date(yy, mo - 1, dd, hNum, 0, 0).getTime();
+        slotList.push({
+          key: k,
+          shortDate: `${pad(dd)}/${pad(mo)}`,
+          hour: hNum,
+          hourLabel: `${pad(hNum)}h`,
+          windowLabel: `${pad(hNum)}h–${pad((hNum + 1) % 24)}h`,
+          startTs: stTs,
+          endTs: stTs + 3600000
+        });
+      });
+    }
+
+    const downtimeUpTo = (tsMark) => {
+      let sum = 0;
+      for (let i = 0; i < downtimeIntervals.length; i++) {
+        const [a, b] = downtimeIntervals[i];
+        if (tsMark <= a) break;
+        sum += Math.max(0, Math.min(tsMark, b) - a);
+      }
+      return sum;
+    };
+
+    const timeline = [];
+    let cumMoves = 0;
+    let cumImp = 0;
+    let cumExp = 0;
+    let prevCumMph = null;
+    let peakHourMph = 0;
+    let peakHourLabel = '';
+
+    slotList.forEach((sl, idx) => {
+      const b = bucketMap.get(sl.key);
+      const hMoves = b ? b.moves : 0;
+      const hImp = b ? b.imp : 0;
+      const hExp = b ? b.exp : 0;
+      const activeCranesInHour = b ? b.cranes.size : 0;
+      cumMoves += hMoves;
+      cumImp += hImp;
+      cumExp += hExp;
+
+      if (hMoves > peakHourMph) {
+        peakHourMph = hMoves;
+        peakHourLabel = `${sl.shortDate} ${sl.windowLabel}`;
+      }
+
+      // Mốc thời gian chốt của khung giờ: với khung giờ cuối cùng lấy đúng lastMs để khớp 100% với Năng suất tổng cuối cùng cả tàu!
+      const isLastSlot = (idx === slotList.length - 1);
+      const effectiveEndTs = isLastSlot ? lastMs : Math.min(sl.endTs, lastMs);
+      const elGrossHr = Math.max(0.15, (effectiveEndTs - firstMs) / 3600000);
+      const dtMs = downtimeUpTo(effectiveEndTs);
+      const elNetHr = Math.max(0.15, Math.max(0, (effectiveEndTs - firstMs) - dtMs) / 3600000);
+
+      const cumGrossMph = +(cumMoves / elGrossHr).toFixed(1);
+      const cumNetMph = +(cumMoves / elNetHr).toFixed(1);
+      const deltaVsPrev = prevCumMph !== null ? +(cumGrossMph - prevCumMph).toFixed(1) : 0;
+      prevCumMph = cumGrossMph;
+
+      timeline.push({
+        key: sl.key,
+        shortDate: sl.shortDate,
+        hourLabel: sl.hourLabel,
+        windowLabel: sl.windowLabel,
+        hourlyMoves: hMoves,
+        hourlyImp: hImp,
+        hourlyExp: hExp,
+        activeCranesInHour,
+        cumMoves,
+        cumImp,
+        cumExp,
+        elapsedHr: +elGrossHr.toFixed(2),
+        netElapsedHr: +elNetHr.toFixed(2),
+        cumGrossMph,
+        cumNetMph,
+        deltaVsPrev,
+        isLastSlot
+      });
+    });
+
+    const latestHourMph = timeline.length ? timeline[timeline.length - 1].hourlyMoves : 0;
+
+    return {
+      hasData: true,
+      totalMoves, impMoves, expMoves,
+      firstMoveMs: firstMs,
+      lastMoveMs: lastMs,
+      firstMoveIso: new Date(firstMs).toISOString(),
+      lastMoveIso: new Date(lastMs).toISOString(),
+      elapsedGrossHr: +elapsedGrossHr.toFixed(2),
+      activeNetHr: +activeNetHr.toFixed(2),
+      vesselDowntimeMin: Math.round(vesselDowntimeMs / 60000),
+      finalGrossMph,
+      finalNetMph,
+      berthMph,
+      berthElapsedHr,
+      craneIntensity,
+      avgCraneGrossMph,
+      totalCranesWorked: craneSpanMap.size,
+      last60mMph,
+      latestHourMph,
+      peakHourMph,
+      peakHourLabel,
+      isFinalized,
+      statusLabel: isFinalized ? '🏁 CHỐT CUỐI CÙNG CẢ TÀU' : '📈 ĐANG LŨY KẾ XUYÊN SUỐT',
+      timeline
+    };
+  },
+
+  buildDualSvgChart(vp) {
+    const tl = vp?.timeline || [];
+    if (!tl.length) return '';
+    const colW = 48;
+    const padL = 36, padR = 24, padT = 22, padB = 38;
+    const svgW = Math.max(540, padL + padR + tl.length * colW);
+    const svgH = 190;
+    const plotH = svgH - padT - padB;
+    const maxY = Math.max(
+      20,
+      Math.ceil(Math.max(
+        vp.finalGrossMph || 0,
+        vp.finalNetMph || 0,
+        ...tl.map(x => Math.max(x.hourlyMoves, x.cumGrossMph, x.cumNetMph))
+      ) / 10) * 10
+    );
+    const yOf = (val) => +(padT + plotH - (Math.max(0, val) / maxY) * plotH).toFixed(1);
+    const xOf = (idx) => +(padL + idx * colW + colW / 2).toFixed(1);
+
+    // Đường lưới ngang (4 mức)
+    const gridLines = [0, 0.25, 0.5, 0.75, 1].map(fr => {
+      const val = Math.round(maxY * fr);
+      const y = yOf(val);
+      return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="${fr === 0 ? '' : '3,3'}"/>` +
+        `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="9.5" fill="#64748b" font-weight="700">${val}</text>`;
+    }).join('');
+
+    // Đường tham chiếu Năng suất tổng cuối cùng cả tàu (Gross)
+    const finalY = yOf(vp.finalGrossMph);
+    const finalLine = `<line x1="${padL}" y1="${finalY}" x2="${svgW - padR}" y2="${finalY}" stroke="#059669" stroke-width="1.6" stroke-dasharray="5,4"/>` +
+      `<rect x="${svgW - padR - 122}" y="${Math.max(2, finalY - 16)}" width="120" height="14" rx="4" fill="#059669" opacity="0.92"/>` +
+      `<text x="${svgW - padR - 62}" y="${Math.max(12, finalY - 6)}" text-anchor="middle" font-size="9" fill="#ffffff" font-weight="800">Tổng tàu: ${vp.finalGrossMph} mv/h</text>`;
+
+    // Cột sản lượng từng giờ (nền xanh nhạt để không lẫn với đường lũy kế xuyên suốt)
+    const bars = tl.map((pt, i) => {
+      const x = xOf(i);
+      const barW = 22;
+      const y = yOf(pt.hourlyMoves);
+      const h = Math.max(0, (padT + plotH) - y);
+      const showDate = (i === 0 || pt.shortDate !== tl[i - 1].shortDate);
+      return `<g>
+        <rect x="${x - barW / 2}" y="${y}" width="${barW}" height="${h}" rx="3" fill="rgba(2,132,199,0.24)" stroke="rgba(2,132,199,0.55)" stroke-width="1">
+          <title>${pt.shortDate} ${pt.windowLabel} | Riêng giờ này: ${pt.hourlyMoves} mv (N:${pt.hourlyImp} · X:${pt.hourlyExp} · ${pt.activeCranesInHour} cẩu) | Lũy kế tàu: ${pt.cumMoves} mv / ${pt.elapsedHr}h = ${pt.cumGrossMph} mv/h (Net: ${pt.cumNetMph} mv/h)</title>
+        </rect>
+        ${pt.hourlyMoves > 0 ? `<text x="${x}" y="${Math.min(padT + plotH - 3, y + 11)}" text-anchor="middle" font-size="9" fill="#0369a1" font-weight="800">${pt.hourlyMoves}</text>` : ''}
+        <text x="${x}" y="${svgH - 22}" text-anchor="middle" font-size="9.5" fill="#475569" font-weight="750">${pt.hourLabel}</text>
+        ${showDate ? `<text x="${x}" y="${svgH - 9}" text-anchor="middle" font-size="8.5" fill="#94a3b8" font-weight="700">${pt.shortDate}</text>` : ''}
+      </g>`;
+    }).join('');
+
+    // Đường Năng suất Tàu xuyên suốt theo thời gian làm (Gross lũy kế)
+    const linePts = tl.map((pt, i) => `${xOf(i)},${yOf(pt.cumGrossMph)}`).join(' ');
+    const netPts = tl.map((pt, i) => `${xOf(i)},${yOf(pt.cumNetMph)}`).join(' ');
+    const dots = tl.map((pt, i) => {
+      const x = xOf(i);
+      const y = yOf(pt.cumGrossMph);
+      const lblY = Math.max(12, y - 7);
+      return `<g>
+        <circle cx="${x}" cy="${y}" r="${pt.isLastSlot ? 4.8 : 3.4}" fill="${pt.isLastSlot ? '#059669' : '#ea580c'}" stroke="#ffffff" stroke-width="1.5">
+          <title>Mốc ${pt.shortDate} ${pt.windowLabel}: NS Tàu xuyên suốt = ${pt.cumGrossMph} mv/h (Lũy kế ${pt.cumMoves} cont / ${pt.elapsedHr}h) · Thuần (Net): ${pt.cumNetMph} mv/h</title>
+        </circle>
+        <text x="${x}" y="${lblY}" text-anchor="middle" font-size="9.5" fill="${pt.isLastSlot ? '#047857' : '#c2410c'}" font-weight="900">${pt.cumGrossMph}</text>
+      </g>`;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${svgW} ${svgH}" style="width:${svgW}px;min-width:100%;height:${svgH}px;display:block;">
+        ${gridLines}
+        ${bars}
+        ${vp.vesselDowntimeMin > 0 ? `<polyline fill="none" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="3,3" points="${netPts}"/>` : ''}
+        <polyline fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linePts}"/>
+        ${finalLine}
+        ${dots}
+      </svg>`;
+  },
+
+  renderSection(containerId = 'vesselProductivitySection', st = state) {
+    const el = document.getElementById(containerId);
+    if (!el) return null;
+    const prog = typeof computeActualBotProgress === 'function' ? computeActualBotProgress(st) : null;
+    const vp = this.compute(st, prog);
+    window._latestVesselProductivity = vp;
+
+    if (!vp.hasData) {
+      el.innerHTML = `<div class="vp-box" style="font-size:11.5px;color:var(--muted);">
+        🚢 <b>Năng suất tàu xuyên suốt &amp; Năng suất tổng cuối cùng cả tàu:</b> Chưa có container trạng thái <b>C</b> có <b>Ngày hoàn tất</b> để tính trục thời gian làm tàu.
+      </div>`;
+      return vp;
+    }
+
+    const berthCardHtml = vp.berthMph !== null
+      ? `Cầu bến (từ ETB): <b style="color:var(--cyan);">${vp.berthMph} mv/h</b> (${this.formatDurationHm(vp.berthElapsedHr)})`
+      : `Cường độ cẩu: <b>${vp.craneIntensity}</b> cẩu · <b>${vp.totalCranesWorked}</b> TB`;
+
+    el.innerHTML = `
+      <div class="vp-box">
+        <div class="vp-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:var(--navy);">🚢 Năng suất Tàu Xuyên suốt theo Thời gian làm &amp; Năng suất Tổng cuối cùng cả tàu</strong>
+            <span class="badge ${vp.isFinalized ? 'green' : 'amber'}">${vp.statusLabel}</span>
+          </div>
+          <span style="font-size:10.5px;color:var(--muted);font-weight:700;">
+            Mở máng: <b>${this.fmtShortClock(vp.firstMoveMs)}</b> ➔ Chốt: <b>${this.fmtShortClock(vp.lastMoveMs)}</b> (<b>${this.formatDurationHm(vp.elapsedGrossHr)}</b>)
+          </span>
+        </div>
+
+        <div class="vp-kpi-grid">
+          <div class="vp-kpi final-card">
+            <small>${vp.isFinalized ? '🏁 Năng suất Tổng Cuối cùng cả tàu' : '🏁 Năng suất Tổng cả tàu (Lũy kế)'}</small>
+            <strong style="color:var(--green);">${vp.finalGrossMph} mv/h</strong>
+            <div class="vp-sub"><b>${vp.totalMoves}</b> cont C (N:${vp.impMoves} · X:${vp.expMoves}) / <b>${this.formatDurationHm(vp.elapsedGrossHr)}</b></div>
+          </div>
+
+          <div class="vp-kpi net-card">
+            <small>⚡ Năng suất Thực làm cả tàu (Net)</small>
+            <strong style="color:var(--purple);">${vp.finalNetMph} mv/h</strong>
+            <div class="vp-sub">Thực làm: <b>${this.formatDurationHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ nghỉ &gt;30p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục (0p nghỉ)'}</div>
+          </div>
+
+          <div class="vp-kpi">
+            <small>🏗️ Cường độ Cẩu &amp; NS 1 Cẩu toàn tàu</small>
+            <strong style="color:var(--cyan);">${vp.avgCraneGrossMph} mv/h/cẩu</strong>
+            <div class="vp-sub">${berthCardHtml} · TB <b>${vp.craneIntensity}</b> cẩu song song</div>
+          </div>
+
+          <div class="vp-kpi pace-card">
+            <small>⏱️ Đối chiếu Tức thời vs Tổng cả tàu</small>
+            <strong style="color:var(--amber);">${vp.last60mMph} mv/h <span style="font-size:11px;font-weight:750;color:var(--muted);">(60p gần nhất)</span></strong>
+            <div class="vp-sub">Giờ gần nhất: <b>${vp.latestHourMph}</b> mv · Giờ đỉnh: <b>${vp.peakHourMph}</b> mv (${vp.peakHourLabel})</div>
+          </div>
+        </div>
+
+        <div class="vp-chart-wrap">
+          <div class="vp-legend">
+            <span><i class="vp-leg-dot" style="background:rgba(2,132,199,0.3);border:1px solid #0284c7;"></i>Sản lượng từng giờ đơn lẻ (mv/h)</span>
+            <span><i class="vp-leg-line" style="background:#ea580c;"></i><b>Năng suất tàu xuyên suốt</b> (Lũy kế moves / giờ làm từ lúc mở máng)</span>
+            ${vp.vesselDowntimeMin > 0 ? '<span><i class="vp-leg-line" style="border-top:2px dashed #7c3aed;background:transparent;"></i>NS thuần xuyên suốt (Net)</span>' : ''}
+            <span><i class="vp-leg-line" style="border-top:2px dashed #059669;background:transparent;"></i><b>Năng suất tổng cuối cùng cả tàu (${vp.finalGrossMph} mv/h)</b></span>
+          </div>
+          ${this.buildDualSvgChart(vp)}
+        </div>
+
+        <details style="margin-top:7px;">
+          <summary style="cursor:pointer;font-size:11px;font-weight:800;color:var(--cyan);">📈 Bảng chi tiết Năng suất Tàu Xuyên suốt qua từng mốc thời gian (${vp.timeline.length} mốc giờ — Khác với sản lượng từng giờ)</summary>
+          <div class="table-wrap" style="max-height:210px;margin-top:5px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mốc thời gian</th>
+                  <th style="text-align:right;">Riêng giờ đó</th>
+                  <th style="text-align:center;">Số cẩu</th>
+                  <th style="text-align:right;">Lũy kế C</th>
+                  <th style="text-align:right;">Giờ làm lũy kế</th>
+                  <th style="text-align:right;">NS Tàu Xuyên suốt (Gross)</th>
+                  <th style="text-align:right;">NS Thuần (Net)</th>
+                  <th style="text-align:right;">Xu hướng</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${vp.timeline.map((pt, idx) => {
+                  const dCol = pt.deltaVsPrev > 0 ? 'var(--green)' : (pt.deltaVsPrev < 0 ? 'var(--red)' : 'var(--muted)');
+                  const dTxt = idx === 0 ? 'Mở máng' : (pt.deltaVsPrev > 0 ? `+${pt.deltaVsPrev}` : `${pt.deltaVsPrev}`);
+                  return `<tr ${pt.isLastSlot ? 'style="background:rgba(5,150,105,0.08);font-weight:850;"' : ''}>
+                    <td><b>${pt.shortDate} ${pt.windowLabel}</b>${pt.isLastSlot ? ' <span class="badge green">Chốt</span>' : ''}</td>
+                    <td style="text-align:right;">${pt.hourlyMoves} mv <span style="font-size:9.5px;color:var(--muted);">(N:${pt.hourlyImp}/X:${pt.hourlyExp})</span></td>
+                    <td style="text-align:center;">${pt.activeCranesInHour || '—'}</td>
+                    <td style="text-align:right;font-weight:800;">${pt.cumMoves}</td>
+                    <td style="text-align:right;">${this.formatDurationHm(pt.elapsedHr)}</td>
+                    <td style="text-align:right;font-weight:900;color:${pt.isLastSlot ? 'var(--green)' : '#ea580c'};">${pt.cumGrossMph} mv/h</td>
+                    <td style="text-align:right;font-weight:800;color:var(--purple);">${pt.cumNetMph} mv/h</td>
+                    <td style="text-align:right;font-weight:800;color:${dCol};">${dTxt}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>`;
+    return vp;
+  }
+};
+
 const CraneEngine = {
   // Tính năng suất CHÍNH XÁC chỉ từ các container trạng thái "C" CÓ "Ngày hoàn tất" hợp lệ
   // Hiển thị ĐẦY ĐỦ theo trục thời gian thực (không cắt mất khung 21h - 22h - 23h hay qua đêm!)
@@ -13549,8 +14081,9 @@ const VesselOpsFeedPublisher = {
       const vesselLast60mMph = byCrane.reduce((s, c) => s + (c.last_60m_mph || 0), 0);
       const activeCranes = (st.cranes || []).filter(c => c.active && !c.paused).map(c => c.id);
 
+      const vp = typeof VesselProductivityEngine !== 'undefined' ? VesselProductivityEngine.compute(st, prog) : null;
       const summaryObj = {
-        schema_version: '1.1',
+        schema_version: '1.2',
         session_id: st.sessionId,
         vessel_name: vName,
         berth: effBerth,
@@ -13569,10 +14102,44 @@ const VesselOpsFeedPublisher = {
           export: { basis: prog.expBasis || 'TENTATIVE', tentative_total: prog.tentativeTotal || 0, extra_outside_tentative: prog.extraOutsideTentative || 0, total: prog.expTotal, done: prog.expDone, remaining: prog.expRem, ready_b: prog.expReadyB, hold_a: prog.expHoldA, no_job: prog.expNoJob, pct: prog.expPct },
           jobs_raw: { total: prog.jobTotal, done_c: prog.jobDone, pct: prog.jobPct }
         },
+        vessel_productivity: vp && vp.hasData ? {
+          is_finalized: vp.isFinalized,
+          final_gross_mph: vp.finalGrossMph,
+          final_net_mph: vp.finalNetMph,
+          berth_mph: vp.berthMph,
+          elapsed_gross_hr: vp.elapsedGrossHr,
+          active_net_hr: vp.activeNetHr,
+          vessel_downtime_min: vp.vesselDowntimeMin,
+          crane_intensity: vp.craneIntensity,
+          avg_crane_gross_mph: vp.avgCraneGrossMph,
+          last_60m_mph: vp.last60mMph,
+          latest_hour_mph: vp.latestHourMph,
+          peak_hour_mph: vp.peakHourMph,
+          peak_hour_label: vp.peakHourLabel,
+          first_move_at: vp.firstMoveIso,
+          last_move_at: vp.lastMoveIso,
+          cumulative_timeline: vp.timeline.map(pt => ({
+            key: pt.key,
+            date: pt.shortDate,
+            hour: pt.hourLabel,
+            window: pt.windowLabel,
+            hourly_moves: pt.hourlyMoves,
+            hourly_imp: pt.hourlyImp,
+            hourly_exp: pt.hourlyExp,
+            active_cranes: pt.activeCranesInHour,
+            cum_moves: pt.cumMoves,
+            elapsed_hr: pt.elapsedHr,
+            cum_gross_mph: pt.cumGrossMph,
+            cum_net_mph: pt.cumNetMph,
+            delta_vs_prev: pt.deltaVsPrev
+          }))
+        } : null,
         cranes: {
           active_crane_count: activeCranes.length || byCrane.length,
           active_crane_ids: activeCranes,
           vessel_last_60m_mph: vesselLast60mMph,
+          vessel_final_gross_mph: vp?.finalGrossMph ?? 0,
+          vessel_final_net_mph: vp?.finalNetMph ?? 0,
           by_crane: byCrane
         }
       };
@@ -13615,7 +14182,7 @@ const VesselOpsFeedPublisher = {
       );
       const feedDoc = {
         schema_version: '1.1',
-        source: 'DAILY_OPS_WEB_v2.46',
+        source: 'DAILY_OPS_WEB_v2.47',
         generated_at: new Date(nowMs).toISOString(),
         summary: {
           total_vessels: vesselsList.length,
@@ -15625,6 +16192,9 @@ function renderYardReconcileTable() {
 }
 
 function renderCraneHourlyChart() {
+  if (typeof VesselProductivityEngine !== 'undefined') {
+    VesselProductivityEngine.renderSection('vesselProductivitySection', state);
+  }
   const cfg = getLiveVesselCfg();
   const pool = UnifiedPoolBuilder.build(state, cfg.deck_tier_min);
   const shift = document.getElementById('shiftFilter')?.value || 'ALL';
@@ -15871,6 +16441,11 @@ function renderHorizontalShipRailCard() {
         ${lv?.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
         ${lv?.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
         ${bp.hasData ? `<span>· Thực tế Bot: <b style="color:var(--cyan);">${bp.grandPct}%</b> (${bp.grandDone}/${bp.grandTotal} · N:${bp.impDone}/${bp.impTotal} · X:${bp.expDone}/${bp.expTotal} (${bp.expPct}%${bp.expBasis === 'TENTATIVE' ? ' Tentative' : ''})${bp.extraOutsideTentative ? ` · Dư Final:${bp.extraOutsideTentative}` : ''} · Job:${bp.jobDone}/${bp.jobTotal})</span>` : ''}
+        ${(() => {
+          const vp = typeof VesselProductivityEngine !== 'undefined' ? VesselProductivityEngine.compute(state, bp) : null;
+          if (!vp || !vp.hasData) return '';
+          return `<span>· 🏁 NS Tổng cả tàu: <b style="color:var(--green);">${vp.finalGrossMph} mv/h</b> (${VesselProductivityEngine.formatDurationHm(vp.elapsedGrossHr)} · Thuần ${vp.finalNetMph} · 60p: ${vp.last60mMph} mv/h)</span>`;
+        })()}
       `;
     } else {
       liveMetaBar.style.display = 'none';
