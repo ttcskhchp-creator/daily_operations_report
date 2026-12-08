@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.44 (Tích hợp Tình trạng Bãi & Ưu tiên 0 Đảo chuyển) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.45 (Đồng bộ Cầu bến vesselcalldaily · Tự chia Thiết bị Ray &amp; Thay cẩu 30p · Ưu tiên 0 Đảo chuyển) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
@@ -4615,7 +4616,12 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         <div class="panel-body">
           <div style="font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <span>Thứ tự cẩu cố định dọc ray <b>Thượng lưu ➔ Hạ lưu (Cửa biển)</b>: <code>QC10 ➔ QC09 ➔ QC08 ➔ QC07 ➔ QC12 ➔ QC11 ➔ TK07 ➔ TK10 ➔ QC06 ➔ QC05 ➔ TK06 ➔ TK05 ➔ TK12 ➔ TK11</code> (không thể vượt qua nhau).</span>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--navy);cursor:pointer;padding:2px 7px;border:1px solid var(--cyan);border-radius:7px;background:rgba(2,132,199,0.08);" title="Tự nhận diện thiết bị TK/QC từ Job cào được, tự thay cẩu nếu >30 phút không có sản lượng và tự chia Hầm theo tỷ lệ/ray khi đổi cầu bến">
+                <input type="checkbox" id="chkAutoSyncCranes30m" checked onchange="toggleAutoSyncCranes30m(this.checked)" style="min-height:auto;width:14px;height:14px;">
+                🤖 Tự đồng bộ TB Job &amp; thay &gt;30p
+              </label>
+              <button class="sm" onclick="runManualJobCraneSyncNow()" title="Quét ngay thiết bị QC/TK từ Job, kiểm tra cẩu nghỉ >30p và chia lại Hầm theo tỷ lệ/ray">🔄 Quét TB từ Job</button>
               <button class="sm" onclick="toggleBerthingSideQuick()" title="Đổi hướng cập Mạn Trái / Mạn Phải">🔄 Đổi Mạn Trái / Phải</button>
               <button class="primary sm" onclick="autoDistributeHoldsByRail()" title="Tự động chia Hầm cho các cẩu theo đúng thứ tự vật lý trên ray">⚡ Tự chia Hầm đúng ray</button>
               <button class="success sm" onclick="saveCraneConfigWithPin()">🔐 Lưu chia Cẩu (PIN)</button>
@@ -4650,11 +4656,11 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
               </label>
               <input id="cfgBerth" list="tvBerthOptionsList" value="" placeholder="Tự lấy Lịch Cảng vụ hoặc gõ tay..." style="width:100%;margin-top:2px;" onchange="onManualBerthInput(this.value)">
               <datalist id="tvBerthOptionsList">
-                <option value="TV1">Cầu TV1 (B1 - Thượng lưu)</option>
-                <option value="TV2">Cầu TV2 (B2)</option>
-                <option value="TV3">Cầu TV3 (B3)</option>
-                <option value="TV4">Cầu TV4 (B4)</option>
-                <option value="TV5">Cầu TV5 (B5 - Hạ lưu)</option>
+                <option value="B1">Cầu B1 (TV1 - Thượng lưu)</option>
+                <option value="B2">Cầu B2 (TV2)</option>
+                <option value="B3">Cầu B3 (TV3)</option>
+                <option value="B4">Cầu B4 (TV4)</option>
+                <option value="B5">Cầu B5 (TV5 - Hạ lưu)</option>
               </datalist>
             </div>
             <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
@@ -5606,8 +5612,10 @@ const APP_CONFIG = {
   BOT_SUPABASE_URL: 'https://cyxjnexehyoblzwzrmsu.supabase.co',
   BOT_SUPABASE_KEY: 'sb_publishable_ZQdpAmhE4LLfsbKGsRiHIw_ShoTsfIe',
   VESSEL_DAILY_PUBLIC_BUCKET: 'https://cyxjnexehyoblzwzrmsu.supabase.co/storage/v1/object/public/port-documents',
+  VESSEL_DAILY_BERTHS_API: 'https://vesselcalldaily.vercel.app/api/berths',
   VESSEL_DAILY_CANGVU_API: 'https://script.google.com/macros/s/AKfycbwBqSuNYcJnfZBsfFtO2HuB8nHV3wzAgRL82GT125zpflvIhxcdtEsaWNsZdGwiwqtL/exec?format=public',
-  VESSEL_DAILY_POLL_MS: 300000, // Tự đồng bộ 5 phút/lần từ vesselcalldaily
+  VESSEL_OPS_FEED_PATH: '_integration/vessel_ops_feed.json',
+  VESSEL_DAILY_POLL_MS: 60000, // Tự đồng bộ cầu bến 60 giây/lần từ vesselcalldaily.vercel.app
   AUTO_POLL_MS: 60000,
   SCHEMA_VERSION: '1.0'
 };
@@ -6518,7 +6526,11 @@ function renderYardBridgeModalContent() {
 
   // Tab 3: Chọn chỗ Nhập tàu (suggestImportSlots theo quy hoạch Tân Vũ)
   const impQ = window._ybImportQuery || {
-    berth: (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || 'CT2',
+    berth: (() => {
+      const b = (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || 'B2';
+      const num = String(b).replace(/\D/g, '') || '2';
+      return 'CT' + num;
+    })(),
     count: 60, size: '40', cargo: 'GP', opr: '', avoidBusyBlocks: true
   };
   const plan = YardLiveBridgeAdapter.suggestImportSlots(impQ);
@@ -6680,7 +6692,15 @@ const state = {
   etdSource: 'AUTO', // 'CANGVU' | 'MANUAL' | 'AUTO'
   etdManualOverride: false,
   berthManualOverride: false,
-  berthSource: 'AUTO', // 'CANGVU' | 'MANUAL' | 'AUTO'
+  berthSource: 'AUTO', // 'VESSEL_DAILY' | 'CANGVU' | 'MANUAL' | 'AUTO'
+  berthMeterStart: null,
+  berthMeterEnd: null,
+  berthGatewayData: null,
+  tanVuByBerth: { B1: [], B2: [], B3: [], B4: [], B5: [] },
+  lastSyncedBerthKey: '',
+  autoSyncCranesEnabled: true,
+  lastCraneAutoSyncNote: '',
+  craneActivityMap: {},
   vesselDepartedManual: false,
   etdRedThreshold: 25, // Ngưỡng cảnh báo đỏ (mv/h)
   etdMaxRateQc: 27, // Năng suất tối đa 1 QC (25–27 mv/h)
@@ -7927,8 +7947,14 @@ const CloudRepo = {
         this._applySessionMetaToUI(sessionId, remoteMeta);
         this._hydrateSessionFiles(sessionId, cachedFiles, remoteLogs, 'Cloud');
         HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength').value) || 172, false);
+        if (typeof CraneAutoSyncEngine !== 'undefined') {
+          CraneAutoSyncEngine.syncFromBerthAndJobs(state, { force: false });
+        }
         updateEportBanner(sessionId);
         renderAll();
+        if (typeof VesselOpsFeedPublisher !== 'undefined') {
+          VesselOpsFeedPublisher.publishCurrentVessel(state, window._latestExportPool, false);
+        }
         if (!renderedFromCache && opts && opts.isInitialRestore && typeof ScreenStateManager !== 'undefined') {
           ScreenStateManager.restoreAfterDataLoad();
         }
@@ -12395,6 +12421,9 @@ const OffDockFleetAndQcEngine = {
 
 // ==================== [PHẦN 3.5] ĐỒNG BỘ VESSELCALLDAILY (3 NGUỒN JSON) & CẢNH BÁO ETD / RỜI CẦU / ≤ 2H ====================
 const TanVuLiveFeed = {
+  _gatewayPollingStarted: false,
+  _lastGatewayErrorAt: 0,
+
   // Phân tích thời gian chuẩn (ISO hoặc DD/MM/YYYY HH:mm(:ss) theo múi giờ VN +07:00)
   parseDateTime(val) {
     if (!val) return null;
@@ -12431,34 +12460,256 @@ const TanVuLiveFeed = {
     });
   },
 
+  // Chuẩn hóa đồng nhất về mã cầu B1–B5 của vesselcalldaily.vercel.app (chấp nhận cả TV1..TV5, CT1..CT5, B1..B5, Cầu 1..5)
   normalizeBerth(b) {
     const s = String(b || '').trim().toUpperCase();
     if (!s) return '';
-    // Chỉ chuẩn hóa khi là mã cầu chuẩn của Tân Vũ (B1-B5, TV1-TV5, TV01-TV05, BẾN 5, CẦU 5, hoặc số 1-5 đứng riêng)
-    // Giữ nguyên nếu người dùng gõ tay tên tùy chỉnh (VD: TV5-NAM, KHU B...)
-    const mFull = s.match(/^(?:(?:CẦU|CAU|BẾN|BEN)\s*)?(?:TÀU\s*)?(?:B|TV)?[\s\-_]*0*([1-5])$/);
-    if (mFull) return `TV${mFull[1]}`;
-    const mStrict = s.match(/\b(?:B|TV)[\s\-_]*0*([1-5])\b/);
-    if (mStrict && !/[A-Z0-9]\s*-\s*[A-Z]/.test(s)) return `TV${mStrict[1]}`;
+    const mFull = s.match(/^(?:(?:CẦU|CAU|BẾN|BEN)\s*)?(?:TÀU\s*)?(?:B|TV|CT)?[\s\-_]*0*([1-5])$/);
+    if (mFull) return `B${mFull[1]}`;
+    const mStrict = s.match(/\b(?:B|TV|CT)[\s\-_]*0*([1-5])\b/);
+    if (mStrict && !/[A-Z0-9]\s*-\s*[A-Z]/.test(s)) return `B${mStrict[1]}`;
     return s;
   },
 
-  // Gọi nguồn Lịch Cảng vụ HP & Danh mục thông số tàu (tiến độ sản lượng lấy trực tiếp từ Bot OM thực tế)
+  toBerthNumber(b) {
+    const nb = this.normalizeBerth(b);
+    const m = nb.match(/^B([1-5])$/);
+    return m ? parseInt(m[1], 10) : 0;
+  },
+
+  // Chuẩn hóa bản ghi tàu từ vesselcalldaily.vercel.app (/api/berths hoặc BerthAllocationGateway)
+  _extractGatewayRecords(gatewayData, fallbackBerth = '') {
+    const out = [];
+    if (!gatewayData || typeof gatewayData !== 'object') return out;
+
+    const pushRow = (raw, berthHint = '') => {
+      if (!raw || typeof raw !== 'object') return;
+      const name = String(raw.vessel || raw.vessel_name || raw.ship_name || raw.name || '').trim().toUpperCase();
+      if (!name) return;
+      const term = String(raw.terminal || raw.port || 'TAN VU').toUpperCase();
+      if (term && !term.includes('TAN VU') && !term.includes('TÂN VŨ') && !berthHint) return;
+      const normB = this.normalizeBerth(raw.berth || raw.berth_code || raw.berth_no || raw.ct_berth || berthHint || '');
+      const etbRaw = raw.etb || raw.atb || raw.eta || raw.arrival || '';
+      const etdRaw = raw.etd || raw.atd || raw.departure || '';
+      const etbDt = this.parseDateTime(etbRaw);
+      const etdDt = this.parseDateTime(etdRaw);
+      const nowMs = Date.now();
+      const statusTxt = String(raw.status || raw.state || raw.phase || '').toUpperCase();
+      const onBerth = raw.on_berth_now !== undefined
+        ? Boolean(raw.on_berth_now)
+        : (statusTxt.includes('AT_BERTH') || statusTxt.includes('BERTHED') || statusTxt.includes('WORKING') || statusTxt.includes('ĐANG CẬP')
+          || Boolean(etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60000)));
+      const isBarge = Boolean(raw.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(raw.vessel_type || raw.type || '')));
+
+      out.push({
+        vessel: name,
+        berth: normB,
+        berth_raw: raw.berth || berthHint || normB,
+        ct_berth: normB ? normB.replace(/^B/, 'CT') : '',
+        meter_start: Number.isFinite(Number(raw.meter_start)) ? Number(raw.meter_start) : null,
+        meter_end: Number.isFinite(Number(raw.meter_end)) ? Number(raw.meter_end) : null,
+        berth_side: String(raw.berth_side || raw.berthing_side || raw.side || '').toUpperCase(),
+        operator: raw.operator || raw.agent || raw.line || '',
+        vessel_type: raw.vessel_type || raw.type || 'Container',
+        imo: raw.imo || '',
+        loa: Number(raw.loa || raw.length_m || 0) || 0,
+        beam: Number(raw.beam || raw.beam_m || 0) || 0,
+        dwt: raw.dwt || '',
+        teu: Number(raw.teu || 0) || 0,
+        etb: etbRaw,
+        etd: etdRaw,
+        status: statusTxt || (onBerth ? 'AT_BERTH' : 'UPCOMING'),
+        on_berth_now: onBerth,
+        is_barge: isBarge,
+        source: 'VESSEL_DAILY'
+      });
+    };
+
+    // 1. Cấu trúc chuẩn v9: gatewayData.tan_vu_by_berth = { B1: [...], B2: [...], ..., B5: [...] }
+    const byBerth = gatewayData.tan_vu_by_berth || gatewayData.by_berth || gatewayData.berths_map;
+    if (byBerth && typeof byBerth === 'object' && !Array.isArray(byBerth)) {
+      Object.entries(byBerth).forEach(([bKey, arr]) => {
+        if (Array.isArray(arr)) arr.forEach(item => pushRow(item, bKey));
+      });
+    }
+
+    // 2. Các mảng tổng hợp đi kèm (vessels / calls / items / berths / data)
+    ['vessels', 'calls', 'items', 'berths', 'data'].forEach(k => {
+      if (Array.isArray(gatewayData[k])) {
+        gatewayData[k].forEach(item => pushRow(item, fallbackBerth));
+      }
+    });
+    if (Array.isArray(gatewayData)) {
+      gatewayData.forEach(item => pushRow(item, fallbackBerth));
+    }
+
+    return out;
+  },
+
+  // Nhận dữ liệu trực tiếp từ BerthAllocationGateway hoặc /api/berths & đồng bộ cầu bến + thiết bị tức thì
+  ingestBerthGatewayData(gatewayData, catalogArg = null, opts = {}) {
+    if (!gatewayData || typeof gatewayData !== 'object') return null;
+    const catalog = catalogArg || state.vesselCatalog || {};
+    const records = this._extractGatewayRecords(gatewayData);
+    if (!records.length) return null;
+
+    const merged = new Map();
+    const byBerth = { B1: [], B2: [], B3: [], B4: [], B5: [] };
+
+    records.forEach(r => {
+      const spec = catalog[r.vessel] || {};
+      const item = {
+        ...r,
+        operator: r.operator || spec.agent || '',
+        vessel_type: r.vessel_type || spec.type || 'Container',
+        imo: r.imo || spec.imo || '',
+        loa: r.loa || Number(spec.loa) || 0,
+        beam: r.beam || Number(spec.beam) || 0,
+        dwt: r.dwt || spec.dwt || '',
+        teu: r.teu || Number(spec.teu) || 0
+      };
+      // Nếu trùng tên tàu, giữ bản ghi có cầu bến cụ thể & thời gian gần hiện tại hơn
+      const prev = merged.get(item.vessel);
+      if (!prev || (!prev.berth && item.berth) || (!prev.on_berth_now && item.on_berth_now)) {
+        merged.set(item.vessel, item);
+      }
+    });
+
+    const liveList = Array.from(merged.values()).sort((a, b) =>
+      String(a.berth || 'ZZZ').localeCompare(String(b.berth || 'ZZZ')) ||
+      ((a.meter_start ?? 9999) - (b.meter_start ?? 9999))
+    );
+
+    liveList.forEach(v => {
+      if (v.berth && byBerth[v.berth]) byBerth[v.berth].push(v);
+    });
+
+    state.berthGatewayData = gatewayData;
+    state.tanVuByBerth = byBerth;
+    state.tanVuLiveVessels = liveList;
+    state.cangVuCalls = liveList.map(v => ({
+      vessel: v.vessel,
+      terminal: 'Cảng Tân Vũ',
+      berth: v.berth,
+      meter_start: v.meter_start,
+      meter_end: v.meter_end,
+      etb: v.etb,
+      etd: v.etd,
+      loa: v.loa,
+      beam: v.beam,
+      dwt: v.dwt,
+      operator: v.operator,
+      status: v.status,
+      on_berth_now: v.on_berth_now,
+      source: 'VESSEL_DAILY'
+    }));
+    state.liveFeedLoaded = true;
+    state.liveFeedUpdatedAt = new Date().toISOString();
+
+    // Cập nhật lại nhãn cầu bến trên dropdown chọn tàu (ăn theo mọi thay đổi cầu bến trên vesselcalldaily)
+    this.syncAllDropdownBerthLabels();
+
+    // Áp cầu bến & ETB/ETD mới nhất vào tàu đang mở; nếu cầu bến đổi (kể cả đã cập hay chuẩn bị cập) -> tự đồng bộ thiết bị & hầm!
+    if (state.sessionId && !opts.skipApplyCurrent) {
+      const res = this.applyMatchedInfoToState(state, false, { fromGatewayPoll: true });
+      if (res && res.berthChanged) {
+        if (typeof renderAll === 'function') renderAll();
+      } else if (opts.fromPolling && typeof renderHorizontalShipRailCard === 'function' && LazyRenderManager.activeTabId() === 'tab-dispatch') {
+        renderHorizontalShipRailCard();
+      }
+    }
+
+    return { liveList, byBerth };
+  },
+
+  syncAllDropdownBerthLabels() {
+    const sel = document.getElementById('vesselSelect');
+    if (!sel || !state.tanVuLiveVessels?.length) return;
+    Array.from(sel.options).forEach(opt => {
+      const sid = opt.value;
+      if (!sid) return;
+      const dispName = parseVesselNameFromSessionId(sid).name || sid;
+      const nDisp = normVesselCoreName(dispName);
+      const nSid = normVesselCoreName(sid);
+      const liveRec = state.tanVuLiveVessels.find(v => {
+        const nc = normVesselCoreName(v.vessel);
+        return nc && (nc === nDisp || (nc.length >= 5 && nDisp.length >= 5 && (nc.includes(nDisp) || nDisp.includes(nc))) || (nc.length >= 5 && nSid.includes(nc)));
+      });
+      if (!liveRec || !liveRec.berth) return;
+      const cmdRec = state.botCommandStatsMap?.[sid];
+      const pct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? cmdRec.last_stats.pct : null;
+      const pctTag = pct !== null ? ` · Bot ${pct}%` : '';
+      opt.textContent = `${dispName} - ${liveRec.berth}${pctTag}`;
+    });
+  },
+
+  // Khởi động BerthAllocationGateway.startPolling chuẩn của vesselcalldaily.vercel.app (60s/lần)
+  startGatewayPolling() {
+    if (this._gatewayPollingStarted) return;
+    this._gatewayPollingStarted = true;
+
+    const tryBindGateway = () => {
+      if (typeof window.BerthAllocationGateway !== 'undefined' && typeof window.BerthAllocationGateway.startPolling === 'function') {
+        try {
+          window.BerthAllocationGateway.startPolling((gatewayData, err) => {
+            if (err || !gatewayData) return;
+            this.ingestBerthGatewayData(gatewayData, state.vesselCatalog, { fromPolling: true });
+          }, { terminal: 'TAN VU', pollMs: APP_CONFIG.VESSEL_DAILY_POLL_MS || 60000 });
+          console.info('[BerthAllocationGateway] Đã kết nối đồng bộ lịch cầu bến từ vesselcalldaily.vercel.app (60s/lần).');
+          return true;
+        } catch (e) {
+          console.warn('[BerthAllocationGateway] Lỗi khởi chạy polling:', e);
+        }
+      }
+      return false;
+    };
+
+    if (!tryBindGateway()) {
+      // Nếu script defer chưa tải xong -> thử lại sau 1.5s và 4s; đồng thời setInterval vẫn chạy refresh() trực tiếp qua /api/berths
+      setTimeout(() => { if (!tryBindGateway()) setTimeout(tryBindGateway, 3000); }, 1500);
+    }
+  },
+
+  // Gọi nguồn CHÍNH THỨC từ https://vesselcalldaily.vercel.app/api/berths (kèm fallback Cảng vụ HP nếu API tạm nghẽn)
   async refresh() {
     const SB_BUCKET = APP_CONFIG.VESSEL_DAILY_PUBLIC_BUCKET;
+    const BERTHS_API = APP_CONFIG.VESSEL_DAILY_BERTHS_API;
     const CANGVU_API = APP_CONFIG.VESSEL_DAILY_CANGVU_API;
     const nocache = `?t=${Date.now()}`;
 
-    const [cvRes, catRes] = await Promise.allSettled([
-      fetch(CANGVU_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+    const [berthApiRes, catRes] = await Promise.allSettled([
+      fetch(`${BERTHS_API}?terminal=TAN%20VU&t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
       fetch(`${SB_BUCKET}/vessel_catalog.json${nocache}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
     ]);
 
-    const cvOk = cvRes.status === 'fulfilled' && cvRes.value && Array.isArray(cvRes.value.calls);
     const catOk = catRes.status === 'fulfilled' && catRes.value && typeof catRes.value === 'object';
-
-    const allCalls = cvOk ? cvRes.value.calls : [];
     const catalog = catOk ? catRes.value : (state.vesselCatalog || {});
+    if (catOk) state.vesselCatalog = catalog;
+
+    // Ưu tiên 1: Dữ liệu cầu bến chính thức từ vesselcalldaily.vercel.app/api/berths
+    const apiData = (berthApiRes.status === 'fulfilled' && berthApiRes.value) ? berthApiRes.value : null;
+    if (apiData) {
+      const parsed = this.ingestBerthGatewayData(apiData, catalog, { skipApplyCurrent: true });
+      if (parsed && parsed.liveList.length > 0) {
+        return { tanVuCalls: state.cangVuCalls, catalog, liveList: parsed.liveList, source: 'VESSEL_DAILY' };
+      }
+    }
+
+    // Ưu tiên 2 (nếu BerthAllocationGateway đã nhận dữ liệu sẵn từ script nhúng)
+    if (state.berthGatewayData && Array.isArray(state.tanVuLiveVessels) && state.tanVuLiveVessels.length > 0) {
+      return { tanVuCalls: state.cangVuCalls, catalog, liveList: state.tanVuLiveVessels, source: 'VESSEL_DAILY_CACHE' };
+    }
+
+    // Dự phòng 3: Trang Cảng vụ HP (chỉ khi API vesselcalldaily tạm thời không phản hồi)
+    let allCalls = [];
+    let cvOk = false;
+    try {
+      const cvJson = await fetch(CANGVU_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+      if (cvJson && Array.isArray(cvJson.calls)) {
+        allCalls = cvJson.calls;
+        cvOk = true;
+      }
+    } catch (_) {}
 
     const tanVuCalls = allCalls.filter(c => {
       const term = String(c.terminal || '').toUpperCase();
@@ -12468,8 +12719,8 @@ const TanVuLiveFeed = {
     const todayVN = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
     const nowMs = Date.now();
     const merged = new Map();
+    const byBerth = { B1: [], B2: [], B3: [], B4: [], B5: [] };
 
-    // Lọc tàu tại Tân Vũ trong ngày từ lịch Cảng vụ
     tanVuCalls.forEach(c => {
       if (!c.etb) return;
       const etbDt = this.parseDateTime(c.etb);
@@ -12487,9 +12738,13 @@ const TanVuLiveFeed = {
         const name = String(c.vessel || '').trim().toUpperCase();
         const spec = catalog[name] || {};
         const isAtBerth = Boolean(etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60000));
-        merged.set(name, {
+        const normB = this.normalizeBerth(c.berth || '');
+        const rec = {
           vessel: name,
-          berth: this.normalizeBerth(c.berth || ''),
+          berth: normB,
+          ct_berth: normB ? normB.replace(/^B/, 'CT') : '',
+          meter_start: null,
+          meter_end: null,
           operator: c.operator || spec.agent || '',
           vessel_type: spec.type || 'Container',
           imo: spec.imo || '',
@@ -12502,22 +12757,23 @@ const TanVuLiveFeed = {
           on_berth_now: isAtBerth,
           is_barge: Boolean(/^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(spec.type || ''))),
           source: 'CANGVU'
-        });
+        };
+        merged.set(name, rec);
+        if (normB && byBerth[normB]) byBerth[normB].push(rec);
       }
     });
 
     const liveList = Array.from(merged.values()).sort((a, b) => String(a.berth).localeCompare(String(b.berth)));
-
     if (cvOk) state.cangVuCalls = tanVuCalls;
-    if (catOk) state.vesselCatalog = catalog;
+    state.tanVuByBerth = byBerth;
     state.tanVuLiveVessels = liveList;
     state.liveFeedLoaded = Boolean(cvOk);
     state.liveFeedUpdatedAt = new Date().toISOString();
 
-    return { tanVuCalls, catalog, liveList };
+    return { tanVuCalls, catalog, liveList, source: 'CANGVU' };
   },
 
-  // Khớp thông tin tàu đang mở trên Web với Lịch Cảng vụ & Danh mục thông số kỹ thuật
+  // Khớp thông tin tàu đang mở trên Web với vesselcalldaily.vercel.app (ưu tiên) & Danh mục thông số kỹ thuật
   matchCurrentVessel(st) {
     const sid = String(st.sessionId || '').trim();
     const cfgName = String(document.getElementById('cfgVesselName')?.value || '').trim().toUpperCase();
@@ -12534,17 +12790,33 @@ const TanVuLiveFeed = {
       return false;
     };
 
-    // 1. Kiểm tra lịch Cảng vụ Hải Phòng (ưu tiên chuyến có etb/etd gần hiện tại nhất)
     const nowMs = Date.now();
-    const cvMatches = (st.cangVuCalls || []).filter(c => matchName(c.vessel));
+    // 1. Ưu tiên khớp từ danh sách đã phân bổ trên vesselcalldaily.vercel.app (tanVuLiveVessels)
+    const liveMatches = (st.tanVuLiveVessels || []).filter(c => matchName(c.vessel));
     let cvRec = null;
-    if (cvMatches.length) {
-      cvMatches.sort((a, b) => {
+    if (liveMatches.length) {
+      liveMatches.sort((a, b) => {
+        const sa = a.source === 'VESSEL_DAILY' ? 0 : 1;
+        const sb = b.source === 'VESSEL_DAILY' ? 0 : 1;
+        if (sa !== sb) return sa - sb;
         const da = this.parseDateTime(a.etd || a.etb)?.getTime() || 0;
         const db = this.parseDateTime(b.etd || b.etb)?.getTime() || 0;
         return Math.abs(da - nowMs) - Math.abs(db - nowMs);
       });
-      cvRec = cvMatches[0];
+      cvRec = liveMatches[0];
+    }
+
+    // 1B. Dự phòng từ cangVuCalls
+    if (!cvRec) {
+      const cvMatches = (st.cangVuCalls || []).filter(c => matchName(c.vessel));
+      if (cvMatches.length) {
+        cvMatches.sort((a, b) => {
+          const da = this.parseDateTime(a.etd || a.etb)?.getTime() || 0;
+          const db = this.parseDateTime(b.etd || b.etb)?.getTime() || 0;
+          return Math.abs(da - nowMs) - Math.abs(db - nowMs);
+        });
+        cvRec = cvMatches[0];
+      }
     }
 
     // 2. Tra thông số kỹ thuật tàu trong vessel_catalog.json
@@ -12562,11 +12834,14 @@ const TanVuLiveFeed = {
     const etbRaw = (cvRec && cvRec.etb) ? cvRec.etb : '';
     const etdDate = this.parseDateTime(etdRaw);
     const etbDate = this.parseDateTime(etbRaw);
-    const etdSource = (cvRec && cvRec.etd) ? 'CANGVU' : '';
+    const recSource = cvRec?.source === 'VESSEL_DAILY' ? 'VESSEL_DAILY' : (cvRec ? 'CANGVU' : '');
+    const etdSource = (cvRec && cvRec.etd) ? recSource : '';
 
     const cvBerth = this.normalizeBerth(cvRec?.berth || cvRec?.berthNo || cvRec?.to_berth || '');
-    const berthSource = cvBerth ? 'CANGVU' : '';
-    const onBerthBySchedule = Boolean(etbDate && etbDate.getTime() <= nowMs && (!etdDate || etdDate.getTime() >= nowMs - 30 * 60000));
+    const berthSource = cvBerth ? recSource : '';
+    const onBerthBySchedule = cvRec?.on_berth_now !== undefined
+      ? Boolean(cvRec.on_berth_now)
+      : Boolean(etbDate && etbDate.getTime() <= nowMs && (!etdDate || etdDate.getTime() >= nowMs - 30 * 60000));
 
     return {
       vessel: cvRec?.vessel ? String(cvRec.vessel).trim().toUpperCase() : rawTarget,
@@ -12574,39 +12849,43 @@ const TanVuLiveFeed = {
       inCangVu: Boolean(cvRec),
       berth: cvBerth,
       berthSource,
+      meterStart: Number.isFinite(Number(cvRec?.meter_start)) ? Number(cvRec.meter_start) : null,
+      meterEnd: Number.isFinite(Number(cvRec?.meter_end)) ? Number(cvRec.meter_end) : null,
+      berthSideFromFeed: cvRec?.berth_side || '',
       operator: (cvRec?.operator) || (specRec?.agent) || '',
-      vesselType: specRec?.type || 'Container',
-      imo: specRec?.imo || '',
+      vesselType: specRec?.type || cvRec?.vessel_type || 'Container',
+      imo: specRec?.imo || cvRec?.imo || '',
       loa: Number(cvRec?.loa) || Number(specRec?.loa) || 0,
-      beam: Number(specRec?.beam) || 0,
+      beam: Number(cvRec?.beam) || Number(specRec?.beam) || 0,
       dwt: cvRec?.dwt || specRec?.dwt || '',
-      teu: Number(specRec?.teu) || 0,
+      teu: Number(cvRec?.teu) || Number(specRec?.teu) || 0,
       etbRaw,
       etdRaw,
       etbIso: etbDate ? etbDate.toISOString() : '',
       etdIso: etdDate ? etdDate.toISOString() : '',
       etdSource,
-      isBarge: Boolean(/BARGE|SÀ LAN|SA LAN/i.test(String(specRec?.type || '')))
+      isBarge: Boolean(cvRec?.is_barge || /BARGE|SÀ LAN|SA LAN/i.test(String(specRec?.type || '')))
     };
   },
 
-  // Áp dụng thông tin tàu & giờ rời cầu (ETD) tự động từ Lịch Cảng vụ
-  applyMatchedInfoToState(st, forceOverrideEtd = false) {
+  // Áp dụng lịch cầu bến & ETB/ETD từ vesselcalldaily.vercel.app vào tàu đang chọn
+  // TỰ ĐỘNG ĂN THEO CẦU BẾN THAY ĐỔI (cả khi đã cập hay chuẩn bị cập) & KÍCH HOẠT ĐỒNG BỘ THIẾT BỊ + CHIA HẦM THEO RAY!
+  applyMatchedInfoToState(st, forceOverrideEtd = false, opts = {}) {
     const info = this.matchCurrentVessel(st);
     st._matchedLiveVessel = info;
     if (!info) return null;
 
-    // 1. Tự ăn giờ rời cầu (ETD) từ Lịch Cảng vụ (nếu chưa bị khóa chỉnh tay)
+    // 1. Tự ăn giờ rời cầu (ETD) từ vesselcalldaily / Cảng vụ
     if (info.etdIso && (forceOverrideEtd || !st.etdManualOverride || !st.etdAt)) {
       st.etdAt = info.etdIso;
-      st.etdSource = info.etdSource || 'CANGVU';
+      st.etdSource = info.etdSource || 'VESSEL_DAILY';
       if (forceOverrideEtd) {
         st.etdManualOverride = false;
         st.vesselDepartedManual = false;
       }
     }
 
-    // 2. Tự điền thông số kỹ thuật (LOA, Beam, Berth) nếu hiện tại đang để giá trị mặc định
+    // 2. Tự điền thông số kỹ thuật (LOA, Beam) nếu đang ở mặc định
     const loaEl = document.getElementById('cfgLength');
     if (loaEl && info.loa >= 40 && (!loaEl.value || Number(loaEl.value) === 172)) {
       loaEl.value = Math.round(info.loa);
@@ -12615,20 +12894,597 @@ const TanVuLiveFeed = {
     if (beamEl && info.beam >= 10 && (!beamEl.value || Number(beamEl.value) === 27.6)) {
       beamEl.value = info.beam;
     }
-    // 3. Tự động lấy Cầu bến theo Lịch Cảng vụ khi chưa bị ghi tay đè
+
+    // 3. Tự động ăn theo CẦU BẾN THAY ĐỔI từ vesselcalldaily.vercel.app (kể cả đã cập rồi hay chuẩn bị cập!)
     const berthEl = document.getElementById('cfgBerth');
+    const prevBerth = this.normalizeBerth(berthEl?.value || '');
     const normB = this.normalizeBerth(info.berth || '');
-    if (berthEl && normB && (forceOverrideEtd || !st.berthManualOverride)) {
-      berthEl.value = normB;
-      st.berthSource = info.berthSource || 'CANGVU';
-      if (forceOverrideEtd) st.berthManualOverride = false;
+    const prevSyncKey = st.lastSyncedBerthKey || '';
+    const nextSyncKey = `${st.sessionId}|${normB}`;
+    const gatewayChangedBerth = Boolean(normB && prevBerth && normB !== prevBerth);
+    const shouldApplyBerth = Boolean(
+      normB && (
+        forceOverrideEtd
+        || info.berthSource === 'VESSEL_DAILY' // Luồng đồng bộ chuẩn v9: luôn ăn theo cầu bến phân bổ trên vesselcalldaily!
+        || !st.berthManualOverride
+      )
+    );
+
+    let berthChanged = false;
+    if (shouldApplyBerth) {
+      if (berthEl && berthEl.value !== normB) berthEl.value = normB;
+      st.berthSource = info.berthSource || 'VESSEL_DAILY';
+      st.berthMeterStart = info.meterStart;
+      st.berthMeterEnd = info.meterEnd;
+      if (info.berthSource === 'VESSEL_DAILY' || forceOverrideEtd) {
+        st.berthManualOverride = false;
+      }
+
+      if (gatewayChangedBerth && prevSyncKey !== nextSyncKey) {
+        berthChanged = true;
+        st.lastSyncedBerthKey = nextSyncKey;
+        const phaseTxt = info.onBerthBySchedule ? 'đang cập' : 'chuẩn bị cập';
+        if (typeof ShiftHistoryManager !== 'undefined') {
+          ShiftHistoryManager.logAction(
+            'ĐỔI CẦU BẾN',
+            `Tàu ${info.vessel} (${phaseTxt}) đổi cầu ${prevBerth} ➔ ${normB} theo vesselcalldaily.vercel.app`
+          );
+        }
+        // Tự đồng bộ lại thiết bị cầu tàu & tự chia Hầm theo tỷ lệ/ray khi đổi cầu bến!
+        if (typeof CraneAutoSyncEngine !== 'undefined') {
+          CraneAutoSyncEngine.syncFromBerthAndJobs(st, {
+            berthChanged: true,
+            prevBerth,
+            nextBerth: normB,
+            reason: `Đổi cầu ${prevBerth} ➔ ${normB} (${phaseTxt})`
+          });
+        }
+        // Cập nhật nhẹ cầu bến mới lên Supabase vessel_sessions (không làm phiền người dùng)
+        if (st.sessionId && typeof sb !== 'undefined') {
+          sb.from('vessel_sessions').update({
+            berth: normB,
+            updated_at: new Date().toISOString()
+          }).eq('session_id', st.sessionId).then(() => {}).catch(() => {});
+        }
+        if (typeof saveCraneAndVesselConfigPersist === 'function') saveCraneAndVesselConfigPersist(false);
+        if (typeof toast === 'function') {
+          toast(`🔄 ${info.vessel} (${phaseTxt}) đổi cầu ${prevBerth} ➔ ${normB} theo vesselcalldaily · Đã tự đồng bộ thiết bị & chia hầm theo ray!`);
+        }
+      } else if (normB && !prevSyncKey) {
+        st.lastSyncedBerthKey = nextSyncKey;
+      }
     }
+
     if (typeof updateBerthModeBadgeUI === 'function') updateBerthModeBadgeUI();
     if (typeof syncCurrentVesselOptionLabel === 'function') syncCurrentVesselOptionLabel();
 
-    return info;
+    return { ...info, berthChanged, prevBerth, nextBerth: normB };
   }
 };
+
+// ==================== [PHẦN 3.9B] ĐỒNG BỘ THIẾT BỊ CẦU TÀU TỰ CHIA THEO TỶ LỆ HẦM, RAY & TỰ THAY CẨU NGỪNG > 30 PHÚT ====================
+const CraneAutoSyncEngine = {
+  IDLE_REPLACE_MIN: 30, // Ngưỡng 30 phút không có sản lượng -> tự rút & thay bằng thiết bị mới cào được!
+
+  // Phân vùng ray thực tế của các cầu B1..B5 tại Cảng Tân Vũ (Thượng lưu ➔ Hạ lưu)
+  BERTH_CRANE_POOLS: {
+    B1: ['QC10', 'QC09', 'QC08', 'QC07'],
+    B2: ['QC09', 'QC08', 'QC07', 'QC12'],
+    B3: ['QC07', 'QC12', 'QC11', 'TK07', 'TK10'],
+    B4: ['QC11', 'TK07', 'TK10', 'QC06', 'QC05'],
+    B5: ['QC06', 'QC05', 'TK06', 'TK05', 'TK12', 'TK11']
+  },
+
+  isQuayCraneCode(raw) {
+    const id = String(raw || '').trim().toUpperCase();
+    return /^(QC|TK|STS)\d{1,2}$/.test(id);
+  },
+
+  parseDoneMs(raw) {
+    if (!raw) return 0;
+    const d = TanVuLiveFeed.parseDateTime(raw);
+    return d ? d.getTime() : 0;
+  },
+
+  // Phân tích hoạt động thực tế của mọi thiết bị TK / QC từ danh sách Job cào được
+  analyzeJobsByCrane(st) {
+    const jobs = Array.isArray(st?.liveJobs) ? st.liveJobs : [];
+    const effDeckMin = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+    const holdsCfg = st?.holdConfig || [];
+    const byCrane = new Map();
+    let latestVesselDoneMs = 0;
+
+    for (let i = 0; i < jobs.length; i++) {
+      const j = jobs[i];
+      if (!j || !j.crane) continue;
+      const cid = String(j.crane).trim().toUpperCase();
+      if (!this.isQuayCraneCode(cid)) continue;
+
+      let rec = byCrane.get(cid);
+      if (!rec) {
+        rec = {
+          id: cid,
+          isQc: /^QC/i.test(cid),
+          totalJobs: 0,
+          doneMoves: 0,
+          impMoves: 0,
+          expMoves: 0,
+          firstDoneMs: 0,
+          lastDoneMs: 0,
+          doneTsList: [],
+          holdCounts: {}
+        };
+        byCrane.set(cid, rec);
+      }
+      rec.totalJobs++;
+      const isExp = j.io === 'Export' || /xếp\s*tàu/i.test(j.job_type || '');
+      if (isExp) rec.expMoves++; else rec.impMoves++;
+
+      if (j.status === 'C') {
+        rec.doneMoves++;
+        const ts = this.parseDoneMs(j.done_at);
+        if (ts > 0) {
+          rec.doneTsList.push(ts);
+          if (!rec.firstDoneMs || ts < rec.firstDoneMs) rec.firstDoneMs = ts;
+          if (ts > rec.lastDoneMs) rec.lastDoneMs = ts;
+          if (ts > latestVesselDoneMs) latestVesselDoneMs = ts;
+        }
+      }
+
+      const p = DataAdapters.parsePos6(j.pos, effDeckMin);
+      if (p && holdsCfg.length) {
+        const hNo = HoldLayoutEngine.getHoldByBay(p.bay, holdsCfg);
+        if (hNo > 0) rec.holdCounts[hNo] = (rec.holdCounts[hNo] || 0) + 1;
+      }
+    }
+
+    const nowMs = Date.now();
+    // Nếu tàu đang làm live (move cuối <= 60p trước), tính idle so với hiện tại; nếu xem dữ liệu cũ, tính so với move cuối cùng toàn tàu
+    const isLiveNow = latestVesselDoneMs > 0 && (nowMs - latestVesselDoneMs) <= 60 * 60000;
+    const refNowMs = isLiveNow ? Math.max(nowMs, latestVesselDoneMs) : (latestVesselDoneMs || nowMs);
+
+    const idleThresholdMs = this.IDLE_REPLACE_MIN * 60000;
+    const activityMap = {};
+
+    for (const rec of byCrane.values()) {
+      rec.movesLast30m = rec.doneTsList.filter(t => t >= refNowMs - idleThresholdMs && t <= refNowMs).length;
+      rec.movesLast60m = rec.doneTsList.filter(t => t >= refNowMs - 3600000 && t <= refNowMs).length;
+      rec.idleMin = rec.lastDoneMs > 0 ? Math.max(0, Math.round((refNowMs - rec.lastDoneMs) / 60000)) : null;
+      rec.isStaleOver30m = Boolean(rec.lastDoneMs > 0 && (refNowMs - rec.lastDoneMs) > idleThresholdMs);
+      rec.isFreshActive = rec.movesLast30m > 0 || (rec.doneMoves > 0 && !rec.isStaleOver30m);
+
+      // Xác định chế độ Nhập/Xuất thực tế gần nhất
+      if (rec.impMoves > 0 && rec.expMoves > 0) rec.inferredMode = 'BOTH';
+      else if (rec.expMoves > 0) rec.inferredMode = 'EXPORT_ONLY';
+      else rec.inferredMode = 'BOTH';
+
+      // Suy ra danh sách hầm chính cẩu đã làm (lọc nhiễu)
+      rec.workedHolds = Object.entries(rec.holdCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([h]) => parseInt(h, 10))
+        .filter(n => n > 0);
+
+      activityMap[rec.id] = rec;
+    }
+
+    return { byCrane, activityMap, latestVesselDoneMs, refNowMs, isLiveNow };
+  },
+
+  // Chọn cụm thiết bị chuẩn theo cầu bến B1..B5 (dùng khi đổi cầu lúc chuẩn bị cập / chưa có job cào)
+  pickDefaultCranesForBerth(berthCode, holdCount = 6) {
+    const bKey = TanVuLiveFeed.normalizeBerth(berthCode) || 'B2';
+    const pool = this.BERTH_CRANE_POOLS[bKey] || this.BERTH_CRANE_POOLS.B2;
+    const wantCnt = holdCount <= 3 ? 2 : (holdCount <= 6 ? 3 : Math.min(4, pool.length));
+    return pool.slice(0, Math.min(wantCnt, pool.length)).map(id => ({
+      id,
+      active: true,
+      mode: 'BOTH',
+      holds: [],
+      paused: false,
+      pauseStart: null,
+      rate: /^QC/i.test(id) ? 27 : 24,
+      autoSource: `BERTH_${bKey}`
+    }));
+  },
+
+  // Chia Hầm tàu theo TỶ LỆ khối lượng Hầm + năng lực từng thiết bị (QC/TK) theo ĐÚNG THỨ TỰ RAY (Thượng lưu ➔ Hạ lưu)
+  distributeHoldsByRatioAndRail(st, activityMap = {}) {
+    const orderedHolds = CraneRailOrder.getOrderedHoldsAlongQuay(st.holdConfig || [], st.berthingSide || 'PORT');
+    const activeList = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active && !c.paused));
+    if (!orderedHolds.length || !activeList.length) return;
+
+    const cfg = typeof getLiveVesselCfg === 'function' ? getLiveVesselCfg() : { deck_tier_min: 80, hold_max_tier: 12, beam_m: 27.6 };
+    const pool = (typeof UnifiedPoolBuilder !== 'undefined' && (st.finalLoading?.length || st.liveJobs?.length))
+      ? UnifiedPoolBuilder.build(st, cfg.deck_tier_min)
+      : [];
+    const rp = CraneRailOrder.getVesselRowProfile(st, cfg);
+
+    // Tính trọng số tỷ lệ cho từng Hầm (ưu tiên cont còn lại; nếu hết thì lấy số bay * 10 để giữ tỷ lệ thân tàu)
+    const holdWeights = orderedHolds.map(h => {
+      const bd = CraneRailOrder.getHoldQcTkBreakdown(h.hold, st, pool, rp);
+      const rem = bd.totalQcOnlyRem + bd.totalTkRem;
+      const fallbackW = Math.max(1, (h.bays || []).length * 10);
+      return {
+        hold: h.hold,
+        weight: rem > 0 ? rem : fallbackW,
+        qcOnly: bd.totalQcOnlyRem
+      };
+    });
+
+    const totalH = orderedHolds.length;
+    const k = activeList.length;
+
+    // Nếu số cẩu >= số hầm: gán thẳng 1-1 theo ray, các cẩu dư chia sẻ hầm nặng nhất gần khe ray của mình
+    if (totalH <= k) {
+      activeList.forEach((crane, idx) => {
+        const hIdx = Math.min(totalH - 1, Math.floor((idx * totalH) / k));
+        crane.holds = [orderedHolds[hIdx].hold];
+      });
+      return;
+    }
+
+    // Tính tỷ lệ năng lực (ưu tiên sản lượng thực 60p gần nhất nếu >= 12 mv/h, ngược lại dùng định mức QC=27 / TK=24)
+    const totalW = holdWeights.reduce((s, x) => s + x.weight, 0);
+    const caps = activeList.map(c => {
+      const act = activityMap[c.id];
+      const live60 = act && act.movesLast60m >= 12 ? act.movesLast60m : 0;
+      const base = live60 || Number(c.rate) || (CraneRailOrder.isQcCrane(c) ? 27 : 24);
+      return Math.max(14, base);
+    });
+    const totalCap = caps.reduce((s, x) => s + x, 0);
+
+    // Chia phân đoạn liên tiếp dọc ray theo đúng tỷ lệ tải hầm & năng lực thiết bị (không vượt mặt nhau)
+    let cursor = 0;
+    for (let i = 0; i < k; i++) {
+      const crane = activeList[i];
+      const remCranes = k - i - 1;
+      const maxEnd = totalH - remCranes;
+      if (i === k - 1) {
+        crane.holds = orderedHolds.slice(cursor, totalH).map(h => h.hold);
+        break;
+      }
+
+      const targetShare = (caps[i] / totalCap) * totalW;
+      let acc = 0;
+      let end = cursor + 1;
+      while (end < maxEnd) {
+        acc += holdWeights[end - 1].weight;
+        const nextH = holdWeights[end];
+        const nextCrane = activeList[i + 1];
+
+        // Ưu tiên đẩy hầm nhiều hàng Row>=10 / Boong tầng 4-5 sang QC nếu cặp kề là QC-TK
+        const qcPull = (CraneRailOrder.isQcCrane(crane) && CraneRailOrder.isTkCrane(nextCrane) && nextH.qcOnly >= Math.max(4, nextH.weight * 0.3))
+          ? targetShare * 0.25 : 0;
+        const tkYield = (CraneRailOrder.isTkCrane(crane) && CraneRailOrder.isQcCrane(nextCrane) && nextH.qcOnly >= Math.max(4, nextH.weight * 0.3))
+          ? -targetShare * 0.22 : 0;
+
+        // Ưu tiên bám hầm thực tế nếu cẩu hiện tại đang làm hầm nextH.hold còn cẩu sau chưa làm hầm đó
+        const curDidNext = Number(activityMap[crane.id]?.holdCounts?.[nextH.hold] || 0);
+        const nxtDidNext = Number(activityMap[nextCrane.id]?.holdCounts?.[nextH.hold] || 0);
+        const jobAffinity = (curDidNext >= 3 && nxtDidNext === 0)
+          ? targetShare * 0.18
+          : ((nxtDidNext >= 3 && curDidNext === 0) ? -targetShare * 0.18 : 0);
+
+        if (acc + nextH.weight * 0.5 <= targetShare + qcPull + tkYield + jobAffinity) {
+          end++;
+        } else {
+          break;
+        }
+      }
+
+      crane.holds = orderedHolds.slice(cursor, end).map(h => h.hold);
+      cursor = end;
+    }
+  },
+
+  // HÀM TRUNG TÂM: Đồng bộ thiết bị từ Cầu bến + Job cào được + Tự thay thế cẩu nghỉ > 30 phút
+  syncFromBerthAndJobs(st, opts = {}) {
+    if (!st) return { changed: false };
+    const force = Boolean(opts.force);
+    if (!force && st.autoSyncCranesEnabled === false) return { changed: false };
+
+    const { byCrane, activityMap, latestVesselDoneMs, refNowMs } = this.analyzeJobsByCrane(st);
+    st.craneActivityMap = activityMap;
+
+    const jobCraneIds = Array.from(byCrane.keys());
+    const freshJobCranes = jobCraneIds
+      .map(id => byCrane.get(id))
+      .filter(r => r.isFreshActive);
+
+    const effBerth = TanVuLiveFeed.normalizeBerth(opts.nextBerth || getEffectiveBerth(st));
+    const holdCount = (st.holdConfig || []).length || 6;
+
+    // TRƯỜNG HỢP 1: Tàu chuẩn bị cập hoặc vừa đổi cầu bến mà CHƯA có job cào thực tế từ OM
+    if (jobCraneIds.length === 0) {
+      if (opts.berthChanged && effBerth) {
+        st.cranes = this.pickDefaultCranesForBerth(effBerth, holdCount);
+        this.distributeHoldsByRatioAndRail(st, activityMap);
+        const idsTxt = CraneRailOrder.sortCranesOnRail(st.cranes).map(c => c.id).join(', ');
+        st.lastCraneAutoSyncNote = `🔄 Đổi cầu ${effBerth} (chưa có job) ➔ Tự gán bộ cẩu theo cầu: ${idsTxt} & chia hầm theo tỷ lệ ray.`;
+        return { changed: true, note: st.lastCraneAutoSyncNote };
+      }
+      return { changed: false };
+    }
+
+    // TRƯỜNG HỢP 2: ĐÃ có Job cào được có mã thiết bị QC / TK
+    let changed = false;
+    const replacedPairs = [];
+    const addedFreshIds = [];
+    const reactivatedIds = [];
+
+    const existingMap = new Map((st.cranes || []).map(c => [String(c.id).toUpperCase(), c]));
+
+    // 2A. Xác định các thiết bị đang active nhưng KHÔNG CÓ SẢN LƯỢNG QUÁ 30 PHÚT
+    const staleActiveCranes = [];
+    const vesselHasFreshActivity = freshJobCranes.length > 0;
+    const vesselRunSpanMin = (() => {
+      let minFirst = Infinity;
+      for (const r of byCrane.values()) {
+        if (r.firstDoneMs > 0 && r.firstDoneMs < minFirst) minFirst = r.firstDoneMs;
+      }
+      return Number.isFinite(minFirst) ? Math.round((refNowMs - minFirst) / 60000) : 0;
+    })();
+
+    (st.cranes || []).forEach(c => {
+      if (!c || !c.active) return;
+      const cid = String(c.id).toUpperCase();
+      const act = activityMap[cid];
+      if (!act) {
+        // Cẩu mặc định cũ không hề xuất hiện trong bất kỳ Job nào của tàu, trong khi tàu đã có cẩu thật chạy!
+        if (vesselHasFreshActivity || jobCraneIds.length > 0) {
+          staleActiveCranes.push({ crane: c, idleMin: Math.max(this.IDLE_REPLACE_MIN + 1, vesselRunSpanMin), reason: 'Không có trong Job tàu' });
+        }
+      } else if (act.isStaleOver30m && vesselHasFreshActivity) {
+        staleActiveCranes.push({ crane: c, idleMin: act.idleMin, reason: `Ngừng ${act.idleMin}p (>30p)` });
+      }
+    });
+
+    // 2B. Xác định các thiết bị MỚI cào được từ Job đang hoạt động trong 30 phút gần nhất (chưa active)
+    const incomingFresh = freshJobCranes.filter(r => {
+      const ex = existingMap.get(r.id);
+      return !ex || !ex.active;
+    });
+
+    // Nếu không có cẩu nào làm trong 30p (VD: tàu mới hoàn tất / tạm nghỉ giữa ca), vẫn đảm bảo các cẩu có trong job thay thế cẩu mặc định không có job
+    const incomingFallback = (!vesselHasFreshActivity)
+      ? jobCraneIds.map(id => byCrane.get(id)).filter(r => {
+          const ex = existingMap.get(r.id);
+          return !ex || !ex.active;
+        })
+      : [];
+
+    const candidatesToActivate = incomingFresh.length ? incomingFresh : incomingFallback;
+
+    // 2C. Thực hiện THAY THẾ thiết bị ngừng > 30 phút bằng thiết bị mới cào được!
+    if (candidatesToActivate.length > 0) {
+      // Sắp xếp theo ray để ghép thay thế tự nhiên nhất
+      const sortedIncoming = CraneRailOrder.sortCranesOnRail(candidatesToActivate);
+      const sortedStale = staleActiveCranes.sort((a, b) => (b.idleMin || 0) - (a.idleMin || 0));
+
+      sortedIncoming.forEach((newRec, idx) => {
+        const replaced = sortedStale[idx] || null;
+        if (replaced) {
+          replaced.crane.active = false;
+          replaced.crane.paused = false;
+          replaced.crane.autoReplacedAt = new Date().toISOString();
+          replaced.crane.autoReplacedBy = newRec.id;
+          replaced.crane.autoReplaceReason = replaced.reason;
+          replacedPairs.push(`${replaced.crane.id} (${replaced.reason}) ➔ ${newRec.id}`);
+        }
+
+        const ex = existingMap.get(newRec.id);
+        if (ex) {
+          ex.active = true;
+          ex.paused = false;
+          ex.pauseStart = null;
+          ex.autoReplacedBy = '';
+          ex.rate = newRec.movesLast60m >= 12 ? newRec.movesLast60m : (ex.rate || (newRec.isQc ? 27 : 24));
+          reactivatedIds.push(newRec.id);
+        } else {
+          const created = {
+            id: newRec.id,
+            active: true,
+            mode: newRec.inferredMode || 'BOTH',
+            holds: newRec.workedHolds.length ? newRec.workedHolds : [],
+            paused: false,
+            pauseStart: null,
+            rate: newRec.movesLast60m >= 12 ? newRec.movesLast60m : (newRec.isQc ? 27 : 24),
+            autoSource: 'JOB_SYNC'
+          };
+          st.cranes.push(created);
+          existingMap.set(newRec.id, created);
+          addedFreshIds.push(newRec.id);
+        }
+        changed = true;
+      });
+
+      // Nếu còn thiết bị mặc định cũ không hề xuất hiện trong job nào -> tắt đi để tránh thừa cẩu ảo trên ray
+      sortedStale.slice(sortedIncoming.length).forEach(rem => {
+        if (!activityMap[rem.crane.id]) {
+          rem.crane.active = false;
+          rem.crane.autoReplaceReason = rem.reason;
+          changed = true;
+        }
+      });
+    } else if (staleActiveCranes.length > 0 && vesselHasFreshActivity) {
+      // Trường hợp không có thiết bị mới hoàn toàn nhưng có cẩu cũ đã rút khỏi tàu > 30p trong khi các cẩu còn lại vẫn đang làm việc
+      const remainingActiveCount = (st.cranes || []).filter(c => c.active).length - staleActiveCranes.length;
+      if (remainingActiveCount >= 1) {
+        staleActiveCranes.forEach(s => {
+          s.crane.active = false;
+          s.crane.autoReplaceReason = `${s.reason} · Dồn hầm sang TB còn hoạt động`;
+          replacedPairs.push(`Rút ${s.crane.id} (${s.reason})`);
+          changed = true;
+        });
+      }
+    }
+
+    // 2D. Nếu đổi cầu bến, hoặc có thay đổi thiết bị, hoặc có cẩu đang active chưa có hầm -> TỰ CHIA LẠI HẦM THEO TỶ LỆ & RAY!
+    const hasEmptyHolds = (st.cranes || []).some(c => c.active && (!Array.isArray(c.holds) || c.holds.length === 0));
+    if (changed || opts.berthChanged || force || hasEmptyHolds) {
+      st.cranes = CraneRailOrder.sortCranesOnRail(st.cranes);
+      this.distributeHoldsByRatioAndRail(st, activityMap);
+
+      const activeNames = CraneRailOrder.sortCranesOnRail(st.cranes.filter(c => c.active)).map(c => c.id).join(', ');
+      const parts = [];
+      if (replacedPairs.length) parts.push(`🔄 Tự thay TB (>30p): ${replacedPairs.join(' · ')}`);
+      if (addedFreshIds.length && !replacedPairs.length) parts.push(`➕ Bổ sung từ Job: ${addedFreshIds.join(', ')}`);
+      if (opts.berthChanged && effBerth) parts.push(`⚓ Đồng bộ cầu ${effBerth}`);
+      parts.push(`Đang chạy (${activeNames || '—'}) · Đã chia hầm theo tỷ lệ & ray`);
+      st.lastCraneAutoSyncNote = parts.join(' | ');
+
+      if (replacedPairs.length && typeof ShiftHistoryManager !== 'undefined') {
+        ShiftHistoryManager.logAction('TỰ THAY THIẾT BỊ (>30P)', st.lastCraneAutoSyncNote);
+      }
+      if (replacedPairs.length && typeof toast === 'function') {
+        toast(`🔄 ${replacedPairs.join(' · ')} — Đã tự chia lại Hầm theo tỷ lệ & ray!`);
+      }
+      if (typeof saveCraneAndVesselConfigPersist === 'function') {
+        saveCraneAndVesselConfigPersist(false);
+      }
+    } else {
+      const activeNames = CraneRailOrder.sortCranesOnRail((st.cranes || []).filter(c => c.active)).map(c => c.id).join(', ');
+      st.lastCraneAutoSyncNote = `✅ Đồng bộ TB từ Job (${activeNames || '—'}) · Tất cả đang hoạt động trong 30p gần nhất`;
+    }
+
+    return { changed, replacedPairs, addedFreshIds, note: st.lastCraneAutoSyncNote };
+  }
+};
+
+// ==================== [PHẦN 3.9C] PHÁT NGƯỢC TIẾN ĐỘ LÀM TÀU (vessel_ops_feed.json) CHO vesselcalldaily.vercel.app ====================
+const VesselOpsFeedPublisher = {
+  _lastPublishAt: 0,
+  _busy: false,
+
+  async publishCurrentVessel(st = state, poolArg = null, force = false) {
+    if (!st || !st.sessionId || this._busy) return;
+    if (!force && (Date.now() - this._lastPublishAt) < 45000) return;
+    const jobs = Array.isArray(st.liveJobs) ? st.liveJobs : [];
+    const prog = computeActualBotProgress(st, poolArg);
+    if (!prog.hasData) return;
+
+    this._busy = true;
+    this._lastPublishAt = Date.now();
+    try {
+      const nowMs = Date.now();
+      const effBerth = getEffectiveBerth(st);
+      const vName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(st.sessionId).name || st.sessionId).trim().toUpperCase();
+      const { activityMap } = CraneAutoSyncEngine.analyzeJobsByCrane(st);
+      const byCrane = Object.values(activityMap).map(r => ({
+        crane_id: r.id,
+        moves_done: r.doneMoves,
+        last_60m_mph: r.movesLast60m,
+        current_idle_min: r.idleMin,
+        status: r.isStaleOver30m ? 'PAUSED' : 'ACTIVE'
+      }));
+      const vesselLast60mMph = byCrane.reduce((s, c) => s + (c.last_60m_mph || 0), 0);
+      const activeCranes = (st.cranes || []).filter(c => c.active && !c.paused).map(c => c.id);
+
+      const summaryObj = {
+        schema_version: '1.1',
+        session_id: st.sessionId,
+        vessel_name: vName,
+        berth: effBerth,
+        meter_start: st.berthMeterStart ?? null,
+        meter_end: st.berthMeterEnd ?? null,
+        etb: st._matchedLiveVessel?.etbIso || '',
+        etd: st.etdAt || st._matchedLiveVessel?.etdIso || '',
+        bot_status: prog.grandPct >= 100 ? 'COMPLETED_100' : 'RUNNING',
+        updated_at: new Date(nowMs).toISOString(),
+        progress: {
+          total: prog.grandTotal,
+          done_c: prog.grandDone,
+          remaining: prog.grandRem,
+          pct: prog.grandPct,
+          import: { total: prog.impTotal, done: prog.impDone, remaining: prog.impRem, pct: prog.impPct },
+          export: { total: prog.expTotal, done: prog.expDone, remaining: prog.expRem, ready_b: prog.expReadyB, hold_a: prog.expHoldA, no_job: prog.expNoJob, pct: prog.expPct },
+          jobs_raw: { total: prog.jobTotal, done_c: prog.jobDone, pct: prog.jobPct }
+        },
+        cranes: {
+          active_crane_count: activeCranes.length || byCrane.length,
+          active_crane_ids: activeCranes,
+          vessel_last_60m_mph: vesselLast60mMph,
+          by_crane: byCrane
+        }
+      };
+
+      // 1. Ghi file riêng của tàu: {session_id}/ops_summary.json
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+        `${st.sessionId}/ops_summary.json`,
+        new Blob([JSON.stringify(summaryObj)], { type: 'application/json' }),
+        { upsert: true, cacheControl: '0' }
+      );
+
+      // 2. Merge an toàn vào feed tổng hợp _integration/vessel_ops_feed.json cho vesselcalldaily.vercel.app
+      const feedUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${APP_CONFIG.VESSEL_OPS_FEED_PATH}?t=${Date.now()}`;
+      let prevFeed = {};
+      try {
+        const res = await fetch(feedUrl, {
+          cache: 'no-store',
+          headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: 'Bearer ' + APP_CONFIG.SUPABASE_KEY }
+        });
+        if (res.ok) prevFeed = await res.json();
+      } catch (_) {}
+
+      const mergedMap = new Map();
+      const keepMs = 24 * 3600 * 1000;
+      (Array.isArray(prevFeed?.vessels) ? prevFeed.vessels : []).forEach(v => {
+        if (!v || !v.session_id) return;
+        const ts = Date.parse(v.updated_at || '');
+        if (!isNaN(ts) && (nowMs - ts) <= keepMs) mergedMap.set(v.session_id, v);
+      });
+      // Bảo toàn trường truck_wait / hourly nếu Bot OM v2.45 đã tính trước đó
+      const oldRec = mergedMap.get(st.sessionId);
+      if (oldRec) {
+        if (oldRec.truck_wait && !summaryObj.truck_wait) summaryObj.truck_wait = oldRec.truck_wait;
+        if (oldRec.cranes?.hourly && !summaryObj.cranes.hourly) summaryObj.cranes.hourly = oldRec.cranes.hourly;
+      }
+      mergedMap.set(st.sessionId, summaryObj);
+
+      const vesselsList = Array.from(mergedMap.values()).sort((a, b) =>
+        String(a.berth || 'ZZZ').localeCompare(String(b.berth || 'ZZZ'))
+      );
+      const feedDoc = {
+        schema_version: '1.1',
+        source: 'DAILY_OPS_WEB_v2.45',
+        generated_at: new Date(nowMs).toISOString(),
+        summary: {
+          total_vessels: vesselsList.length,
+          active_vessels: vesselsList.filter(v => v.bot_status !== 'COMPLETED_100' && v.bot_status !== 'STOPPED').length,
+          fleet_last_60m_mph: vesselsList.reduce((s, v) => s + (v.cranes?.vessel_last_60m_mph || 0), 0),
+          fleet_done_c: vesselsList.reduce((s, v) => s + (v.progress?.done_c || 0), 0),
+          fleet_total: vesselsList.reduce((s, v) => s + (v.progress?.total || 0), 0)
+        },
+        vessels: vesselsList
+      };
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+        APP_CONFIG.VESSEL_OPS_FEED_PATH,
+        new Blob([JSON.stringify(feedDoc)], { type: 'application/json' }),
+        { upsert: true, cacheControl: '0' }
+      );
+    } catch (_) {
+      // Không làm gián đoạn thao tác điều độ khi mạng chập chờn
+    } finally {
+      this._busy = false;
+    }
+  }
+};
+
+function toggleAutoSyncCranes30m(checked) {
+  state.autoSyncCranesEnabled = Boolean(checked);
+  if (state.autoSyncCranesEnabled) {
+    CraneAutoSyncEngine.syncFromBerthAndJobs(state, { force: true });
+  }
+  renderAll();
+}
+
+function runManualJobCraneSyncNow() {
+  const res = CraneAutoSyncEngine.syncFromBerthAndJobs(state, { force: true });
+  renderAll();
+  if (typeof toast === 'function') {
+    toast(res?.note || '✅ Đã quét thiết bị từ Job & chia lại Hầm theo tỷ lệ/ray.');
+  }
+}
 
 function getEffectiveBerth(st = state) {
   const cfgVal = TanVuLiveFeed.normalizeBerth(document.getElementById('cfgBerth')?.value || '');
@@ -12719,7 +13575,7 @@ function updateBerthModeBadgeUI() {
     badge.textContent = liveB && liveB !== cfgVal ? `✏️ Ghi tay (Cảng vụ: ${liveB})` : '✏️ Ghi tay đè';
   } else if (liveB) {
     badge.className = 'badge green';
-    badge.textContent = '📋 Tự động (Lịch Cảng vụ)';
+    badge.textContent = liveInfo?.berthSource === 'VESSEL_DAILY' ? '📡 Tự động (vesselcalldaily)' : '📋 Tự động (Lịch Cảng vụ)';
   } else {
     badge.className = 'badge';
     badge.textContent = '📡 Tự động';
@@ -14089,42 +14945,9 @@ function toggleVesselUploadConfirm() {
 }
 
 function syncCranesFromJobs(jobs) {
-  const jobList = jobs || [];
-  const jobCranes = new Set(jobList.map(j => j.crane).filter(Boolean));
-  let addedAny = false;
-  const effDeckMin = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
-  const holdsCfg = state.holdConfig || [];
-
-  jobCranes.forEach(cId => {
-    if (!state.cranes.some(c => c.id === cId)) {
-      // Suy diễn hầm thực tế từ tọa độ các job mà cẩu đó đang làm (thay vì gán cứng [1,2] gây báo chéo ray giả!)
-      const holdSet = new Set();
-      jobList.forEach(j => {
-        if (j.crane !== cId) return;
-        const p = DataAdapters.parsePos6(j.pos, effDeckMin);
-        if (p && holdsCfg.length) {
-          const hNo = HoldLayoutEngine.getHoldByBay(p.bay, holdsCfg);
-          if (hNo > 0) holdSet.add(hNo);
-        }
-      });
-      const inferredHolds = Array.from(holdSet).sort((a, b) => a - b);
-      const isQc = /^QC/i.test(cId);
-      state.cranes.push({
-        id: cId,
-        active: true,
-        mode: 'BOTH',
-        holds: inferredHolds,
-        paused: false,
-        pauseStart: null,
-        rate: isQc ? 27 : 24
-      });
-      addedAny = true;
-    }
-  });
-
-  // Nếu có cẩu mới thêm chưa xác định được hầm nào -> tự chia hầm đúng thứ tự ray
-  if (addedAny && holdsCfg.length > 0 && state.cranes.some(c => c.active && (!c.holds || !c.holds.length))) {
-    CraneRailOrder.autoDistributeHolds(state);
+  if (Array.isArray(jobs)) state.liveJobs = jobs;
+  if (typeof CraneAutoSyncEngine !== 'undefined') {
+    CraneAutoSyncEngine.syncFromBerthAndJobs(state, { force: false });
   }
 }
 
@@ -14823,13 +15646,15 @@ function renderHorizontalShipRailCard() {
     const vDisp = lv?.vessel || (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(state.sessionId).name || state.sessionId || '').trim().toUpperCase();
     if (lv || bp.hasData) {
       const effB = getEffectiveBerth(state);
+      const srcName = lv?.berthSource === 'VESSEL_DAILY' ? 'vesselcalldaily' : 'Cảng vụ';
+      const meterTag = (Number.isFinite(lv?.meterStart) && Number.isFinite(lv?.meterEnd)) ? ` (${lv.meterStart}–${lv.meterEnd}m)` : '';
       const statusBadgeTxt = etdEval.isDeparted
         ? '🚢 ĐÃ RỜI CẦU'
-        : (bp.hasData ? '🤖 Đang khai thác (Bot OM thực tế)' : (lv?.onBerthBySchedule ? '🟢 Đang ở cầu (Cảng vụ)' : '🟡 Theo lịch Cảng vụ'));
+        : (bp.hasData ? `🤖 Đang khai thác · 📡 ${srcName}` : (lv?.onBerthBySchedule ? `🟢 Đang ở cầu (${srcName})` : `🟡 Chuẩn bị cập (${srcName})`));
       liveMetaBar.style.display = 'flex';
       liveMetaBar.innerHTML = `
         <span class="badge ${etdEval.isDeparted ? '' : 'green'}">${statusBadgeTxt}</span>
-        <span><b>${vDisp}</b>${effB ? ` · Bến <b>${effB}</b>${state.berthManualOverride ? ' <span style="font-size:10px;color:var(--amber);">(ghi tay)</span>' : ''}` : ''}${lv?.operator ? ` · ${lv.operator}` : ''}</span>
+        <span><b>${vDisp}</b>${effB ? ` · Cầu <b>${effB}</b>${meterTag}${state.berthManualOverride ? ' <span style="font-size:10px;color:var(--amber);">(ghi tay)</span>' : ''}` : ''}${lv?.operator ? ` · ${lv.operator}` : ''}</span>
         ${lv?.loa ? `<span>· LOA <b>${lv.loa}m</b>${lv.beam ? ` × ${lv.beam}m` : ''}${lv.dwt ? ` · ${lv.dwt}T` : ''}</span>` : ''}
         ${lv?.etbRaw ? `<span>· Cập: <b style="color:var(--green);">${TanVuLiveFeed.fmtVN(lv.etbRaw)}</b></span>` : ''}
         ${lv?.etdRaw ? `<span>· Rời (ETD): <b style="color:var(--amber);">${TanVuLiveFeed.fmtVN(lv.etdRaw)}</b></span>` : ''}
@@ -14843,6 +15668,7 @@ function renderHorizontalShipRailCard() {
   const srcBadge = document.getElementById('etdSourceBadge');
   if (srcBadge) {
     const srcMap = {
+      VESSEL_DAILY: { txt: '📡 vesselcalldaily', cls: 'green' },
       CANGVU: { txt: '📋 Lịch Cảng vụ', cls: 'green' },
       MANUAL: { txt: '✏️ Chỉnh tay', cls: 'amber' },
       DEFAULT: { txt: '⚙️ Mặc định', cls: '' },
@@ -15182,8 +16008,13 @@ function onBerthingSideChanged(val) {
 }
 
 function autoDistributeHoldsByRail() {
-  CraneRailOrder.autoDistributeHolds(state);
-  ShiftHistoryManager.logAction('CHIA CẨU', 'Tự động chia lại Hầm cho các cẩu khớp thứ tự ray');
+  if (typeof CraneAutoSyncEngine !== 'undefined') {
+    const { activityMap } = CraneAutoSyncEngine.analyzeJobsByCrane(state);
+    CraneAutoSyncEngine.distributeHoldsByRatioAndRail(state, activityMap);
+  } else {
+    CraneRailOrder.autoDistributeHolds(state);
+  }
+  ShiftHistoryManager.logAction('CHIA CẨU', 'Tự động chia lại Hầm cho các cẩu theo tỷ lệ hầm tàu & thứ tự ray');
   saveCraneAndVesselConfigPersist();
   renderAll();
 }
@@ -17171,10 +18002,16 @@ function renderCranesSetup() {
     return `<button class="sm ${act ? 'primary' : ''}" onclick="togglePresetCrane('${cId}')">${act ? '✓ ' : '+ '}${cId}</button>`;
   }).join('');
 
-  document.getElementById('craneAssignmentTable').innerHTML = `
+  const chkAutoCr = document.getElementById('chkAutoSyncCranes30m');
+  if (chkAutoCr) chkAutoCr.checked = state.autoSyncCranesEnabled !== false;
+  const actMap = state.craneActivityMap || {};
+  const autoNoteBanner = state.lastCraneAutoSyncNote
+    ? `<div style="padding:6px 9px;margin-bottom:8px;border-radius:7px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.3);font-size:11px;font-weight:750;">${state.lastCraneAutoSyncNote}</div>`
+    : '';
+  document.getElementById('craneAssignmentTable').innerHTML = autoNoteBanner + `
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Thiết bị</th><th>Chế độ</th><th>Hầm phụ trách</th><th>NS định mức (mv/h)</th><th>Sự cố / Gián đoạn</th></tr></thead>
+        <thead><tr><th>Thiết bị</th><th>Chế độ</th><th>Hầm phụ trách</th><th>NS định mức (mv/h)</th><th>Hoạt động Job (Ngưỡng 30p) &amp; Sự cố</th></tr></thead>
         <tbody>
           ${CraneRailOrder.sortCranesOnRail(state.cranes.filter(c => c.active)).map((c, idx) => {
             const sec = c.paused && c.pauseStart ? Math.floor((Date.now() - c.pauseStart) / 1000) : 0;
@@ -17182,7 +18019,12 @@ function renderCranesSetup() {
             const ss = String(sec % 60).padStart(2, '0');
             return `
               <tr id="craneRow_${c.id}">
-                <td><b>#${idx + 1} ${c.id}</b></td>
+                <td><b>#${idx + 1} ${c.id}</b>${(() => {
+                  const a = actMap[c.id];
+                  if (!a) return ' <span class="badge" style="font-size:9.5px;">Chưa có Job</span>';
+                  if (a.isStaleOver30m) return ` <span class="badge red" style="font-size:9.5px;">⚠️ Ngừng ${a.idleMin}p</span>`;
+                  return ` <span class="badge green" style="font-size:9.5px;">● ${a.movesLast30m} mv/30p (${a.idleMin ?? 0}p)</span>`;
+                })()}</td>
                 <td>
                   <select onchange="updateCraneMode('${c.id}', this.value)">
                     <option value="BOTH" ${c.mode === 'BOTH' ? 'selected' : ''}>Nhập + Xuất</option>
@@ -22000,13 +22842,19 @@ setInterval(async () => {
   try {
     await TanVuLiveFeed.refresh();
     if (state.sessionId) {
-      TanVuLiveFeed.applyMatchedInfoToState(state, false);
-      if (LazyRenderManager.activeTabId() === 'tab-dispatch') {
-        renderHorizontalShipRailCard();
+      const matchRes = TanVuLiveFeed.applyMatchedInfoToState(state, false, { fromGatewayPoll: true });
+      const craneRes = CraneAutoSyncEngine.syncFromBerthAndJobs(state, { force: false });
+      if (matchRes?.berthChanged || craneRes?.changed) {
+        renderAll();
       } else {
-        LazyRenderManager.dirty.dispatch = true;
+        if (LazyRenderManager.activeTabId() === 'tab-dispatch') {
+          renderHorizontalShipRailCard();
+        } else {
+          LazyRenderManager.dirty.dispatch = true;
+        }
+        if (typeof renderHold3DViews === 'function') renderHold3DViews();
       }
-      if (typeof renderHold3DViews === 'function') renderHold3DViews();
+      VesselOpsFeedPublisher.publishCurrentVessel(state, window._latestExportPool, false).catch(() => {});
     }
     await AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false });
   } catch (e) {}
@@ -26177,6 +27025,9 @@ window.addEventListener('DOMContentLoaded', () => {
       updateAdminPinHeaderBtn();
     }
   }, 10000);
+
+  // Khởi động cổng đồng bộ cầu bến từ https://vesselcalldaily.vercel.app/ (BerthAllocationGateway 60s/lần)
+  TanVuLiveFeed.startGatewayPolling();
 
   // Khởi động đồng bộ tình trạng bãi realtime ngay khi mở trang & tự làm mới mỗi 60 giây
   YardLiveBridgeAdapter.refresh(true).then(() => { if (YardLiveBridgeAdapter.ready) renderAll(); }).catch(() => {});
