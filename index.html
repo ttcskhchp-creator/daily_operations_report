@@ -7,7 +7,6 @@
 <title>Điều độ Hàng Container Xuất v2.48 (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
-<script src="tanvu-yard-client.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
@@ -5713,13 +5712,156 @@ const APP_CONFIG = {
 const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_KEY);
 const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONFIG.BOT_SUPABASE_KEY);
 
+// ==================== [PHẦN 1.2A] SDK NỘI BỘ TANVU-YARD-CLIENT (ĐỌC BUCKET PRIVATE KHÔNG CẦN FILE RỜI) ====================
+(function (root) {
+  'use strict';
+
+  const DEFAULT_CONFIG = {
+    supabaseUrl: 'https://yahjghnicwomhezbqotv.supabase.co',
+    supabaseKey: 'sb_publishable_3udKuLqI25qid--26DgOng_9KlrpmTL',
+    bucket: 'tos-snapshots',
+    proxyUrl: '',
+    pakoCdn: 'https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js'
+  };
+
+  const SNAPSHOT_PATHS = {
+    yard: 'snapshots/latest_yard.json.gz',
+    current_jobs: 'snapshots/latest_current_jobs.json.gz',
+    daily_jobs: 'snapshots/latest_daily_jobs.json.gz',
+    gate_turnaround: 'snapshots/latest_gate_turnaround.json.gz'
+  };
+
+  function loadPakoOnce(cdnUrl) {
+    if (root.pako) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = cdnUrl || DEFAULT_CONFIG.pakoCdn;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Không tải được thư viện giải nén pako'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function decodeJsonOrGzip(arrayBuffer, cfg) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+    if (!isGzip) {
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    }
+    if (typeof DecompressionStream !== 'undefined') {
+      try {
+        const txt = await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+        ).text();
+        return JSON.parse(txt);
+      } catch (_) {}
+    }
+    await loadPakoOnce(cfg.pakoCdn);
+    return JSON.parse(root.pako.ungzip(bytes, { to: 'string' }));
+  }
+
+  async function fetchSnapshot(type, customCfg) {
+    const cfg = { ...DEFAULT_CONFIG, ...(customCfg || {}) };
+    const storagePath = SNAPSHOT_PATHS[type] || type;
+
+    if (cfg.proxyUrl) {
+      const sep = cfg.proxyUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${cfg.proxyUrl}${sep}type=${encodeURIComponent(type)}&t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`Proxy HTTP ${res.status} (${type})`);
+      return await res.json();
+    }
+
+    const baseUrl = cfg.supabaseUrl.replace(/\/+$/, '');
+    const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
+    const ts = Date.now();
+
+    // Đường dẫn chuẩn cho Bucket PRIVATE (bỏ /public/, gửi kèm apikey + Authorization)
+    const privateUrl = `${baseUrl}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${encodedPath}?t=${ts}`;
+    const authHeaders = {
+      apikey: cfg.supabaseKey,
+      Authorization: `Bearer ${cfg.supabaseKey}`,
+      'Cache-Control': 'no-cache'
+    };
+
+    let res = await fetch(privateUrl, { cache: 'no-store', headers: authHeaders });
+    if (res.ok) {
+      return await decodeJsonOrGzip(await res.arrayBuffer(), cfg);
+    }
+
+    const firstStatus = res.status;
+    let firstDetail = '';
+    try { firstDetail = await res.text(); } catch (_) {}
+
+    // Fallback sang đường dẫn /public/ nếu bucket đã bật Public
+    const publicUrl = `${baseUrl}/storage/v1/object/public/${encodeURIComponent(cfg.bucket)}/${encodedPath}?t=${ts}`;
+    res = await fetch(publicUrl, { cache: 'no-store' });
+    if (res.ok) {
+      return await decodeJsonOrGzip(await res.arrayBuffer(), cfg);
+    }
+
+    throw new Error(
+      `Không đọc được [${storagePath}] (Private HTTP ${firstStatus}${firstDetail ? ': ' + firstDetail.slice(0, 120) : ''} | Public HTTP ${res.status})`
+    );
+  }
+
+  async function fetchAll(customCfg) {
+    const [yard, currentJobs, dailyJobs, gateTurnaround] = await Promise.allSettled([
+      fetchSnapshot('yard', customCfg),
+      fetchSnapshot('current_jobs', customCfg),
+      fetchSnapshot('daily_jobs', customCfg),
+      fetchSnapshot('gate_turnaround', customCfg)
+    ]);
+    const val = (r) => (r.status === 'fulfilled' ? r.value : null);
+    const err = (r) => (r.status === 'rejected' ? String(r.reason?.message || r.reason) : null);
+    return {
+      yard: val(yard),
+      currentJobs: val(currentJobs),
+      dailyJobs: val(dailyJobs),
+      gateTurnaround: val(gateTurnaround),
+      errors: {
+        yard: err(yard),
+        currentJobs: err(currentJobs),
+        dailyJobs: err(dailyJobs),
+        gateTurnaround: err(gateTurnaround)
+      }
+    };
+  }
+
+  async function testConnection(customCfg) {
+    try {
+      const data = await fetchSnapshot('yard', customCfg);
+      return {
+        ok: true,
+        slots: Array.isArray(data?.slots) ? data.slots.length : 0,
+        zones: Array.isArray(data?.zones) ? data.zones.length : 0,
+        ts: data?.ts || null
+      };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  if (!root.TanVuYardClient) {
+    root.TanVuYardClient = {
+      DEFAULT_CONFIG,
+      SNAPSHOT_PATHS,
+      fetchSnapshot,
+      fetchAll,
+      testConnection
+    };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // ==================== [PHẦN 1.2B] CỔNG KẾT NỐI TÌNH TRẠNG BÃI TÂN VŨ & ƯU TIÊN ÍT ĐẢO CHUYỂN (v2.44) ====================
 const YARD_BRIDGE_CFG = {
   SUPABASE_URL: 'https://yahjghnicwomhezbqotv.supabase.co',
   BUCKET: 'tos-snapshots',
   PRIVATE_SNAPSHOT_BASE: 'https://yahjghnicwomhezbqotv.supabase.co/storage/v1/object/tos-snapshots/snapshots',
   SNAPSHOT_BASE: 'https://yahjghnicwomhezbqotv.supabase.co/storage/v1/object/public/tos-snapshots/snapshots',
-  PUBLISHABLE_KEY: '', // Nếu chưa đặt tanvu-yard-client.js cùng thư mục, dán Publishable Key (sb_publishable_...) của yahjghnicwomhezbqotv tại đây hoặc nhập trực tiếp trong popup Bãi & Đảo chuyển
+  PUBLISHABLE_KEY: 'sb_publishable_3udKuLqI25qid--26DgOng_9KlrpmTL', // Publishable Key tích hợp sẵn từ tanvu-yard-client.js
   KEY_STORAGE_NAME: 'tos_tanvu_yard_pub_key_v1',
   REFRESH_MS: 60000
 };
@@ -6573,7 +6715,7 @@ function renderYardBridgeModalContent() {
         ${YardLiveBridgeAdapter.lastHttpStatus ? `⚠️ ${errMsg}` : '⏳ Đang kết nối dữ liệu bãi từ bucket Private <code>tos-snapshots</code>...'}
       </div>
       <div style="font-size:11.5px;max-width:620px;margin:0 auto 12px;line-height:1.55;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;">
-        <div><b>Cách 1 (Khuyến nghị — Không cần bật Public):</b> Đặt tệp <code>tanvu-yard-client.js</code> cùng thư mục với <code>index.html</code> (trang đã nhúng sẵn <code>&lt;script src="tanvu-yard-client.js" defer&gt;</code> · Trạng thái SDK: ${hasSdk ? '<b style="color:var(--green);">✓ Đã tải</b>' : '<b style="color:var(--amber);">Chưa thấy tệp</b>'}).</div>
+        <div><b>SDK <code>TanVuYardClient</code> đã được nhúng sẵn trực tiếp trong <code>index.html</code></b> (Trạng thái: ${hasSdk ? '<b style="color:var(--green);">✓ Sẵn sàng</b>' : '<b style="color:var(--amber);">Chưa khởi tạo</b>'} · Không cần deploy file rời).</div>
         <div style="margin-top:8px;"><b>Cách 2 (Dán nhanh Publishable Key để đọc thẳng bucket Private):</b></div>
         <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
           <input id="ybPubKeyInput" type="password" value="${curKey.replace(/"/g, '&quot;')}" placeholder="Dán sb_publishable_... của dự án yahjghnicwomhezbqotv" style="flex:1;min-width:240px;min-height:30px;font-size:11.5px;">
@@ -29820,6 +29962,47 @@ if (document.readyState === 'loading') {
   function waitColorOf(pct) {
     return pct >= 30 ? 'var(--red)' : (pct >= 15 ? 'var(--amber)' : 'var(--green)');
   }
+  const DB_SKIP_LS_KEY = 'tos_vpa_db_skip_until_v1';
+  function isDbArchiveTemporarilySkipped() {
+    try {
+      const until = Number(localStorage.getItem(DB_SKIP_LS_KEY) || 0);
+      return until > Date.now();
+    } catch (_) { return false; }
+  }
+  function markDbArchiveSkipped(errObj, hours = 12) {
+    window._vpaLastDbError = errObj ? `${errObj.code || ''} ${errObj.message || ''}`.trim() : 'DB_400';
+    try { localStorage.setItem(DB_SKIP_LS_KEY, String(Date.now() + hours * 3600000)); } catch (_) {}
+  }
+  function clearDbArchiveSkip() {
+    window._vpaLastDbError = '';
+    try { localStorage.removeItem(DB_SKIP_LS_KEY); } catch (_) {}
+  }
+  function toIsoOrNull(v) {
+    if (!v) return null;
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v.toISOString();
+    const s = String(v).trim();
+    if (!s) return null;
+    let ms = Date.parse(s);
+    if (isNaN(ms)) {
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) {
+        let y = parseInt(m[3], 10); if (y < 100) y += 2000;
+        const p = n => String(n).padStart(2, '0');
+        ms = Date.parse(`${y}-${p(m[2])}-${p(m[1])}T${p(m[4] || 0)}:${p(m[5] || 0)}:${p(m[6] || 0)}+07:00`);
+      }
+    }
+    return isNaN(ms) ? null : new Date(ms).toISOString();
+  }
+  function toSafeInt(v) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? n : 0;
+  }
+  function toSafeNum(v, maxAbs = 9999.99, decimals = 2) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0;
+    const clamped = Math.max(-maxAbs, Math.min(maxAbs, n));
+    return Number(clamped.toFixed(decimals));
+  }
 
   function buildArchiveRecord(reason = 'AUTO_SYNC', forceFinalized = false, summaryObj = null) {
     if (typeof state === 'undefined' || !state.sessionId) return null;
@@ -30005,27 +30188,27 @@ if (document.readyState === 'loading') {
     };
 
     return {
-      session_id: state.sessionId,
-      vessel_name: vName,
-      voyage: state.voyage || '',
-      berth,
-      berthing_side: state.berthingSide || 'PORT',
-      etb_at: summaryObj?.etb || state._matchedLiveVessel?.etbIso || null,
-      etd_at: summaryObj?.etd || state.etdAt || state._matchedLiveVessel?.etdIso || null,
-      first_move_at: vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at || null,
-      last_move_at: vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at || null,
-      import_total: impTotal,
-      import_done: impDone,
-      export_total: expTotal,
-      export_done: expDone,
-      total_moves: totalMoves,
-      completion_pct: pct,
-      gross_hours: grossHrs,
-      net_hours: netHrs,
-      wait_total_mins: waitTotalMins,
-      vessel_gross_mph: vesselGrossMph,
-      vessel_net_mph: vesselNetMph,
-      active_cranes_cnt: craneMetrics.length,
+      session_id: String(state.sessionId || '').trim(),
+      vessel_name: vName || String(state.sessionId || 'UNKNOWN'),
+      voyage: String(state.voyage || ''),
+      berth: String(berth || ''),
+      berthing_side: String(state.berthingSide || 'PORT'),
+      etb_at: toIsoOrNull(summaryObj?.etb || state._matchedLiveVessel?.etbIso),
+      etd_at: toIsoOrNull(summaryObj?.etd || state.etdAt || state._matchedLiveVessel?.etdIso),
+      first_move_at: toIsoOrNull(vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at),
+      last_move_at: toIsoOrNull(vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at),
+      import_total: toSafeInt(impTotal),
+      import_done: toSafeInt(impDone),
+      export_total: toSafeInt(expTotal),
+      export_done: toSafeInt(expDone),
+      total_moves: toSafeInt(totalMoves),
+      completion_pct: toSafeNum(pct, 999.99, 2),
+      gross_hours: toSafeNum(grossHrs, 999999.99, 2),
+      net_hours: toSafeNum(netHrs, 999999.99, 2),
+      wait_total_mins: toSafeInt(waitTotalMins),
+      vessel_gross_mph: toSafeNum(vesselGrossMph, 9999.99, 2),
+      vessel_net_mph: toSafeNum(vesselNetMph, 9999.99, 2),
+      active_cranes_cnt: toSafeInt(craneMetrics.length),
       crane_metrics: craneMetrics,
       hourly_timeline: hourlyTimeline,
       truck_wait_stats: {
@@ -30033,15 +30216,15 @@ if (document.readyState === 'loading') {
         fleet_wait_summary: fleetWait
       },
       metadata: {
-        loa: Number(document.getElementById('cfgLength')?.value) || 0,
-        beam: Number(document.getElementById('cfgBeam')?.value) || 0,
-        total_holds: (state.holdConfig || []).length,
-        wait_truck_pct: Number(fleetWait.waitTruckPct || 0),
-        imbalance_moves: imbalanceMoves,
+        loa: toSafeNum(document.getElementById('cfgLength')?.value, 9999, 2),
+        beam: toSafeNum(document.getElementById('cfgBeam')?.value, 9999, 2),
+        total_holds: toSafeInt((state.holdConfig || []).length),
+        wait_truck_pct: toSafeNum(fleetWait.waitTruckPct, 100, 1),
+        imbalance_moves: toSafeInt(imbalanceMoves),
         visual_snapshot: visualSnapshot
       },
-      is_finalized: isFinalized,
-      archive_reason: reason,
+      is_finalized: Boolean(isFinalized),
+      archive_reason: String(reason || 'AUTO_SYNC'),
       archived_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -30056,11 +30239,24 @@ if (document.readyState === 'loading') {
       return { ok: true, skipped: true, record: rec };
     }
 
-    // Lớp 1: PostgreSQL vessel_performance_archives
-    const pDb = sb.from('vessel_performance_archives')
-      .upsert(rec, { onConflict: 'session_id' })
-      .then(r => !r.error)
-      .catch(() => false);
+    // Lớp 1: PostgreSQL vessel_performance_archives (tự bỏ qua tạm thời nếu bảng chưa tạo / lỗi schema 400 để không spam Console; vẫn lưu đủ 100% lên Storage _archive/)
+    if (force) clearDbArchiveSkip();
+    const pDb = isDbArchiveTemporarilySkipped()
+      ? Promise.resolve(false)
+      : sb.from('vessel_performance_archives')
+          .upsert(rec, { onConflict: 'session_id' })
+          .then(r => {
+            if (r.error) {
+              markDbArchiveSkipped(r.error, 12);
+              return false;
+            }
+            clearDbArchiveSkip();
+            return true;
+          })
+          .catch(e => {
+            markDbArchiveSkipped(e, 6);
+            return false;
+          });
 
     // Lớp 2: Storage _archive/{session_id}_performance.json + _archive/_index.json
     const pFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
@@ -30125,12 +30321,17 @@ if (document.readyState === 'loading') {
     };
 
     const [dbRows, idxRows] = await Promise.all([
-      sb.from('vessel_performance_archives')
-        .select('session_id,vessel_name,berth,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
-        .order('archived_at', { ascending: false })
-        .limit(250)
-        .then(r => (!r.error && Array.isArray(r.data)) ? r.data : [])
-        .catch(() => []),
+      isDbArchiveTemporarilySkipped()
+        ? Promise.resolve([])
+        : sb.from('vessel_performance_archives')
+            .select('session_id,vessel_name,berth,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
+            .order('archived_at', { ascending: false })
+            .limit(250)
+            .then(r => {
+              if (r.error) { markDbArchiveSkipped(r.error, 12); return []; }
+              return Array.isArray(r.data) ? r.data : [];
+            })
+            .catch(() => []),
       fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`, {
         cache: 'no-store',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
@@ -30146,10 +30347,13 @@ if (document.readyState === 'loading') {
   }
 
   async function loadFullRecord(sid) {
-    try {
-      const { data, error } = await sb.from('vessel_performance_archives').select('*').eq('session_id', sid).limit(1);
-      if (!error && data && data[0]) return data[0];
-    } catch (_) {}
+    if (!isDbArchiveTemporarilySkipped()) {
+      try {
+        const { data, error } = await sb.from('vessel_performance_archives').select('*').eq('session_id', sid).limit(1);
+        if (!error && data && data[0]) return data[0];
+        if (error) markDbArchiveSkipped(error, 12);
+      } catch (_) {}
+    }
     try {
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_archive/${encodeURIComponent(sid)}_performance.json?t=${Date.now()}`;
       const res = await fetch(url, {
