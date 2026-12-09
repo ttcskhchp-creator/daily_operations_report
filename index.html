@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.50 (Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.51 (Chống báo ảo 100% Tentative · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -12286,7 +12286,7 @@ const VesselProductivityEngine = {
     const prog = progArg || (typeof computeActualBotProgress === 'function' ? computeActualBotProgress(st) : null);
     const lv = st?._matchedLiveVessel || (typeof TanVuLiveFeed !== 'undefined' ? TanVuLiveFeed.matchCurrentVessel(st) : null);
     const isDeparted = Boolean(st?.vesselDepartedManual || (window._latestEtdEval && window._latestEtdEval.isDeparted));
-    const isCompleted100 = Boolean(prog && prog.hasData && prog.grandRem <= 0 && prog.grandTotal > 0);
+    const isCompleted100 = Boolean(prog && prog.hasData && prog.grandRem <= 0 && (prog.jobRem || 0) <= 0 && (prog.expJobRem || 0) <= 0 && prog.grandTotal > 0);
     const isFinalized = isCompleted100 || isDeparted;
 
     // 1. Tính tổng thời gian nghỉ toàn tàu (>30p không có bất kỳ cẩu nào phát sinh move) & tổng giờ làm máy cẩu
@@ -14988,12 +14988,12 @@ const VesselOpsFeedPublisher = {
         berth: effBerth,
         berthing_side: st.berthingSide || 'PORT',
         total_holds: (st.holdConfig || []).length || 0,
-        is_finalized: Boolean(prog.grandPct >= 100 || st.vesselDepartedManual || vp?.isFinalized),
+        is_finalized: Boolean((prog.grandPct >= 100 && prog.grandRem <= 0 && (prog.jobRem || 0) <= 0) || st.vesselDepartedManual || vp?.isFinalized),
         meter_start: st.berthMeterStart ?? null,
         meter_end: st.berthMeterEnd ?? null,
         etb: st._matchedLiveVessel?.etbIso || '',
         etd: st.etdAt || st._matchedLiveVessel?.etdIso || '',
-        bot_status: prog.grandPct >= 100 ? 'COMPLETED_100' : 'RUNNING',
+        bot_status: (prog.grandPct >= 100 && prog.grandRem <= 0 && (prog.jobRem || 0) <= 0) ? 'COMPLETED_100' : 'RUNNING',
         updated_at: new Date(nowMs).toISOString(),
         progress: {
           total: prog.grandTotal,
@@ -15183,42 +15183,67 @@ function computeActualBotProgress(st = state, poolArg = null) {
   const impRem = Math.max(0, impTotal - impDone);
   const impPct = impTotal > 0 ? Math.round((impDone / impTotal) * 100) : 0;
 
-  // 2. Hàng Xuất (Export): Phần trăm hoàn thành tính SO SÁNH TRỰC TIẾP VỚI TENTATIVE LOADING LIST (không cộng cont dư ngoài Tentative từ Final!)
+  // 2. Hàng Xuất (Export): Đối chiếu chéo Tentative Loading List với Job List thực tế (chống báo ảo 100% khi Tentative bị cũ/thiếu dòng!)
   let expDone = 0, expReadyB = 0, expHoldA = 0;
+  const expJobCntrSet = new Set();
   for (let i = 0; i < pool.length; i++) {
     const stJ = pool[i]?.jobStatus;
+    if (stJ === 'C' || stJ === 'B' || stJ === 'A') {
+      const k = UnifiedPoolBuilder.normCntr(pool[i]?.cntr);
+      if (k) expJobCntrSet.add(k);
+    }
     if (stJ === 'C') expDone++;
     else if (stJ === 'B') expReadyB++;
     else if (stJ === 'A') expHoldA++;
   }
   const tentativeValid = (st?.tentativeExport || []).filter(t => t && !t.cancel);
-  const hasTentative = tentativeValid.length > 0;
+  const tentativeSet = new Set(tentativeValid.map(t => UnifiedPoolBuilder.normCntr(t.cntr)).filter(Boolean));
+  const tentativeTotal = tentativeSet.size || tentativeValid.length;
+  const hasTentative = tentativeTotal > 0;
   const extraOutsideTentative = UnifiedPoolBuilder.getExtraOutsideTentative(st).length;
   const expNoJob = UnifiedPoolBuilder.getNoJobFromFinal(st, pool).length;
   const expJobTotal = expDone + expReadyB + expHoldA;
-  const expBasis = hasTentative ? 'TENTATIVE' : (expJobTotal > 0 ? 'JOB' : 'FINAL');
-  const expTotal = hasTentative ? tentativeValid.length : (expJobTotal + expNoJob);
-  const expRem = Math.max(0, expTotal - expDone);
-  const expPct = expTotal > 0 ? Math.min(100, Math.round((expDone / expTotal) * 100)) : 0;
+  const expJobRem = expReadyB + expHoldA;
+
+  // Đếm riêng cont thuộc Tentative nhưng chưa có trong Job List
+  let tentativeNoJob = 0;
+  if (hasTentative) {
+    tentativeSet.forEach(k => { if (!expJobCntrSet.has(k)) tentativeNoJob++; });
+  }
+
+  // Phát hiện Tentative bị cũ / thiếu (VD: Tentative chỉ có 10 cont trong khi Job Xuất đã lên tới 466 cont hoặc đã xếp 115 cont!)
+  const tentativeStale = hasTentative && expJobTotal > 0 && (tentativeTotal < expJobTotal || expDone > tentativeTotal);
+  const expBasis = (hasTentative && !tentativeStale)
+    ? 'TENTATIVE'
+    : (tentativeStale ? 'JOB_TENT_STALE' : (expJobTotal > 0 ? 'JOB' : 'FINAL'));
+
+  // Tổng Xuất chuẩn: không bao giờ nhỏ hơn số Job Xuất thực tế đang có trên OM!
+  const expTotal = (hasTentative && !tentativeStale)
+    ? Math.max(tentativeTotal, expJobTotal + tentativeNoJob)
+    : (tentativeStale ? Math.max(expJobTotal, tentativeTotal) : (expJobTotal + expNoJob));
+  const expRem = Math.max(expJobRem, Math.max(0, expTotal - expDone));
+  let expPct = expTotal > 0 ? Math.min(100, Math.round((expDone / expTotal) * 100)) : 0;
+  if (expRem > 0 && expPct >= 100) expPct = 99;
 
   // 3. Job tàu thuần (tổng công việc cào được từ màn hình Thay đổi công việc tàu)
   const jobTotal = allJobs.length;
   const jobRem = Math.max(0, jobTotal - jobDone);
   const jobPct = jobTotal > 0 ? Math.round((jobDone / jobTotal) * 100) : 0;
 
-  // 4. Tổng thực tế toàn tàu (Nhập + Xuất theo Tentative)
+  // 4. Tổng thực tế toàn tàu (chặn tuyệt đối báo 100% khi còn Job A/B chưa hoàn thành!)
   const grandTotal = impTotal + expTotal;
   const grandDone = impDone + expDone;
   const grandDoneCapped = impDone + Math.min(expDone, expTotal);
-  const grandRem = Math.max(0, grandTotal - grandDone);
-  const grandPct = grandTotal > 0 ? Math.min(100, Math.round((grandDoneCapped / grandTotal) * 100)) : 0;
+  const grandRem = Math.max(impRem + expJobRem, jobRem, Math.max(0, grandTotal - grandDone));
+  let grandPct = grandTotal > 0 ? Math.min(100, Math.round((grandDoneCapped / grandTotal) * 100)) : 0;
+  if (grandRem > 0 && grandPct >= 100) grandPct = 99;
 
   return {
     hasData: grandTotal > 0 || jobTotal > 0,
     grandTotal, grandDone, grandRem, grandPct,
     impTotal, impDone, impRem, impPct, impJobTotal, impJobDone,
-    expTotal, expDone, expRem, expPct, expReadyB, expHoldA, expNoJob, expJobTotal,
-    expBasis, tentativeTotal: tentativeValid.length, extraOutsideTentative,
+    expTotal, expDone, expRem, expPct, expReadyB, expHoldA, expNoJob, expJobTotal, expJobRem,
+    expBasis, tentativeTotal, tentativeStale, extraOutsideTentative,
     jobTotal, jobDone, jobRem, jobPct
   };
 }
@@ -20318,7 +20343,7 @@ function updateEportBanner(sessionId, poolArg = null) {
       mainEl.textContent = `${p.grandDone} / ${p.grandTotal} cont (${p.grandPct}%)`;
       mainEl.style.color = p.grandPct >= 100 ? 'var(--green)' : 'var(--cyan)';
       const jobPart = p.jobTotal > 0 ? ` · Job: ${p.jobDone}/${p.jobTotal} (${p.jobPct}%)` : '';
-      const expTag = p.expBasis === 'TENTATIVE' ? ' Tent' : '';
+      const expTag = p.expBasis === 'TENTATIVE' ? ' Tent' : (p.tentativeStale ? ` ⚠️Tent cũ:${p.tentativeTotal}→Job` : ' Job');
       subEl.textContent = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%${expTag})${jobPart}`;
       return;
     }
@@ -30411,7 +30436,7 @@ if (document.readyState === 'loading') {
     const netHrs = Number(vp?.activeNetHr ?? vpSum?.active_net_hr ?? 0);
     const vesselGrossMph = Number(vp?.finalGrossMph ?? vpSum?.final_gross_mph ?? full?.cranes?.vessel_gross_mph ?? 0);
     const vesselNetMph = Number(vp?.finalNetMph ?? vpSum?.final_net_mph ?? full?.cranes?.vessel_net_mph ?? 0);
-    const isFinalized = Boolean(forceFinalized || pct >= 100 || state.vesselDepartedManual || vp?.isFinalized || vpSum?.is_finalized);
+    const isFinalized = Boolean(forceFinalized || (pct >= 100 && (prog?.grandRem ?? 0) <= 0 && (prog?.jobRem ?? 0) <= 0) || state.vesselDepartedManual || vp?.isFinalized || vpSum?.is_finalized);
     const fleetWait = craneBalance?.fleetWaitSummary || { workingMin: 0, waitTruckMin: 0, waitTruckPct: 0, waitTruckEvents: 0, downtimeMin: 0 };
     const waitTotalMins = Math.round(Number(fleetWait.waitTruckMin || full?.truck_wait?.crane_wait?.total_stall_min || 0));
 
