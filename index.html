@@ -7,6 +7,7 @@
 <title>Điều độ Hàng Container Xuất v2.48 (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
+<script src="tanvu-yard-client.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
@@ -5714,7 +5715,12 @@ const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONF
 
 // ==================== [PHẦN 1.2B] CỔNG KẾT NỐI TÌNH TRẠNG BÃI TÂN VŨ & ƯU TIÊN ÍT ĐẢO CHUYỂN (v2.44) ====================
 const YARD_BRIDGE_CFG = {
+  SUPABASE_URL: 'https://yahjghnicwomhezbqotv.supabase.co',
+  BUCKET: 'tos-snapshots',
+  PRIVATE_SNAPSHOT_BASE: 'https://yahjghnicwomhezbqotv.supabase.co/storage/v1/object/tos-snapshots/snapshots',
   SNAPSHOT_BASE: 'https://yahjghnicwomhezbqotv.supabase.co/storage/v1/object/public/tos-snapshots/snapshots',
+  PUBLISHABLE_KEY: '', // Nếu chưa đặt tanvu-yard-client.js cùng thư mục, dán Publishable Key (sb_publishable_...) của yahjghnicwomhezbqotv tại đây hoặc nhập trực tiếp trong popup Bãi & Đảo chuyển
+  KEY_STORAGE_NAME: 'tos_tanvu_yard_pub_key_v1',
   REFRESH_MS: 60000
 };
 
@@ -5770,10 +5776,50 @@ const YardLiveBridgeAdapter = {
     const depthIdx = (ch2 >= 65 && ch2 <= 90) ? (ch2 - 65) : 0;
     return Math.round(140 + Math.abs(areaBerthIdx - bNum) * 195 + depthIdx * 32);
   },
+  lastHttpStatus: 0,
+  lastErrorDetail: '',
+  nextAllowedRetryAt: 0,
+  consecutiveFailCount: 0,
+
+  getPublishableKey() {
+    try {
+      const k = (YARD_BRIDGE_CFG.PUBLISHABLE_KEY || localStorage.getItem(YARD_BRIDGE_CFG.KEY_STORAGE_NAME) || '').trim();
+      return k;
+    } catch (_) {
+      return String(YARD_BRIDGE_CFG.PUBLISHABLE_KEY || '').trim();
+    }
+  },
+
+  savePublishableKey(keyStr) {
+    const clean = String(keyStr || '').trim();
+    try {
+      if (clean) localStorage.setItem(YARD_BRIDGE_CFG.KEY_STORAGE_NAME, clean);
+      else localStorage.removeItem(YARD_BRIDGE_CFG.KEY_STORAGE_NAME);
+    } catch (_) {}
+    this.nextAllowedRetryAt = 0;
+    this.consecutiveFailCount = 0;
+    this.lastHttpStatus = 0;
+    this.lastErrorDetail = '';
+  },
+
   async fetchGzJson(fileName) {
-    const url = `${YARD_BRIDGE_CFG.SNAPSHOT_BASE}/${fileName}?t=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
+    const pubKey = this.getPublishableKey();
+    const usePrivate = Boolean(pubKey);
+    const base = usePrivate ? YARD_BRIDGE_CFG.PRIVATE_SNAPSHOT_BASE : YARD_BRIDGE_CFG.SNAPSHOT_BASE;
+    const url = `${base}/${fileName}?t=${Date.now()}`;
+    const opts = usePrivate
+      ? { cache: 'no-store', headers: { apikey: pubKey, Authorization: `Bearer ${pubKey}` } }
+      : { cache: 'no-store' };
+    const res = await fetch(url, opts);
+    if (!res.ok) {
+      this.lastHttpStatus = res.status;
+      if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
+        this.lastErrorDetail = usePrivate
+          ? `HTTP ${res.status} — Publishable Key không hợp lệ hoặc thiếu quyền SELECT/tệp ${fileName} trên bucket Private`
+          : `HTTP ${res.status} — Bucket tos-snapshots đang Private (cần đặt tệp tanvu-yard-client.js cùng thư mục hoặc nhập Publishable Key)`;
+      }
+      return null;
+    }
     const buf = await res.arrayBuffer();
     const bytes = new Uint8Array(buf);
     const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
@@ -5788,11 +5834,42 @@ const YardLiveBridgeAdapter = {
 
   async refresh(force = false) {
     if (this.syncing) return;
-    if (!force && this.lastSyncAt && (Date.now() - Date.parse(this.lastSyncAt)) < 25000) return;
+    const now = Date.now();
+    if (!force && this.nextAllowedRetryAt && now < this.nextAllowedRetryAt) return;
+    if (!force && this.lastSyncAt && (now - Date.parse(this.lastSyncAt)) < 25000) return;
     this.syncing = true;
     try {
-      // Ưu tiên 1: Nếu người dùng có nhúng kèm tanvu-yard-bridge.js -> dùng SDK chính thức
-      if (typeof window.TanVuYardBridge !== 'undefined' && typeof window.TanVuYardBridge.createBridge === 'function') {
+      // Ưu tiên 1: Dùng SDK tanvu-yard-client.js (đọc thẳng bucket Private với Publishable Key + tự giải nén .json.gz)
+      if (typeof window.TanVuYardClient !== 'undefined' && typeof window.TanVuYardClient.fetchAll === 'function') {
+        const res = await window.TanVuYardClient.fetchAll();
+        const yard = res?.yard || null;
+        const curJobs = res?.currentJobs || null;
+        const dailyJobs = res?.dailyJobs || null;
+        const gateTurn = res?.gateTurnaround || null;
+        if (yard && Array.isArray(yard.slots)) {
+          this.rawYard = yard;
+          this.rawCurJobs = curJobs;
+          this.rawDailyJobs = dailyJobs;
+          this.rawGateTurnaround = gateTurn;
+          this.buildLocalIndex(yard, curJobs, dailyJobs, gateTurn);
+          this.sourceMode = 'SDK_TANVU_CLIENT';
+          this.ready = true;
+          this.lastSyncAt = yard.ts || new Date().toISOString();
+          this.consecutiveFailCount = 0;
+          this.nextAllowedRetryAt = 0;
+          this.lastHttpStatus = 200;
+          this.lastErrorDetail = '';
+        } else {
+          const errTxt = res?.errors?.yard ? String(res.errors.yard.message || res.errors.yard) : 'TanVuYardClient không trả về yard.slots';
+          this.lastHttpStatus = 400;
+          this.lastErrorDetail = `TanVuYardClient lỗi: ${errTxt}`;
+          this.consecutiveFailCount++;
+          this.nextAllowedRetryAt = Date.now() + Math.min(10 * 60000, 120000 * this.consecutiveFailCount);
+          this.updateTopBadge(true);
+          return;
+        }
+      } else if (typeof window.TanVuYardBridge !== 'undefined' && typeof window.TanVuYardBridge.createBridge === 'function') {
+        // Ưu tiên 2: Nếu nhúng tanvu-yard-bridge.js
         if (!this.bridge) this.bridge = window.TanVuYardBridge.createBridge();
         await this.bridge.refresh();
         const ov = this.bridge.getYardOverview ? this.bridge.getYardOverview({}) : null;
@@ -5800,24 +5877,41 @@ const YardLiveBridgeAdapter = {
         this.sourceMode = 'SDK_TANVU_BRIDGE';
         this.ready = true;
         this.lastSyncAt = new Date().toISOString();
+        this.consecutiveFailCount = 0;
+        this.nextAllowedRetryAt = 0;
+        this.lastHttpStatus = 200;
+        this.lastErrorDetail = '';
       } else {
-        // Mặc định độc lập 1 file HTML: tải & giải nén trực tiếp 4 tệp .json.gz từ tos-snapshots
-        const [yard, curJobs, dailyJobs, gateTurn] = await Promise.all([
-          this.fetchGzJson('latest_yard.json.gz').catch(() => null),
+        // Ưu tiên 3: Gọi trực tiếp /storage/v1/object/tos-snapshots/... (nếu có Publishable Key) hoặc fallback /public/
+        const hasKey = Boolean(this.getPublishableKey());
+        this.lastHttpStatus = 0;
+        const yard = await this.fetchGzJson('latest_yard.json.gz').catch(() => null);
+        if (!yard || !Array.isArray(yard.slots)) {
+          this.consecutiveFailCount++;
+          const backoffMs = (this.lastHttpStatus === 400 || this.lastHttpStatus === 401 || this.lastHttpStatus === 403 || this.lastHttpStatus === 404)
+            ? Math.min(15 * 60000, 5 * 60000 * this.consecutiveFailCount)
+            : 120000;
+          this.nextAllowedRetryAt = Date.now() + backoffMs;
+          this.updateTopBadge(true);
+          return;
+        }
+        const [curJobs, dailyJobs, gateTurn] = await Promise.all([
           this.fetchGzJson('latest_current_jobs.json.gz').catch(() => null),
           this.fetchGzJson('latest_daily_jobs.json.gz').catch(() => null),
           this.fetchGzJson('latest_gate_turnaround.json.gz').catch(() => null)
         ]);
-        if (yard && Array.isArray(yard.slots)) {
-          this.rawYard = yard;
-          this.rawCurJobs = curJobs;
-          this.rawDailyJobs = dailyJobs;
-          this.rawGateTurnaround = gateTurn;
-          this.buildLocalIndex(yard, curJobs, dailyJobs, gateTurn);
-          this.sourceMode = 'DIRECT_GZ';
-          this.ready = true;
-          this.lastSyncAt = yard.ts || new Date().toISOString();
-        }
+        this.rawYard = yard;
+        this.rawCurJobs = curJobs;
+        this.rawDailyJobs = dailyJobs;
+        this.rawGateTurnaround = gateTurn;
+        this.buildLocalIndex(yard, curJobs, dailyJobs, gateTurn);
+        this.sourceMode = hasKey ? 'DIRECT_PRIVATE_KEY' : 'DIRECT_PUBLIC_GZ';
+        this.ready = true;
+        this.lastSyncAt = yard.ts || new Date().toISOString();
+        this.consecutiveFailCount = 0;
+        this.nextAllowedRetryAt = 0;
+        this.lastHttpStatus = 200;
+        this.lastErrorDetail = '';
       }
 
       if (this.ready) {
@@ -5827,6 +5921,8 @@ const YardLiveBridgeAdapter = {
       }
     } catch (err) {
       console.warn('[YardLiveBridgeAdapter] Lỗi đồng bộ bãi realtime:', err);
+      this.consecutiveFailCount++;
+      this.nextAllowedRetryAt = Date.now() + 180000;
       this.updateTopBadge(true);
     } finally {
       this.syncing = false;
@@ -6468,10 +6564,24 @@ function renderYardBridgeModalContent() {
   if (!body) return;
 
   if (!YardLiveBridgeAdapter.ready) {
-    if (sub) sub.textContent = 'Chưa có dữ liệu tồn bãi realtime (bấm Làm mới Bãi).';
+    const errMsg = YardLiveBridgeAdapter.lastErrorDetail || 'Chưa có dữ liệu tồn bãi realtime (bấm Làm mới Bãi).';
+    const hasSdk = typeof window.TanVuYardClient !== 'undefined';
+    const curKey = YardLiveBridgeAdapter.getPublishableKey();
+    if (sub) sub.textContent = errMsg;
     body.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);">
-      ⏳ Đang kết nối <code>tos-snapshots/snapshots/latest_yard.json.gz</code>...
-      <div style="margin-top:8px;"><button type="button" class="sm primary" onclick="refreshYardBridgeNow(true)">🔄 Tải lại ngay</button></div>
+      <div style="font-weight:800;color:${YardLiveBridgeAdapter.lastHttpStatus ? 'var(--red)' : 'var(--ink)'};margin-bottom:8px;">
+        ${YardLiveBridgeAdapter.lastHttpStatus ? `⚠️ ${errMsg}` : '⏳ Đang kết nối dữ liệu bãi từ bucket Private <code>tos-snapshots</code>...'}
+      </div>
+      <div style="font-size:11.5px;max-width:620px;margin:0 auto 12px;line-height:1.55;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;">
+        <div><b>Cách 1 (Khuyến nghị — Không cần bật Public):</b> Đặt tệp <code>tanvu-yard-client.js</code> cùng thư mục với <code>index.html</code> (trang đã nhúng sẵn <code>&lt;script src="tanvu-yard-client.js" defer&gt;</code> · Trạng thái SDK: ${hasSdk ? '<b style="color:var(--green);">✓ Đã tải</b>' : '<b style="color:var(--amber);">Chưa thấy tệp</b>'}).</div>
+        <div style="margin-top:8px;"><b>Cách 2 (Dán nhanh Publishable Key để đọc thẳng bucket Private):</b></div>
+        <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
+          <input id="ybPubKeyInput" type="password" value="${curKey.replace(/"/g, '&quot;')}" placeholder="Dán sb_publishable_... của dự án yahjghnicwomhezbqotv" style="flex:1;min-width:240px;min-height:30px;font-size:11.5px;">
+          <button type="button" class="sm success" onclick="saveYardPubKeyAndRetry()">🔐 Lưu Key &amp; Kết nối</button>
+          ${curKey ? `<button type="button" class="sm danger" onclick="YardLiveBridgeAdapter.savePublishableKey('');renderYardBridgeModalContent();">✕ Xóa Key</button>` : ''}
+        </div>
+      </div>
+      <div><button type="button" class="sm primary" onclick="refreshYardBridgeNow(true)">🔄 Thử tải lại ngay</button></div>
     </div>`;
     return;
   }
@@ -6696,6 +6806,17 @@ function runYardImportSuggestFromUI() {
   };
   renderYardBridgeModalContent();
 }
+async function saveYardPubKeyAndRetry() {
+  const inp = document.getElementById('ybPubKeyInput');
+  const k = (inp?.value || '').trim();
+  if (!k) {
+    alert('Vui lòng dán Publishable Key (sb_publishable_...) của dự án yahjghnicwomhezbqotv.');
+    return;
+  }
+  YardLiveBridgeAdapter.savePublishableKey(k);
+  await refreshYardBridgeNow(true);
+}
+
 
 
 const PRESET_CRANES = ['QC10','QC09','QC08','QC07','QC12','QC11','TK07','TK10','QC06','QC05','TK06','TK05','TK12','TK11'];
@@ -28346,7 +28467,7 @@ window.addEventListener('DOMContentLoaded', () => {
   YardLiveBridgeAdapter.refresh(true).then(() => { if (YardLiveBridgeAdapter.ready) renderAll(); }).catch(() => {});
   setInterval(() => {
     if (!document.hidden && AdminPinGuard.isUnlocked()) {
-      YardLiveBridgeAdapter.refresh(true).then(() => {
+      YardLiveBridgeAdapter.refresh(false).then(() => {
         if (YardLiveBridgeAdapter.ready) {
           renderAll();
           if (document.getElementById('yardBridgeModal')?.classList.contains('open')) {
