@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.58  - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.58.1 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -12428,9 +12428,11 @@ const OPS_BENCHMARKS = {
     this.TRUCK_IMP_CYCLE_MIN = Number((60 / this.TRUCK_IMP_MPH).toFixed(1));
     this.TRUCK_EXP_CYCLE_MIN = Number((60 / this.TRUCK_EXP_MPH).toFixed(1));
     this.TRUCK_SLA_TARGET_MIN = Math.max(this.TRUCK_IMP_CYCLE_MIN, this.TRUCK_EXP_CYCLE_MIN);
-    if (typeof VesselProductivityEngine !== 'undefined') {
-      VesselProductivityEngine.VESSEL_DOWNTIME_GAP_MIN = this.VESSEL_REST_GAP_MIN;
-    }
+    try {
+      if (typeof VesselProductivityEngine !== 'undefined') {
+        VesselProductivityEngine.VESSEL_DOWNTIME_GAP_MIN = this.VESSEL_REST_GAP_MIN;
+      }
+    } catch (_) {}
   },
 
   applyConfig(cfg = {}) {
@@ -12721,14 +12723,18 @@ const OPS_BENCHMARKS = {
       if (error) throw error;
       this.syncedCloud = true;
       this.syncToUI();
-      if (typeof PerfCache !== 'undefined') { PerfCache._balanceMap?.clear(); PerfCache._poolKey = ''; }
-      if (typeof renderAll === 'function') renderAll();
-      if (typeof VesselOpsFeedPublisher !== 'undefined' && typeof state !== 'undefined' && state.sessionId) {
-        VesselOpsFeedPublisher.publishCurrentVessel(state, null, true).catch(() => {});
-      }
-      if (typeof ShiftHistoryManager !== 'undefined') {
-        ShiftHistoryManager.logAction('ĐỊNH MỨC', `Cập nhật chuẩn toàn hệ thống: QC ${this.QC_IMP_MPH}/${this.QC_EXP_MPH} · TK ${this.TK_IMP_MPH}/${this.TK_EXP_MPH} mv/h · Xe ${this.TRUCK_IMP_MPH}/${this.TRUCK_EXP_MPH} ch/h`);
-      }
+      try { if (typeof PerfCache !== 'undefined') { PerfCache._balanceMap?.clear(); PerfCache._poolKey = ''; } } catch (_) {}
+      try { if (typeof renderAll === 'function') renderAll(); } catch (_) {}
+      try {
+        if (typeof VesselOpsFeedPublisher !== 'undefined' && typeof state !== 'undefined' && state.sessionId) {
+          VesselOpsFeedPublisher.publishCurrentVessel(state, null, true).catch(() => {});
+        }
+      } catch (_) {}
+      try {
+        if (typeof ShiftHistoryManager !== 'undefined') {
+          ShiftHistoryManager.logAction('ĐỊNH MỨC', `Cập nhật chuẩn toàn hệ thống: QC ${this.QC_IMP_MPH}/${this.QC_EXP_MPH} · TK ${this.TK_IMP_MPH}/${this.TK_EXP_MPH} mv/h · Xe ${this.TRUCK_IMP_MPH}/${this.TRUCK_EXP_MPH} ch/h`);
+        }
+      } catch (_) {}
       alert(`✅ Đã lưu Định mức Năng suất toàn hệ thống lên Cloud!
 • QC: Nhập ${this.QC_IMP_MPH} mv/h (${this.QC_IMP_CYCLE_MIN}p) · Xuất ${this.QC_EXP_MPH} mv/h (${this.QC_EXP_CYCLE_MIN}p)
 • TK: Nhập ${this.TK_IMP_MPH} mv/h (${this.TK_IMP_CYCLE_MIN}p) · Xuất ${this.TK_EXP_MPH} mv/h (${this.TK_EXP_CYCLE_MIN}p)
@@ -12741,7 +12747,7 @@ const OPS_BENCHMARKS = {
 OPS_BENCHMARKS.recalcDerived();
 
 const VesselProductivityEngine = {
-  VESSEL_DOWNTIME_GAP_MIN: OPS_BENCHMARKS.VESSEL_REST_GAP_MIN, // Khoảng ngừng toàn tàu ≥ 30p (giữa chuyến hoặc nghỉ sau move cuối) tách trọn cả 30p đầu ra khỏi thời gian thực làm (Net)
+  get VESSEL_DOWNTIME_GAP_MIN() { return OPS_BENCHMARKS.VESSEL_REST_GAP_MIN; }, set VESSEL_DOWNTIME_GAP_MIN(v) { OPS_BENCHMARKS.VESSEL_REST_GAP_MIN = v; }, // Luôn đồng bộ động với OPS_BENCHMARKS.VESSEL_REST_GAP_MIN
 
   formatDurationHm(hoursVal) {
     const h = Math.max(0, Number(hoursVal) || 0);
