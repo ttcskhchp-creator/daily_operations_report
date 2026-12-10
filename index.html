@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2-Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.55 (Lưu vĩnh viễn Mã tàu đã quét & tự call lần sau · Chặn tuyệt đối tàu chưa có Mã OM · Sửa tàu bị quét nhầm mã rác) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -24906,10 +24906,12 @@ async function openBotControlModal() {
   document.getElementById('botModalActionMsg').textContent = '';
   document.getElementById('botTosPass').value = '';
   // Gợi ý nhanh mã tàu từ tên tàu
-  const curCode = document.getElementById('botVesselCode').value.trim();
-  if (!curCode) {
-    const vName = (document.getElementById('cfgVesselName')?.value || '').trim().toUpperCase();
-    if (vName.includes('KUO LUNG')) document.getElementById('botVesselCode').value = 'KULU';
+  const codeInputEl = document.getElementById('botVesselCode');
+  const curCode = (codeInputEl?.value || '').trim().toUpperCase();
+  if (codeInputEl && (!curCode || curCode.startsWith('AUTO_MATCH:'))) {
+    const vName = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(state.sessionId).name || '').trim().toUpperCase();
+    const knownCode = (typeof AutoScheduleBotEngine !== 'undefined') ? AutoScheduleBotEngine.resolveVesselCode(vName) : '';
+    codeInputEl.value = knownCode || (vName.includes('KUO LUNG') ? 'KULU' : '');
   }
   document.getElementById('botControlModal').classList.add('open');
   await refreshBotCommandStatus(false);
@@ -24961,13 +24963,21 @@ function renderBotStatusUI(rec) {
     const statsLine = st.total
       ? `Tiến độ: <b>${st.doneC}/${st.total} (${st.pct}%)</b> · Nhập ${st.importC}/${st.importTotal} · Xuất ${st.exportC}/${st.exportTotal} · `
       : '';
-    const htmlMsg = `${statsLine}Cập nhật: <b>${syncTime}</b><br><span>${rec.last_message || ''}</span>`;
+    const isBadCodeRec = Boolean(rec.vessel_code && String(rec.vessel_code).toUpperCase().startsWith('AUTO_MATCH:'));
+    const badCodeWarn = isBadCodeRec
+      ? `<div style="margin-top:4px;padding:4px 7px;border-radius:6px;background:rgba(220,38,38,0.12);color:var(--red);font-weight:800;font-size:11px;">⚠️ Bản ghi này trước đó chạy bằng mã rác (${rec.vessel_code}) nên có thể bị lẫn dữ liệu tàu khác! Hãy nhập đúng Mã tàu OM (VD: ONPR) rồi bấm Khởi động Bot để quét lại.</div>`
+      : '';
+    const htmlMsg = `${statsLine}Cập nhật: <b>${syncTime}</b><br><span>${rec.last_message || ''}</span>${badCodeWarn}`;
     if (summaryEl) summaryEl.innerHTML = htmlMsg;
     if (modalMsgEl) modalMsgEl.innerHTML = htmlMsg;
 
     // Điền lại thông số cấu hình đã lưu (không điền mật khẩu vì đã xóa NULL)
     if (rec.tos_user && !document.getElementById('botTosUser').value) document.getElementById('botTosUser').value = rec.tos_user;
-    if (rec.vessel_code) document.getElementById('botVesselCode').value = rec.vessel_code;
+    if (rec.vessel_code && !String(rec.vessel_code).toUpperCase().startsWith('AUTO_MATCH:')) {
+      document.getElementById('botVesselCode').value = rec.vessel_code;
+    } else if (String(document.getElementById('botVesselCode')?.value || '').toUpperCase().startsWith('AUTO_MATCH:')) {
+      document.getElementById('botVesselCode').value = '';
+    }
     if (rec.vessel_year) document.getElementById('botVesselYear').value = rec.vessel_year;
     if (rec.vessel_seq && rec.vessel_seq !== 'AUTO_LATEST') document.getElementById('botVesselSeq').value = rec.vessel_seq;
     else if (rec.vessel_seq === 'AUTO_LATEST') document.getElementById('botVesselSeq').value = '';
@@ -25181,9 +25191,10 @@ async function startRemoteBot() {
     msgEl.textContent = 'Vui lòng nhập Tài khoản PL-TOS (hoặc để trống Mật khẩu nếu OM trên máy Windows đã đăng nhập sẵn)!';
     return false;
   }
-  if (!vCode) {
+  if (!vCode || vCode.startsWith('AUTO_MATCH:') || /^(AUTO|NONE|NULL|N\/A|---)$/.test(vCode)) {
     msgEl.style.color = 'var(--red)';
-    msgEl.textContent = 'Vui lòng nhập Mã tàu trong OM (Vessel Code)!';
+    msgEl.textContent = 'Vui lòng nhập Mã tàu OM hợp lệ (VD: KULU, W293...) trước khi cho Bot quét!';
+    document.getElementById('botVesselCode')?.focus();
     return false;
   }
 
@@ -25346,7 +25357,15 @@ async function deleteCurrentVesselSession() {
   if (!confirm(`⚠️ XÁC NHẬN XÓA VĨNH VIỄN TÀU [ ${sid} ]?\n\n• Xóa HẲN dữ liệu tàu này khỏi CSDL Supabase & Storage (F5 sẽ không hiện lại)\n• Tự động ngắt Bot Windows nếu đang chạy tàu này\n\nBạn chắc chắn muốn xóa?`)) return;
 
  try {
-    // 0. Chốt lưu vĩnh viễn toàn bộ năng suất, sản lượng cẩu, thời gian chờ & NS theo giờ trước khi xóa tàu
+    // 0. Chốt lưu vĩnh viễn toàn bộ năng suất & GHI NHỚ MÃ TÀU OM vào vessel_code_map trước khi xóa tàu (để lần sau quay lại tự call!)
+    try {
+      const { data: _cRow } = await sb.from('bot_commands').select('vessel_code').eq('session_id', sid).limit(1);
+      const _vNameDel = (document.getElementById('cfgVesselName')?.value || parseVesselNameFromSessionId(sid).name || '').trim().toUpperCase();
+      const _vCodeDel = (_cRow && _cRow[0] && _cRow[0].vessel_code) || document.getElementById('botVesselCode')?.value || '';
+      if (_vNameDel && AutoScheduleBotEngine.isValidExplicitCode(_vCodeDel)) {
+        await AutoScheduleBotEngine.learnVesselCode(_vNameDel, _vCodeDel);
+      }
+    } catch (_) {}
     if (window.VesselAnalyticsArchiver) {
       await VesselAnalyticsArchiver.saveArchive({ reason: 'PRE_DELETE', finalized: true, force: true }).catch(() => {});
     }
@@ -25438,7 +25457,8 @@ const AutoScheduleBotEngine = {
     exe_path: 'F:\\PLTOS\\PLTOS_TVP_QR\\PLTOS_TVP\\Operation Management.exe',
     vessel_code_map: {
       'KUO LUNG': 'KULU',
-      'WAN HAI 293': 'W293'
+      'WAN HAI 293': 'W293',
+      'ONE PEARL RIVER': 'ONPR'
     }
   },
 
@@ -25490,8 +25510,32 @@ const AutoScheduleBotEngine = {
   },
 
   async saveCloudCfg() {
+    // Luôn gộp (merge) với vessel_code_map mới nhất trên Cloud để KHÔNG BAO GIỜ mất mã tàu do Bot hoặc thiết bị khác vừa lưu!
+    let latestCloudMap = {};
+    try {
+      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${this.CFG_STORAGE_PATH}?t=${Date.now()}`;
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      });
+      if (res.ok) {
+        const cloud = await res.json();
+        if (cloud && cloud.vessel_code_map && typeof cloud.vessel_code_map === 'object') {
+          latestCloudMap = cloud.vessel_code_map;
+        }
+      }
+    } catch (_) {}
+
+    const mergedCodeMap = {};
+    for (const [k, v] of Object.entries({ ...latestCloudMap, ...(this.cfg.vessel_code_map || {}) })) {
+      const nk = String(k || '').trim().toUpperCase();
+      const nv = String(v || '').trim().toUpperCase();
+      if (nk && this.isValidExplicitCode(nv)) mergedCodeMap[nk] = nv;
+    }
+
     const payload = {
       ...this.cfg,
+      vessel_code_map: mergedCodeMap,
       tos_user: (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim(),
       exe_path: (document.getElementById('botExePath')?.value || this.cfg.exe_path || '').trim(),
       updated_at: new Date().toISOString()
@@ -25511,10 +25555,19 @@ const AutoScheduleBotEngine = {
     await this.runCheck({ forceRefreshFeed: false, manual: true });
   },
 
+  isValidExplicitCode(code) {
+    const s = String(code || '').trim().toUpperCase();
+    if (!s) return false;
+    if (s.startsWith('AUTO_MATCH:')) return false;
+    if (/^(AUTO|NONE|NULL|UNDEFINED|N\/A|---)$/.test(s)) return false;
+    if (s.length < 2 || s.length > 16 || /\s/.test(s)) return false;
+    return true;
+  },
+
   async learnVesselCode(vesselName, vCode) {
     const nameKey = String(vesselName || '').trim().toUpperCase();
     const codeVal = String(vCode || '').trim().toUpperCase();
-    if (!nameKey || !codeVal || codeVal.startsWith('AUTO_MATCH:')) return;
+    if (!nameKey || !this.isValidExplicitCode(codeVal)) return;
     this.cfg.vessel_code_map = this.cfg.vessel_code_map || {};
     if (this.cfg.vessel_code_map[nameKey] !== codeVal) {
       this.cfg.vessel_code_map[nameKey] = codeVal;
@@ -25526,10 +25579,10 @@ const AutoScheduleBotEngine = {
     const targetCore = normVesselCoreName(vesselName);
     const map = this.cfg.vessel_code_map || {};
     for (const [k, code] of Object.entries(map)) {
-      if (code && normVesselCoreName(k) === targetCore) return String(code).trim().toUpperCase();
+      if (this.isValidExplicitCode(code) && normVesselCoreName(k) === targetCore) return String(code).trim().toUpperCase();
     }
     for (const row of (botHistoryRows || [])) {
-      if (!row || !row.vessel_code || String(row.vessel_code).startsWith('AUTO_MATCH:')) continue;
+      if (!row || !this.isValidExplicitCode(row.vessel_code)) continue;
       const rowName = parseVesselNameFromSessionId(row.session_id).name;
       if (normVesselCoreName(rowName) === targetCore) {
         return String(row.vessel_code).trim().toUpperCase();
@@ -25538,7 +25591,7 @@ const AutoScheduleBotEngine = {
     for (const [k, sp] of Object.entries(state.vesselCatalog || {})) {
       if (sp && normVesselCoreName(k) === targetCore) {
         const c = String(sp.vessel_code || sp.vsl_cd || sp.code || '').trim().toUpperCase();
-        if (c) return c;
+        if (this.isValidExplicitCode(c)) return c;
       }
     }
     return '';
@@ -25658,7 +25711,6 @@ const AutoScheduleBotEngine = {
     const seqInp = document.getElementById(`autoSeq_${normTarget}`);
     const typedCode = (codeInp?.value || '').trim().toUpperCase();
     const typedSeq = (seqInp?.value || '').trim();
-    if (typedCode) await this.learnVesselCode(v.vessel, typedCode);
 
     const [sessRes, cmdRes] = await Promise.all([
       sb.from('vessel_sessions').select('session_id, vessel_name').limit(60),
@@ -25667,10 +25719,19 @@ const AutoScheduleBotEngine = {
     const sessions = Array.isArray(sessRes.data) ? sessRes.data : [];
     const cmds = Array.isArray(cmdRes.data) ? cmdRes.data : [];
 
+    const resolvedCode = this.isValidExplicitCode(typedCode) ? typedCode : this.resolveVesselCode(v.vessel, cmds);
+    if (!this.isValidExplicitCode(resolvedCode)) {
+      if (codeInp) {
+        codeInp.style.borderColor = 'var(--red)';
+        codeInp.focus();
+      }
+      alert(`⚠️ Tàu [${v.vessel}] chưa có Mã tàu OM trước đây!\n\nTheo quy tắc mới, bắt buộc phải nhập Mã tàu OM (VD: KULU, W293...) vào ô "Mã OM" rồi mới bấm ⚡ Gọi để quét.`);
+      return;
+    }
+    if (this.isValidExplicitCode(typedCode)) await this.learnVesselCode(v.vessel, typedCode);
+
     let existingSess = sessions.find(s => normVesselCoreName(resolveDisplayVesselName(s.session_id, s.vessel_name)) === normTarget);
     const sid = existingSess ? existingSess.session_id : await this.autoCreateVesselSessionRecord(v);
-
-    const resolvedCode = typedCode || this.resolveVesselCode(v.vessel, cmds) || `AUTO_MATCH:${v.vessel}`;
     const curYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 4);
     const seqVal = typedSeq || 'AUTO_LATEST';
     const savedUser = (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim();
@@ -25715,6 +25776,21 @@ const AutoScheduleBotEngine = {
 
       const sessions = Array.isArray(sessRes.data) ? sessRes.data : [];
       const cmds = Array.isArray(cmdRes.data) ? cmdRes.data : [];
+      // Tự động học & lưu vĩnh viễn tất cả Mã tàu hợp lệ từng xuất hiện trong lịch sử bot_commands (để tự call các lần sau)
+      let learnedAnyFromHist = false;
+      this.cfg.vessel_code_map = this.cfg.vessel_code_map || {};
+      for (const row of cmds) {
+        if (!row || !this.isValidExplicitCode(row.vessel_code)) continue;
+        const rName = String(parseVesselNameFromSessionId(row.session_id).name || '').trim().toUpperCase();
+        const rCode = String(row.vessel_code).trim().toUpperCase();
+        if (rName && this.cfg.vessel_code_map[rName] !== rCode) {
+          this.cfg.vessel_code_map[rName] = rCode;
+          learnedAnyFromHist = true;
+        }
+      }
+      if (learnedAnyFromHist) {
+        this.saveCloudCfg().catch(() => {});
+      }
       const todayVessels = this.getTodayScheduleVessels();
       const nowMs = Date.now();
       const curYear = new Date(nowMs).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 4);
@@ -25738,11 +25814,15 @@ const AutoScheduleBotEngine = {
         );
         const resolvedCode = this.resolveVesselCode(v.vessel, cmds);
 
+        const hasKnownCode = this.isValidExplicitCode(resolvedCode);
         const stoppedRecently = matchedCmd && matchedCmd.status === 'STOPPED' &&
           matchedCmd.updated_at && (nowMs - Date.parse(matchedCmd.updated_at)) < 18 * 3600000;
-        const alreadyActiveOrDone = matchedCmd && ['START', 'RUNNING', 'COMPLETED_100'].includes(matchedCmd.status);
+        const matchedCmdHasValidCode = Boolean(matchedCmd && this.isValidExplicitCode(matchedCmd.vessel_code));
+        // Nếu bản ghi cũ bị chốt nhầm COMPLETED_100 / RUNNING bằng mã rác AUTO_MATCH:... -> KHÔNG công nhận là đã quét đúng!
+        const alreadyActiveOrDone = matchedCmd && ['START', 'RUNNING', 'COMPLETED_100'].includes(matchedCmd.status) && matchedCmdHasValidCode;
+        const poisonedOldScan = Boolean(matchedCmd && ['START', 'RUNNING', 'COMPLETED_100'].includes(matchedCmd.status) && !matchedCmdHasValidCode);
 
-        let rowStatus = 'WAITING';
+        let rowStatus = hasKnownCode ? 'WAITING' : 'WAITING_NO_CODE';
         if (alreadyActiveOrDone) {
           rowStatus = matchedCmd.status;
         } else if (stoppedRecently) {
@@ -25759,34 +25839,58 @@ const AutoScheduleBotEngine = {
           }
 
           if (matchedSess) {
-            const sendCode = resolvedCode || `AUTO_MATCH:${v.vessel}`;
             const savedUser = (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim();
             const savedExe = (document.getElementById('botExePath')?.value || this.cfg.exe_path || 'F:\\PLTOS\\PLTOS_TVP_QR\\PLTOS_TVP\\Operation Management.exe').trim();
-            const sameDaySeq = (matchedCmd && matchedCmd.vessel_seq && matchedCmd.vessel_year === curYear &&
-              matchedCmd.updated_at && (nowMs - Date.parse(matchedCmd.updated_at)) < 24 * 3600000)
-              ? matchedCmd.vessel_seq
-              : 'AUTO_LATEST';
 
-            const { error: cmdErr } = await sb.from('bot_commands').upsert({
-              session_id: matchedSess.session_id,
-              status: 'START',
-              tos_user: savedUser || null,
-              tos_pass: null,
-              vessel_code: sendCode,
-              vessel_year: curYear,
-              vessel_seq: sameDaySeq,
-              exe_path: savedExe,
-              extract_mode: this.cfg.extract_mode || 'EXCEL_ALL',
-              interval_minutes: this.cfg.interval_minutes || 5,
-              last_message: `🤖 Tự tạo & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (Cập: ${TanVuLiveFeed.fmtVN(v.etb)}) lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'session_id' });
+            if (!hasKnownCode) {
+              // TÀU CHƯA CÓ MÃ TÀU TRƯỚC ĐÂY -> TUYỆT ĐỐI KHÔNG TỰ QUÉT (KỂ CẢ GỌI SỚM -60P), ĐỢI NHẬP MÃ OM!
+              rowStatus = 'NEED_CODE';
+              const alreadyMarkedWait = matchedCmd && matchedCmd.status === 'IDLE'
+                && !this.isValidExplicitCode(matchedCmd.vessel_code)
+                && /Chờ nhập Mã tàu OM/i.test(matchedCmd.last_message || '');
+              if (!alreadyMarkedWait) {
+                await sb.from('bot_commands').upsert({
+                  session_id: matchedSess.session_id,
+                  status: 'IDLE',
+                  tos_user: savedUser || null,
+                  tos_pass: null,
+                  vessel_code: null,
+                  vessel_year: curYear,
+                  vessel_seq: 'AUTO_LATEST',
+                  exe_path: savedExe,
+                  extract_mode: this.cfg.extract_mode || 'EXCEL_ALL',
+                  interval_minutes: this.cfg.interval_minutes || 5,
+                  last_message: `⏸️ Chờ nhập Mã tàu OM (tàu chưa có mã trước đây — kể cả gọi sớm trước ${this.cfg.lead_minutes}p). Nhập Mã OM rồi bấm ⚡ Gọi để quét.`,
+                  updated_at: new Date().toISOString()
+                }, { onConflict: 'session_id' });
+              }
+            } else {
+              const sameDaySeq = (matchedCmd && matchedCmd.vessel_seq && matchedCmd.vessel_year === curYear &&
+                matchedCmd.updated_at && (nowMs - Date.parse(matchedCmd.updated_at)) < 24 * 3600000)
+                ? matchedCmd.vessel_seq
+                : 'AUTO_LATEST';
 
-            if (!cmdErr) {
-              autoTriggeredCount++;
-              rowStatus = 'START';
-              if (typeof ShiftHistoryManager !== 'undefined') {
-                ShiftHistoryManager.logAction('AUTO_BOT', `Tự tạo tàu [${matchedSess.session_id}] & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (ETB: ${TanVuLiveFeed.fmtVN(v.etb)}, Mã: ${sendCode})`);
+              const { error: cmdErr } = await sb.from('bot_commands').upsert({
+                session_id: matchedSess.session_id,
+                status: 'START',
+                tos_user: savedUser || null,
+                tos_pass: null,
+                vessel_code: resolvedCode,
+                vessel_year: curYear,
+                vessel_seq: sameDaySeq,
+                exe_path: savedExe,
+                extract_mode: this.cfg.extract_mode || 'EXCEL_ALL',
+                interval_minutes: this.cfg.interval_minutes || 5,
+                last_message: `🤖 Tự tạo & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (Cập: ${TanVuLiveFeed.fmtVN(v.etb)}) lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
+                updated_at: new Date().toISOString()
+              }, { onConflict: 'session_id' });
+
+              if (!cmdErr) {
+                autoTriggeredCount++;
+                rowStatus = 'START';
+                if (typeof ShiftHistoryManager !== 'undefined') {
+                  ShiftHistoryManager.logAction('AUTO_BOT', `Tự tạo tàu [${matchedSess.session_id}] & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (ETB: ${TanVuLiveFeed.fmtVN(v.etb)}, Mã: ${resolvedCode})`);
+                }
               }
             }
           }
@@ -25798,6 +25902,7 @@ const AutoScheduleBotEngine = {
           sid,
           existsInDb: Boolean(matchedSess),
           resolvedCode,
+          poisonedOldScan,
           resolvedSeq: (matchedCmd && matchedCmd.vessel_seq && matchedCmd.vessel_seq !== 'AUTO_LATEST') ? matchedCmd.vessel_seq : '',
           rowStatus
         });
@@ -25822,9 +25927,10 @@ const AutoScheduleBotEngine = {
     if (badge) badge.textContent = `${rows.length} tàu hôm nay`;
     if (stLine) {
       const nowStr = new Date().toLocaleTimeString('vi-VN');
+      const needCodeCnt = rows.filter(x => x.rowStatus === 'NEED_CODE').length;
       stLine.innerHTML = this.cfg.enabled
-        ? `✅ <b>Đang bật</b> (gọi trước giờ cập <b>${this.cfg.lead_minutes} phút</b>) · Quét lúc <b>${nowStr}</b>${triggeredNow > 0 ? ` · <b style="color:var(--green);">Vừa tự tạo &amp; gọi ${triggeredNow} tàu!</b>` : ''}`
-        : `⏸️ <b>Đang tạm tắt</b> tự động gọi Bot theo lịch ngày (bạn vẫn có thể bấm "⚡ Gọi" từng tàu bên dưới).`;
+        ? `✅ <b>Đang bật</b> (gọi trước giờ cập <b>${this.cfg.lead_minutes} phút</b> · <i>tàu chưa có Mã OM sẽ đợi nhập rồi mới quét</i>) · Quét lúc <b>${nowStr}</b>${needCodeCnt > 0 ? ` · <b style="color:var(--red);">⏸️ ${needCodeCnt} tàu đang chờ nhập Mã OM!</b>` : ''}${triggeredNow > 0 ? ` · <b style="color:var(--green);">Vừa tự gọi ${triggeredNow} tàu!</b>` : ''}`
+        : `⏸️ <b>Đang tạm tắt</b> tự động gọi Bot theo lịch ngày (nhập Mã OM và bấm "⚡ Gọi" từng tàu bên dưới).`;
     }
     if (!listEl) return;
     if (!rows.length) {
@@ -25852,10 +25958,13 @@ const AutoScheduleBotEngine = {
         : r.rowStatus === 'START' ? '<span class="badge amber">🚀 Đã gọi Bot</span>'
         : r.rowStatus === 'COMPLETED_100' ? '<span class="badge purple">✅ Xong 100%</span>'
         : r.rowStatus === 'STOPPED_MANUAL' ? '<span class="badge red">🛑 Đã dừng tay</span>'
+        : r.rowStatus === 'NEED_CODE' ? '<span class="badge red">⏸️ Chờ nhập Mã OM</span>'
+        : r.rowStatus === 'WAITING_NO_CODE' ? '<span class="badge amber">⏳ Chờ mốc -1h (Chưa có Mã)</span>'
         : '<span class="badge">⏳ Chờ mốc -1h</span>';
+      const missingCodeBorder = !r.resolvedCode ? 'border:1.5px solid var(--red);background:rgba(220,38,38,0.06);' : '';
 
       return `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:7px;background:var(--card);border:1px solid var(--line);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:7px;background:var(--card);border:1px solid ${r.rowStatus === 'NEED_CODE' ? 'var(--red)' : 'var(--line)'};">
           <div style="min-width:190px;flex:1;">
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <b>🚢 ${r.vessel}</b>
@@ -25864,11 +25973,14 @@ const AutoScheduleBotEngine = {
             </div>
             <div style="margin-top:3px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:10.5px;">
               ${timeTag}
-              ${!r.resolvedCode ? '<span style="color:var(--amber);font-weight:700;">⚠️ Nhập Mã OM để nhớ</span>' : ''}
+              ${r.resolvedCode
+                ? `<span style="color:var(--green);font-weight:800;">💾 Đã nhớ mã: ${r.resolvedCode} (tự call lần sau)</span>`
+                : '<span style="color:var(--red);font-weight:800;">⚠️ Chưa có mã — Bắt buộc nhập Mã OM mới quét</span>'}
+              ${r.poisonedOldScan ? '<span style="color:var(--red);font-weight:850;">· ❌ Lần trước quét sai mã (AUTO_MATCH), cần quét lại!</span>' : ''}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;">
-            <input id="autoCode_${r.core}" value="${r.resolvedCode || ''}" placeholder="Mã OM" style="width:70px;min-height:26px;padding:2px 6px;font-size:11px;text-transform:uppercase;font-weight:800;" title="Mã tàu trong PL-TOS (VD: W293, KULU)">
+            <input id="autoCode_${r.core}" value="${r.resolvedCode || ''}" placeholder="Mã OM*" onkeydown="if(event.key==='Enter') AutoScheduleBotEngine.triggerSingleVesselNow('${safeName}', true)" style="width:74px;min-height:26px;padding:2px 6px;font-size:11px;text-transform:uppercase;font-weight:800;${missingCodeBorder}" title="Bắt buộc nhập Mã tàu trong PL-TOS (VD: W293, KULU) rồi bấm ⚡ Gọi">
             <input id="autoSeq_${r.core}" value="${r.resolvedSeq || ''}" placeholder="AUTO" style="width:56px;min-height:26px;padding:2px 6px;font-size:11px;text-align:center;" title="Số chuyến (để trống = tự chọn chuyến mới nhất)">
             <button type="button" class="sm success" style="min-height:26px;padding:2px 8px;" onclick="AutoScheduleBotEngine.triggerSingleVesselNow('${safeName}', true)">⚡ Gọi</button>
           </div>
