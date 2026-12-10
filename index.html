@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất TV - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.58  - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4771,8 +4771,9 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
           <div class="table-wrap" style="max-height:430px;" id="etaTableContainer"></div>
           <div id="etaMethodFoot" style="margin-top:7px;font-size:10.5px;color:var(--muted);line-height:1.45;">
             💡 <b>Bấm trực tiếp vào bất kỳ thẻ KPI hoặc ô số liệu nào</b> để mở Popup danh sách Container &amp; giờ thực hiện chi tiết.
-            • <b>Cẩu bờ:</b> khoảng cách giữa 2 cont <code>C</code> liên tiếp trong ngưỡng <code>0 &lt; gap ≤ 30p</code>; chờ xe = <code>gap &gt; 3.5p</code> (trừ 2.2p); dừng/chuyển hầm <code>&gt; 30p</code> tách riêng.
-            • <b>Xe đầu kéo:</b> vòng hợp lệ <code>3–45p</code>; <b>SLA ≤15p</b> là % vòng ≤15p; <b>Dual-Cycle</b> là vòng ghép 2 chiều Nhập↔Xuất ≤25p; <b>CV%</b> = StdDev/Avg×100.
+            • <b>Chuẩn Cẩu bờ (Tân Vũ):</b> <b>QC</b> định mức <code>2.2p</code> (~27 mv/h) · chờ xe <code>&gt; 3.5p</code>; <b>TK</b> định mức <code>2.5p</code> (~24 mv/h) · chờ xe <code>&gt; 3.8p</code> (cùng dung sai <code>+1.3p</code>). Khoảng dừng <code>&gt; 20p</code> hoặc chuyển hầm/đổi nắp hầm <code>≥ 10p</code> tách <b>trọn vẹn</b> sang nghỉ/chuyển hầm (<code>0p</code> chờ xe).
+            • <b>Tàu nghỉ (Gross vs Net):</b> Toàn tàu ngừng <code>≥ 30p</code> (giữa chuyến hoặc nghỉ sau move cuối) tách <b>trọn vẹn cả 30p đầu</b> khỏi NS thực làm (Net), không cộng vào chờ xe.
+            • <b>Xe đầu kéo:</b> vòng hợp lệ <code>3–45p</code>; <b>SLA ≤15p</b> (% vòng đạt chuẩn nội bộ Tân Vũ ≤15p); <b>Dual-Cycle</b> ghép 2 chiều Nhập↔Xuất ≤25p; <b>CV%</b> = StdDev/Avg×100.
           </div>
         </div>
       </div>
@@ -4785,7 +4786,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div style="flex:1;min-width:220px;">
         <div style="font-weight:900;font-size:13.5px;color:var(--cyan);">⚙️ Khu vực Cài đặt & Chuẩn bị Dữ liệu tàu <button type="button" class="help-q-btn" onclick="openHelpPopup('setup')" title="Quy trình nạp ASC & chạy Bot OM">?</button></div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-          Gom gọn 3 nhóm: <b>Nạp File &amp; Bot OM</b> · <b>Cẩu &amp; Sự cố</b> · <b>Thông số Tàu &amp; Bãi ngoài</b>. <i>Mỗi lần chạy Bot hoặc Lưu cấu hình đều yêu cầu xác thực mã PIN.</i>
+          Gom gọn 4 nhóm: <b>Nạp File &amp; Bot OM</b> · <b>Định mức Năng suất (Hệ thống)</b> · <b>Cẩu &amp; Sự cố</b> · <b>Thông số Tàu &amp; Bãi ngoài</b>. <i>Mỗi lần chạy Bot hoặc Lưu cấu hình đều yêu cầu xác thực mã PIN.</i>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -4798,6 +4799,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
     <div class="sub-pill-bar" id="setupSubPillBar">
       <button class="sub-pill active" data-sub="ALL" onclick="switchSetupSub('ALL')">✨ Tất cả Cài đặt</button>
       <button class="sub-pill" data-sub="upload" onclick="switchSetupSub('upload')">📂 Nạp File & Bot OM</button>
+      <button class="sub-pill" data-sub="standards" onclick="switchSetupSub('standards')">📏 Định mức Năng suất</button>
       <button class="sub-pill" data-sub="cranes" onclick="switchSetupSub('cranes')">🏗️ Cẩu, Ray & Sự cố</button>
       <button class="sub-pill" data-sub="vessel" onclick="switchSetupSub('vessel')">📐 Thông số Tàu & Bãi ngoài</button>
     </div>
@@ -4941,6 +4943,117 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
     </div>
 
+    </div>
+
+    <div class="setup-sub-sec" data-setup-sec="standards">
+      <div class="panel" id="panel-setup-benchmarks">
+        <div class="panel-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3>📏 Định mức Năng suất Thiết bị (QC · TK · Xe kéo — Chiều Nhập &amp; Xuất) · Lưu toàn hệ thống</h3>
+            <span class="badge green" id="bmSyncStatusBadge">☁️ Chuẩn hệ thống</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="sm" onclick="OPS_BENCHMARKS.loadFromCloud(true)" title="Tải lại bộ định mức toàn hệ thống mới nhất từ Cloud">🔄 Tải Cloud</button>
+            <button type="button" class="sm" onclick="OPS_BENCHMARKS.resetDefaultsInUI()" title="Điền lại giá trị mặc định chuẩn Cảng Tân Vũ (chưa lưu cho tới khi bấm Lưu)">↺ Mặc định</button>
+            <button type="button" class="success sm" onclick="OPS_BENCHMARKS.saveFromUI()" title="Xác thực PIN và lưu đồng bộ cho toàn hệ thống (Web, Bot OM, Gateway)">🔐 Lưu Toàn hệ thống (PIN)</button>
+            <button type="button" class="panel-collapse-btn" data-collapse-target="panel-setup-benchmarks" onclick="togglePanelCollapse('panel-setup-benchmarks', this)">▲ Thu lại</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:9px;line-height:1.45;">
+            Nhập <b>năng suất định mức (mv/h hoặc chuyến/h)</b> cho từng thiết bị theo <b>Chiều Nhập (Dỡ tàu)</b> và <b>Chiều Xuất (Xếp tàu)</b>. Hệ thống tự quy đổi sang <b>phút/move = 60 / định mức</b> và đồng bộ toàn hệ thống (<code>_bot_control/ops_benchmarks.json</code> trên Supabase Cloud) cho Web, Bot OM và Gateway.
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="min-width:155px;">Loại Thiết bị</th>
+                  <th style="min-width:240px;">📥 Chiều Nhập (Dỡ tàu) — Định mức → Phút/move</th>
+                  <th style="min-width:240px;">📤 Chiều Xuất (Xếp tàu) — Định mức → Phút/move</th>
+                  <th style="min-width:190px;">Áp dụng tính toán</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>🏗️ Cẩu bờ QC / STS</b><div style="font-size:10px;color:var(--muted);">Mã bắt đầu QC / STS</div></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmQcImpMph" type="number" step="0.5" min="10" max="60" value="28" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">mv/h</span>
+                      <span class="badge" id="bmQcImpCalc">→ 2.14 p/mv · chờ &gt;3.44p</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmQcExpMph" type="number" step="0.5" min="10" max="60" value="26" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">mv/h</span>
+                      <span class="badge amber" id="bmQcExpCalc">→ 2.31 p/mv · chờ &gt;3.61p</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:var(--muted);white-space:normal;">Trừ định mức p/mv tương ứng theo chiều cont (Nhập/Xuất) khi tính chờ xe vượt chuẩn.</td>
+                </tr>
+                <tr>
+                  <td><b>🏗️ Cẩu bờ TK (Túc-kê)</b><div style="font-size:10px;color:var(--muted);">Mã bắt đầu TK</div></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmTkImpMph" type="number" step="0.5" min="10" max="50" value="25" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">mv/h</span>
+                      <span class="badge" id="bmTkImpCalc">→ 2.40 p/mv · chờ &gt;3.70p</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmTkExpMph" type="number" step="0.5" min="10" max="50" value="23" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">mv/h</span>
+                      <span class="badge amber" id="bmTkExpCalc">→ 2.61 p/mv · chờ &gt;3.91p</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:var(--muted);white-space:normal;">Chu kỳ &amp; ngưỡng chờ xe tính riêng theo năng suất TK Nhập / TK Xuất.</td>
+                </tr>
+                <tr>
+                  <td><b>🚛 Xe đầu kéo nội bộ</b><div style="font-size:10px;color:var(--muted);">Vòng quay bãi ↔ cầu tàu</div></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmTruckImpMph" type="number" step="0.1" min="1" max="15" value="4.5" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">ch/h</span>
+                      <span class="badge green" id="bmTruckImpCalc">→ 13.3 p/vòng (SLA Nhập)</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <input id="bmTruckExpMph" type="number" step="0.1" min="1" max="15" value="4.0" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                      <span style="font-size:11px;color:var(--muted);">ch/h</span>
+                      <span class="badge green" id="bmTruckExpCalc">→ 15.0 p/vòng (SLA Xuất)</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:var(--muted);white-space:normal;">Mốc SLA vòng quay xe theo từng chiều Nhập / Xuất (60 / định mức chuyến/h).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="font-weight:850;font-size:11.5px;color:var(--navy);margin-bottom:6px;">⚙️ Ngưỡng tách Nhịp chờ xe · Dừng máng · Tàu nghỉ (Gross vs Net) &amp; Lọc vòng xe</div>
+          <div class="grid-form" style="grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:8px;">
+            <div><label style="font-size:11px;font-weight:750;">Dung sai thao tác cẩu (p)<br><input id="bmWaitTolMin" type="number" step="0.1" min="0.2" max="5" value="1.3" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Đứt nhịp cấp xe từ (p)<br><input id="bmStallMin" type="number" step="0.5" min="3" max="15" value="5" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Trần chờ xe / Dừng cẩu (p)<br><input id="bmMaxWaitMin" type="number" step="1" min="10" max="60" value="20" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Chuyển hầm / Nắp hầm ≥ (p)<br><input id="bmHoldShiftMin" type="number" step="1" min="5" max="30" value="10" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Tàu nghỉ Gross/Net ≥ (p)<br><input id="bmVesselRestMin" type="number" step="5" min="15" max="120" value="30" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Vòng xe hợp lệ Min / Max (p)<br>
+              <div style="display:flex;gap:4px;">
+                <input id="bmTruckMinCyc" type="number" step="0.5" min="1" max="10" value="3" title="Loại nhiễu dưới mốc này (p)" style="width:50%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()">
+                <input id="bmTruckMaxCyc" type="number" step="5" min="25" max="120" value="45" title="Loại nghỉ ca trên mốc này (p)" style="width:50%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()">
+              </div>
+            </label></div>
+            <div><label style="font-size:11px;font-weight:750;">Vòng xe chậm &gt; (p)<br><input id="bmTruckSlowMin" type="number" step="1" min="10" max="45" value="20" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">Dual-Cycle tối đa ≤ (p)<br><input id="bmTruckDualMax" type="number" step="1" min="10" max="45" value="25" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+          </div>
+          <div id="bmMetaInfoLine" style="margin-top:8px;font-size:11px;color:var(--muted);">
+            ℹ️ Lưu toàn hệ thống: Mọi thiết bị, các tàu đang mở, Bot OM Windows và Gateway sẽ tự đọc bộ định mức này từ Cloud.
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="setup-sub-sec" data-setup-sec="cranes">
@@ -5980,6 +6093,7 @@ const APP_CONFIG = {
   VESSEL_DAILY_BERTHS_API: 'https://vesselcalldaily.vercel.app/api/berths',
  VESSEL_DAILY_CANGVU_API: 'https://cyxjnexehyoblzwzrmsu.supabase.co/storage/v1/object/public/port-documents/cangvu_calls.json',
   VESSEL_OPS_FEED_PATH: '_integration/vessel_ops_feed.json',
+  OPS_BENCHMARKS_PATH: '_bot_control/ops_benchmarks.json',
   VESSEL_DAILY_POLL_MS: 60000, // Tự đồng bộ cầu bến 60 giây/lần từ vesselcalldaily.vercel.app
   AUTO_POLL_MS: 60000,
   SCHEMA_VERSION: '1.0'
@@ -12241,8 +12355,393 @@ const CraneRailOrder = {
 };
 
 // ==================== [PHẦN 3.5A] TÍNH NĂNG SUẤT TÀU XUYÊN SUỐT THEO THỜI GIAN LÀM & NĂNG SUẤT TỔNG CUỐI CÙNG CẢ TÀU (v2.47) ====================
+// ==================== CHUẨN ĐỊNH MỨC KHAI THÁC THỐNG NHẤT TOÀN HỆ THỐNG (QC · TK · XE KÉO · NHẬP & XUẤT) ====================
+const OPS_BENCHMARKS_DEFAULTS = {
+  qc_imp_mph: 28.0,             // Định mức QC chiều Nhập (Dỡ tàu): 28 mv/h => 2.14 p/move
+  qc_exp_mph: 26.0,             // Định mức QC chiều Xuất (Xếp tàu): 26 mv/h => 2.31 p/move
+  tk_imp_mph: 25.0,             // Định mức TK chiều Nhập (Dỡ tàu): 25 mv/h => 2.40 p/move
+  tk_exp_mph: 23.0,             // Định mức TK chiều Xuất (Xếp tàu): 23 mv/h => 2.61 p/move
+  truck_imp_mph: 4.5,           // Định mức Xe kéo chiều Nhập: 4.5 chuyến/h => 13.3 p/vòng
+  truck_exp_mph: 4.0,           // Định mức Xe kéo chiều Xuất: 4.0 chuyến/h => 15.0 p/vòng
+  wait_tolerance_min: 1.3,      // Dung sai thao tác chuẩn cẩu bờ (cân khung, twistlock)
+  stall_gap_min: 5.0,           // Đứt nhịp cấp xe rõ rệt (từ 5p tới trần chờ xe)
+  max_truck_wait_gap_min: 20.0, // > 20p giữa 2 move cùng cẩu = Dừng máng/Nghỉ cẩu (tách trọn cả 20p đầu, 0p chờ xe)
+  hold_shift_gap_min: 10.0,     // ≥ 10p kèm chuyển hầm (|Δbay| ≥ 4) hoặc đổi nắp hầm (Hầm ↔ Boong) = Tách khỏi chờ xe
+  vessel_rest_gap_min: 30.0,    // ≥ 30p toàn tàu không phát sinh cont C (giữa chuyến hoặc nghỉ sau move cuối) = Tàu nghỉ
+  ongoing_rest_cap_hr: 24.0,
+  truck_min_cycle_min: 3.0,
+  truck_max_cycle_min: 45.0,
+  truck_slow_min: 20.0,
+  truck_dual_max_min: 25.0
+};
+
+const OPS_BENCHMARKS = {
+  LOCAL_KEY: 'tos_ops_benchmarks_v1',
+  CLOUD_PATH: '_bot_control/ops_benchmarks.json',
+  updatedAt: '',
+  updatedBy: '',
+  syncedCloud: false,
+
+  // Tham số năng suất định mức theo chiều (mv/h hoặc chuyến/h)
+  QC_IMP_MPH: OPS_BENCHMARKS_DEFAULTS.qc_imp_mph,
+  QC_EXP_MPH: OPS_BENCHMARKS_DEFAULTS.qc_exp_mph,
+  TK_IMP_MPH: OPS_BENCHMARKS_DEFAULTS.tk_imp_mph,
+  TK_EXP_MPH: OPS_BENCHMARKS_DEFAULTS.tk_exp_mph,
+  TRUCK_IMP_MPH: OPS_BENCHMARKS_DEFAULTS.truck_imp_mph,
+  TRUCK_EXP_MPH: OPS_BENCHMARKS_DEFAULTS.truck_exp_mph,
+
+  // Phút/move (tự tính từ 60 / năng suất định mức)
+  QC_IMP_CYCLE_MIN: 2.14,
+  QC_EXP_CYCLE_MIN: 2.31,
+  TK_IMP_CYCLE_MIN: 2.40,
+  TK_EXP_CYCLE_MIN: 2.61,
+  QC_STD_CYCLE_MIN: 2.22,
+  TK_STD_CYCLE_MIN: 2.50,
+  TRUCK_IMP_CYCLE_MIN: 13.3,
+  TRUCK_EXP_CYCLE_MIN: 15.0,
+  TRUCK_SLA_TARGET_MIN: 15.0,
+
+  WAIT_TOLERANCE_MIN: OPS_BENCHMARKS_DEFAULTS.wait_tolerance_min,
+  STALL_GAP_MIN: OPS_BENCHMARKS_DEFAULTS.stall_gap_min,
+  MAX_TRUCK_WAIT_GAP_MIN: OPS_BENCHMARKS_DEFAULTS.max_truck_wait_gap_min,
+  HOLD_SHIFT_GAP_MIN: OPS_BENCHMARKS_DEFAULTS.hold_shift_gap_min,
+  VESSEL_REST_GAP_MIN: OPS_BENCHMARKS_DEFAULTS.vessel_rest_gap_min,
+  ONGOING_REST_CAP_HR: OPS_BENCHMARKS_DEFAULTS.ongoing_rest_cap_hr,
+  TRUCK_MIN_CYCLE_MIN: OPS_BENCHMARKS_DEFAULTS.truck_min_cycle_min,
+  TRUCK_MAX_CYCLE_MIN: OPS_BENCHMARKS_DEFAULTS.truck_max_cycle_min,
+  TRUCK_SLOW_MIN: OPS_BENCHMARKS_DEFAULTS.truck_slow_min,
+  TRUCK_DUAL_MAX_MIN: OPS_BENCHMARKS_DEFAULTS.truck_dual_max_min,
+
+  _clampNum(v, min, max, fb) {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n)) return fb;
+    return Math.max(min, Math.min(max, n));
+  },
+
+  recalcDerived() {
+    this.QC_IMP_CYCLE_MIN = Number((60 / this.QC_IMP_MPH).toFixed(2));
+    this.QC_EXP_CYCLE_MIN = Number((60 / this.QC_EXP_MPH).toFixed(2));
+    this.TK_IMP_CYCLE_MIN = Number((60 / this.TK_IMP_MPH).toFixed(2));
+    this.TK_EXP_CYCLE_MIN = Number((60 / this.TK_EXP_MPH).toFixed(2));
+    this.QC_STD_CYCLE_MIN = Number((60 / ((this.QC_IMP_MPH + this.QC_EXP_MPH) / 2)).toFixed(2));
+    this.TK_STD_CYCLE_MIN = Number((60 / ((this.TK_IMP_MPH + this.TK_EXP_MPH) / 2)).toFixed(2));
+    this.TRUCK_IMP_CYCLE_MIN = Number((60 / this.TRUCK_IMP_MPH).toFixed(1));
+    this.TRUCK_EXP_CYCLE_MIN = Number((60 / this.TRUCK_EXP_MPH).toFixed(1));
+    this.TRUCK_SLA_TARGET_MIN = Math.max(this.TRUCK_IMP_CYCLE_MIN, this.TRUCK_EXP_CYCLE_MIN);
+    if (typeof VesselProductivityEngine !== 'undefined') {
+      VesselProductivityEngine.VESSEL_DOWNTIME_GAP_MIN = this.VESSEL_REST_GAP_MIN;
+    }
+  },
+
+  applyConfig(cfg = {}) {
+    const d = OPS_BENCHMARKS_DEFAULTS;
+    this.QC_IMP_MPH = this._clampNum(cfg.qc_imp_mph, 8, 60, d.qc_imp_mph);
+    this.QC_EXP_MPH = this._clampNum(cfg.qc_exp_mph, 8, 60, d.qc_exp_mph);
+    this.TK_IMP_MPH = this._clampNum(cfg.tk_imp_mph, 8, 50, d.tk_imp_mph);
+    this.TK_EXP_MPH = this._clampNum(cfg.tk_exp_mph, 8, 50, d.tk_exp_mph);
+    this.TRUCK_IMP_MPH = this._clampNum(cfg.truck_imp_mph, 1, 20, d.truck_imp_mph);
+    this.TRUCK_EXP_MPH = this._clampNum(cfg.truck_exp_mph, 1, 20, d.truck_exp_mph);
+    this.WAIT_TOLERANCE_MIN = this._clampNum(cfg.wait_tolerance_min, 0.2, 5, d.wait_tolerance_min);
+    this.STALL_GAP_MIN = this._clampNum(cfg.stall_gap_min, 2.5, 15, d.stall_gap_min);
+    this.MAX_TRUCK_WAIT_GAP_MIN = this._clampNum(cfg.max_truck_wait_gap_min, 10, 60, d.max_truck_wait_gap_min);
+    this.HOLD_SHIFT_GAP_MIN = this._clampNum(cfg.hold_shift_gap_min, 4, 30, d.hold_shift_gap_min);
+    this.VESSEL_REST_GAP_MIN = this._clampNum(cfg.vessel_rest_gap_min, 15, 120, d.vessel_rest_gap_min);
+    this.ONGOING_REST_CAP_HR = this._clampNum(cfg.ongoing_rest_cap_hr, 4, 72, d.ongoing_rest_cap_hr);
+    this.TRUCK_MIN_CYCLE_MIN = this._clampNum(cfg.truck_min_cycle_min, 1, 10, d.truck_min_cycle_min);
+    this.TRUCK_MAX_CYCLE_MIN = this._clampNum(cfg.truck_max_cycle_min, 20, 120, d.truck_max_cycle_min);
+    this.TRUCK_SLOW_MIN = this._clampNum(cfg.truck_slow_min, 8, 60, d.truck_slow_min);
+    this.TRUCK_DUAL_MAX_MIN = this._clampNum(cfg.truck_dual_max_min, 10, 60, d.truck_dual_max_min);
+    if (cfg.updated_at) this.updatedAt = cfg.updated_at;
+    if (cfg.updated_by) this.updatedBy = cfg.updated_by;
+    this.recalcDerived();
+    this.syncToUI();
+    this.updateMethodFooterUI();
+  },
+
+  toConfigObject() {
+    return {
+      schema_version: '2.58',
+      qc_imp_mph: this.QC_IMP_MPH,
+      qc_exp_mph: this.QC_EXP_MPH,
+      tk_imp_mph: this.TK_IMP_MPH,
+      tk_exp_mph: this.TK_EXP_MPH,
+      truck_imp_mph: this.TRUCK_IMP_MPH,
+      truck_exp_mph: this.TRUCK_EXP_MPH,
+      qc_imp_min_per_move: this.QC_IMP_CYCLE_MIN,
+      qc_exp_min_per_move: this.QC_EXP_CYCLE_MIN,
+      tk_imp_min_per_move: this.TK_IMP_CYCLE_MIN,
+      tk_exp_min_per_move: this.TK_EXP_CYCLE_MIN,
+      truck_imp_min_per_move: this.TRUCK_IMP_CYCLE_MIN,
+      truck_exp_min_per_move: this.TRUCK_EXP_CYCLE_MIN,
+      wait_tolerance_min: this.WAIT_TOLERANCE_MIN,
+      stall_gap_min: this.STALL_GAP_MIN,
+      max_truck_wait_gap_min: this.MAX_TRUCK_WAIT_GAP_MIN,
+      hold_shift_gap_min: this.HOLD_SHIFT_GAP_MIN,
+      vessel_rest_gap_min: this.VESSEL_REST_GAP_MIN,
+      ongoing_rest_cap_hr: this.ONGOING_REST_CAP_HR,
+      truck_min_cycle_min: this.TRUCK_MIN_CYCLE_MIN,
+      truck_max_cycle_min: this.TRUCK_MAX_CYCLE_MIN,
+      truck_slow_min: this.TRUCK_SLOW_MIN,
+      truck_dual_max_min: this.TRUCK_DUAL_MAX_MIN,
+      updated_at: this.updatedAt || new Date().toISOString(),
+      updated_by: this.updatedBy || 'WEB_SETTINGS'
+    };
+  },
+
+  getCraneRule(craneId, ioDir = '') {
+    const isTk = /^TK/i.test(String(craneId || '').trim());
+    const dir = String(ioDir || '').trim().toUpperCase();
+    const isImp = /^(IMP|IMPORT|NHẬP|NHAP|DỠ)/.test(dir);
+    const isExp = /^(EXP|EXPORT|XUẤT|XUAT|XẾP)/.test(dir);
+    let targetMph = isTk ? ((this.TK_IMP_MPH + this.TK_EXP_MPH) / 2) : ((this.QC_IMP_MPH + this.QC_EXP_MPH) / 2);
+    if (isImp) targetMph = isTk ? this.TK_IMP_MPH : this.QC_IMP_MPH;
+    else if (isExp) targetMph = isTk ? this.TK_EXP_MPH : this.QC_EXP_MPH;
+    const stdCycle = Number((60 / Math.max(1, targetMph)).toFixed(2));
+    return {
+      isTk,
+      dir: isImp ? 'IMP' : (isExp ? 'EXP' : 'MIX'),
+      targetMph: Number(targetMph.toFixed(1)),
+      stdCycle,
+      waitTrigger: Number((stdCycle + this.WAIT_TOLERANCE_MIN).toFixed(2))
+    };
+  },
+
+  getTruckRule(ioDir = '') {
+    const dir = String(ioDir || '').trim().toUpperCase();
+    const isImp = /^(IMP|IMPORT|NHẬP|NHAP|DỠ)/.test(dir);
+    const isExp = /^(EXP|EXPORT|XUẤT|XUAT|XẾP)/.test(dir);
+    let targetMph = (this.TRUCK_IMP_MPH + this.TRUCK_EXP_MPH) / 2;
+    if (isImp) targetMph = this.TRUCK_IMP_MPH;
+    else if (isExp) targetMph = this.TRUCK_EXP_MPH;
+    const stdCycle = Number((60 / Math.max(0.5, targetMph)).toFixed(1));
+    return {
+      dir: isImp ? 'IMP' : (isExp ? 'EXP' : 'MIX'),
+      targetMph: Number(targetMph.toFixed(2)),
+      stdCycle
+    };
+  },
+
+  getSlaShortLabel() {
+    if (this.TRUCK_IMP_CYCLE_MIN === this.TRUCK_EXP_CYCLE_MIN) return `SLA ≤${this.TRUCK_IMP_CYCLE_MIN}p`;
+    return `SLA N≤${this.TRUCK_IMP_CYCLE_MIN}p/X≤${this.TRUCK_EXP_CYCLE_MIN}p`;
+  },
+
+  classifyCraneGap(craneId, gapMin, prevPosStr, curPosStr, deckTierMin = 80, ioDir = '') {
+    const rule = this.getCraneRule(craneId, ioDir);
+    const pPrev = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(prevPosStr, deckTierMin) : null;
+    const pCur = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(curPosStr, deckTierMin) : null;
+    const movedHold = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) >= 4);
+    const swappedHatch = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) <= 2 && pPrev.isDeck !== pCur.isDeck);
+
+    if (gapMin > this.MAX_TRUCK_WAIT_GAP_MIN) {
+      return { kind: 'DỪNG_MÁNG_NGHỈ', isDowntime: true, isWait: false, isStall: false, waitExcess: 0, rule };
+    }
+    if ((movedHold || swappedHatch) && gapMin >= this.HOLD_SHIFT_GAP_MIN) {
+      return { kind: movedHold ? 'CHUYỂN_HẦM' : 'ĐÓNG_MỞ_NẮP_HẦM', isDowntime: true, isWait: false, isStall: false, waitExcess: 0, rule };
+    }
+    if (gapMin > rule.waitTrigger) {
+      const waitExcess = Math.max(0, gapMin - rule.stdCycle);
+      const isStall = gapMin >= this.STALL_GAP_MIN;
+      const kind = gapMin >= 10 ? 'CHỜ_XE_NẶNG' : (isStall ? 'CHỜ_XE_5_10P' : 'CHỜ_XE_NHẸ');
+      return { kind, isDowntime: false, isWait: true, isStall, waitExcess, rule };
+    }
+    return { kind: 'NHỊP_CHUẨN', isDowntime: false, isWait: false, isStall: false, waitExcess: 0, rule };
+  },
+
+  readInputsFromUI() {
+    const g = (id, fb) => {
+      const el = document.getElementById(id);
+      const v = el ? parseFloat(el.value) : NaN;
+      return Number.isFinite(v) ? v : fb;
+    };
+    return {
+      qc_imp_mph: g('bmQcImpMph', this.QC_IMP_MPH),
+      qc_exp_mph: g('bmQcExpMph', this.QC_EXP_MPH),
+      tk_imp_mph: g('bmTkImpMph', this.TK_IMP_MPH),
+      tk_exp_mph: g('bmTkExpMph', this.TK_EXP_MPH),
+      truck_imp_mph: g('bmTruckImpMph', this.TRUCK_IMP_MPH),
+      truck_exp_mph: g('bmTruckExpMph', this.TRUCK_EXP_MPH),
+      wait_tolerance_min: g('bmWaitTolMin', this.WAIT_TOLERANCE_MIN),
+      stall_gap_min: g('bmStallMin', this.STALL_GAP_MIN),
+      max_truck_wait_gap_min: g('bmMaxWaitMin', this.MAX_TRUCK_WAIT_GAP_MIN),
+      hold_shift_gap_min: g('bmHoldShiftMin', this.HOLD_SHIFT_GAP_MIN),
+      vessel_rest_gap_min: g('bmVesselRestMin', this.VESSEL_REST_GAP_MIN),
+      truck_min_cycle_min: g('bmTruckMinCyc', this.TRUCK_MIN_CYCLE_MIN),
+      truck_max_cycle_min: g('bmTruckMaxCyc', this.TRUCK_MAX_CYCLE_MIN),
+      truck_slow_min: g('bmTruckSlowMin', this.TRUCK_SLOW_MIN),
+      truck_dual_max_min: g('bmTruckDualMax', this.TRUCK_DUAL_MAX_MIN)
+    };
+  },
+
+  syncToUI() {
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setV('bmQcImpMph', this.QC_IMP_MPH);
+    setV('bmQcExpMph', this.QC_EXP_MPH);
+    setV('bmTkImpMph', this.TK_IMP_MPH);
+    setV('bmTkExpMph', this.TK_EXP_MPH);
+    setV('bmTruckImpMph', this.TRUCK_IMP_MPH);
+    setV('bmTruckExpMph', this.TRUCK_EXP_MPH);
+    setV('bmWaitTolMin', this.WAIT_TOLERANCE_MIN);
+    setV('bmStallMin', this.STALL_GAP_MIN);
+    setV('bmMaxWaitMin', this.MAX_TRUCK_WAIT_GAP_MIN);
+    setV('bmHoldShiftMin', this.HOLD_SHIFT_GAP_MIN);
+    setV('bmVesselRestMin', this.VESSEL_REST_GAP_MIN);
+    setV('bmTruckMinCyc', this.TRUCK_MIN_CYCLE_MIN);
+    setV('bmTruckMaxCyc', this.TRUCK_MAX_CYCLE_MIN);
+    setV('bmTruckSlowMin', this.TRUCK_SLOW_MIN);
+    setV('bmTruckDualMax', this.TRUCK_DUAL_MAX_MIN);
+    this.previewFromUI(false);
+    const stBadge = document.getElementById('bmSyncStatusBadge');
+    if (stBadge) {
+      stBadge.className = this.syncedCloud ? 'badge green' : 'badge';
+      stBadge.textContent = this.syncedCloud ? '☁️ Đã đồng bộ toàn hệ thống' : '📏 Chuẩn hệ thống';
+    }
+    const metaEl = document.getElementById('bmMetaInfoLine');
+    if (metaEl && this.updatedAt) {
+      const tsStr = new Date(this.updatedAt).toLocaleString('vi-VN', { hour12: false });
+      metaEl.innerHTML = `✅ Đang áp dụng bộ định mức toàn hệ thống (Cập nhật lúc <b>${tsStr}</b>) · Tự đồng bộ giữa Web, Bot OM và Gateway.`;
+    }
+  },
+
+  previewFromUI(markDirty = true) {
+    const cur = this.readInputsFromUI();
+    const tol = this._clampNum(cur.wait_tolerance_min, 0.2, 5, this.WAIT_TOLERANCE_MIN);
+    const fmtC = (mph) => {
+      const m = this._clampNum(mph, 5, 60, 25);
+      const pm = Number((60 / m).toFixed(2));
+      const wt = Number((pm + tol).toFixed(2));
+      return `→ ${pm.toFixed(2)} p/mv · chờ >${wt.toFixed(2)}p`;
+    };
+    const fmtT = (mph, lbl) => {
+      const m = this._clampNum(mph, 0.5, 20, 4.0);
+      const pm = Number((60 / m).toFixed(1));
+      return `→ ${pm.toFixed(1)} p/vòng (${lbl})`;
+    };
+    const setT = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setT('bmQcImpCalc', fmtC(cur.qc_imp_mph));
+    setT('bmQcExpCalc', fmtC(cur.qc_exp_mph));
+    setT('bmTkImpCalc', fmtC(cur.tk_imp_mph));
+    setT('bmTkExpCalc', fmtC(cur.tk_exp_mph));
+    setT('bmTruckImpCalc', fmtT(cur.truck_imp_mph, 'SLA Nhập'));
+    setT('bmTruckExpCalc', fmtT(cur.truck_exp_mph, 'SLA Xuất'));
+    if (markDirty) {
+      const stBadge = document.getElementById('bmSyncStatusBadge');
+      if (stBadge) {
+        stBadge.className = 'badge amber';
+        stBadge.textContent = '✏️ Đã sửa · Chưa lưu Cloud';
+      }
+    }
+  },
+
+  updateMethodFooterUI() {
+    const el = document.getElementById('etaMethodFoot');
+    if (!el) return;
+    const qcI = this.getCraneRule('QC01', 'IMP');
+    const qcE = this.getCraneRule('QC01', 'EXP');
+    const tkI = this.getCraneRule('TK01', 'IMP');
+    const tkE = this.getCraneRule('TK01', 'EXP');
+    el.innerHTML = `💡 <b>Bấm trực tiếp vào bất kỳ thẻ KPI hoặc ô số liệu nào</b> để mở Popup danh sách Container &amp; giờ thực hiện chi tiết.
+      • <b>Chuẩn Cẩu bờ (toàn hệ thống):</b> <b>QC</b> Nhập <code>${this.QC_IMP_MPH} mv/h (${qcI.stdCycle}p · chờ &gt;${qcI.waitTrigger}p)</code> / Xuất <code>${this.QC_EXP_MPH} mv/h (${qcE.stdCycle}p · chờ &gt;${qcE.waitTrigger}p)</code>;
+      <b>TK</b> Nhập <code>${this.TK_IMP_MPH} mv/h (${tkI.stdCycle}p · chờ &gt;${tkI.waitTrigger}p)</code> / Xuất <code>${this.TK_EXP_MPH} mv/h (${tkE.stdCycle}p · chờ &gt;${tkE.waitTrigger}p)</code>.
+      Khoảng dừng <code>&gt; ${this.MAX_TRUCK_WAIT_GAP_MIN}p</code> hoặc chuyển hầm/đổi nắp hầm <code>≥ ${this.HOLD_SHIFT_GAP_MIN}p</code> tách <b>trọn vẹn</b> sang nghỉ/chuyển hầm (<code>0p</code> chờ xe).
+      • <b>Tàu nghỉ (Gross vs Net):</b> Toàn tàu ngừng <code>≥ ${this.VESSEL_REST_GAP_MIN}p</code> (giữa chuyến hoặc nghỉ sau move cuối) tách <b>trọn vẹn cả ${this.VESSEL_REST_GAP_MIN}p đầu</b> khỏi NS thực làm (Net).
+      • <b>Xe đầu kéo:</b> vòng hợp lệ <code>${this.TRUCK_MIN_CYCLE_MIN}–${this.TRUCK_MAX_CYCLE_MIN}p</code>; <b>${this.getSlaShortLabel()}</b> (Nhập <code>${this.TRUCK_IMP_MPH} ch/h</code> · Xuất <code>${this.TRUCK_EXP_MPH} ch/h</code>); chậm <code>&gt;${this.TRUCK_SLOW_MIN}p</code>; <b>Dual-Cycle</b> <code>≤${this.TRUCK_DUAL_MAX_MIN}p</code>.`;
+  },
+
+  loadLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.LOCAL_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        this.applyConfig(saved);
+        return true;
+      }
+    } catch (_) {}
+    this.applyConfig(OPS_BENCHMARKS_DEFAULTS);
+    return false;
+  },
+
+  async loadFromCloud(notify = false) {
+    this.loadLocal();
+    try {
+      const path = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.OPS_BENCHMARKS_PATH) || this.CLOUD_PATH;
+      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${path}?t=${Date.now()}`;
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      });
+      if (res.ok) {
+        const cloud = await res.json();
+        if (cloud && typeof cloud === 'object') {
+          this.syncedCloud = true;
+          this.applyConfig(cloud);
+          try { localStorage.setItem(this.LOCAL_KEY, JSON.stringify(this.toConfigObject())); } catch (_) {}
+          if (typeof PerfCache !== 'undefined') { PerfCache._balanceMap?.clear(); PerfCache._poolKey = ''; }
+          if (typeof renderAll === 'function' && typeof state !== 'undefined' && state.sessionId) renderAll();
+          if (notify) alert('✅ Đã tải bộ định mức năng suất toàn hệ thống mới nhất từ Cloud!');
+          return true;
+        }
+      } else if (notify) {
+        alert('ℹ️ Chưa có bản cấu hình định mức trên Cloud — đang dùng bộ mặc định Cảng Tân Vũ.');
+      }
+    } catch (e) {
+      if (notify) alert(`⚠️ Lỗi tải định mức từ Cloud: ${e.message}`);
+    }
+    return false;
+  },
+
+  resetDefaultsInUI() {
+    this.applyConfig({ ...OPS_BENCHMARKS_DEFAULTS, updated_at: this.updatedAt, updated_by: this.updatedBy });
+    const stBadge = document.getElementById('bmSyncStatusBadge');
+    if (stBadge) {
+      stBadge.className = 'badge amber';
+      stBadge.textContent = '↺ Đã điền mặc định · Bấm Lưu để áp dụng Cloud';
+    }
+  },
+
+  async saveFromUI() {
+    if (typeof AdminPinGuard !== 'undefined' && !(await AdminPinGuard.requireFreshPin('lưu Định mức Năng suất (QC · TK · Xe kéo) cho toàn hệ thống'))) {
+      return;
+    }
+    const inputCfg = this.readInputsFromUI();
+    if (inputCfg.truck_min_cycle_min >= inputCfg.truck_max_cycle_min) {
+      return alert('⚠️ Vòng xe Min phải nhỏ hơn Vòng xe Max!');
+    }
+    inputCfg.updated_at = new Date().toISOString();
+    inputCfg.updated_by = 'WEB_SETTINGS_PIN';
+    this.applyConfig(inputCfg);
+    const payload = this.toConfigObject();
+    try { localStorage.setItem(this.LOCAL_KEY, JSON.stringify(payload)); } catch (_) {}
+
+    try {
+      const path = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.OPS_BENCHMARKS_PATH) || this.CLOUD_PATH;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const { error } = await sb.storage
+        .from(APP_CONFIG.BUCKET_NAME)
+        .upload(path, blob, { upsert: true, contentType: 'application/json', cacheControl: '0' });
+      if (error) throw error;
+      this.syncedCloud = true;
+      this.syncToUI();
+      if (typeof PerfCache !== 'undefined') { PerfCache._balanceMap?.clear(); PerfCache._poolKey = ''; }
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof VesselOpsFeedPublisher !== 'undefined' && typeof state !== 'undefined' && state.sessionId) {
+        VesselOpsFeedPublisher.publishCurrentVessel(state, null, true).catch(() => {});
+      }
+      if (typeof ShiftHistoryManager !== 'undefined') {
+        ShiftHistoryManager.logAction('ĐỊNH MỨC', `Cập nhật chuẩn toàn hệ thống: QC ${this.QC_IMP_MPH}/${this.QC_EXP_MPH} · TK ${this.TK_IMP_MPH}/${this.TK_EXP_MPH} mv/h · Xe ${this.TRUCK_IMP_MPH}/${this.TRUCK_EXP_MPH} ch/h`);
+      }
+      alert(`✅ Đã lưu Định mức Năng suất toàn hệ thống lên Cloud!
+• QC: Nhập ${this.QC_IMP_MPH} mv/h (${this.QC_IMP_CYCLE_MIN}p) · Xuất ${this.QC_EXP_MPH} mv/h (${this.QC_EXP_CYCLE_MIN}p)
+• TK: Nhập ${this.TK_IMP_MPH} mv/h (${this.TK_IMP_CYCLE_MIN}p) · Xuất ${this.TK_EXP_MPH} mv/h (${this.TK_EXP_CYCLE_MIN}p)
+• Xe kéo: Nhập ${this.TRUCK_IMP_MPH} ch/h (${this.TRUCK_IMP_CYCLE_MIN}p) · Xuất ${this.TRUCK_EXP_MPH} ch/h (${this.TRUCK_EXP_CYCLE_MIN}p)`);
+    } catch (e) {
+      alert(`⚠️ Đã lưu trên thiết bị, nhưng chưa đẩy được lên Cloud: ${e.message}`);
+    }
+  }
+};
+OPS_BENCHMARKS.recalcDerived();
+
 const VesselProductivityEngine = {
-  VESSEL_DOWNTIME_GAP_MIN: 30, // Khoảng ngừng toàn tàu > 30p (đổi ca/thời tiết/chờ lệnh) tách riêng để tính NS thực làm (Net)
+  VESSEL_DOWNTIME_GAP_MIN: OPS_BENCHMARKS.VESSEL_REST_GAP_MIN, // Khoảng ngừng toàn tàu ≥ 30p (giữa chuyến hoặc nghỉ sau move cuối) tách trọn cả 30p đầu ra khỏi thời gian thực làm (Net)
 
   formatDurationHm(hoursVal) {
     const h = Math.max(0, Number(hoursVal) || 0);
@@ -12300,21 +12799,33 @@ const VesselProductivityEngine = {
     const isCompleted100 = Boolean(prog && prog.hasData && prog.grandRem <= 0 && (prog.jobRem || 0) <= 0 && (prog.expJobRem || 0) <= 0 && prog.grandTotal > 0);
     const isFinalized = isCompleted100 || isDeparted;
 
-    // 1. Tính tổng thời gian nghỉ toàn tàu (>30p không có bất kỳ cẩu nào phát sinh move) & tổng giờ làm máy cẩu
-    let vesselDowntimeMs = 0;
+    // 1. Tính tổng thời gian nghỉ toàn tàu (≥30p không phát sinh move — tách TRỌN VẸN cả 30p đầu, gồm cả nghỉ đang diễn ra sau move cuối)
+    const nowMs = Date.now();
+    const restGapMs = OPS_BENCHMARKS.VESSEL_REST_GAP_MIN * 60000;
+    let internalDowntimeMs = 0;
     const downtimeIntervals = [];
     for (let i = 1; i < completed.length; i++) {
       const gapMs = completed[i]._dt.ts - completed[i - 1]._dt.ts;
-      if (gapMs > this.VESSEL_DOWNTIME_GAP_MIN * 60000) {
-        vesselDowntimeMs += gapMs;
+      if (gapMs >= restGapMs) {
+        internalDowntimeMs += gapMs;
         downtimeIntervals.push([completed[i - 1]._dt.ts, completed[i]._dt.ts]);
       }
     }
 
-    // Mốc thời gian làm tàu (từ cont C đầu tiên -> cont C cuối cùng; nếu mới làm < 9p kẹp tối thiểu 0.15h tránh vọt ảo)
-    const rawSpanHr = (lastMs - firstMs) / 3600000;
+    // Nếu tàu chưa chốt 100% / chưa rời cầu và đã đứng yên ≥ 30p sau move cuối (trong phạm vi ≤ 24h) -> tách TRỌN VẸN cả quãng nghỉ đó (gồm cả 30p đầu) vào downtime, KHÔNG tính chờ xe!
+    const trailingIdleMs = Math.max(0, nowMs - lastMs);
+    const isVesselRestingNow = Boolean(!isFinalized && trailingIdleMs >= restGapMs && trailingIdleMs <= OPS_BENCHMARKS.ONGOING_REST_CAP_HR * 3600000);
+    const ongoingRestMs = isVesselRestingNow ? trailingIdleMs : 0;
+    if (isVesselRestingNow) {
+      downtimeIntervals.push([lastMs, nowMs]);
+    }
+    const vesselDowntimeMs = internalDowntimeMs + ongoingRestMs;
+
+    // Mốc thời gian làm tàu: Gross tính tới hiện tại nếu đang nghỉ tại cầu (gồm thời gian nghỉ); Net luôn trừ trọn vẹn mọi quãng nghỉ ≥ 30p
+    const grossEndMs = isVesselRestingNow ? nowMs : lastMs;
+    const rawSpanHr = (grossEndMs - firstMs) / 3600000;
     const elapsedGrossHr = Math.max(0.15, rawSpanHr);
-    const activeNetHr = Math.max(0.15, (Math.max(0, (lastMs - firstMs) - vesselDowntimeMs)) / 3600000);
+    const activeNetHr = Math.max(0.15, (Math.max(0, (grossEndMs - firstMs) - vesselDowntimeMs)) / 3600000);
     const finalGrossMph = +(totalMoves / elapsedGrossHr).toFixed(1);
     const finalNetMph = +(totalMoves / activeNetHr).toFixed(1);
 
@@ -12329,13 +12840,14 @@ const VesselProductivityEngine = {
       }
     }
 
-    // 3. Cường độ cẩu (Crane Intensity) & NS bình quân 1 cẩu toàn chuyến
+    // 3. Cường độ cẩu (Crane Intensity) & NS bình quân 1 cẩu toàn chuyến (tách dừng cẩu > 20p đồng nhất chuẩn OPS_BENCHMARKS)
+    const craneStopMs = OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN * 60000;
     const craneSpanMap = new Map();
     completed.forEach(j => {
       const cid = String(j.crane || 'KHÁC').trim().toUpperCase();
       if (!craneSpanMap.has(cid)) craneSpanMap.set(cid, { first: j._dt.ts, last: j._dt.ts, moves: 0, downtimeMs: 0, prevTs: 0 });
       const rec = craneSpanMap.get(cid);
-      if (rec.prevTs > 0 && (j._dt.ts - rec.prevTs) > 30 * 60000) {
+      if (rec.prevTs > 0 && (j._dt.ts - rec.prevTs) > craneStopMs) {
         rec.downtimeMs += (j._dt.ts - rec.prevTs);
       }
       rec.prevTs = j._dt.ts;
@@ -12347,11 +12859,10 @@ const VesselProductivityEngine = {
       const cNetHr = Math.max(0.15, ((rec.last - rec.first) - rec.downtimeMs) / 3600000);
       totalCraneActiveHr += cNetHr;
     }
-    const craneIntensity = elapsedGrossHr > 0 ? +(totalCraneActiveHr / elapsedGrossHr).toFixed(2) : 0;
+    const craneIntensity = activeNetHr > 0 ? +(totalCraneActiveHr / activeNetHr).toFixed(2) : 0;
     const avgCraneGrossMph = totalCraneActiveHr > 0 ? +(totalMoves / totalCraneActiveHr).toFixed(1) : 0;
 
     // 4. Tốc độ 60 phút gần nhất tính đến mốc cont cuối cùng
-    const nowMs = Date.now();
     const ref60End = (!isFinalized && (nowMs - lastMs) <= 20 * 60000) ? nowMs : lastMs;
     const last60mMph = completed.filter(j => j._dt.ts >= (ref60End - 3600000) && j._dt.ts <= ref60End).length;
 
@@ -12486,6 +12997,9 @@ const VesselProductivityEngine = {
       elapsedGrossHr: +elapsedGrossHr.toFixed(2),
       activeNetHr: +activeNetHr.toFixed(2),
       vesselDowntimeMin: Math.round(vesselDowntimeMs / 60000),
+      internalDowntimeMin: Math.round(internalDowntimeMs / 60000),
+      ongoingRestMin: Math.round(ongoingRestMs / 60000),
+      isVesselRestingNow,
       finalGrossMph,
       finalNetMph,
       berthMph,
@@ -12498,7 +13012,7 @@ const VesselProductivityEngine = {
       peakHourMph,
       peakHourLabel,
       isFinalized,
-      statusLabel: isFinalized ? '🏁 CHỐT CUỐI CÙNG CẢ TÀU' : '📈 ĐANG LŨY KẾ XUYÊN SUỐT',
+      statusLabel: isFinalized ? '🏁 CHỐT CUỐI CÙNG CẢ TÀU' : (isVesselRestingNow ? `⏸️ ĐANG NGHỈ TOÀN TÀU (${Math.round(ongoingRestMs / 60000)}p)` : '📈 ĐANG LŨY KẾ XUYÊN SUỐT'),
       timeline
     };
   },
@@ -12605,13 +13119,13 @@ const VesselProductivityEngine = {
             <span class="badge ${vp.isFinalized ? 'green' : 'amber'}">${vp.statusLabel}</span>
           </div>
           <span style="font-size:10.5px;color:var(--muted);font-weight:700;">
-            Mở máng: <b>${this.fmtShortClock(vp.firstMoveMs)}</b> ➔ Chốt: <b>${this.fmtShortClock(vp.lastMoveMs)}</b> (<b>${this.formatDurationHm(vp.elapsedGrossHr)}</b>)
+            Mở máng: <b>${this.fmtShortClock(vp.firstMoveMs)}</b> ➔ ${vp.isFinalized ? 'Chốt' : 'Move cuối'}: <b>${this.fmtShortClock(vp.lastMoveMs)}</b> (Tổng: <b>${this.formatDurationHm(vp.elapsedGrossHr)}</b>${vp.isVesselRestingNow ? ` · gồm nghỉ hiện tại <b>${vp.ongoingRestMin}p</b>` : ''})
           </span>
         </div>
 
         <div class="vp-kpi-grid">
           <div class="vp-kpi final-card">
-            <small>${vp.isFinalized ? '🏁 Năng suất Tổng Cuối cùng cả tàu' : '🏁 Năng suất Tổng cả tàu (Lũy kế)'}</small>
+            <small>${vp.isFinalized ? '🏁 Năng suất Tổng Cuối cùng cả tàu (Gross)' : '🏁 Năng suất Tổng cả tàu (Gross)'}</small>
             <strong style="color:var(--green);">${vp.finalGrossMph} mv/h</strong>
             <div class="vp-sub"><b>${vp.totalMoves}</b> cont C (N:${vp.impMoves} · X:${vp.expMoves}) / <b>${this.formatDurationHm(vp.elapsedGrossHr)}</b></div>
           </div>
@@ -12619,7 +13133,7 @@ const VesselProductivityEngine = {
           <div class="vp-kpi net-card">
             <small>⚡ Năng suất Thực làm cả tàu (Net)</small>
             <strong style="color:var(--purple);">${vp.finalNetMph} mv/h</strong>
-            <div class="vp-sub">Thực làm: <b>${this.formatDurationHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ nghỉ &gt;30p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục (0p nghỉ)'}</div>
+            <div class="vp-sub">Thực làm: <b>${this.formatDurationHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ trọn nghỉ ≥30p: <b>${vp.vesselDowntimeMin}p</b>${vp.ongoingRestMin > 0 ? ` (đang nghỉ ${vp.ongoingRestMin}p)` : ''}` : ' · Làm liên tục (0p nghỉ)'}</div>
           </div>
 
           <div class="vp-kpi">
@@ -12879,12 +13393,11 @@ const CraneEngine = {
 
       const inProgressMoves = inProgressSlot ? (hourlyMatrix[inProgressSlot.key]?.[id] || 0) : 0;
 
-      // Tính Tỷ lệ thời gian cẩu bờ chờ xe (từ khoảng cách giữa 2 cont C liên tiếp cùng thiết bị)
-      // Chuẩn khai thác Tân Vũ: chu kỳ gắp chuẩn ~2.2p (~27 mv/h); khoảng trống > 3.5p và <= 20p (không phải chuyển hầm xa >= 10p) tính là chờ xe
-      const NORMAL_CYCLE_MIN = 2.2;
-      const WAIT_THRESHOLD_MIN = 3.5;
-      const MAX_WAIT_GAP_MIN = 20.0;
+      // Tính Tỷ lệ thời gian cẩu bờ chờ xe theo chuẩn thống nhất OPS_BENCHMARKS
+      // QC: chuẩn 2.2p (~27 mv/h), chờ xe > 3.5p; TK: chuẩn 2.5p (~24 mv/h), chờ xe > 3.8p; > 20p hoặc chuyển hầm/đổi nắp hầm ≥ 10p tách trọn sang downtime (0p chờ xe)
+      const deckTierMinCfg = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
       const sortedCJobs = [...craneJobsInScope].sort((a, b) => a._dt.ts - b._dt.ts);
+      const firstRule = sortedCJobs.length > 0 ? OPS_BENCHMARKS.getCraneRule(id, sortedCJobs[0].io) : OPS_BENCHMARKS.getCraneRule(id);
       let workingMin = 0;
       let waitTruckMin = 0;
       let waitTruckEvents = 0;
@@ -12892,35 +13405,33 @@ const CraneEngine = {
       let maxWaitGapMin = 0;
 
       if (sortedCJobs.length > 0) {
-        workingMin += NORMAL_CYCLE_MIN;
+        workingMin += firstRule.stdCycle;
         const firstBk = sortedCJobs[0]._dt.bucketKey;
         if (hourlyWaitMatrix[firstBk]) {
           if (!hourlyWaitMatrix[firstBk][id]) hourlyWaitMatrix[firstBk][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
-          hourlyWaitMatrix[firstBk][id].workMin += NORMAL_CYCLE_MIN;
+          hourlyWaitMatrix[firstBk][id].workMin += firstRule.stdCycle;
         }
         for (let gi = 1; gi < sortedCJobs.length; gi++) {
           const prevJ = sortedCJobs[gi - 1];
           const curJ = sortedCJobs[gi];
           const gapMin = Math.max(0, (curJ._dt.ts - prevJ._dt.ts) / 60000);
-          const pPrev = DataAdapters.parsePos6(prevJ.pos);
-          const pCur = DataAdapters.parsePos6(curJ.pos);
-          const movedDifferentHold = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) >= 4);
           const bk = curJ._dt.bucketKey;
           if (hourlyWaitMatrix[bk] && !hourlyWaitMatrix[bk][id]) {
             hourlyWaitMatrix[bk][id] = { waitMin: 0, workMin: 0, waitPct: 0, events: 0 };
           }
 
-          if (gapMin > MAX_WAIT_GAP_MIN || (movedDifferentHold && gapMin >= 10)) {
-            // Tách riêng thời gian dừng cẩu / đổi ca / chuyển hầm xa sang downtime (không tính oan vào chờ xe)
+          const gCls = OPS_BENCHMARKS.classifyCraneGap(id, gapMin, prevJ.pos, curJ.pos, deckTierMinCfg, curJ.io);
+          if (gCls.isDowntime) {
+            // Tách TRỌN VẸN toàn bộ khoảng dừng > trần hoặc chuyển hầm/đổi nắp hầm sang downtime (0p chờ xe)
             downtimeMin += gapMin;
-            workingMin += NORMAL_CYCLE_MIN;
-            if (hourlyWaitMatrix[bk]) hourlyWaitMatrix[bk][id].workMin += NORMAL_CYCLE_MIN;
+            workingMin += gCls.rule.stdCycle;
+            if (hourlyWaitMatrix[bk]) hourlyWaitMatrix[bk][id].workMin += gCls.rule.stdCycle;
           } else {
             const effGap = Math.max(0.5, gapMin);
             workingMin += effGap;
             if (hourlyWaitMatrix[bk]) hourlyWaitMatrix[bk][id].workMin += effGap;
-            if (gapMin > WAIT_THRESHOLD_MIN) {
-              const wMin = Math.max(0, gapMin - NORMAL_CYCLE_MIN);
+            if (gCls.isWait) {
+              const wMin = gCls.waitExcess;
               waitTruckMin += wMin;
               waitTruckEvents++;
               if (wMin > maxWaitGapMin) maxWaitGapMin = wMin;
@@ -14771,12 +15282,12 @@ const VesselOpsFeedPublisher = {
       if (craneId) {
         let cRec = craneMap.get(craneId);
         if (!cRec) {
-          cRec = { crane_id: craneId, moves_done: 0, import_done: 0, export_done: 0, timestamps: [], trucks: new Set() };
+          cRec = { crane_id: craneId, moves_done: 0, import_done: 0, export_done: 0, events: [], trucks: new Set() };
           craneMap.set(craneId, cRec);
         }
         cRec.moves_done += 1;
         if (isExp) cRec.export_done += 1; else cRec.import_done += 1;
-        if (ts > 0) cRec.timestamps.push(ts);
+        if (ts > 0) cRec.events.push({ ts, pos: r.pos || '', io: isExp ? 'Export' : 'Import' });
         if (truckId) cRec.trucks.add(truckId);
       }
 
@@ -14805,14 +15316,16 @@ const VesselOpsFeedPublisher = {
     let totalActiveCraneHours = 0;
     let vesselLast60mMoves = 0;
 
+    const deckTierMinFeed = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
     const byCrane = [];
     for (const cid of Array.from(craneMap.keys()).sort()) {
       const c = craneMap.get(cid);
-      c.timestamps.sort((a, b) => a - b);
-      const firstMs = c.timestamps[0] || 0;
-      const lastMs = c.timestamps[c.timestamps.length - 1] || 0;
+      c.events.sort((a, b) => a.ts - b.ts);
+      const firstMs = c.events[0]?.ts || 0;
+      const lastMs = c.events[c.events.length - 1]?.ts || 0;
+      const cRule = OPS_BENCHMARKS.getCraneRule(cid);
 
-      let activeMin = 0;
+      let activeMin = c.events.length > 0 ? cRule.stdCycle : 0;
       const gapsUnder30 = [];
       const waitExcessList = [];
       let stalls5to30 = 0;
@@ -14820,23 +15333,26 @@ const VesselOpsFeedPublisher = {
       let longStops = 0;
       let maxGapUnder30 = 0;
 
-      for (let k = 1; k < c.timestamps.length; k++) {
-        const gapMin = (c.timestamps[k] - c.timestamps[k - 1]) / 60000;
+      for (let k = 1; k < c.events.length; k++) {
+        const prevE = c.events[k - 1];
+        const curE = c.events[k];
+        const gapMin = (curE.ts - prevE.ts) / 60000;
         if (gapMin <= 0) continue;
-        if (gapMin <= 30) {
+        const gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prevE.pos, curE.pos, deckTierMinFeed, curE.io);
+        if (!gCls.isDowntime) {
           activeMin += gapMin;
           gapsUnder30.push(gapMin);
           allCraneGapsUnder30.push(gapMin);
           if (gapMin > maxGapUnder30) maxGapUnder30 = gapMin;
-          const waitEx = Math.max(0, gapMin - 2.5);
-          waitExcessList.push(waitEx);
-          allCraneWaitExcess.push(waitEx);
-          if (gapMin >= 5) {
+          waitExcessList.push(gCls.waitExcess);
+          allCraneWaitExcess.push(gCls.waitExcess);
+          if (gCls.isStall) {
             stalls5to30 += 1;
-            stallMin += (gapMin - 2.5);
+            stallMin += gCls.waitExcess;
           }
         } else {
           longStops += 1;
+          activeMin += cRule.stdCycle;
         }
       }
       totalStalls5to30 += stalls5to30;
@@ -14847,13 +15363,13 @@ const VesselOpsFeedPublisher = {
       const activeHr = activeMin > 0 ? Math.max(0.15, activeMin / 60) : elapsedHr;
       totalActiveCraneHours += activeHr;
 
-      const last60mCnt = c.timestamps.filter(t => t >= (refNowMs - 3600000) && t <= refNowMs).length;
+      const last60mCnt = c.events.filter(e => e.ts >= (refNowMs - 3600000) && e.ts <= refNowMs).length;
       vesselLast60mMoves += last60mCnt;
       const idleNowMin = lastMs > 0 ? Number(Math.max(0, (nowMs - lastMs) / 60000).toFixed(1)) : null;
 
       let craneStatus = 'ACTIVE';
       if (isDoneAll) craneStatus = 'DONE';
-      else if (idleNowMin !== null && idleNowMin > 25) craneStatus = 'PAUSED';
+      else if (idleNowMin !== null && idleNowMin > OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN) craneStatus = 'PAUSED';
       else if (idleNowMin !== null && idleNowMin > 10) craneStatus = 'WAITING_TRUCK';
 
       byCrane.push({
@@ -14886,7 +15402,7 @@ const VesselOpsFeedPublisher = {
       const cycles = [];
       for (let k = 1; k < t.timestamps.length; k++) {
         const diffMin = (t.timestamps[k] - t.timestamps[k - 1]) / 60000;
-        if (diffMin >= 3 && diffMin <= 45) {
+        if (diffMin >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && diffMin <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) {
           cycles.push(diffMin);
           allTractorCycles.push(diffMin);
         }
@@ -14933,6 +15449,7 @@ const VesselOpsFeedPublisher = {
         by_crane: byCrane,
         hourly
       },
+      benchmarks: OPS_BENCHMARKS.toConfigObject(),
       truck_wait: {
         crane_wait: {
           avg_cycle_min: allCraneGapsUnder30.length ? Number((allCraneGapsUnder30.reduce((a, b) => a + b, 0) / allCraneGapsUnder30.length).toFixed(2)) : null,
@@ -29388,6 +29905,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateStep1GuardUI();
   AdminPinGuard.restoreFromDevice();
   AdminPinGuard.enforceGateUI();
+  OPS_BENCHMARKS.loadFromCloud(false).catch(() => {});
 
   // Bộ giám sát phiên 60 phút: cập nhật số phút còn lại & tự khóa toàn màn hình ngay khi hết 60 phút
   setInterval(() => {
@@ -31433,7 +31951,7 @@ if (document.readyState === 'loading') {
           <div class="vp-kpi net-card">
             <small>⚡ Năng suất Thực làm cả tàu (Net)</small>
             <strong style="color:var(--purple);">${vp.finalNetMph} mv/h</strong>
-            <div class="vp-sub">Thực làm: <b>${fmtHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ nghỉ &gt;30p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục (0p nghỉ)'}</div>
+            <div class="vp-sub">Thực làm: <b>${fmtHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ trọn nghỉ ≥30p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục (0p nghỉ)'}</div>
           </div>
 
           <div class="vp-kpi">
@@ -31897,9 +32415,11 @@ const EquipTruckAnalyticsEngine = (function () {
       const firstMs = c.events[0]?.ts || 0;
       const lastMs = c.events[c.events.length - 1]?.ts || 0;
 
+      const cRule = OPS_BENCHMARKS.getCraneRule(cid);
+      const deckTierMinEta = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
       const gaps = [];
       const waits = [];
-      let activeMin = 0, waitMin = 0, waitEvents = 0, stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
+      let activeMin = c.events.length > 0 ? cRule.stdCycle : 0, waitMin = 0, waitEvents = 0, stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
 
       for (let k = 1; k < c.events.length; k++) {
         const prev = c.events[k - 1];
@@ -31908,28 +32428,27 @@ const EquipTruckAnalyticsEngine = (function () {
         if (gapMin <= 0) continue;
         cur.ref.prevCraneGapMin = round(gapMin, 2);
 
-        let kind = 'NHỊP_CHUẨN';
-        let waitExcess = 0;
-        if (gapMin <= 30) {
+        const gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMinEta, cur.ioTag);
+        const kind = gCls.kind;
+        const waitExcess = gCls.waitExcess;
+        if (!gCls.isDowntime) {
           activeMin += gapMin;
           gaps.push(gapMin);
           allCraneGaps.push(gapMin);
-          if (gapMin > 3.5) {
-            waitExcess = Math.max(0, gapMin - 2.2);
+          if (gCls.isWait) {
             waitMin += waitExcess;
             waitEvents++;
             waits.push(waitExcess);
             allCraneWaits.push(waitExcess);
-            kind = gapMin >= 10 ? 'CHỜ_XE_NẶNG' : (gapMin >= 5 ? 'CHỜ_XE_5_10P' : 'CHỜ_XE_NHẸ');
           }
-          if (gapMin >= 5) {
+          if (gCls.isStall) {
             stalls5to30++;
-            stallMin += Math.max(0, gapMin - 2.5);
+            stallMin += waitExcess;
           }
         } else {
           longStops++;
           downtimeMin += gapMin;
-          kind = 'DỪNG_CHUYỂN_HẦM';
+          activeMin += gCls.rule.stdCycle;
         }
 
         craneIntervals.push({
@@ -31938,6 +32457,8 @@ const EquipTruckAnalyticsEngine = (function () {
           curTs: cur.ts,
           gapMin: round(gapMin, 2),
           waitExcessMin: round(waitExcess, 2),
+          stdCycleMin: gCls.rule.stdCycle,
+          waitTriggerMin: gCls.rule.waitTrigger,
           prevCntr: prev.cntr,
           cntr: cur.cntr,
           pos: cur.pos || '—',
@@ -31945,9 +32466,9 @@ const EquipTruckAnalyticsEngine = (function () {
           truckId: cur.truckId || '—',
           prevTruckId: prev.truckId || '—',
           kind,
-          isActiveGap: gapMin <= 30,
-          isSlow: gapMin > 3.5 && gapMin <= 30,
-          isLongStop: gapMin > 30
+          isActiveGap: !gCls.isDowntime,
+          isSlow: gCls.isWait,
+          isLongStop: gCls.isDowntime
         });
       }
 
@@ -31961,7 +32482,7 @@ const EquipTruckAnalyticsEngine = (function () {
       const idleMin = lastMs > 0 ? round(Math.max(0, (nowMs - lastMs) / 60000), 1) : null;
 
       let status = 'ACTIVE';
-      if (idleMin !== null && idleMin > 25) status = 'PAUSED';
+      if (idleMin !== null && idleMin > OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN) status = 'PAUSED';
       else if (idleMin !== null && idleMin > 10) status = 'WAITING_TRUCK';
 
       let rating = 'Tốt';
@@ -32030,17 +32551,23 @@ const EquipTruckAnalyticsEngine = (function () {
         if (diffMin <= 0) continue;
         cur.ref.prevTruckDiffMin = round(diffMin, 1);
 
+        const tRule = OPS_BENCHMARKS.getTruckRule(cur.ioTag);
+        const minC = OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN;
+        const maxC = OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN;
+        const slaLim = tRule.stdCycle;
+        const slowLim = OPS_BENCHMARKS.TRUCK_SLOW_MIN;
+        const dualLim = OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN;
         let kind = 'HỢP_LỆ';
         let isDual = false;
-        if (diffMin < 3) {
+        if (diffMin < minC) {
           shortNoise++;
-          kind = 'NHIỄU_<3P';
-        } else if (diffMin <= 45) {
+          kind = `NHIỄU_<${minC}P`;
+        } else if (diffMin <= maxC) {
           cycles.push(diffMin);
           allTruckCycles.push(diffMin);
-          if (diffMin <= 15) sla15++;
-          if (diffMin > 20) { slow20++; kind = 'CHẬM_>20P'; }
-          if (diffMin <= 25) {
+          if (diffMin <= slaLim) sla15++;
+          if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
+          if (diffMin <= dualLim) {
             dualElig++;
             if (prev.ioTag !== cur.ioTag) {
               dualCnt++;
@@ -32049,7 +32576,7 @@ const EquipTruckAnalyticsEngine = (function () {
           }
         } else {
           longGaps++;
-          kind = 'NGHỈ_CA_>45P';
+          kind = `NGHỈ_CA_>${maxC}P`;
         }
 
         truckTrips.push({
@@ -32057,6 +32584,7 @@ const EquipTruckAnalyticsEngine = (function () {
           prevTs: prev.ts,
           curTs: cur.ts,
           diffMin: round(diffMin, 1),
+          slaLimitMin: slaLim,
           prevCrane: prev.craneId || '—',
           curCrane: cur.craneId || '—',
           prevCntr: prev.cntr,
@@ -32066,10 +32594,10 @@ const EquipTruckAnalyticsEngine = (function () {
           curIo: cur.ioTag,
           isDual,
           kind,
-          isSlow: diffMin > 20 && diffMin <= 45,
-          isOver15: diffMin > 15 && diffMin <= 45,
-          isSla15: diffMin >= 3 && diffMin <= 15,
-          isValid: diffMin >= 3 && diffMin <= 45
+          isSlow: diffMin > slowLim && diffMin <= maxC,
+          isOver15: diffMin > slaLim && diffMin <= maxC,
+          isSla15: diffMin >= minC && diffMin <= slaLim,
+          isValid: diffMin >= minC && diffMin <= maxC
         });
       }
 
@@ -32599,7 +33127,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents} nhịp cẩu bờ chờ xe">
           <small>⏱️ Cẩu bờ chờ xe</small>
           <strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong>
-          <div class="eta-kpi-sub">${f.craneWaitEvents} nhịp &gt;3.5p · Wait Med/P90: <b>${fmtNum(f.craneWaitMed, 'p')}/${fmtNum(f.craneWaitP90, 'p')}</b></div>
+          <div class="eta-kpi-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: <b>${fmtNum(f.craneWaitMed, 'p')}/${fmtNum(f.craneWaitP90, 'p')}</b></div>
           <div class="eta-kpi-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp chờ</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo &amp; số container">
@@ -32609,9 +33137,9 @@ const EquipTruckAnalyticsEngine = (function () {
           <div class="eta-kpi-hint"><span>🔍 Xem ${f.truckCycle.n} vòng xe</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;20p, vượt SLA &gt;15p &amp; Dual-Cycle">
-          <small>🎯 SLA ≤15p &amp; Ổn định xe</small>
+          <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe</small>
           <strong>${f.truckSla15Pct !== null ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle.cvPct, '%')})</span></strong>
-          <div class="eta-kpi-sub">Vòng &gt;20p: <b>${f.truckSlowOver20}</b> · Dual-Cycle: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
+          <div class="eta-kpi-sub">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20}</b> · Dual-Cycle: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
           <div class="eta-kpi-hint"><span>🔍 Soi ${f.truckSlowOver20} vòng &gt;20p</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable k-purple" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_FLEET_JOBS')" title="Bấm xem toàn bộ ${r.totalCompleted} container đã hoàn thành">
@@ -32694,7 +33222,7 @@ const EquipTruckAnalyticsEngine = (function () {
               <th>Phân bố (Med|P90)</th>
               ${thSort('cvPct', 'CV%', 'right')}
               ${thSort('p90ToMed', 'P90/Med', 'right')}
-              ${thSort('sla15Pct', 'SLA ≤15p', 'right')}
+              ${thSort('sla15Pct', OPS_BENCHMARKS.getSlaShortLabel(), 'right')}
               ${thSort('slow20', '>20p', 'right')}
               ${thSort('dualPct', 'Dual-Cycle', 'right')}
               <th>Đánh giá</th>
