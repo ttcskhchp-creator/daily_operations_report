@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.55 (Lưu vĩnh viễn Mã tàu đã quét & tự call lần sau · Chặn tuyệt đối tàu chưa có Mã OM · Sửa tàu bị quét nhầm mã rác) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.56 (Khóa dừng Bot khi đăng nhập ePort/PL-TOS sai 3 lần chống khóa TK · Lưu vĩnh viễn Mã tàu · Chặn tàu chưa có Mã OM) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4817,6 +4817,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       </div>
       <div class="bot-progress"><div class="bot-progress-bar" id="botProgressBar"></div></div>
       <div class="bot-body">
+        <div id="botCardLoginLockBanner" style="display:none;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11.5px;"></div>
         <div id="botLiveSummaryText">Chưa khởi động Bot cho tàu này. Bấm <b>"Nhập TK/MK &amp; Khởi động Bot"</b> để máy Windows tự mở PL-TOS, đăng nhập, bấm F5 và đẩy dữ liệu lên Cloud mỗi 5 phút.</div>
         <div class="bot-actions">
           <button class="primary" onclick="openBotControlModal()">🚀 Nhập TK/MK &amp; Khởi động Bot</button>
@@ -5503,6 +5504,8 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
       <div><b>Tàu đang chọn:</b> <span id="botModalSessionId" style="color:var(--cyan);font-weight:900;"></span> · <b>Trạng thái:</b> <span class="badge" id="botModalStatusBadge">IDLE</span></div>
       <div id="botModalLastMsg" style="margin-top:4px;color:var(--muted);">1 Bot đa tàu (FIFO): Job List <b>5p/lần</b> · Tentative &amp; Final (Vị trí bãi) <b>20p/lần</b> · % Xuất tính theo Tentative. Nếu OM đã mở &amp; đăng nhập sẵn thì <b>có thể bỏ trống MK</b> để xếp thẳng vào hàng đợi!</div>
     </div>
+
+    <div id="botLoginLockBanner" style="display:none;border-radius:9px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;"></div>
 
     <div id="botModalQueueWrap" style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:12px;font-size:11.5px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
@@ -24914,6 +24917,7 @@ async function openBotControlModal() {
     codeInputEl.value = knownCode || (vName.includes('KUO LUNG') ? 'KULU' : '');
   }
   document.getElementById('botControlModal').classList.add('open');
+  await BotLoginGuardUI.fetchStatus();
   await refreshBotCommandStatus(false);
   AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false }).catch(() => {});
   OmRemoteProcessControl.fetchStatus();
@@ -25155,6 +25159,9 @@ async function refreshBotCommandStatus(alsoPullJobs = false) {
     } else {
       renderBotStatusUI(null);
     }
+    if (typeof BotLoginGuardUI !== 'undefined') {
+      await BotLoginGuardUI.fetchStatus();
+    }
 
     // Tự điền lại tài khoản đã lưu gần nhất nếu ô TK đang trống
     const uEl = document.getElementById('botTosUser');
@@ -25174,6 +25181,20 @@ async function refreshBotCommandStatus(alsoPullJobs = false) {
 }
 
 async function startRemoteBot() {
+  const msgElEarly = document.getElementById('botModalActionMsg');
+  if (typeof BotLoginGuardUI !== 'undefined') {
+    await BotLoginGuardUI.fetchStatus();
+    if (BotLoginGuardUI.isLocked()) {
+      const stL = BotLoginGuardUI.state;
+      const errTxt = `🔒 BOT ĐÃ DỪNG ĐĂNG NHẬP (SAI ${stL.failCount}/${stL.maxAttempts} LẦN) ĐỂ TRÁNH KHÓA TÀI KHOẢN PL-TOS/ePort! Hãy kiểm tra đúng TK/MK rồi bấm nút "🔓 Mở khóa Bot" ở khung cảnh báo đỏ phía trên trước khi chạy lại.`;
+      if (msgElEarly) {
+        msgElEarly.style.color = 'var(--red)';
+        msgElEarly.textContent = errTxt;
+      }
+      alert(errTxt);
+      return false;
+    }
+  }
   const user = document.getElementById('botTosUser').value.trim();
   const pass = document.getElementById('botTosPass').value;
   const vCode = document.getElementById('botVesselCode').value.trim().toUpperCase();
@@ -25698,6 +25719,13 @@ const AutoScheduleBotEngine = {
   },
 
   async triggerSingleVesselNow(vesselName, forceManual = false) {
+    if (typeof BotLoginGuardUI !== 'undefined') {
+      await BotLoginGuardUI.fetchStatus();
+      if (BotLoginGuardUI.isLocked()) {
+        alert(`🔒 BOT ĐÃ KHÓA ĐĂNG NHẬP SAU ${BotLoginGuardUI.state.failCount}/${BotLoginGuardUI.state.maxAttempts} LẦN SAI ĐỂ TRÁNH KHÓA TÀI KHOẢN!\n\nVui lòng kiểm tra lại đúng TK/MK PL-TOS/ePort rồi bấm "🔓 Mở khóa Bot" phía trên trước khi gọi tàu.`);
+        return;
+      }
+    }
     const normTarget = normVesselCoreName(vesselName);
     const v = this.getTodayScheduleVessels().find(x => normVesselCoreName(x.vessel) === normTarget);
     if (!v) return;
@@ -25764,6 +25792,9 @@ const AutoScheduleBotEngine = {
     this._busy = true;
     try {
       await this.loadCloudCfg();
+      if (typeof BotLoginGuardUI !== 'undefined') {
+        await BotLoginGuardUI.fetchStatus();
+      }
       if (opts.forceRefreshFeed || !state.liveFeedLoaded) {
         await TanVuLiveFeed.refresh();
       }
@@ -25827,6 +25858,8 @@ const AutoScheduleBotEngine = {
           rowStatus = matchedCmd.status;
         } else if (stoppedRecently) {
           rowStatus = 'STOPPED_MANUAL';
+        } else if (typeof BotLoginGuardUI !== 'undefined' && BotLoginGuardUI.isLocked() && v.isDueNow) {
+          rowStatus = 'LOGIN_LOCKED';
         } else if (this.cfg.enabled && v.isDueNow) {
           if (!matchedSess) {
             try {
@@ -25928,9 +25961,12 @@ const AutoScheduleBotEngine = {
     if (stLine) {
       const nowStr = new Date().toLocaleTimeString('vi-VN');
       const needCodeCnt = rows.filter(x => x.rowStatus === 'NEED_CODE').length;
-      stLine.innerHTML = this.cfg.enabled
+      const isLoginLockedNow = (typeof BotLoginGuardUI !== 'undefined') && BotLoginGuardUI.isLocked();
+      stLine.innerHTML = isLoginLockedNow
+        ? `🔒 <b style="color:var(--red);">Đang TẠM DỪNG tự gọi Bot</b> vì đã đăng nhập PL-TOS/ePort sai <b>${BotLoginGuardUI.state.failCount}/${BotLoginGuardUI.state.maxAttempts} lần</b> (bảo vệ khóa tài khoản). Hãy bấm <b>Mở khóa Bot</b> phía trên sau khi kiểm tra đúng TK/MK.`
+        : (this.cfg.enabled
         ? `✅ <b>Đang bật</b> (gọi trước giờ cập <b>${this.cfg.lead_minutes} phút</b> · <i>tàu chưa có Mã OM sẽ đợi nhập rồi mới quét</i>) · Quét lúc <b>${nowStr}</b>${needCodeCnt > 0 ? ` · <b style="color:var(--red);">⏸️ ${needCodeCnt} tàu đang chờ nhập Mã OM!</b>` : ''}${triggeredNow > 0 ? ` · <b style="color:var(--green);">Vừa tự gọi ${triggeredNow} tàu!</b>` : ''}`
-        : `⏸️ <b>Đang tạm tắt</b> tự động gọi Bot theo lịch ngày (nhập Mã OM và bấm "⚡ Gọi" từng tàu bên dưới).`;
+        : `⏸️ <b>Đang tạm tắt</b> tự động gọi Bot theo lịch ngày (nhập Mã OM và bấm "⚡ Gọi" từng tàu bên dưới).`);
     }
     if (!listEl) return;
     if (!rows.length) {
@@ -25958,6 +25994,7 @@ const AutoScheduleBotEngine = {
         : r.rowStatus === 'START' ? '<span class="badge amber">🚀 Đã gọi Bot</span>'
         : r.rowStatus === 'COMPLETED_100' ? '<span class="badge purple">✅ Xong 100%</span>'
         : r.rowStatus === 'STOPPED_MANUAL' ? '<span class="badge red">🛑 Đã dừng tay</span>'
+        : r.rowStatus === 'LOGIN_LOCKED' ? '<span class="badge red">🔒 Khóa ĐN 3/3</span>'
         : r.rowStatus === 'NEED_CODE' ? '<span class="badge red">⏸️ Chờ nhập Mã OM</span>'
         : r.rowStatus === 'WAITING_NO_CODE' ? '<span class="badge amber">⏳ Chờ mốc -1h (Chưa có Mã)</span>'
         : '<span class="badge">⏳ Chờ mốc -1h</span>';
@@ -25986,6 +26023,202 @@ const AutoScheduleBotEngine = {
           </div>
         </div>`;
     }).join('');
+  }
+};
+
+// ==================== BẢO VỆ KHÓA TÀI KHOẢN PL-TOS / EPORT (DỪNG SAU 3 LẦN ĐĂNG NHẬP SAI) ====================
+const BotLoginGuardUI = {
+  PATH: '_bot_control/login_guard.json',
+  MAX_ATTEMPTS: 3,
+  state: {
+    locked: false,
+    failCount: 0,
+    maxAttempts: 3,
+    lastUser: '',
+    lastError: '',
+    lastFailedAt: '',
+    lockedAt: '',
+    unlockedAt: ''
+  },
+
+  isLocked() {
+    const maxA = this.state.maxAttempts || this.MAX_ATTEMPTS;
+    return Boolean(this.state.locked) || (Number(this.state.failCount) || 0) >= maxA;
+  },
+
+  async fetchStatus() {
+    try {
+      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${this.PATH}?t=${Date.now()}`;
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      });
+      if (res.ok) {
+        const doc = await res.json();
+        if (doc && typeof doc === 'object') {
+          const maxA = parseInt(doc.maxAttempts, 10) || this.MAX_ATTEMPTS;
+          const cnt = Math.max(0, parseInt(doc.failCount, 10) || 0);
+          this.state = {
+            ...this.state,
+            ...doc,
+            maxAttempts: maxA,
+            failCount: cnt,
+            locked: Boolean(doc.locked) || cnt >= maxA
+          };
+        }
+      }
+    } catch (_) {}
+    this.render();
+    return this.state;
+  },
+
+  render() {
+    const st = this.state;
+    const maxA = st.maxAttempts || this.MAX_ATTEMPTS;
+    const cnt = Number(st.failCount) || 0;
+    const locked = this.isLocked();
+    const lastTime = st.lockedAt || st.lastFailedAt
+      ? new Date(st.lockedAt || st.lastFailedAt).toLocaleString('vi-VN', { hour12: false })
+      : '';
+    const userTxt = st.lastUser ? ` · TK: <b>${st.lastUser}</b>` : '';
+    const errTxt = st.lastError ? `<div style="margin-top:3px;font-size:11px;opacity:0.95;">Chi tiết: ${st.lastError}</div>` : '';
+
+    const modalBanner = document.getElementById('botLoginLockBanner');
+    const cardBanner = document.getElementById('botCardLoginLockBanner');
+    const btnStart = document.querySelector('#botControlModal button.success[onclick*="startRemoteBot"]');
+    const btnHeader = document.getElementById('btnAutoPoll');
+    const badge1 = document.getElementById('botLiveBadge');
+    const badge2 = document.getElementById('botModalStatusBadge');
+
+    if (locked) {
+      const htmlLocked = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;">
+            <div style="font-weight:900;color:var(--red);font-size:12.5px;">🔒 ĐÃ DỪNG BOT KHẨN CẤP: ĐĂNG NHẬP PL-TOS / ePort SAI ${cnt}/${maxA} LẦN!</div>
+            <div style="margin-top:3px;line-height:1.45;">
+              Bot đã <b>ngừng hoàn toàn việc thử đăng nhập</b> và xóa mật khẩu khỏi RAM để tránh làm <b>khóa tài khoản</b>${userTxt}${lastTime ? ` · Lúc ${lastTime}` : ''}.
+              Vui lòng kiểm tra kỹ lại mật khẩu (hoặc đăng nhập tay trên máy Windows) rồi bấm mở khóa bên dưới.
+            </div>
+            ${errTxt}
+          </div>
+          <button type="button" class="danger sm" style="min-height:32px;white-space:nowrap;" onclick="BotLoginGuardUI.unlockWithPin()">🔓 Đã kiểm tra TK/MK · Mở khóa Bot</button>
+        </div>`;
+      [modalBanner, cardBanner].forEach(el => {
+        if (!el) return;
+        el.style.display = 'block';
+        el.style.background = 'rgba(220,38,38,0.11)';
+        el.style.border = '2px solid var(--red)';
+        el.innerHTML = htmlLocked;
+      });
+      if (btnStart) {
+        btnStart.disabled = true;
+        btnStart.title = 'Đã khóa vì đăng nhập sai 3 lần — hãy bấm Mở khóa Bot sau khi kiểm tra đúng TK/MK';
+      }
+      if (btnHeader) {
+        btnHeader.textContent = `🔒 Bot: Sai ĐN ${cnt}/${maxA}`;
+        btnHeader.style.borderColor = '#ef4444';
+      }
+      [badge1, badge2].forEach(b => {
+        if (!b) return;
+        b.textContent = `LOCKED ${cnt}/${maxA}`;
+        b.className = 'badge red';
+      });
+    } else if (cnt > 0) {
+      const rem = Math.max(0, maxA - cnt);
+      const htmlWarn = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:210px;">
+            <div style="font-weight:900;color:var(--amber);">⚠️ CẢNH BÁO ĐĂNG NHẬP PL-TOS / ePort: ĐÃ SAI ${cnt}/${maxA} LẦN${userTxt}</div>
+            <div style="margin-top:2px;">Chỉ còn <b>${rem} lần thử</b> trước khi Bot tự động khóa dừng hoàn toàn để bảo vệ tài khoản! Hãy kiểm tra kỹ mật khẩu trước khi bấm chạy.</div>
+            ${errTxt}
+          </div>
+          <button type="button" class="sm" onclick="BotLoginGuardUI.unlockWithPin()" title="Đặt lại bộ đếm sai về 0/3 sau khi đã kiểm tra đúng mật khẩu">↺ Reset bộ đếm</button>
+        </div>`;
+      [modalBanner, cardBanner].forEach(el => {
+        if (!el) return;
+        el.style.display = 'block';
+        el.style.background = 'rgba(217,119,6,0.10)';
+        el.style.border = '1.5px solid var(--amber)';
+        el.innerHTML = htmlWarn;
+      });
+      if (btnStart) {
+        btnStart.disabled = false;
+        btnStart.title = '';
+      }
+    } else {
+      [modalBanner, cardBanner].forEach(el => {
+        if (!el) return;
+        el.style.display = 'none';
+        el.innerHTML = '';
+      });
+      if (btnStart) {
+        btnStart.disabled = false;
+        btnStart.title = '';
+      }
+    }
+  },
+
+  async unlockWithPin() {
+    if (!(await AdminPinGuard.requireFreshPin('mở khóa bảo vệ đăng nhập sai 3 lần của Bot OM / ePort'))) return false;
+    const ok = confirm(
+      '🔓 XÁC NHẬN MỞ KHÓA BỘ ĐẾM ĐĂNG NHẬP SAI (0/3)?\n\n' +
+      '⚠️ Trước khi mở khóa, hãy đảm bảo bạn đã:\n' +
+      '• Kiểm tra lại chính xác Tài khoản & Mật khẩu PL-TOS / ePort (hoặc đăng nhập tay thành công sẵn trên máy Windows).\n' +
+      '• Không gửi lại mật khẩu cũ bị sai kẻo bị hệ thống khóa tài khoản!\n\n' +
+      'Bấm OK để đặt lại bộ đếm về 0/3 và cho phép Bot hoạt động lại.'
+    );
+    if (!ok) return false;
+
+    const nowIso = new Date().toISOString();
+    const unlockedDoc = {
+      locked: false,
+      failCount: 0,
+      maxAttempts: this.MAX_ATTEMPTS,
+      lastUser: this.state.lastUser || '',
+      lastError: '',
+      lastFailedAt: '',
+      lockedAt: '',
+      unlockedAt: nowIso,
+      unlockedBy: 'WEB_UI',
+      updated_at: nowIso
+    };
+    const { error } = await sb.storage
+      .from(APP_CONFIG.BUCKET_NAME)
+      .upload(this.PATH, new Blob([JSON.stringify(unlockedDoc)], { type: 'application/json' }), { upsert: true, cacheControl: '0' });
+    if (error) {
+      alert('Lỗi mở khóa trên Cloud: ' + error.message);
+      return false;
+    }
+
+    // Gửi thêm tín hiệu UNLOCK_LOGIN_GUARD để tiến trình Bot Windows đang chạy nhận ngay lập tức
+    try {
+      const ctrlPayload = {
+        action: 'UNLOCK_LOGIN_GUARD',
+        request_id: `web_unlock_login_${Date.now()}`,
+        requested_at: nowIso,
+        requested_by: 'WEB_UI',
+        status: 'PENDING',
+        message: 'Đã gửi lệnh mở khóa bảo vệ đăng nhập (0/3) tới Bot Windows.',
+        updated_at: nowIso
+      };
+      await sb.storage
+        .from(APP_CONFIG.BUCKET_NAME)
+        .upload(OmRemoteProcessControl.PATH, new Blob([JSON.stringify(ctrlPayload)], { type: 'application/json' }), { upsert: true, cacheControl: '0' });
+    } catch (_) {}
+
+    this.state = unlockedDoc;
+    this.render();
+    if (typeof ShiftHistoryManager !== 'undefined') {
+      ShiftHistoryManager.logAction('BOT_AUTH', 'Đã mở khóa bảo vệ đăng nhập sai 3 lần (đặt lại bộ đếm 0/3)');
+    }
+    const msgEl = document.getElementById('botModalActionMsg');
+    if (msgEl) {
+      msgEl.style.color = 'var(--green)';
+      msgEl.textContent = '🔓 Đã mở khóa bảo vệ đăng nhập (0/3)! Hãy nhập đúng TK/MK (hoặc để trống MK nếu OM đã đăng nhập sẵn) rồi chạy Bot.';
+    }
+    await refreshBotCommandStatus(false);
+    AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false }).catch(() => {});
+    return true;
   }
 };
 
@@ -26025,6 +26258,13 @@ const OmRemoteProcessControl = {
   },
 
   async send(action) {
+    if ((action === 'RESTART_OM' || action === 'RESTART_BOTH') && typeof BotLoginGuardUI !== 'undefined') {
+      await BotLoginGuardUI.fetchStatus();
+      if (BotLoginGuardUI.isLocked()) {
+        alert(`🔒 Bot đang KHÓA tự đăng nhập sau ${BotLoginGuardUI.state.failCount}/${BotLoginGuardUI.state.maxAttempts} lần sai liên tiếp để tránh khóa tài khoản!\n\nVui lòng bấm "🔓 Mở khóa Bot" trước khi gửi lệnh [${action}].`);
+        return;
+      }
+    }
     if (!(await AdminPinGuard.requireAuth(`gửi lệnh [${action}] tới máy chạy Bot OM`))) return;
     if (!confirm(`Xác nhận gửi lệnh [${action}] tới máy Windows đang chạy Bot OM?`)) return;
 
