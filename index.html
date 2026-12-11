@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.58.3 - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.58.4 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -8406,7 +8406,7 @@ const CloudRepo = {
     };
     const { error } = await sb.from('vessel_sessions').upsert(metaPayload, { onConflict: 'session_id' });
     if (error) throw error;
-    await CloudRepo.unmarkVesselDeleted(sid).catch(() => {});
+    await CloudRepo.unmarkVesselDeleted(state.sessionId).catch(() => {});
     try {
       const existingSnap = await VesselLocalStore.get(state.sessionId);
       if (existingSnap) {
@@ -14590,8 +14590,7 @@ const TanVuLiveFeed = {
       }
     }
     if (opts.fromPolling && typeof AutoScheduleBotEngine !== 'undefined') {
-      const _feedStale = !state.tanVuLiveVessels?.length || !state.liveFeedUpdatedAt || (Date.now() - Date.parse(state.liveFeedUpdatedAt)) > 90000;
-  AutoScheduleBotEngine.runCheck({ forceRefreshFeed: _feedStale, manual: false }).catch(() => {});
+      AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false }).catch(() => {});
     }
 
     return { liveList, byBerth };
@@ -21039,7 +21038,7 @@ async function syncAllCloudData(opts = {}) {
     // Chỉ hiển thị các tàu đã khởi tạo trên Supabase (vessel_sessions), % tiến độ lấy thẳng từ Bot OM thực tế
     sessions.forEach(s => {
       const sid = String(s.session_id || '').trim();
-      if (!sid || addedIds.has(sid) || isDeletedId(sid)) return;
+      if (!sid || addedIds.has(sid) || isDeletedId(sid, s.updated_at)) return;
       const dispName = resolveDisplayVesselName(sid, s.vessel_name);
       const coreDisp = normVesselCoreName(dispName);
       if (coreDisp && addedVesselNames.has(coreDisp)) return;
@@ -25540,7 +25539,8 @@ async function openBotControlModal() {
   document.getElementById('botControlModal').classList.add('open');
   await BotLoginGuardUI.fetchStatus();
   await refreshBotCommandStatus(false);
-  AutoScheduleBotEngine.runCheck({ forceRefreshFeed: false, manual: false }).catch(() => {});
+  const _feedStale = !state.tanVuLiveVessels?.length || !state.liveFeedUpdatedAt || (Date.now() - Date.parse(state.liveFeedUpdatedAt)) > 90000;
+  AutoScheduleBotEngine.runCheck({ forceRefreshFeed: _feedStale, manual: false }).catch(() => {});
   OmRemoteProcessControl.fetchStatus();
 }
 
@@ -25826,6 +25826,11 @@ async function startRemoteBot() {
   const mode = document.getElementById('botExtractMode').value;
   const intervalMin = Math.max(1, parseInt(document.getElementById('botIntervalMin').value, 10) || 5);
   const msgEl = document.getElementById('botModalActionMsg');
+  if (!state.sessionId) {
+    msgEl.style.color = 'var(--red)';
+    msgEl.textContent = 'Chưa chọn tàu nào ở mục 🚢 Tàu phía trên! Hãy chọn tàu hoặc bấm "+ Tàu mới" trước khi gửi lệnh.';
+    return false;
+  }
 
   const botAlreadyActive = Array.isArray(window._activeBotQueue) && window._activeBotQueue.length > 0;
   if (!user && !botAlreadyActive) {
@@ -26341,6 +26346,7 @@ const AutoScheduleBotEngine = {
 
     const { error } = await sb.from('vessel_sessions').upsert(metaPayload, { onConflict: 'session_id' });
     if (error) throw error;
+    await CloudRepo.unmarkVesselDeleted(sid).catch(() => {});
 
     const sel = document.getElementById('vesselSelect');
     if (sel && !Array.from(sel.options).some(o => o.value === sid)) {
