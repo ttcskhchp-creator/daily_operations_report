@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.58.4 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.58.6 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -33947,7 +33947,7 @@ const EquipTruckAnalyticsEngine = (function () {
     const f = snap.fleet;
     const trucks = Array.isArray(snap.trucks) ? snap.trucks : [];
     const cranes = Array.isArray(snap.cranes) ? snap.cranes : [];
-    const sidJs = String(rec.session_id || '').replace(/\/g, '\\').replace(/'/g, "\'");
+    const sidJs = String(rec.session_id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const waitCls = (f.craneWaitPct || 0) >= 28 ? 'k-red' : ((f.craneWaitPct || 0) >= 15 ? 'k-amber' : 'k-green');
     const truckCls = (f.truckCycle?.p90 || 0) > 22 ? 'k-red' : ((f.truckCycle?.p90 || 0) > 16 ? 'k-amber' : 'k-green');
     const slaCls = f.truckSla15Pct === null || f.truckSla15Pct === undefined ? '' : (f.truckSla15Pct >= 75 ? 'k-green' : (f.truckSla15Pct >= 55 ? 'k-amber' : 'k-red'));
