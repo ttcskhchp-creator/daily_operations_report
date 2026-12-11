@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.58.2 (Khôi phục click mở Popup chi tiết số liệu trong Thống kê tàu & Ma trận Cẩu · Tắt lỗi đỏ 400 login_guard trên Console) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.58.3 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -8406,6 +8406,7 @@ const CloudRepo = {
     };
     const { error } = await sb.from('vessel_sessions').upsert(metaPayload, { onConflict: 'session_id' });
     if (error) throw error;
+    await CloudRepo.unmarkVesselDeleted(sid).catch(() => {});
     try {
       const existingSnap = await VesselLocalStore.get(state.sessionId);
       if (existingSnap) {
@@ -8416,8 +8417,11 @@ const CloudRepo = {
     return metaPayload;
   },
 
-  async getDeletedVessels() {
+  _lastDeletedMap: {},
+
+  async getDeletedVesselsMeta() {
     const set = new Set();
+    let map = {};
     try {
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_deleted_vessels.json?t=${Date.now()}`;
       const res = await fetch(url, {
@@ -8428,41 +8432,111 @@ const CloudRepo = {
         const parsed = await res.json();
         const arr = Array.isArray(parsed) ? parsed : (parsed?.deleted || []);
         arr.forEach(x => x && set.add(String(x).trim().toUpperCase()));
-        try { localStorage.setItem('tos_deleted_vessels_v1', JSON.stringify(Array.from(set))); } catch (e) {}
-        return set;
+        if (parsed && parsed.deleted_map && typeof parsed.deleted_map === 'object') {
+          Object.entries(parsed.deleted_map).forEach(([k, v]) => {
+            const uk = String(k || '').trim().toUpperCase();
+            if (uk && v && typeof v === 'object') map[uk] = v;
+          });
+        }
+        this._lastDeletedMap = map;
+        try {
+          localStorage.setItem('tos_deleted_vessels_v1', JSON.stringify(Array.from(set)));
+          localStorage.setItem('tos_deleted_vessels_map_v1', JSON.stringify(map));
+        } catch (e) {}
+        return { set, map };
       }
     } catch (e) {}
     try {
       const local = JSON.parse(localStorage.getItem('tos_deleted_vessels_v1') || '[]');
       if (Array.isArray(local)) local.forEach(x => x && set.add(String(x).trim().toUpperCase()));
+      const localMap = JSON.parse(localStorage.getItem('tos_deleted_vessels_map_v1') || '{}');
+      if (localMap && typeof localMap === 'object') map = localMap;
+      this._lastDeletedMap = map;
     } catch (e) {}
+    return { set, map };
+  },
+
+  async getDeletedVessels() {
+    const { set } = await this.getDeletedVesselsMeta();
     return set;
   },
 
-  async saveDeletedVessels(setObj) {
+  // Chỉ chặn tự gọi nếu tàu VỪA bị xóa cho CHÍNH chuyến hiện tại (trong vòng 16h hoặc cùng mốc ETB ±12h);
+  // Mọi bản ghi cũ không có mốc deleted_at (legacy) hoặc từ chuyến cũ (>16h / ETB mới) KHÔNG chặn tàu quay lại!
+  isDeletedForScheduleCall(vesselNameOrSid, etbDt, deletedMeta) {
+    const map = deletedMeta?.map || this._lastDeletedMap || {};
+    const nowMs = Date.now();
+    const targetCore = (typeof normVesselCoreName === 'function')
+      ? normVesselCoreName(vesselNameOrSid)
+      : String(vesselNameOrSid || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!targetCore) return false;
+
+    for (const [k, rec] of Object.entries(map)) {
+      const kCore = (typeof normVesselCoreName === 'function')
+        ? normVesselCoreName(k)
+        : String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!kCore || kCore !== targetCore) continue;
+      const delMs = Date.parse(rec?.deleted_at || '') || 0;
+      if (!delMs) continue;
+      const ageMs = nowMs - delMs;
+      if (ageMs < 0) continue;
+      const recEtbDt = rec?.etb && typeof TanVuLiveFeed !== 'undefined' ? TanVuLiveFeed.parseDateTime(rec.etb) : null;
+      if (recEtbDt && etbDt) {
+        if (Math.abs(etbDt.getTime() - recEtbDt.getTime()) <= 12 * 3600000 && ageMs <= 36 * 3600000) {
+          return true;
+        }
+        continue;
+      }
+      if (ageMs <= 16 * 3600000 && (!etbDt || etbDt.getTime() <= delMs + 4 * 3600000)) {
+        return true;
+      }
+    }
+    return false;
+  },
+
+  async saveDeletedVessels(setObj, mapObj = null) {
     const arr = Array.from(setObj).filter(Boolean);
-    try { localStorage.setItem('tos_deleted_vessels_v1', JSON.stringify(arr)); } catch (e) {}
+    const map = mapObj || this._lastDeletedMap || {};
+    this._lastDeletedMap = map;
     try {
-      const blob = new Blob([JSON.stringify({ deleted: arr, updated_at: new Date().toISOString() })], { type: 'application/json' });
+      localStorage.setItem('tos_deleted_vessels_v1', JSON.stringify(arr));
+      localStorage.setItem('tos_deleted_vessels_map_v1', JSON.stringify(map));
+    } catch (e) {}
+    try {
+      const blob = new Blob([JSON.stringify({ deleted: arr, deleted_map: map, updated_at: new Date().toISOString() })], { type: 'application/json' });
       await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload('_deleted_vessels.json', blob, { upsert: true, cacheControl: '0' });
       delete this._folderFilesCache[''];
     } catch (e) {}
   },
 
-  async markVesselDeleted(sid) {
+  async markVesselDeleted(sid, meta = {}) {
     const clean = String(sid || '').trim().toUpperCase();
     if (!clean) return;
-    const set = await this.getDeletedVessels();
+    const { set, map } = await this.getDeletedVesselsMeta();
     set.add(clean);
-    await this.saveDeletedVessels(set);
+    map[clean] = {
+      deleted_at: new Date().toISOString(),
+      etb: String(meta?.etb || '').trim()
+    };
+    await this.saveDeletedVessels(set, map);
   },
 
   async unmarkVesselDeleted(sid) {
     const clean = String(sid || '').trim().toUpperCase();
     if (!clean) return;
-    const set = await this.getDeletedVessels();
-    if (set.delete(clean)) {
-      await this.saveDeletedVessels(set);
+    const { set, map } = await this.getDeletedVesselsMeta();
+    const core = (typeof normVesselCoreName === 'function') ? normVesselCoreName(clean) : clean.replace(/[^A-Z0-9]/g, '');
+    let changed = set.delete(clean);
+    for (const k of Array.from(set)) {
+      const kc = (typeof normVesselCoreName === 'function') ? normVesselCoreName(k) : k.replace(/[^A-Z0-9]/g, '');
+      if (kc && kc === core) { set.delete(k); changed = true; }
+    }
+    for (const k of Object.keys(map)) {
+      const kc = (typeof normVesselCoreName === 'function') ? normVesselCoreName(k) : k.replace(/[^A-Z0-9]/g, '');
+      if (k === clean || (kc && kc === core)) { delete map[k]; changed = true; }
+    }
+    if (changed) {
+      await this.saveDeletedVessels(set, map);
     }
   },
 
@@ -14328,6 +14402,17 @@ const TanVuLiveFeed = {
       const d = new Date(isoVN);
       return isNaN(d.getTime()) ? null : d;
     }
+    // 1B. HH:mm(:ss) DD/MM(/YYYY) hoặc HH:mm DD-MM
+    let m2 = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+    if (m2) {
+      const hour = parseInt(m2[1], 10), min = parseInt(m2[2], 10), sec = m2[3] !== undefined ? parseInt(m2[3], 10) : 0;
+      const day = parseInt(m2[4], 10), month = parseInt(m2[5], 10);
+      let year = m2[6] ? parseInt(m2[6], 10) : new Date().getFullYear();
+      if (year < 100) year += 2000;
+      const pad = n => String(n).padStart(2, '0');
+      const d2 = new Date(`${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(min)}:${pad(sec)}+07:00`);
+      if (!isNaN(d2.getTime())) return d2;
+    }
     // 2. ISO có hoặc không có timezone (nếu thiếu timezone -> mặc định giờ Việt Nam +07:00)
     if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}/.test(s) && !/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)) {
       const d = new Date(s.replace(' ', 'T') + '+07:00');
@@ -14385,7 +14470,7 @@ const TanVuLiveFeed = {
         ? Boolean(raw.on_berth_now)
         : (statusTxt.includes('AT_BERTH') || statusTxt.includes('BERTHED') || statusTxt.includes('WORKING') || statusTxt.includes('ĐANG CẬP')
           || Boolean(etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60000)));
-      const isBarge = Boolean(raw.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(raw.vessel_type || raw.type || '')));
+      const isBarge = Boolean(raw.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)[\s\-_0-9]/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(raw.vessel_type || raw.type || '')));
 
       out.push({
         vessel: name,
@@ -14503,6 +14588,10 @@ const TanVuLiveFeed = {
       } else if (opts.fromPolling && typeof renderHorizontalShipRailCard === 'function' && LazyRenderManager.activeTabId() === 'tab-dispatch') {
         renderHorizontalShipRailCard();
       }
+    }
+    if (opts.fromPolling && typeof AutoScheduleBotEngine !== 'undefined') {
+      const _feedStale = !state.tanVuLiveVessels?.length || !state.liveFeedUpdatedAt || (Date.now() - Date.parse(state.liveFeedUpdatedAt)) > 90000;
+  AutoScheduleBotEngine.runCheck({ forceRefreshFeed: _feedStale, manual: false }).catch(() => {});
     }
 
     return { liveList, byBerth };
@@ -14646,7 +14735,7 @@ const TanVuLiveFeed = {
           etb: c.etb,
           etd: c.etd || '',
           on_berth_now: isAtBerth,
-          is_barge: Boolean(/^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(spec.type || ''))),
+          is_barge: Boolean(/^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)[\s\-_0-9]/i.test(name) || /BARGE|SÀ LAN|SA LAN/i.test(String(spec.type || ''))),
           source: 'CANGVU'
         };
         merged.set(name, rec);
@@ -20917,9 +21006,16 @@ async function syncAllCloudData(opts = {}) {
     sel.innerHTML = '';
     const addedIds = new Set();
     const addedVesselNames = new Set();
-    const isDeletedId = (sid) => {
+    const isDeletedId = (sid, sessUpdatedAt = '') => {
       const u = String(sid || '').trim().toUpperCase();
-      return !u || deleted.has(u);
+      if (!u) return true;
+      if (!deleted.has(u)) return false;
+      const dRec = CloudRepo._lastDeletedMap?.[u];
+      const delMs = dRec?.deleted_at ? Date.parse(dRec.deleted_at) : 0;
+      const sMs = sessUpdatedAt ? Date.parse(sessUpdatedAt) : 0;
+      // Nếu bản ghi vessel_sessions mới được tạo lại sau thời điểm xóa (hoặc là bản xóa cũ không có timestamp) -> HIỂN THỊ bình thường!
+      if (sMs && (!delMs || sMs > delMs + 5000)) return false;
+      return true;
     };
 
     const findLiveBerthAndBotPct = (dispName, sid) => {
@@ -25953,7 +26049,7 @@ async function deleteCurrentVesselSession() {
     PerfCache.invalidate();
 
     // 4. Ghi nhận vào danh sách đã xóa trên Cloud (_deleted_vessels.json) & gỡ khỏi feed tổng hợp
-    await CloudRepo.markVesselDeleted(sid);
+    await CloudRepo.markVesselDeleted(sid, { etb: state._matchedLiveVessel?.etb || '' });
     try {
       const feedUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${APP_CONFIG.VESSEL_OPS_FEED_PATH}?t=${Date.now()}`;
       const fRes = await fetch(feedUrl, {
@@ -26121,21 +26217,32 @@ const AutoScheduleBotEngine = {
     }
   },
 
+  normMatchCore(name) {
+    const cleaned = String(name || '').trim().toUpperCase().replace(/\((?:SB|VN|SG|TH|CN|HK|JP|KR)\)\s*$/i, '').trim();
+    return normVesselCoreName(cleaned || name);
+  },
+
   resolveVesselCode(vesselName, botHistoryRows = []) {
-    const targetCore = normVesselCoreName(vesselName);
+    const targetCore = this.normMatchCore(vesselName);
+    const rawCore = normVesselCoreName(vesselName);
+    const sameVessel = (cand) => {
+      const c1 = this.normMatchCore(cand);
+      const c2 = normVesselCoreName(cand);
+      return Boolean((targetCore && c1 === targetCore) || (rawCore && c2 === rawCore));
+    };
     const map = this.cfg.vessel_code_map || {};
     for (const [k, code] of Object.entries(map)) {
-      if (this.isValidExplicitCode(code) && normVesselCoreName(k) === targetCore) return String(code).trim().toUpperCase();
+      if (this.isValidExplicitCode(code) && sameVessel(k)) return String(code).trim().toUpperCase();
     }
     for (const row of (botHistoryRows || [])) {
       if (!row || !this.isValidExplicitCode(row.vessel_code)) continue;
       const rowName = parseVesselNameFromSessionId(row.session_id).name;
-      if (normVesselCoreName(rowName) === targetCore) {
+      if (sameVessel(rowName) || sameVessel(row.session_id)) {
         return String(row.vessel_code).trim().toUpperCase();
       }
     }
     for (const [k, sp] of Object.entries(state.vesselCatalog || {})) {
-      if (sp && normVesselCoreName(k) === targetCore) {
+      if (sp && sameVessel(k)) {
         const c = String(sp.vessel_code || sp.vsl_cd || sp.code || '').trim().toUpperCase();
         if (this.isValidExplicitCode(c)) return c;
       }
@@ -26152,25 +26259,27 @@ const AutoScheduleBotEngine = {
     return rawList.filter(v => {
       if (!v || !v.vessel) return false;
       const vName = String(v.vessel).trim().toUpperCase();
-      if (v.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)/i.test(vName)) return false;
+      if (v.is_barge || /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)[\s\-_0-9]/i.test(vName)) return false;
       if (/BARGE|SÀ LAN|SA LAN/i.test(String(v.vessel_type || ''))) return false;
       if (getVesselNonContainerInfo(vName, v).isNonContainer) return false;
       const etbDt = TanVuLiveFeed.parseDateTime(v.etb);
       const etdDt = TanVuLiveFeed.parseDateTime(v.etd);
       if (etdDt && etdDt.getTime() < nowMs - 30 * 60 * 1000) return false;
 
-      if (v.on_berth_now) return true;
+      const isCurrentlyAtBerth = Boolean(v.on_berth_now || (etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60 * 1000)));
+      if (isCurrentlyAtBerth) return true;
       if (!etbDt) return false;
 
       const etbDateVN = etbDt.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
       const triggerAtMs = etbDt.getTime() - leadMs;
-      return etbDateVN === todayVN || (triggerAtMs <= nowMs + 6 * 3600000 && etbDt.getTime() >= nowMs - 2 * 3600000);
+      // Hiển thị toàn bộ tàu cập hôm nay hoặc sắp cập trong 24h tới để chủ động kiểm tra & nhập Mã OM trước mốc -60p
+      return etbDateVN === todayVN || (triggerAtMs <= nowMs + 24 * 3600000 && etbDt.getTime() >= nowMs - 6 * 3600000);
     }).map(v => {
       const etbDt = TanVuLiveFeed.parseDateTime(v.etb);
       const etdDt = TanVuLiveFeed.parseDateTime(v.etd);
       const leadMsLocal = (this.cfg.lead_minutes || 60) * 60 * 1000;
       const triggerAtMs = etbDt ? (etbDt.getTime() - leadMsLocal) : nowMs;
-      const isBerthed = Boolean(v.on_berth_now || (etbDt && etbDt.getTime() <= nowMs));
+      const isBerthed = Boolean(v.on_berth_now || (etbDt && etbDt.getTime() <= nowMs && (!etdDt || etdDt.getTime() >= nowMs - 30 * 60 * 1000)));
       const isDueNow = isBerthed || (etbDt && nowMs >= triggerAtMs);
       return {
         ...v,
@@ -26182,7 +26291,7 @@ const AutoScheduleBotEngine = {
         isBerthed,
         isDueNow
       };
-    }).sort((a, b) => (a.triggerAtMs || 0) - (b.triggerAtMs || 0));
+    }).sort((a, b) => (a.isBerthed === b.isBerthed ? ((a.triggerAtMs || 0) - (b.triggerAtMs || 0)) : (a.isBerthed ? -1 : 1)));
   },
 
   async autoCreateVesselSessionRecord(v) {
@@ -26283,8 +26392,9 @@ const AutoScheduleBotEngine = {
     }
     if (this.isValidExplicitCode(typedCode)) await this.learnVesselCode(v.vessel, typedCode);
 
-    let existingSess = sessions.find(s => normVesselCoreName(resolveDisplayVesselName(s.session_id, s.vessel_name)) === normTarget);
+    let existingSess = sessions.find(s => this.normMatchCore(resolveDisplayVesselName(s.session_id, s.vessel_name)) === this.normMatchCore(v.vessel));
     const sid = existingSess ? existingSess.session_id : await this.autoCreateVesselSessionRecord(v);
+    await CloudRepo.unmarkVesselDeleted(sid).catch(() => {});
     const curYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 4);
     const seqVal = typedSeq || 'AUTO_LATEST';
     const savedUser = (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim();
@@ -26324,8 +26434,8 @@ const AutoScheduleBotEngine = {
         await TanVuLiveFeed.refresh();
       }
 
-      const [deletedSet, sessRes, cmdRes] = await Promise.all([
-        CloudRepo.getDeletedVessels(),
+      const [deletedMeta, sessRes, cmdRes] = await Promise.all([
+        CloudRepo.getDeletedVesselsMeta(),
         sb.from('vessel_sessions').select('session_id, vessel_name, berth, updated_at').limit(60),
         sb.from('bot_commands').select('*').order('updated_at', { ascending: false }).limit(80)
       ]);
@@ -26354,33 +26464,49 @@ const AutoScheduleBotEngine = {
       const uiRows = [];
       let autoTriggeredCount = 0;
 
+      const leadMsCfg = (this.cfg.lead_minutes || 60) * 60 * 1000;
       for (const v of todayVessels) {
         const core = normVesselCoreName(v.vessel);
+        const matchCore = this.normMatchCore(v.vessel);
         const defaultSid = v.vessel.replace(/\s+/g, '_');
-        const isDeleted = deletedSet.has(defaultSid) || deletedSet.has(v.vessel) ||
-          Array.from(deletedSet).some(d => normVesselCoreName(d) === core);
-        if (isDeleted) continue;
+        // Chỉ coi là đã xóa nếu tàu VỪA bị xóa cho CHÍNH chuyến hiện tại (không cấm vĩnh viễn tàu quay lại chuyến mới!)
+        const isDeletedThisCall = CloudRepo.isDeletedForScheduleCall(v.vessel, v.etbDt, deletedMeta)
+          || CloudRepo.isDeletedForScheduleCall(defaultSid, v.etbDt, deletedMeta);
 
         let matchedSess = sessions.find(s =>
-          s.session_id === defaultSid || normVesselCoreName(resolveDisplayVesselName(s.session_id, s.vessel_name)) === core
+          s.session_id === defaultSid
+          || normVesselCoreName(resolveDisplayVesselName(s.session_id, s.vessel_name)) === core
+          || this.normMatchCore(resolveDisplayVesselName(s.session_id, s.vessel_name)) === matchCore
         );
         const sid = matchedSess ? matchedSess.session_id : defaultSid;
         let matchedCmd = cmds.find(c =>
-          c.session_id === sid || normVesselCoreName(parseVesselNameFromSessionId(c.session_id).name) === core
+          c.session_id === sid
+          || normVesselCoreName(parseVesselNameFromSessionId(c.session_id).name) === core
+          || this.normMatchCore(parseVesselNameFromSessionId(c.session_id).name) === matchCore
         );
         const resolvedCode = this.resolveVesselCode(v.vessel, cmds);
 
         const hasKnownCode = this.isValidExplicitCode(resolvedCode);
+        const cmdUpdatedMs = matchedCmd?.updated_at ? (Date.parse(matchedCmd.updated_at) || 0) : 0;
         const stoppedRecently = matchedCmd && matchedCmd.status === 'STOPPED' &&
-          matchedCmd.updated_at && (nowMs - Date.parse(matchedCmd.updated_at)) < 18 * 3600000;
+          cmdUpdatedMs > 0 && (nowMs - cmdUpdatedMs) < 18 * 3600000;
         const matchedCmdHasValidCode = Boolean(matchedCmd && this.isValidExplicitCode(matchedCmd.vessel_code));
-        // Nếu bản ghi cũ bị chốt nhầm COMPLETED_100 / RUNNING bằng mã rác AUTO_MATCH:... -> KHÔNG công nhận là đã quét đúng!
-        const alreadyActiveOrDone = matchedCmd && ['START', 'RUNNING', 'COMPLETED_100'].includes(matchedCmd.status) && matchedCmdHasValidCode;
+        // COMPLETED_100 của chuyến tuần trước KHÔNG được chặn chuyến cập mới hôm nay!
+        const isCompletedSameCall = Boolean(
+          matchedCmd && matchedCmd.status === 'COMPLETED_100' && matchedCmdHasValidCode && cmdUpdatedMs > 0 && (
+            (v.etbDt && cmdUpdatedMs >= (v.etbDt.getTime() - leadMsCfg)) ||
+            (!v.etbDt && (nowMs - cmdUpdatedMs) < 18 * 3600000)
+          )
+        );
+        const isActiveNow = Boolean(matchedCmd && ['START', 'RUNNING'].includes(matchedCmd.status) && matchedCmdHasValidCode);
+        const alreadyActiveOrDone = isActiveNow || isCompletedSameCall;
         const poisonedOldScan = Boolean(matchedCmd && ['START', 'RUNNING', 'COMPLETED_100'].includes(matchedCmd.status) && !matchedCmdHasValidCode);
 
         let rowStatus = hasKnownCode ? 'WAITING' : 'WAITING_NO_CODE';
         if (alreadyActiveOrDone) {
           rowStatus = matchedCmd.status;
+        } else if (isDeletedThisCall && !matchedSess) {
+          rowStatus = 'DELETED_RECENT';
         } else if (stoppedRecently) {
           rowStatus = 'STOPPED_MANUAL';
         } else if (typeof BotLoginGuardUI !== 'undefined' && BotLoginGuardUI.isLocked() && v.isDueNow) {
@@ -26519,6 +26645,7 @@ const AutoScheduleBotEngine = {
         : r.rowStatus === 'START' ? '<span class="badge amber">🚀 Đã gọi Bot</span>'
         : r.rowStatus === 'COMPLETED_100' ? '<span class="badge purple">✅ Xong 100%</span>'
         : r.rowStatus === 'STOPPED_MANUAL' ? '<span class="badge red">🛑 Đã dừng tay</span>'
+        : r.rowStatus === 'DELETED_RECENT' ? '<span class="badge red">🗑️ Đã xóa trong ca</span>'
         : r.rowStatus === 'LOGIN_LOCKED' ? '<span class="badge red">🔒 Khóa ĐN 3/3</span>'
         : r.rowStatus === 'NEED_CODE' ? '<span class="badge red">⏸️ Chờ nhập Mã OM</span>'
         : r.rowStatus === 'WAITING_NO_CODE' ? '<span class="badge amber">⏳ Chờ mốc -1h (Chưa có Mã)</span>'
