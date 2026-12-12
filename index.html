@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.68 - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.68- Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4081,6 +4081,27 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   .topbar-btn-group button, .tb-mini button { max-width: 96px; padding: 4px 7px !important; font-size: 11px !important; }
 }
 
+/* ===== v2.63.1 KHÓA CỨNG GIAO DIỆN QUYỀN VIEWER (KHÔNG XEM CHI TIẾT & KHÔNG XUẤT EXCEL) ===== */
+body.role-viewer button[onclick*="exportExcel"],
+body.role-viewer button[onclick*="exportPopupExcel"],
+body.role-viewer button[onclick*="exportArchivedExcel"],
+body.role-viewer button[onclick*="exportFilteredSummaryExcel"],
+body.role-viewer button[onclick*="exportBySid"],
+body.role-viewer button[onclick*="inspectBySid"],
+body.role-viewer button[onclick*="editVoyageDate"],
+body.role-viewer button[onclick*="deleteArchiveRecord"],
+body.role-viewer .eta-kpi-hint,
+body.role-viewer .hub-detail-btn,
+body.role-viewer .hub-excel-btn {
+  display: none !important;
+}
+body.role-viewer .eta-click-val,
+body.role-viewer .eta-clickable {
+  cursor: default !important;
+  text-decoration: none !important;
+  pointer-events: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -7701,11 +7722,39 @@ const AdminPinGuard = {
     OPS_ADMIN: ['VIEW_OPS', 'CALL_CARGO', 'EDIT_VESSEL', 'RUN_BOT', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'EXPORT_EXCEL'],
     SHIFT_DISPATCHER: ['VIEW_OPS', 'CALL_CARGO', 'EDIT_VESSEL', 'RUN_BOT', 'EXPORT_EXCEL'],
     FIELD_OPERATOR: ['VIEW_OPS', 'CALL_CARGO'],
-    VIEWER: ['VIEW_OPS', 'EXPORT_EXCEL']
+    VIEWER: ['VIEW_OPS']
+  },
+
+  isViewer() {
+    if (!this.currentUser) return false;
+    const rc = String(this.currentUser.role_code || '').toUpperCase();
+    const am = String(this.currentUser.auth_mode || '').toUpperCase();
+    if (rc === 'VIEWER' || am === 'PIN_VIEWER') return true;
+    const cap = this.currentUser.capabilities;
+    if (cap && (cap.can_view_detail === false || cap.can_export_excel === false)) return true;
+    return false;
+  },
+
+  sanitizeUserSession(u) {
+    if (!u || typeof u !== 'object') return u;
+    const rc = String(u.role_code || 'OPS_ADMIN').toUpperCase();
+    const am = String(u.auth_mode || '').toUpperCase();
+    const isV = rc === 'VIEWER' || am === 'PIN_VIEWER';
+    let perms = Array.isArray(u.permissions) && u.permissions.length
+      ? [...u.permissions]
+      : [...(this.ROLE_DEFAULT_PERMS[rc] || ['VIEW_OPS'])];
+    let caps = (u.capabilities && typeof u.capabilities === 'object') ? { ...u.capabilities } : null;
+    if (isV) {
+      perms = perms.filter(p => p !== '*' && p !== 'EXPORT_EXCEL' && p !== 'VIEW_DETAIL' && p !== 'RUN_BOT' && p !== 'EDIT_VESSEL' && p !== 'EDIT_BENCHMARKS' && p !== 'DELETE_SESSION');
+      if (!perms.includes('VIEW_OPS')) perms.unshift('VIEW_OPS');
+      caps = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
+    }
+    return { ...u, role_code: rc, auth_mode: am || u.auth_mode || '', permissions: perms, ...(caps ? { capabilities: caps } : {}) };
   },
 
   can(permissionKey = 'VIEW_OPS') {
     if (!this.isUnlocked()) return false;
+    if (this.isViewer() && (permissionKey === 'EXPORT_EXCEL' || permissionKey === 'VIEW_DETAIL')) return false;
     // Tương thích ngược: đăng nhập bằng PIN cũ (chưa gắn user) mặc định giữ quyền OPS_ADMIN
     if (!this.currentUser) return true;
     const perms = Array.isArray(this.currentUser.permissions) && this.currentUser.permissions.length
@@ -7719,14 +7768,17 @@ const AdminPinGuard = {
     const exp = Number(payload.exp_ms || payload.exp || 0);
     if (!exp || exp <= Date.now()) return false;
     const roleCode = String(payload.role_code || 'OPS_ADMIN').toUpperCase();
-    this.currentUser = {
+    const rawUser = {
       username: String(payload.username || 'ADMIN'),
       full_name: String(payload.full_name || payload.username || 'Quản trị'),
       role_code: roleCode,
-      role_level: Number(payload.role_level || 2),
+      auth_mode: String(payload.auth_mode || ''),
+      role_level: Number(payload.role_level || (roleCode === 'VIEWER' ? 5 : 2)),
       permissions: Array.isArray(payload.permissions) ? payload.permissions : (this.ROLE_DEFAULT_PERMS[roleCode] || ['VIEW_OPS']),
+      capabilities: payload.capabilities || null,
       session_token: String(payload.session_token || '')
     };
+    this.currentUser = this.sanitizeUserSession(rawUser);
     this.saveToDevice(Math.min(exp, Date.now() + 8 * 3600000));
     try {
       localStorage.setItem(this.CENTRAL_SESSION_KEY, JSON.stringify({ ...this.currentUser, exp_ms: this.unlockedUntil }));
@@ -7789,8 +7841,9 @@ const AdminPinGuard = {
       if (rawHub) {
         const parsed = JSON.parse(rawHub);
         if (parsed && Number(parsed.exp_ms || 0) > Date.now()) {
-          this.currentUser = parsed;
+          this.currentUser = this.sanitizeUserSession(parsed);
           this.unlockedUntil = Number(parsed.exp_ms);
+          try { localStorage.setItem(this.CENTRAL_SESSION_KEY, JSON.stringify({ ...this.currentUser, exp_ms: this.unlockedUntil })); } catch (_) {}
           return true;
         }
         localStorage.removeItem(this.CENTRAL_SESSION_KEY);
@@ -7863,6 +7916,10 @@ const AdminPinGuard = {
 
   applyRoleUI() {
     const unlocked = this.isUnlocked();
+    const isViewerNow = unlocked && this.isViewer();
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('role-viewer', isViewerNow);
+    }
     const applySel = (sel, perm) => {
       const ok = !unlocked || this.can(perm);
       document.querySelectorAll(sel).forEach(el => {
@@ -33378,6 +33435,7 @@ if (document.readyState === 'loading') {
   }
 
   function exportExcel(rawRec) {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền tải xuống tệp Excel.'); return; }
     if (!rawRec || typeof XLSX === 'undefined') return alert('Thiếu dữ liệu hoặc thư viện XLSX!');
     const rec = normalizeArchiveMeta(rawRec);
     const vp = normalizeArchivedVp(rec);
@@ -33456,6 +33514,7 @@ if (document.readyState === 'loading') {
   }
 
   function exportFilteredSummaryExcel() {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền tải xuống tệp Excel tổng hợp.'); return; }
     if (typeof XLSX === 'undefined') return alert('Thiếu thư viện XLSX!');
     const rows = getFilteredArchiveRows();
     if (!rows.length) return alert('Không có chuyến tàu nào trong kỳ đang lọc để xuất Excel.');
@@ -33657,6 +33716,7 @@ if (document.readyState === 'loading') {
   }
 
   async function inspectBySid(archiveIdOrSid) {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền xem chi tiết chuyến tàu.'); return; }
     const body = document.getElementById('vpaModalBody');
     if (body) body.innerHTML = '<div style="padding:18px;text-align:center;">⏳ Đang tải báo cáo chi tiết chuyến tàu...</div>';
     const full = await loadFullRecord(archiveIdOrSid);
@@ -34871,6 +34931,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   function openPopupByAction(kind, id = '', initialChip = 'ALL', reportOverride = null, hourKeyFilter = '') {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền xem popup chi tiết container.'); return; }
     const liveFresh = (ui.lastReport && ui.lastReport.sessionId === state?.sessionId) ? ui.lastReport : compute(state);
     const r = reportOverride || liveFresh;
     const f = r.fleet || {};
@@ -35343,6 +35404,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   function exportPopupExcel() {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền tải xuống tệp Excel.'); return; }
     if (typeof XLSX === 'undefined') return alert('Thiếu thư viện xuất Excel (XLSX)!');
     const p = ui.popup;
     if (!p.filteredRows || !p.filteredRows.length) return alert('Không có dòng dữ liệu để xuất!');
@@ -35994,6 +36056,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   function exportExcel(customReport = null) {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền tải xuống tệp Excel.'); return; }
     if (typeof XLSX === 'undefined') return alert('Thiếu thư viện xuất Excel (XLSX)!');
     const r = customReport || compute(state);
     const wb = buildFullWorkbookForReport(r);
@@ -36164,6 +36227,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   async function openArchivedPopup(sessionId, kind, id = '', initialChip = 'ALL', hourKeyFilter = '') {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền xem popup chi tiết container.'); return; }
     const sid = String(sessionId || '').trim();
     if (!sid) return openPopupByAction(kind, id, initialChip, null, hourKeyFilter);
     const titleEl = document.getElementById('etaPopupTitle');
@@ -36191,6 +36255,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   async function exportArchivedExcel(sessionId) {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền tải xuống tệp Excel.'); return; }
     if (typeof XLSX === 'undefined') return alert('Thiếu thư viện xuất Excel (XLSX)!');
     const report = await loadArchivedReport(sessionId);
     if (report && report.totalCompleted > 0) {
