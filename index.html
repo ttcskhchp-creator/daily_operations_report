@@ -17508,6 +17508,11 @@ function updateAdminPinHeaderBtn() {
   const btn = document.getElementById('btnAdminPinHeader');
   const lockBtn = document.getElementById('btnLockPinNow');
   if (!btn) return;
+  const inIframe = (() => { try { return Boolean(window.parent && window.parent !== window); } catch (_) { return true; } })();
+  if (inIframe) {
+    btn.style.display = 'none';
+    return;
+  }
   if (AdminPinGuard.isUnlocked()) {
     const minsLeft = AdminPinGuard.remainingMinutes();
     const uTag = AdminPinGuard.currentUser ? `${AdminPinGuard.currentUser.username} · ` : '';
