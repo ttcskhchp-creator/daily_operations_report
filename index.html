@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.61.0 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.62.0 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -5061,7 +5061,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
                   <td style="font-size:11px;color:var(--muted);">Riêng cẩu TK</td>
                 </tr>
                 <tr>
-                  <td><b>🎯 Vị trí khó (QC cao đi rà)</b><div style="font-size:10px;color:var(--muted);">Row 11–12 ngoài sông · Boong tầng 4–5 (khi có TK / QC05–06)</div></td>
+                  <td><b>🎯 Vị trí khó (QC)</b><div style="font-size:10px;color:var(--muted);">Row ≥ 11 mọi QC · Boong 4–5 khi rà hộ TK / QC thấp</div></td>
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <input id="bmHardImpMin" type="number" step="0.5" min="2" max="20" value="5" style="width:76px;min-height:30px;font-weight:800;text-align:center;" oninput="OPS_BENCHMARKS.previewFromUI()">
@@ -12669,6 +12669,151 @@ const CraneRailOrder = {
     }
     conflicts._qcSweepHolds = qcSweepHolds;
     return conflicts;
+  },
+
+  // ==================== RÀNG BUỘC VẬT LÝ CHÂN QC = 25M (TỐI THIỂU 1 BAY 40' TRỐNG Ở GIỮA) ====================
+  QC_LEG_SPAN_M: 25,
+  BAY_40_PITCH_M: 13.7, // 1 bay 40' chuẩn (~12.19m cont + ~1.5m khe/vách) => 2 tâm bay cách nhau >= 2*13.7 = 27.4m >= 25m (tức trống >= 1 bay 40' ở giữa)
+
+  detectUnitPer40Bay(holdConfig = []) {
+    const centers = [];
+    (holdConfig || []).forEach(h => {
+      const nums = (h?.bays || []).map(b => parseInt(b, 10)).filter(n => !isNaN(n) && n > 0);
+      if (nums.length) centers.push((Math.min(...nums) + Math.max(...nums)) / 2);
+    });
+    centers.sort((a, b) => a - b);
+    const diffs = [];
+    for (let i = 1; i < centers.length; i++) {
+      const d = centers[i] - centers[i - 1];
+      if (d >= 1.5 && d <= 8) diffs.push(d);
+    }
+    if (!diffs.length) return 4;
+    diffs.sort((a, b) => a - b);
+    const med = diffs[Math.floor(diffs.length / 2)];
+    return med < 3 ? 2 : 4;
+  },
+
+  // Tính khoảng cách vật lý (m) và số bay 40' trống ở giữa 2 vị trí Bay
+  evaluateBayClearance(bayA, bayB, holdConfig = []) {
+    const a = parseInt(bayA, 10);
+    const b = parseInt(bayB, 10);
+    if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) {
+      return { valid: false, deltaBay: 0, pitch40: 0, empty40Bays: 0, distM: 0, canWorkSimultaneously: true };
+    }
+    const unitPer40 = this.detectUnitPer40Bay(holdConfig);
+    const deltaBay = Math.abs(b - a);
+    const pitch40 = deltaBay / unitPer40; // = 1.0 là 2 bay 40' sát nhau (0 bay trống), = 2.0 là cách 1 bay 40' trống ở giữa
+    const empty40Bays = Math.max(0, Number((pitch40 - 1).toFixed(2)));
+    const distM = Number((pitch40 * this.BAY_40_PITCH_M).toFixed(1));
+    // Chân QC = 25m => tâm 2 QC phải cách >= 25m (tương đương >= 1 bay 40' trống ở giữa, chuẩn ISO |ΔBay| >= 8)
+    const canWorkSimultaneously = (distM >= this.QC_LEG_SPAN_M) && (empty40Bays >= 0.95);
+    return { valid: true, deltaBay, unitPer40, pitch40: Number(pitch40.toFixed(2)), empty40Bays, distM, canWorkSimultaneously };
+  },
+
+  // Kiểm tra xung đột khoảng cách chân QC 25m (≥ 1 bay 40' trống ở giữa) cho tất cả cặp cẩu đứng cạnh nhau trên ray
+  detectClearanceConflicts(st, pool = null) {
+    const holds = st?.holdConfig || [];
+    const activeCranes = this.sortCranesOnRail((st?.cranes || []).filter(c => c && c.active && !c.paused));
+    const holdBayNumsMap = new Map();
+    holds.forEach(h => {
+      const nums = (h.bays || []).map(b => parseInt(b, 10)).filter(n => !isNaN(n) && n > 0);
+      if (nums.length) holdBayNumsMap.set(h.hold, nums);
+    });
+
+    const getCraneBayRange = (cr) => {
+      const nums = [];
+      (cr.holds || []).forEach(hNo => {
+        const arr = holdBayNumsMap.get(hNo);
+        if (arr) arr.forEach(n => nums.push(n));
+      });
+      nums.sort((a, b) => a - b);
+      return nums;
+    };
+
+    // Tìm Bay thực tế gần nhất (trong 30p cuối) của từng cẩu từ liveJobs
+    const recentBayByCrane = new Map();
+    const deckMin = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
+    (st?.liveJobs || []).forEach(j => {
+      if (!j || String(j.status || '').toUpperCase() !== 'C' || !j.crane) return;
+      const cid = String(j.crane).trim().toUpperCase();
+      const dt = (typeof DataAdapters !== 'undefined' && DataAdapters.parseDoneAt) ? DataAdapters.parseDoneAt(j.done_at) : null;
+      const p6 = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(j.pos, deckMin) : null;
+      if (!dt || !p6 || !p6.bayNum) return;
+      const prev = recentBayByCrane.get(cid);
+      if (!prev || dt.ts > prev.ts) recentBayByCrane.set(cid, { ts: dt.ts, bayNum: p6.bayNum, bay: p6.bay });
+    });
+
+    const blockingConflicts = []; // 2 cẩu hoàn toàn không có phương án đứng cách >= 1 bay 40' (25m)
+    const staggerNotices = [];    // Có vùng biên sát nhau (< 25m), cần xếp so le giữ trống 1 bay 40'
+    const liveClashAlerts = [];   // Thực tế đang làm sát nhau < 25m
+
+    for (let i = 0; i < activeCranes.length - 1; i++) {
+      const up = activeCranes[i];
+      const down = activeCranes[i + 1];
+      const involvesQc = this.isQcCrane(up) || this.isQcCrane(down);
+      if (!involvesQc) continue;
+      const bothQc = this.isQcCrane(up) && this.isQcCrane(down);
+
+      const upBays = getCraneBayRange(up);
+      const downBays = getCraneBayRange(down);
+      if (upBays.length && downBays.length) {
+        let minEval = null;
+        let maxEval = null;
+        // Kiểm tra cặp biên gần nhất (cần so le) và cặp xa nhất (khả năng làm song song)
+        const candPairs = [
+          [upBays[0], downBays[0]],
+          [upBays[0], downBays[downBays.length - 1]],
+          [upBays[upBays.length - 1], downBays[0]],
+          [upBays[upBays.length - 1], downBays[downBays.length - 1]]
+        ];
+        candPairs.forEach(([ba, bb]) => {
+          const ev = this.evaluateBayClearance(ba, bb, holds);
+          if (!ev.valid) return;
+          if (!minEval || ev.distM < minEval.distM) minEval = { ...ev, bayA: ba, bayB: bb };
+          if (!maxEval || ev.distM > maxEval.distM) maxEval = { ...ev, bayA: ba, bayB: bb };
+        });
+
+        if (maxEval && !maxEval.canWorkSimultaneously) {
+          blockingConflicts.push({
+            upstreamCrane: up.id,
+            downstreamCrane: down.id,
+            bothQc,
+            maxDistM: maxEval.distM,
+            empty40Bays: maxEval.empty40Bays,
+            message: `🚫 ${up.id} & ${down.id}: vùng hầm gán chỉ cách tối đa ${maxEval.distM}m (${maxEval.empty40Bays} bay 40' trống < yêu cầu chân QC 25m / 1 bay 40') → KHÔNG làm song song được, 1 cẩu bắt buộc nghỉ hoặc dãn cách thêm 1 bay 40'!`
+          });
+        } else if (minEval && !minEval.canWorkSimultaneously) {
+          staggerNotices.push({
+            upstreamCrane: up.id,
+            downstreamCrane: down.id,
+            bothQc,
+            minDistM: minEval.distM,
+            bayA: String(minEval.bayA).padStart(2, '0'),
+            bayB: String(minEval.bayB).padStart(2, '0'),
+            message: `↔️ ${up.id} & ${down.id} (chân QC 25m): biên Bay ${String(minEval.bayA).padStart(2,'0')}–${String(minEval.bayB).padStart(2,'0')} chỉ cách ${minEval.distM}m (< 1 bay 40') → Cần chạy so le giữ trống tối thiểu 1 bay 40' ở giữa.`
+          });
+        }
+      }
+
+      // Kiểm tra thực tế 2 cẩu gần nhất có đang làm trong vòng 15p mà cách < 25m không
+      const rUp = recentBayByCrane.get(String(up.id).toUpperCase());
+      const rDown = recentBayByCrane.get(String(down.id).toUpperCase());
+      if (rUp && rDown && Math.abs(rUp.ts - rDown.ts) <= 15 * 60000) {
+        const liveEv = this.evaluateBayClearance(rUp.bayNum, rDown.bayNum, holds);
+        if (liveEv.valid && !liveEv.canWorkSimultaneously) {
+          liveClashAlerts.push({
+            upstreamCrane: up.id,
+            downstreamCrane: down.id,
+            bayA: rUp.bay,
+            bayB: rDown.bay,
+            distM: liveEv.distM,
+            message: `⚠️ Sát chân QC 25m: ${up.id} (Bay ${rUp.bay}) & ${down.id} (Bay ${rDown.bay}) chỉ cách ${liveEv.distM}m (< 1 bay 40')!`
+          });
+        }
+      }
+    }
+
+    return { blockingConflicts, staggerNotices, liveClashAlerts };
   }
 };
 
@@ -12837,14 +12982,38 @@ const OPS_BENCHMARKS = {
     const lowQcIdsSet = new Set();
     const tkBayNums = new Set();
     const lowQcBayNums = new Set();
+    const tkAssignedBayNums = new Set();
+    const lowQcAssignedBayNums = new Set();
+    const tkOwnersByBay = new Map();
+    const lowQcOwnersByBay = new Map();
+    const holdCfg = st?.holdConfig || [];
+    const holdBayMap = new Map();
+    holdCfg.forEach(h => {
+      const bNums = (h.bays || []).map(b => parseInt(b, 10)).filter(n => !isNaN(n) && n > 0);
+      holdBayMap.set(h.hold, bNums);
+    });
+    const addOwner = (mapObj, bNum, cid) => {
+      if (!mapObj.has(bNum)) mapObj.set(bNum, new Set());
+      mapObj.get(bNum).add(cid);
+    };
 
     if (Array.isArray(st?.cranes)) {
       for (let i = 0; i < st.cranes.length; i++) {
         const cr = st.cranes[i];
         if (!cr || !cr.active || !cr.id) continue;
         const normId = this.normalizeCraneId(cr.id);
-        if (this.isTkCraneId(normId)) tkIdsSet.add(normId);
-        if (this.isLowQcCraneId(normId)) lowQcIdsSet.add(normId);
+        const isTk = this.isTkCraneId(normId);
+        const isLow = this.isLowQcCraneId(normId);
+        if (isTk) tkIdsSet.add(normId);
+        if (isLow) lowQcIdsSet.add(normId);
+        if (isTk || isLow) {
+          (cr.holds || []).forEach(hNo => {
+            (holdBayMap.get(hNo) || []).forEach(bNum => {
+              if (isTk) { tkAssignedBayNums.add(bNum); addOwner(tkOwnersByBay, bNum, normId); }
+              if (isLow) { lowQcAssignedBayNums.add(bNum); addOwner(lowQcOwnersByBay, bNum, normId); }
+            });
+          });
+        }
       }
     }
     for (let i = 0; i < rows.length; i++) {
@@ -12855,11 +13024,11 @@ const OPS_BENCHMARKS = {
       if (this.isTkCraneId(cidNorm)) {
         tkIdsSet.add(cidNorm);
         const p6 = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(r.pos, deckTierMin) : null;
-        if (p6 && p6.bayNum) tkBayNums.add(p6.bayNum);
+        if (p6 && p6.bayNum) { tkBayNums.add(p6.bayNum); addOwner(tkOwnersByBay, p6.bayNum, cidNorm); }
       } else if (this.isLowQcCraneId(cidNorm)) {
         lowQcIdsSet.add(cidNorm);
         const p6 = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(r.pos, deckTierMin) : null;
-        if (p6 && p6.bayNum) lowQcBayNums.add(p6.bayNum);
+        if (p6 && p6.bayNum) { lowQcBayNums.add(p6.bayNum); addOwner(lowQcOwnersByBay, p6.bayNum, cidNorm); }
       }
     }
 
@@ -12872,9 +13041,13 @@ const OPS_BENCHMARKS = {
       lowQcIds,
       tkBayNums,
       lowQcBayNums,
+      tkAssignedBayNums,
+      lowQcAssignedBayNums,
+      tkOwnersByBay,
+      lowQcOwnersByBay,
       rowProfile,
       berthingSide,
-      holdConfig: st?.holdConfig || [],
+      holdConfig: holdCfg,
       deckTierMin
     };
     if (canCache) {
@@ -13007,7 +13180,6 @@ const OPS_BENCHMARKS = {
 
     const hasTk = Boolean(ctx.hasTk);
     const hasLowQc = Boolean(ctx.hasLowQc);
-    if (!hasTk && !hasLowQc) return emptyRes;
 
     const rp = ctx.rowProfile || null;
     const effDeckMin = rp?.effDeckMin || ctx.deckTierMin || 80;
@@ -13035,9 +13207,9 @@ const OPS_BENCHMARKS = {
     const isLowQc = this.isLowQcCraneId(cidNorm);
     const isHighQc = this.isHighQcCraneId(cidNorm);
 
-    // 1) Row thứ 11, 12+ ngoài bờ sông (khi tàu có Turkal cùng làm và cẩu thực hiện là QC)
-    const isHardRow = Boolean(hasTk && !this.isTkCraneId(cidNorm) && rowFromQuay >= this.HARD_ROW_FROM);
-    // 2) Trên boong cao tầng 4, 5+ (khi tàu có Turkal hoặc QC thấp QC05/06 cùng làm và cẩu thực hiện là QC cao)
+    // 1) Row ngang từ thứ 11 trở ra ngoài bờ sông: ÁP DỤNG CHO MỌI PHƯƠNG TIỆN QC (KHÔNG chỉ khi kết hợp TK hay QC thấp!)
+    const isHardRow = Boolean(!this.isTkCraneId(cidNorm) && rowFromQuay >= this.HARD_ROW_FROM);
+    // 2) Trên boong cao tầng 4, 5+ (khi tàu có TK hoặc QC thấp QC05/06 không vươn tới và QC cao đi rà)
     const isHardDeck = Boolean((hasTk || hasLowQc) && isHighQc && isDeck && deckLevel >= this.HARD_DECK_TIER_MIN);
 
     if (!isHardRow && !isHardDeck) {
@@ -13065,16 +13237,32 @@ const OPS_BENCHMARKS = {
       }
       return false;
     };
-    const sweptForTk = Boolean(hasTk && bayNearby(ctx.tkBayNums));
-    const sweptForLowQc = Boolean(hasLowQc && isHardDeck && bayNearby(ctx.lowQcBayNums));
+    const collectOwnersNearby = (ownerMap) => {
+      const out = new Set();
+      if (!ownerMap || !ownerMap.size) return [];
+      for (const [bNum, idSet] of ownerMap.entries()) {
+        if (Math.abs(bNum - p.bayNum) <= 2) {
+          idSet.forEach(id => { if (id !== cidNorm) out.add(id); });
+        }
+      }
+      return Array.from(out).sort();
+    };
+
+    // Đi rà hầm được phân cho TK hoặc QC thấp -> bắt buộc TK / QC thấp đó phải nghỉ!
+    const sweptForTk = Boolean(hasTk && (bayNearby(ctx.tkBayNums) || bayNearby(ctx.tkAssignedBayNums)));
+    const sweptForLowQc = Boolean(hasLowQc && isHighQc && (bayNearby(ctx.lowQcBayNums) || bayNearby(ctx.lowQcAssignedBayNums)));
     const isSharedSweepBay = sweptForTk || sweptForLowQc;
 
+    const tkOwners = sweptForTk ? (collectOwnersNearby(ctx.tkOwnersByBay).length ? collectOwnersNearby(ctx.tkOwnersByBay) : (ctx.tkIds || [])) : [];
+    const lowOwners = sweptForLowQc ? (collectOwnersNearby(ctx.lowQcOwnersByBay).length ? collectOwnersNearby(ctx.lowQcOwnersByBay) : (ctx.lowQcIds || [])) : [];
+    const forcedRestIds = Array.from(new Set([...tkOwners, ...lowOwners]));
+
     const sweptTags = [];
-    if (sweptForTk) sweptTags.push(`Bay rà hộ TK (${(ctx.tkIds || []).join('/')})`);
-    if (sweptForLowQc) sweptTags.push(`Bay rà hộ QC thấp (${(ctx.lowQcIds || []).join('/')})`);
+    if (sweptForTk) sweptTags.push(`Rà hầm TK (${tkOwners.join('/')}) → bắt buộc nghỉ`);
+    if (sweptForLowQc) sweptTags.push(`Rà hầm QC thấp (${lowOwners.join('/')}) → bắt buộc nghỉ`);
     const sweptForLabel = sweptTags.length
       ? sweptTags.join(' + ')
-      : (hasTk && hasLowQc ? 'Tàu phối hợp TK + QC thấp' : (hasTk ? 'Tàu có TK cùng làm' : `Tàu có ${((ctx.lowQcIds || []).join('/') || this.LOW_QC_IDS)} cùng làm`));
+      : (isHardRow ? `QC gắp ngang Row #${rowFromQuay} (hầm riêng QC)` : `Tàu có ${((ctx.lowQcIds || []).join('/') || this.LOW_QC_IDS)} cùng làm`);
 
     const parts = [];
     if (isHardRow) parts.push(`Row thứ ${rowFromQuay} ngoài bờ sông (ISO R${p.row})`);
@@ -13096,6 +13284,7 @@ const OPS_BENCHMARKS = {
       allowMin: hardRule.allowMin,
       allowMph: hardRule.targetMph,
       isSharedSweepBay,
+      forcedRestIds,
       sweptForLabel,
       reasonText
     };
@@ -14878,30 +15067,62 @@ const OffDockFleetAndQcEngine = {
     const tkWarnings = [];
     const qcShiftAdvices = [];
 
-    // Phân tích tự động số cont QC-ONLY (Row >= 10 mặt nước & Boong tầng 4-5) nằm trong hầm TK để lập kịch bản QC rà
+    // 1. Phân tích cont ngang Row >= 11 trên TẤT CẢ các hầm (áp dụng cho MỌI QC, không riêng khi kết hợp TK/QC thấp)
     const rowProfile = CraneRailOrder.getVesselRowProfile(st);
     const hasQcActive = activeCranes.some(c => CraneRailOrder.isQcCrane(c));
-    activeCranes.filter(c => CraneRailOrder.isTkCrane(c)).forEach(tk => {
-      (tk.holds || []).forEach(hNo => {
+    const hasHighQcActive = activeCranes.some(c => OPS_BENCHMARKS.isHighQcCraneId(c.id));
+    let totalQcRow11Rem = 0;
+    const opsPoolRow11 = getOperationalExportPool(pool || [], Boolean(st?.includeNoJobInHolds));
+    const berthSideCur = st?.berthingSide || 'PORT';
+    (st.liveJobs || []).forEach(j => {
+      const isImp = j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '');
+      if (!isImp || String(j.status || '').toUpperCase() === 'C') return;
+      const p = DataAdapters.parsePos6(j.pos, rowProfile.effDeckMin);
+      if (p && CraneRailOrder.getRowFromQuay(p.row, rowProfile, berthSideCur) >= OPS_BENCHMARKS.HARD_ROW_FROM) totalQcRow11Rem++;
+    });
+    opsPoolRow11.forEach(c => {
+      if (c.jobStatus === 'C') return;
+      const p = DataAdapters.parsePos6(c.actualPos || c.plannedPos, rowProfile.effDeckMin);
+      if (p && CraneRailOrder.getRowFromQuay(p.row, rowProfile, berthSideCur) >= OPS_BENCHMARKS.HARD_ROW_FROM) totalQcRow11Rem++;
+    });
+
+    // 2. Phân tích hầm của TK và QC thấp (QC05-06) cần QC cao đi rà -> TÍNH THỜI GIAN BẮT BUỘC TK / QC THẤP NGHỈ!
+    activeCranes.filter(c => CraneRailOrder.isTkCrane(c) || OPS_BENCHMARKS.isLowQcCraneId(c.id)).forEach(subCrane => {
+      const isTk = CraneRailOrder.isTkCrane(subCrane);
+      const subRate = Math.max(15, Number(subCrane.rate) || (isTk ? OPS_BENCHMARKS.TK_EXP_MPH : OPS_BENCHMARKS.QC_EXP_MPH));
+      (subCrane.holds || []).forEach(hNo => {
         const bd = CraneRailOrder.getHoldQcTkBreakdown(hNo, st, pool, rowProfile);
-        if (bd.totalQcOnlyRem > 0) {
+        // Với TK: cần QC rà cả Row >= 10/11 mặt nước lẫn Boong tầng 4-5; với QC thấp (QC05-06): cần QC cao rà Boong tầng 4-5
+        const needCount = isTk ? bd.totalQcOnlyRem : bd.highDeckRem;
+        if (needCount > 0) {
+          const impNeed = isTk ? bd.impQcOnlyRem : Math.round(bd.impQcOnlyRem * (bd.highDeckRem / Math.max(1, bd.totalQcOnlyRem)));
+          const expNeed = Math.max(0, needCount - impNeed);
+          const estSweepWorkMin = Math.round(impNeed * OPS_BENCHMARKS.HARD_IMP_MIN + expNeed * OPS_BENCHMARKS.HARD_EXP_MIN);
+          const estForcedRestMin = estSweepWorkMin + 15; // Gồm thời gian QC rà + di chuyển vào/ra giữ khoảng cách chân 25m
+          const estLostMoves = Math.round((estForcedRestMin / 60) * subRate);
           const detailParts = [];
-          if (bd.outerRowRem > 0) detailParts.push(`${bd.outerRowRem} cont Row ≥ 10 mặt nước`);
-          if (bd.highDeckRem > 0) detailParts.push(`${bd.highDeckRem} cont Boong tầng 4–5`);
+          if (isTk && bd.outerRowRem > 0) detailParts.push(`${bd.outerRowRem} cont Row ≥ ${OPS_BENCHMARKS.HARD_ROW_FROM} mặt nước`);
+          if (bd.highDeckRem > 0) detailParts.push(`${bd.highDeckRem} cont Boong tầng ${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5`);
+          const canSweep = isTk ? hasQcActive : hasHighQcActive;
           tkWarnings.push({
-            craneId: tk.id,
+            craneId: subCrane.id,
             holdNo: hNo,
-            count: bd.totalQcOnlyRem,
-            outerRowRem: bd.outerRowRem,
+            count: needCount,
+            outerRowRem: isTk ? bd.outerRowRem : 0,
             highDeckRem: bd.highDeckRem,
-            hasQcActive,
-            text: hasQcActive
-              ? `🏗️ <b>${tk.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> có <b>${bd.totalQcOnlyRem} cont</b> (${detailParts.join(' + ')}) vượt tầm TK → <b>Bố trí QC rà</b> (không tính chéo ray).`
-              : `⚠️ <b>${tk.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> có <b>${bd.totalQcOnlyRem} cont</b> (${detailParts.join(' + ')}) vượt tầm TK nhưng tàu chưa bật cẩu QC!`
+            estForcedRestMin,
+            estLostMoves,
+            hasQcActive: canSweep,
+            text: canSweep
+              ? `🏗️ <b>${subCrane.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> còn <b>${needCount} cont</b> (${detailParts.join(' + ')}) → <b>QC cao đi rà</b> · <span style="color:var(--red);font-weight:850;">Bắt buộc ${subCrane.id} nghỉ ~${estForcedRestMin}p (giảm ~${estLostMoves} moves)</span>.`
+              : `⚠️ <b>${subCrane.id} · HOLD ${String(hNo).padStart(2,'0')}:</b> còn <b>${needCount} cont</b> (${detailParts.join(' + ')}) vượt tầm ${subCrane.id} nhưng tàu chưa bật QC cao!`
           });
         }
       });
     });
+
+    // 3. Kiểm tra ràng buộc khoảng cách chân QC = 25m (tối thiểu 1 bay 40' trống giữa 2 QC đứng cạnh nhau)
+    const clearance = CraneRailOrder.detectClearanceConflicts(st, pool);
 
     // Đánh giá chi phí di chuyển QC qua hầm (10-15 phút/lần, trung bình 12.5 phút -> mất ~5-6 moves/lần)
     const qcMoveMinsMin = 10;
@@ -14928,6 +15149,8 @@ const OffDockFleetAndQcEngine = {
     return {
       detectedRowCount,
       isWide11Plus,
+      totalQcRow11Rem,
+      clearance,
       tkWarnings,
       qcShiftAdvices,
       qcMoveMinsMin,
@@ -18807,10 +19030,19 @@ function renderHorizontalShipRailCard() {
     badge.textContent = isPort ? '⬅️ Cập Mạn Trái (Port · Mũi hướng Thượng lưu)' : '➡️ Cập Mạn Phải (Starboard · Mũi ra Cửa biển)';
     badge.className = `badge ${isPort ? '' : 'green'}`;
   }
+  const railClearance = CraneRailOrder.detectClearanceConflicts(state, pool);
   const crossBadge = document.getElementById('railCrossingAlertBadge');
+  const clearErrCnt = (railClearance?.blockingConflicts?.length || 0) + (railClearance?.liveClashAlerts?.length || 0);
   if (crossBadge) {
-    crossBadge.style.display = railCrossingConflicts.length ? 'inline-flex' : 'none';
-    crossBadge.textContent = `⚠️ ${railCrossingConflicts.length} lỗi chéo ray!`;
+    if (railCrossingConflicts.length) {
+      crossBadge.style.display = 'inline-flex';
+      crossBadge.textContent = `⚠️ ${railCrossingConflicts.length} lỗi chéo ray!`;
+    } else if (clearErrCnt > 0) {
+      crossBadge.style.display = 'inline-flex';
+      crossBadge.textContent = `⚠️ ${clearErrCnt} cảnh báo sát chân QC 25m (<1B40')`;
+    } else {
+      crossBadge.style.display = 'none';
+    }
   }
 
   const railCranes = CraneRailOrder.sortCranesOnRail((state.cranes || []).filter(c => c.active));
@@ -18853,8 +19085,13 @@ function renderHorizontalShipRailCard() {
           <div style="font-size:9.5px;margin-top:1px;">⚡ ${cr.shortAction}</div>
         </div>` : (cr ? `<div class="crane-etd-box etd-green">✅ Đã xong hầm phụ trách</div>` : ''));
 
-    const barrierHtml = idx < railCranes.length - 1
-      ? `<div class="rail-barrier" title="Ràng buộc ray: ${c.id} và ${railCranes[idx+1].id} không thể chạy vượt qua nhau"><span>║</span><span style="font-size:8px;">CHẮN</span><span>║</span></div>`
+    const nextRailC = idx < railCranes.length - 1 ? railCranes[idx + 1] : null;
+    const pairClearInfo = nextRailC ? (railClearance?.blockingConflicts || []).find(x => x.upstreamCrane === c.id && x.downstreamCrane === nextRailC.id) : null;
+    const pairLiveInfo = nextRailC ? (railClearance?.liveClashAlerts || []).find(x => x.upstreamCrane === c.id && x.downstreamCrane === nextRailC.id) : null;
+    const pairStaggerInfo = nextRailC ? (railClearance?.staggerNotices || []).find(x => x.upstreamCrane === c.id && x.downstreamCrane === nextRailC.id) : null;
+    const barrierWarn = Boolean(pairClearInfo || pairLiveInfo);
+    const barrierHtml = nextRailC
+      ? `<div class="rail-barrier" style="${barrierWarn ? 'color:var(--red);opacity:1;' : (pairStaggerInfo ? 'color:var(--amber);opacity:0.95;' : '')}" title="${barrierWarn ? (pairLiveInfo?.message || pairClearInfo?.message) : (pairStaggerInfo ? pairStaggerInfo.message : `Chân QC 25m: ${c.id} & ${nextRailC.id} cần cách tối thiểu 1 bay 40' trống để làm song song`)}"><span>║</span><span style="font-size:7.5px;white-space:nowrap;">${barrierWarn ? '⚠️<25m' : '25m·1B40'}</span><span>║</span></div>`
       : '';
 
     return `
@@ -19008,14 +19245,22 @@ function renderHorizontalShipRailCard() {
 
   const noteEl = document.getElementById('railConstraintNote');
   if (noteEl) {
+    const clearBlock = railClearance?.blockingConflicts || [];
+    const clearLive = railClearance?.liveClashAlerts || [];
+    const clearStag = railClearance?.staggerNotices || [];
     if (railCrossingConflicts.length) {
-      noteEl.innerHTML = `<span style="color:var(--red);font-weight:800;">⚠️ Phát hiện gán hầm ngược thứ tự ray: ${railCrossingConflicts.map(x => x.message).join('; ')}. Vào <b>⚙️ Cài đặt → Cẩu & Ray</b> để bấm <b>"⚡ Tự chia Hầm đúng ray"</b>!</span>`;
+      noteEl.innerHTML = `<span style="color:var(--red);font-weight:800;">⚠️ Lỗi ngược ray: ${railCrossingConflicts.map(x => x.message).join('; ')}.</span>`;
+    } else if (clearLive.length || clearBlock.length) {
+      noteEl.innerHTML = `<span style="color:var(--red);font-weight:800;">${[...clearLive, ...clearBlock].map(x => x.message).join(' · ')}</span>`;
     } else {
       const sweepArr = railCrossingConflicts._qcSweepHolds || [];
       const sweepNote = sweepArr.length
-        ? ` · <span style="color:var(--purple);font-weight:800;">🏗️ QC rà hỗ trợ TK (Row ≥ 10 mặt nước / Boong tầng 4–5): ${sweepArr.map(s => `${s.qcId}➔H${String(s.holdNo).padStart(2,'0')}`).join(', ')} (không tính chéo ray)</span>`
-        : ' · Row ≥ 10 mặt nước & Boong tầng 4–5 do QC rà không tính là chéo ray TK';
-      noteEl.innerHTML = `✅ Thứ tự thiết bị khớp đúng ray cầu tàu (<b>Thượng lưu ➔ Hạ lưu</b>${sweepNote}). Số có dấu <code>*</code> là năng suất định mức thiết lập; tự chuyển sang năng suất thực tế khi có cont C. Bấm vào từng ô Hầm để mở sơ đồ Bay hoặc bấm <b>3D</b>.`;
+        ? ` · <span style="color:var(--purple);font-weight:800;">🏗️ QC đi rà hầm TK/QC thấp (${sweepArr.map(s => `${s.qcId}➔H${String(s.holdNo).padStart(2,'0')} [bắt buộc ${s.tkId} nghỉ]`).join(', ')})</span>`
+        : '';
+      const stagNote = clearStag.length
+        ? ` · <span style="color:var(--amber);font-weight:800;">📏 Chân QC 25m: ${clearStag.map(s => `${s.upstreamCrane}–${s.downstreamCrane} chạy so le cách ≥1 bay 40'`).join('; ')}</span>`
+        : ` · Chân QC 25m (≥ 1 bay 40' trống giữa 2 QC)`;
+      noteEl.innerHTML = `✅ Khớp ray <b>Thượng lưu ➔ Hạ lưu</b>${stagNote}${sweepNote}. <button type="button" class="help-q-btn" onclick="openHelpPopup('ship_rail')" title="Xem quy tắc chân QC 25m &amp; rà hầm">?</button>`;
     }
   }
 }
@@ -25595,10 +25840,24 @@ function renderFleetAndQcBalancePanel(pool) {
     }
   }
 
-  // Box 3: Kịch bản QC rà Row >= 10 / Tầng 4-5 & Chi phí di chuyển QC qua hầm (10-15p/lần)
+  // Box 3: Row >= 11 toàn bộ QC · Bắt buộc TK/QC thấp nghỉ khi QC đi rà · Chân QC 25m (≥ 1 bay 40')
   const tkBox = document.getElementById('tkQcReachAndShiftBox');
   if (tkBox) {
     let html = '';
+    const cl = tkQc.clearance || { blockingConflicts: [], staggerNotices: [], liveClashAlerts: [] };
+    if (cl.blockingConflicts.length || cl.liveClashAlerts.length) {
+      [...cl.liveClashAlerts, ...cl.blockingConflicts].forEach(c => {
+        html += `<div class="fleet-row-card urgent">${c.message}</div>`;
+      });
+    }
+    if (cl.staggerNotices.length) {
+      cl.staggerNotices.forEach(s => {
+        html += `<div class="fleet-row-card">${s.message}</div>`;
+      });
+    }
+    if (tkQc.totalQcRow11Rem > 0) {
+      html += `<div class="fleet-row-card tv-prio">🎯 <b>Cont ngang Row ≥ ${OPS_BENCHMARKS.HARD_ROW_FROM} còn lại:</b> <b>${tkQc.totalQcRow11Rem} cont</b> — áp dụng định mức khó (${OPS_BENCHMARKS.HARD_IMP_MIN}p N / ${OPS_BENCHMARKS.HARD_EXP_MIN}p X) cho <b>mọi QC</b> (kể cả không có TK).</div>`;
+    }
     if (tkQc.tkWarnings && tkQc.tkWarnings.length) {
       html += tkQc.tkWarnings.map(w => `
         <div class="fleet-row-card ${w.hasQcActive ? 'tv-prio' : 'urgent'}">
@@ -25615,8 +25874,9 @@ function renderFleetAndQcBalancePanel(pool) {
           <div>${a.text}</div>
           <div style="margin-top:3px;"><button type="button" class="detail-jump-link" onclick="openHold3DModal(${a.targetHold})">🧊 Xem chi tiết H${String(a.targetHold).padStart(2,'0')} →</button></div>
         </div>`).join('');
-    } else if (!tkQc.tkWarnings || !tkQc.tkWarnings.length) {
-      html += `<div class="fleet-row-card tv-prio">⏱️ <b>Định mức chuyển hầm QC:</b> ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax} phút/lần (~5–6 moves). Tàu < 10 Row vẫn tự động rà QC cho Boong tầng 4–5; tàu ≥ 10 Row rà thêm Row ≥ 10 phía mặt nước.</div>`;
+    }
+    if (!html) {
+      html = `<div class="fleet-row-card tv-prio">📏 <b>Chân QC 25m (≥ 1 bay 40' trống):</b> Cự ly giữa các cẩu đang an toàn · Chuyển hầm QC ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax}p (~5–6 mv).</div>`;
     }
     tkBox.innerHTML = html;
   }
@@ -25850,6 +26110,7 @@ const HELP_TOPICS = {
         <li><b>Thứ tự ray cố định (Thượng lưu ➔ Hạ lưu):</b> <code>QC10→QC09→QC08→QC07→QC12→QC11→TK07→TK10→QC06→QC05→TK06→TK05→TK12→TK11</code> (cẩu không vượt qua nhau).</li>
         <li><b>Mạn Trái (Port):</b> Mũi tàu (Hold 01) hướng Thượng lưu; Row ngoài bờ sông là mạn Phải (Row lẻ ngoài cùng).</li>
         <li><b>Mạn Phải (Starboard):</b> Lái tàu hướng Thượng lưu; Row ngoài bờ sông là mạn Trái (Row chẵn ngoài cùng).</li>
+        <li><b>Chân QC = 25m (≥ 1 bay 40' trống):</b> 2 QC đứng cạnh nhau chỉ làm song song được khi giữa 2 bay làm việc có tối thiểu <b>1 bay 40' trống ở giữa</b> (khoảng cách tâm–tâm ≥ 25m, chuẩn ISO <code>|ΔBay| ≥ 8</code>). Khi QC vào rà hầm của TK hoặc QC thấp (QC05–06), các TK/QC thấp đó <b>bắt buộc phải nghỉ</b>.</li>
         <li><b>ETD & Hầm trọng điểm:</b> Tự đối chiếu số cont còn lại với giờ rời cầu (ETD). Khi yêu cầu ≥25 mv/h báo Đỏ, vượt trần 27 mv/h báo Quá tải cần thêm cẩu/san hầm.</li>
       </ul>`
   },
@@ -25870,24 +26131,14 @@ const HELP_TOPICS = {
       </ul>`
   },
   hard_positions: {
-    title: '🎯 Quy tắc Tách Cont Vị trí khó (QC cao đi rà hộ TK & QC05–06)',
+    title: '🎯 Quy tắc Vị trí khó (Row ≥ 11 · Boong 4–5) · Ép nghỉ TK/QC thấp & Chân QC 25m',
     html: `
       <ul>
-        <li><b>Điều kiện kích hoạt:</b> Chỉ tính khi chuyến tàu có <b>Turkal (TK)</b> hoặc <b>QC thấp (QC05, QC06)</b> khai thác cùng <b>QC cao</b>.</li>
-        <li><b>2 nhóm vị trí khó:</b>
-          <ul>
-            <li><b>Row ngoài bờ sông (từ thứ 11 trở ra: Row 11, 12...):</b> Tính theo hướng cập mạn thực tế (tự quy đổi ISO Row từ mép cầu ra phía sông) khi tàu có TK làm cùng.</li>
-            <li><b>Boong cao (từ tầng 4 trở lên: tầng 4, 5...):</b> Tính cho QC cao khi tàu có TK hoặc QC thấp (<code>QC05, QC06</code>) không vươn tới tầng 4–5 trên boong.</li>
-          </ul>
-        </li>
-        <li><b>Định mức & Chống báo nhầm chờ xe:</b> Hàng Nhập <b>5.0p/cont</b> (12 mv/h) · Hàng Xuất <b>10.0p/cont</b> (6 mv/h). Không tính nhầm vào lỗi chờ xe nếu nằm trong định mức khó + dung sai.</li>
-        <li><b>Công thức tính năng suất công bằng:</b>
-          <ul>
-            <li><b>NS Chuẩn (tách khó)</b> = <code>Cont tiêu chuẩn / (Giờ thực làm − Giờ làm vị trí khó)</code>.</li>
-            <li><b>NS Quy đổi</b> = Quy đổi mỗi cont khó theo hệ số <code>ĐM khó / ĐM chuẩn</code> để so sánh công bằng giữa QC cao đi rà với TK & QC05–06.</li>
-            <li><b>% Đạt ĐM</b> = <code>Tổng phút định mức (chuẩn + khó) / Phút thực làm × 100%</code>.</li>
-          </ul>
-        </li>
+        <li><b>Row ngang ngoài bờ sông (Row ≥ 11: Row 11, 12, 13):</b> Áp dụng cho <b>MỌI phương tiện QC</b> (kể cả tàu toàn QC, không phụ thuộc có TK hay QC thấp hay không). Tự quy đổi theo hướng cập mạn thực tế từ mép cầu ra phía sông.</li>
+        <li><b>Boong cao (từ tầng 4–5 trở lên):</b> Áp dụng cho <b>QC cao</b> khi tàu có <b>TK</b> hoặc <b>QC thấp (QC05, QC06)</b> không vươn tới.</li>
+        <li><b>Khi QC đi rà hầm của TK / QC thấp (Bắt buộc nghỉ):</b> Khi QC chạy vào rà hầm được phân cho TK hoặc QC thấp (<code>QC05, QC06</code>), các TK / QC thấp đó <b>bắt buộc phải nghỉ</b>. Hệ thống tự tách nhịp nghỉ này sang loại <code>NHƯỜNG_QC_RÀ</code> (0p chờ xe) và tính sẵn số phút / moves bị giảm.</li>
+        <li><b>Khoảng cách chân QC = 25m (≥ 1 bay 40' trống):</b> 2 QC đứng cạnh nhau chỉ làm song song được khi giữa 2 bay làm việc có <b>tối thiểu 1 bay 40' trống ở giữa</b> (tâm cách tâm ≈ 27.4m ≥ 25m, chuẩn ISO <code>|ΔBay| ≥ 8</code>). Nếu sát hơn 25m, 1 cẩu phải nghỉ chờ (<code>NHƯỜNG_CHÂN_25M</code>).</li>
+        <li><b>Định mức & Năng suất công bằng:</b> Nhập <b>5.0p/cont</b> (12 mv/h) · Xuất <b>10.0p/cont</b> (6 mv/h). Tự tách <b>NS Chuẩn</b>, <b>NS Quy đổi</b> và <b>% Đạt ĐM</b>.</li>
       </ul>`
   },
   analytics: {
@@ -33205,7 +33456,7 @@ const EquipTruckAnalyticsEngine = (function () {
     return Number.isFinite(t) ? t : 0;
   }
 
-  function buildStopExplanation(scope, craneId, kind, durationMin, prevPos, curPos, deckTierMin = 80) {
+  function buildStopExplanation(scope, craneId, kind, durationMin, prevPos, curPos, deckTierMin = 80, extraNote = '') {
     const dur = round(durationMin, 1);
     if (scope === 'VESSEL' || kind === 'TÀU_NGHỈ') {
       return `Toàn tàu không phát sinh cont C trong ${dur}p (≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p) — tách trọn khỏi NS thực làm (Net)`;
@@ -33214,6 +33465,12 @@ const EquipTruckAnalyticsEngine = (function () {
     const pCur = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(curPos, deckTierMin) : null;
     const prevLbl = pPrev ? `Bay ${pPrev.bay} (${pPrev.isDeck ? 'Boong' : 'Hầm'})` : (prevPos || '—');
     const curLbl = pCur ? `Bay ${pCur.bay} (${pCur.isDeck ? 'Boong' : 'Hầm'})` : (curPos || '—');
+    if (kind === 'NHƯỜNG_QC_RÀ') {
+      return `Bắt buộc ${craneId} nghỉ ${dur}p để nhường ${extraNote || 'QC đi rà hầm'} (giữ khoảng cách chân QC 25m / 1 bay 40') — tách trọn khỏi chờ xe`;
+    }
+    if (kind === 'NHƯỜNG_CHÂN_25M') {
+      return `${craneId} nghỉ ${dur}p do ${extraNote || 'QC bên cạnh'} làm sát < 25m (< 1 bay 40' trống ở giữa) — tách trọn khỏi chờ xe`;
+    }
     if (kind === 'CHUYỂN_HẦM') {
       return `Cẩu ${craneId} di chuyển hầm từ ${prevLbl} → ${curLbl} mất ${dur}p (≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p) — tách khỏi chờ xe`;
     }
@@ -33359,6 +33616,68 @@ const EquipTruckAnalyticsEngine = (function () {
 
     const refNowMs = (lastVesselMs > 0 && (nowMs - lastVesselMs) <= 15 * 60000) ? nowMs : (lastVesselMs || nowMs);
 
+    // Tiền xử lý trục thời gian các move của QC (dùng để nhận diện TK/QC thấp bị bắt buộc nghỉ khi QC đi rà hầm & QC nhường chân 25m)
+    const qcTimeline = [];
+    for (const [cidTmp, ceTmp] of craneEventsMap.entries()) {
+      if (OPS_BENCHMARKS.isTkCraneId(cidTmp)) continue;
+      const isHighTmp = OPS_BENCHMARKS.isHighQcCraneId(cidTmp);
+      for (let i = 0; i < ceTmp.events.length; i++) {
+        const ev = ceTmp.events[i];
+        const p6 = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(ev.pos, deckTierMinEta) : null;
+        if (ev.ts > 0 && p6 && p6.bayNum) {
+          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay, isHard: Boolean(ev.hardInfo?.isHard) });
+        }
+      }
+    }
+    qcTimeline.sort((a, b) => a.ts - b.ts);
+    const findInterferingQc = (selfCid, startTs, endTs, selfBayA, selfBayB) => {
+      if (!qcTimeline.length || (!selfBayA && !selfBayB)) return null;
+      const selfIsTk = OPS_BENCHMARKS.isTkCraneId(selfCid);
+      const selfIsLow = OPS_BENCHMARKS.isLowQcCraneId(selfCid);
+      // Binary search start index (t >= startTs - 120s)
+      const loT = startTs - 120000;
+      const hiT = endTs + 120000;
+      let l = 0, rIdx = qcTimeline.length - 1, firstIdx = qcTimeline.length;
+      while (l <= rIdx) {
+        const mid = (l + rIdx) >> 1;
+        if (qcTimeline[mid].ts >= loT) { firstIdx = mid; rIdx = mid - 1; } else { l = mid + 1; }
+      }
+      const hits = new Map();
+      for (let i = firstIdx; i < qcTimeline.length; i++) {
+        const q = qcTimeline[i];
+        if (q.ts > hiT) break;
+        if (q.craneId === selfCid) continue;
+        if (selfIsLow && !q.isHighQc) continue;
+        const evA = selfBayA ? CraneRailOrder.evaluateBayClearance(selfBayA, q.bayNum, hardCtx.holdConfig) : null;
+        const evB = selfBayB ? CraneRailOrder.evaluateBayClearance(selfBayB, q.bayNum, hardCtx.holdConfig) : null;
+        const clashA = evA && evA.valid && !evA.canWorkSimultaneously;
+        const clashB = evB && evB.valid && !evB.canWorkSimultaneously;
+        if (clashA || clashB) {
+          const minDist = Math.min(clashA ? evA.distM : 999, clashB ? evB.distM : 999);
+          const sameHold = (selfBayA && Math.abs(selfBayA - q.bayNum) <= 2) || (selfBayB && Math.abs(selfBayB - q.bayNum) <= 2);
+          const rec = hits.get(q.craneId) || { craneId: q.craneId, count: 0, sameHold: false, minDist: 999, bays: new Set() };
+          rec.count++;
+          if (sameHold) rec.sameHold = true;
+          if (minDist < rec.minDist) rec.minDist = minDist;
+          rec.bays.add(q.bay);
+          hits.set(q.craneId, rec);
+        }
+      }
+      if (!hits.size) return null;
+      const top = Array.from(hits.values()).sort((a, b) => (b.sameHold - a.sameHold) || (b.count - a.count))[0];
+      const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
+      if (selfIsTk || selfIsLow) {
+        return {
+          kind: 'NHƯỜNG_QC_RÀ',
+          note: `${top.craneId} đi rà Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < 25m`})`
+        };
+      }
+      return {
+        kind: 'NHƯỜNG_CHÂN_25M',
+        note: `${top.craneId} làm Bay ${bayList} (${top.count} cont, cách ${top.minDist}m < 25m)`
+      };
+    };
+
     // 1. Phân tích từng Cẩu bờ (QC / TK) + Tách Vị trí khó & Nhịp dừng giải trình
     const cranes = [];
     const craneIntervals = [];
@@ -33426,7 +33745,18 @@ const EquipTruckAnalyticsEngine = (function () {
         }
         cur.ref.prevCraneGapMin = round(gapMin, 2);
 
-        const gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMinEta, cur.ioTag, hInfo);
+        let gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMinEta, cur.ioTag, hInfo);
+        let stopExtraNote = '';
+        // Nhận diện nhịp nghỉ bắt buộc nhường QC đi rà hầm (TK/QC thấp) hoặc chờ dãn cách chân QC 25m (< 1 bay 40')
+        if (gapMin >= OPS_BENCHMARKS.STALL_GAP_MIN && gCls.kind !== 'CHUYỂN_HẦM' && gCls.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') {
+          const pPrevB = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(prev.pos, deckTierMinEta) : null;
+          const pCurB = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(cur.pos, deckTierMinEta) : null;
+          const inter = findInterferingQc(cid, prev.ts, cur.ts, pPrevB?.bayNum || 0, pCurB?.bayNum || 0);
+          if (inter) {
+            gCls = { ...gCls, kind: inter.kind, isDowntime: true, isWait: false, isStall: false, waitExcess: 0 };
+            stopExtraNote = inter.note;
+          }
+        }
         const kind = gCls.kind;
         const waitExcess = gCls.waitExcess;
 
@@ -33479,7 +33809,7 @@ const EquipTruckAnalyticsEngine = (function () {
             curPos: cur.pos || '—',
             ioTag: cur.ioTag,
             truckId: cur.truckId || '—',
-            explanation: buildStopExplanation('CRANE', cid, kind, gapMin, prev.pos, cur.pos, deckTierMinEta)
+            explanation: buildStopExplanation('CRANE', cid, kind, gapMin, prev.pos, cur.pos, deckTierMinEta, stopExtraNote)
           });
         }
 
@@ -33713,12 +34043,12 @@ const EquipTruckAnalyticsEngine = (function () {
     const hardActualTotalMin = round(cranes.reduce((s, c) => s + (c.hardActualMin || 0), 0), 1);
     const hardAllowTotalMin = round(cranes.reduce((s, c) => s + (c.hardAllowanceMin || 0), 0), 1);
     const hardContextLabel = hasTkOnVessel && hasLowQcOnVessel
-      ? `Có TK (${tkIds.join(',')}) & QC thấp (${lowQcIds.join(',')})`
+      ? `QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM} + Rà hộ TK (${tkIds.join(',')}) & QC thấp (${lowQcIds.join(',')})`
       : (hasTkOnVessel
-        ? `Có TK (${tkIds.join(',')}) cùng làm`
+        ? `QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM} + Rà hộ TK (${tkIds.join(',')})`
         : (hasLowQcOnVessel
-          ? `Có QC thấp (${lowQcIds.join(',')}) cùng làm`
-          : 'Không có TK / QC thấp cùng làm'));
+          ? `QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM} + Rà hộ QC thấp (${lowQcIds.join(',')})`
+          : `Toàn QC (áp dụng Row ≥ ${OPS_BENCHMARKS.HARD_ROW_FROM} ngoài sông)`));
 
     const hardSummary = {
       total: hardPositions.length,
@@ -33750,7 +34080,8 @@ const EquipTruckAnalyticsEngine = (function () {
       vesselRestMin: round(vesselRestTotalMin, 1),
       dungMangCnt: stopEvents.filter(x => x.kind === 'DỪNG_MÁNG_NGHỈ').length,
       chuyenHamCnt: stopEvents.filter(x => x.kind === 'CHUYỂN_HẦM').length,
-      napHamCnt: stopEvents.filter(x => x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length
+      napHamCnt: stopEvents.filter(x => x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length,
+      nhuongQcCnt: stopEvents.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length
     };
 
     // 2. Phân tích 100% Xe đầu kéo nội bộ (truck)
@@ -34282,14 +34613,17 @@ const EquipTruckAnalyticsEngine = (function () {
       const dmCnt = p.rows.filter(x => x.kind === 'DỪNG_MÁNG_NGHỈ').length;
       const chCnt = p.rows.filter(x => x.kind === 'CHUYỂN_HẦM').length;
       const nhCnt = p.rows.filter(x => x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length;
+      const nqCnt = p.rows.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length;
       chips = [
         { k: 'ALL', lbl: `Tất cả nhịp dừng (${p.rows.length})` },
+        { k: 'NHUONG_QC', lbl: `🏗️ Nhường QC rà / Chân 25m (${nqCnt})` },
         { k: 'VESSEL_REST', lbl: `🚢 Tàu nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p (${vCnt})` },
         { k: 'DUNG_MANG', lbl: `⏸️ Dừng máng >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p (${dmCnt})` },
         { k: 'CHUYEN_HAM', lbl: `↔️ Chuyển hầm (${chCnt})` },
         { k: 'NAP_HAM', lbl: `🔒 Đóng/Mở nắp hầm (${nhCnt})` }
       ];
       filtered = p.rows.filter(x => {
+        if (p.chip === 'NHUONG_QC' && x.kind !== 'NHƯỜNG_QC_RÀ' && x.kind !== 'NHƯỜNG_CHÂN_25M') return false;
         if (p.chip === 'VESSEL_REST' && x.kind !== 'TÀU_NGHỈ') return false;
         if (p.chip === 'DUNG_MANG' && x.kind !== 'DỪNG_MÁNG_NGHỈ') return false;
         if (p.chip === 'CHUYEN_HAM' && x.kind !== 'CHUYỂN_HẦM') return false;
@@ -34658,7 +34992,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${stopCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_STOP_EVENTS')" title="Bấm xem chi tiết toàn bộ các nhịp dừng, chuyển hầm, nắp hầm &amp; tàu nghỉ để phân tích &amp; giải trình">
           <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình)</small>
           <strong>${ss.totalEvents} nhịp <span style="font-size:11px;font-weight:750;color:var(--muted);">(${ss.craneStopMin}p cẩu)</span></strong>
-          <div class="eta-kpi-sub">Dừng máng: <b>${ss.dungMangCnt}</b> · Ch.hầm: <b>${ss.chuyenHamCnt}</b> · Nắp: <b>${ss.napHamCnt}</b> · Tàu nghỉ: <b>${ss.vesselRestEvents} (${ss.vesselRestMin}p)</b></div>
+          <div class="eta-kpi-sub">Dừng: <b>${ss.dungMangCnt}</b> · Ch.hầm: <b>${ss.chuyenHamCnt}</b> · Nắp: <b>${ss.napHamCnt}</b> · Nhường QC/25m: <b>${ss.nhuongQcCnt || 0}</b> · Tàu nghỉ: <b>${ss.vesselRestEvents}</b></div>
           <div class="eta-kpi-hint"><span>🔍 Xem &amp; Xuất Excel giải trình</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo &amp; số container">
@@ -34886,6 +35220,7 @@ const EquipTruckAnalyticsEngine = (function () {
             <option value="ALL" ${ui.stopFilter === 'ALL' ? 'selected' : ''}>Tất cả nhịp dừng</option>
             <option value="VESSEL_REST" ${ui.stopFilter === 'VESSEL_REST' ? 'selected' : ''}>🚢 Tàu nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p</option>
             <option value="DUNG_MANG" ${ui.stopFilter === 'DUNG_MANG' ? 'selected' : ''}>⏸️ Dừng máng &gt;${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p</option>
+            <option value="NHUONG_QC" ${ui.stopFilter === 'NHUONG_QC' ? 'selected' : ''}>🏗️ Nhường QC rà / Chân 25m</option>
             <option value="CHUYEN_HAM" ${ui.stopFilter === 'CHUYEN_HAM' ? 'selected' : ''}>↔️ Chuyển hầm</option>
             <option value="NAP_HAM" ${ui.stopFilter === 'NAP_HAM' ? 'selected' : ''}>🔒 Đóng/Mở nắp hầm</option>
           </select>
@@ -34931,6 +35266,7 @@ const EquipTruckAnalyticsEngine = (function () {
           if (ui.craneFilter !== 'ALL' && x.craneId !== ui.craneFilter) return false;
           if (ui.stopFilter === 'VESSEL_REST' && x.kind !== 'TÀU_NGHỈ') return false;
           if (ui.stopFilter === 'DUNG_MANG' && x.kind !== 'DỪNG_MÁNG_NGHỈ') return false;
+          if (ui.stopFilter === 'NHUONG_QC' && x.kind !== 'NHƯỜNG_QC_RÀ' && x.kind !== 'NHƯỜNG_CHÂN_25M') return false;
           if (ui.stopFilter === 'CHUYEN_HAM' && x.kind !== 'CHUYỂN_HẦM') return false;
           if (ui.stopFilter === 'NAP_HAM' && x.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') return false;
           if (q && ![x.craneId, x.kind, x.prevCntr, x.curCntr, x.explanation].some(v => String(v || '').toUpperCase().includes(q))) return false;
