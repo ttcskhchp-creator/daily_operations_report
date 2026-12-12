@@ -1,20 +1,11 @@
 /**
  * ============================================================================
- * chp-unified-auth-bridge.js (v2.0)
- * CẦU NỐI CHUNG TÀI KHOẢN / MẬT KHẨU / 1 MÃ PIN & PHÂN QUYỀN 3 TRỤC (NHƯ APP YARD)
+ * chp-unified-auth-bridge.js (v2.1 — Final Audited)
+ * CẦU NỐI CHUNG TK/MK/1-PIN · PHÂN QUYỀN 3 TRỤC · TỐI ƯU GIAO DIỆN MOBILE/IFRAME
  * ============================================================================
  * Nhúng 1 dòng trước thẻ </body> trên:
- *   - App 1 (Lịch tàu & Cầu bến):       <script src="/chp-unified-auth-bridge.js" data-app="BERTH_DAILY"></script>
- *   - App 2 (Điều độ Hàng Xuất v2.61):  <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
- *
- * Chức năng:
- *   1. Nhận phiên SSO từ CHP Command Hub (postMessage & localStorage chp_central_auth_session_v1).
- *   2. Nếu mở lẻ ngoài Hub -> cho đăng nhập chung bằng Tài khoản + Mật khẩu Hub (auth_login_user),
- *      tự động dự phòng sang Mã PIN cá nhân (auth_login_with_pin) nếu nhập chuỗi số.
- *   3. Đồng bộ chính xác vào CHPAuthBridge có sẵn của App 1 (applyExternalSession) và
- *      App 2 (applyCentralSession), đồng thời áp dụng 3 trục quyền (Xem / Bot / Sửa DL) qua CSS & JS.
- *   4. Cung cấp window.CHPUnifiedAuth.verifyPin(action, requiredPerm) kiểm tra 1 Mã PIN tập trung
- *      và ghi vết Audit Log về Supabase chính (tncacmmosygygbplwobr).
+ *   - App 1 (vesselcalldaily):       <script src="/chp-unified-auth-bridge.js" data-app="BERTH_DAILY"></script>
+ *   - App 2 (dailyoperationsreport): <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
  * ============================================================================
  */
 (function () {
@@ -34,6 +25,10 @@
       (/dailyoperationsreport/i.test(location.hostname) ? 'VESSEL_EXPORT' : 'YARD_3D'))
   ).toUpperCase();
 
+  const IS_IN_IFRAME = (() => {
+    try { return Boolean(window.parent && window.parent !== window); } catch (_) { return true; }
+  })();
+
   const ROLE_ICON = {
     SUPER_ADMIN: '👑',
     OPS_ADMIN: '🛡️',
@@ -44,6 +39,7 @@
 
   let currentSession = null;
   let centralSb = null;
+  let bridgeRetryTimer = null;
 
   function isAllowedOrigin(origin) {
     if (!origin || origin === 'null') return true;
@@ -97,9 +93,11 @@
 
   function injectStyles() {
     if (document.getElementById('chpUnifiedAuthCss')) return;
+    if (IS_IN_IFRAME) document.body?.classList.add('in-hub-iframe');
     const st = document.createElement('style');
     st.id = 'chpUnifiedAuthCss';
     st.textContent = `
+      /* ===== 1. KHÓA 3 TRỤC QUYỀN (XEM / BOT / SỬA DỮ LIỆU) ===== */
       html[data-chp-can-bot="0"] [data-perm="RUN_BOT"],
       html[data-chp-can-bot="0"] [data-chp-cap="bot"],
       html[data-chp-can-bot="0"] #btnAutoPoll,
@@ -134,6 +132,61 @@
       html[data-chp-can-edit="0"] button[onclick*="saveOffDockAndPeakConfig"] {
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
+
+      /* ===== 2. TỐI ƯU KẾT CẤU HIỂN THỊ APP 1 & APP 2 (1 DÒNG, CHỐNG TRÀN & CHỒNG LỚP) ===== */
+      html, body { max-width: 100vw; overflow-x: hidden; }
+      .hp-embed-bar, .hp-embed-title, .hp-embed-actions {
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+      }
+      .hp-embed-bar { overflow-x: auto; scrollbar-width: none; }
+      .hp-embed-bar::-webkit-scrollbar { display: none; }
+
+      /* Ẩn pill góc dưới khi nhúng trong iframe Hub */
+      body.in-hub-iframe #chpUnifiedBadge,
+      body.in-hub-iframe .chp-hdr-acct-wrap { display: none !important; }
+
+      /* Nút tài khoản + menu sổ 🚪 Thoát / Logout trên header khi mở lẻ */
+      .chp-hdr-acct-wrap {
+        position: relative; display: inline-flex; align-items: center; margin-left: 6px; z-index: 950; flex-shrink: 0;
+      }
+      .chp-hdr-acct-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 4px 10px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+        font: 800 11px/1.2 Inter, system-ui, sans-serif;
+        background: rgba(2, 132, 199, 0.16); color: #0284c7;
+        border: 1px solid rgba(56, 189, 248, 0.55);
+      }
+      :root[data-theme="dark"] .chp-hdr-acct-btn,
+      html[data-theme="dark"] .chp-hdr-acct-btn { color: #7dd3fc; background: rgba(14, 30, 51, 0.85); }
+      .chp-hdr-acct-menu {
+        position: fixed; right: 10px; top: 44px; min-width: 185px; z-index: 99995;
+        display: none; flex-direction: column; gap: 5px; padding: 7px;
+        border-radius: 10px; background: #0e1e33; color: #e2ecf8;
+        border: 1.5px solid #38bdf8; box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+      }
+      .chp-hdr-acct-menu.open { display: flex; }
+      .chp-hdr-acct-meta {
+        font: 700 11px/1.35 Inter, system-ui, sans-serif; color: #94a3b8;
+        padding: 2px 4px 6px; border-bottom: 1px solid rgba(56,189,248,0.22);
+      }
+      .chp-hdr-acct-menu button {
+        width: 100%; border: 0; border-radius: 7px; padding: 7px 10px; cursor: pointer;
+        text-align: left; font: 800 11.5px/1.2 Inter, system-ui, sans-serif;
+        background: #dc2626; color: #fff;
+      }
+      .chp-hdr-acct-menu button:hover { background: #b91c1c; }
+
+      /* Mobile responsive polish cho Vessel / Export (<= 768px) */
+      @media (max-width: 768px) {
+        .topbar, .hdr-time-filter, .filterbar, .toolbar { min-width: 0; max-width: 100%; }
+        .filterbar input, .toolbar input[type="search"], .toolbar input[type="text"] {
+          min-width: 0; flex: 1 1 130px;
+        }
+        .chp-hdr-acct-btn { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
+      }
+
+      /* ===== 3. CỔNG ĐĂNG NHẬP LẺ (TÀI KHOẢN + MẬT KHẨU HUB / MÃ PIN) ===== */
       #chpStandaloneGate {
         position: fixed; inset: 0; z-index: 99999;
         background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.97) 68%);
@@ -146,60 +199,129 @@
         width: min(420px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
         border-radius: 16px; padding: 22px 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
       }
+      .chp-gate-row { position: relative; display: flex; align-items: center; }
       .chp-gate-inp {
         width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid #2b4c77;
         background: #07111e; color: #f1f5f9; font-size: 13.5px; outline: none; box-sizing: border-box;
       }
-      .chp-gate-inp:focus { border-color: #38bdf8; }
+      .chp-gate-inp:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.2); }
+      .chp-gate-eye {
+        position: absolute; right: 8px; border: 0; background: transparent; color: #94a3b8;
+        cursor: pointer; font-size: 14px; padding: 4px 6px;
+      }
+      .chp-gate-eye:hover { color: #e2ecf8; }
       .chp-gate-btn {
         width: 100%; padding: 10px 14px; border-radius: 9px; border: 0; cursor: pointer;
         background: #0284c7; color: #fff; font-weight: 800; font-size: 13px;
       }
       .chp-gate-btn:hover { background: #0369a1; }
-      #chpUnifiedBadge {
-        position: fixed; right: 12px; bottom: 12px; z-index: 9998;
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 4px 10px; border-radius: 99px; font: 700 11px/1.2 Inter, system-ui, sans-serif;
-        background: rgba(11, 25, 48, 0.9); color: #e0f2fe;
-        border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-      }
-      #chpUnifiedBadge button {
-        border: 0; background: rgba(239,68,68,0.22); color: #fca5a5;
-        border-radius: 99px; padding: 2px 7px; font-size: 10px; font-weight: 800; cursor: pointer;
-      }
+      .chp-gate-btn:disabled { opacity: 0.65; cursor: wait; }
     `;
     document.head.appendChild(st);
   }
 
-  function renderUnifiedBadge() {
-    let el = document.getElementById('chpUnifiedBadge');
-    if (!currentSession || (window.parent && window.parent !== window)) {
-      if (el) el.remove();
+  function findHeaderSlot() {
+    return (
+      document.querySelector('header.topbar .tb-mini') ||
+      document.querySelector('header.topbar .head-tools') ||
+      document.querySelector('header.topbar .topbar-header-left') ||
+      document.querySelector('header .top-actions') ||
+      document.querySelector('header .header-actions') ||
+      document.querySelector('header.topbar') ||
+      document.querySelector('header') ||
+      null
+    );
+  }
+
+  function renderHeaderAccountMenu() {
+    const oldBottom = document.getElementById('chpUnifiedBadge');
+    if (oldBottom) oldBottom.remove();
+
+    let wrap = document.getElementById('chpHdrAcctWrap');
+    let menu = document.getElementById('chpHdrAcctMenu');
+    if (!currentSession || IS_IN_IFRAME) {
+      if (wrap) wrap.remove();
+      if (menu) menu.remove();
       return;
     }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'chpUnifiedBadge';
-      document.body.appendChild(el);
-    }
+
     const caps = getCaps(currentSession);
     const role = currentSession.role_code || 'VIEWER';
     const tags = [caps.can_use_bot ? '🤖' : '', caps.can_edit_data ? '✏️' : ''].filter(Boolean).join('') || '👁️';
-    el.innerHTML = `<span>${ROLE_ICON[role] || '👤'} ${currentSession.username} • ${role} [${tags}]</span><button type="button" id="chpUnifiedLogoutBtn">Thoát</button>`;
-    const outBtn = document.getElementById('chpUnifiedLogoutBtn');
-    if (outBtn) outBtn.onclick = () => clearSession();
+
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'chpHdrAcctWrap';
+      wrap.className = 'chp-hdr-acct-wrap';
+      const slot = findHeaderSlot();
+      if (slot) {
+        slot.appendChild(wrap);
+      } else {
+        wrap.style.cssText = 'position:fixed;top:8px;right:10px;z-index:9990;';
+        document.body.appendChild(wrap);
+      }
+      document.addEventListener('pointerdown', (ev) => {
+        const m = document.getElementById('chpHdrAcctMenu');
+        if (m && m.classList.contains('open') && !ev.target.closest('#chpHdrAcctWrap') && !ev.target.closest('#chpHdrAcctMenu')) {
+          m.classList.remove('open');
+        }
+      }, { passive: true });
+    }
+
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'chpHdrAcctMenu';
+      menu.className = 'chp-hdr-acct-menu';
+      document.body.appendChild(menu);
+    }
+
+    wrap.innerHTML = `
+      <button type="button" class="chp-hdr-acct-btn" id="chpHdrAcctBtn" title="Bấm mở menu tài khoản / Thoát">
+        ${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} [${tags}] ▾
+      </button>
+    `;
+    menu.innerHTML = `
+      <div class="chp-hdr-acct-meta">
+        <b style="color:#fff;">${currentSession.full_name || currentSession.username}</b><br/>
+        ${role} · ${tags}
+      </div>
+      <button type="button" id="chpHdrLogoutBtn">🚪 Thoát / Logout</button>
+    `;
+
+    const btn = document.getElementById('chpHdrAcctBtn');
+    const out = document.getElementById('chpHdrLogoutBtn');
+    if (btn && menu) {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const r = btn.getBoundingClientRect();
+        menu.style.top = `${Math.round(r.bottom + 5)}px`;
+        menu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+        menu.classList.toggle('open');
+      };
+    }
+    if (out) {
+      out.onclick = () => { menu?.classList.remove('open'); clearSession(); };
+    }
   }
 
   function syncToLegacyBridge(sess) {
     const bridge = window.CHPAuthBridge;
-    if (!bridge || typeof bridge !== 'object') return;
+    if (!bridge || typeof bridge !== 'object') return false;
+    let synced = false;
     try {
-      if (typeof bridge.applyCentralSession === 'function') {
-        bridge.applyCentralSession(sess);
-      } else if (typeof bridge.applyExternalSession === 'function') {
+      if (APP_CODE === 'BERTH_DAILY' && typeof bridge.applyExternalSession === 'function') {
         bridge.applyExternalSession(sess);
-      } else if (typeof bridge.applySession === 'function') {
+        synced = true;
+      } else if (APP_CODE === 'VESSEL_EXPORT' && typeof bridge.applyCentralSession === 'function') {
+        bridge.applyCentralSession(sess);
+        synced = true;
+      } else {
+        if (typeof bridge.applyExternalSession === 'function') { bridge.applyExternalSession(sess); synced = true; }
+        if (typeof bridge.applyCentralSession === 'function') { bridge.applyCentralSession(sess); synced = true; }
+      }
+      if (!synced && typeof bridge.applySession === 'function') {
         bridge.applySession(sess);
+        synced = true;
       }
       if (typeof bridge.applyRoleUI === 'function') bridge.applyRoleUI();
 
@@ -231,6 +353,20 @@
         bridge.__unifiedCapWrapped = true;
       }
     } catch (_) {}
+    return synced;
+  }
+
+  function scheduleBridgeSync(sess) {
+    if (bridgeRetryTimer) { clearInterval(bridgeRetryTimer); bridgeRetryTimer = null; }
+    if (syncToLegacyBridge(sess)) return;
+    let tries = 0;
+    bridgeRetryTimer = setInterval(() => {
+      tries += 1;
+      if (!currentSession || syncToLegacyBridge(currentSession) || tries >= 25) {
+        clearInterval(bridgeRetryTimer);
+        bridgeRetryTimer = null;
+      }
+    }, 150);
   }
 
   function applySession(sess) {
@@ -263,26 +399,30 @@
       document.body.classList.remove('app-locked-blur');
     }
 
-    syncToLegacyBridge(currentSession);
-    renderUnifiedBadge();
+    scheduleBridgeSync(currentSession);
+    renderHeaderAccountMenu();
     window.dispatchEvent(new CustomEvent('chp:auth-ready', { detail: currentSession }));
     return true;
   }
 
   function clearSession() {
     currentSession = null;
+    if (bridgeRetryTimer) { clearInterval(bridgeRetryTimer); bridgeRetryTimer = null; }
     try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
-    document.documentElement.dataset.chpRole = 'VIEWER';
+    document.documentElement.dataset.chpRole    = 'VIEWER';
     document.documentElement.dataset.chpCanView = '0';
-    document.documentElement.dataset.chpCanBot = '0';
+    document.documentElement.dataset.chpCanBot  = '0';
     document.documentElement.dataset.chpCanEdit = '0';
     if (window.CHPAuthBridge) {
       try {
         if (typeof window.CHPAuthBridge.clearSession === 'function') window.CHPAuthBridge.clearSession();
+        else if (typeof window.CHPAuthBridge.logout === 'function') window.CHPAuthBridge.logout();
         if (typeof window.CHPAuthBridge.lockNow === 'function') window.CHPAuthBridge.lockNow('Đã đăng xuất phiên tập trung.');
+        if (typeof window.CHPAuthBridge.applyRoleUI === 'function') window.CHPAuthBridge.applyRoleUI();
       } catch (_) {}
     }
-    renderUnifiedBadge();
+    renderHeaderAccountMenu();
+    window.dispatchEvent(new CustomEvent('chp:auth-logout'));
     showGate('Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu CHP Hub.');
   }
 
@@ -295,13 +435,16 @@
     g.innerHTML = `
       <div class="chp-gate-card">
         <div style="text-align:center;margin-bottom:14px;">
-          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP CHUNG TK/MK</div>
+          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP TẬP TRUNG</div>
           <h3 style="margin:5px 0 3px;font-size:17px;color:#fff;">Xác thực Phân quyền (${APP_CODE})</h3>
           <div style="font-size:11.5px;color:#94a3b8;">Dùng chung Tài khoản + Mật khẩu (hoặc Mã PIN cá nhân) của CHP Command Hub</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;">
           <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (VD: admin)" autocomplete="username" />
-          <input id="chpGateSecret" class="chp-gate-inp" type="password" placeholder="Mật khẩu Hub (hoặc Mã PIN cá nhân)" autocomplete="current-password" />
+          <div class="chp-gate-row">
+            <input id="chpGateSecret" class="chp-gate-inp" style="padding-right:36px;" type="password" placeholder="Mật khẩu Hub (VD: Chp@2026) hoặc Mã PIN" autocomplete="current-password" />
+            <button type="button" id="chpGateEye" class="chp-gate-eye" title="Hiện / Ẩn mật khẩu">👁</button>
+          </div>
           <div id="chpGateMsg" style="font-size:11.5px;color:#fca5a5;min-height:16px;text-align:center;font-weight:700;"></div>
           <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập theo cấp quyền</button>
           <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:4px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
@@ -310,23 +453,29 @@
     `;
     document.body.appendChild(g);
 
+    const userInp = document.getElementById('chpGateUser');
+    const secInp  = document.getElementById('chpGateSecret');
+    const eyeBtn  = document.getElementById('chpGateEye');
+    eyeBtn.onclick = () => { secInp.type = secInp.type === 'password' ? 'text' : 'password'; secInp.focus(); };
+
     const doLogin = () => {
-      const u = (document.getElementById('chpGateUser').value || '').trim();
-      const secret = (document.getElementById('chpGateSecret').value || '').trim();
+      const u = (userInp.value || '').trim();
+      const rawSecret = secInp.value || '';
+      const trimmed = rawSecret.trim();
       const msg = document.getElementById('chpGateMsg');
       const btn = document.getElementById('chpGateBtn');
-      if (!u || !secret) { msg.textContent = 'Vui lòng nhập đủ Tài khoản và Mật khẩu (hoặc PIN).'; return; }
+      if (!u || !trimmed) { msg.textContent = 'Vui lòng nhập đủ Tài khoản và Mật khẩu (hoặc PIN).'; return; }
       btn.disabled = true; btn.textContent = '⏳ Đang xác thực...'; msg.textContent = '';
 
       ensureSupabase(async (sb) => {
         try {
           if (!sb) throw new Error('Không tải được thư viện Supabase.');
           let res = await sb.rpc('auth_login_user', {
-            p_username: u, p_password: secret, p_app_code: APP_CODE
+            p_username: u, p_password: rawSecret, p_app_code: APP_CODE
           });
-          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(secret)) {
+          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(trimmed)) {
             const resPin = await sb.rpc('auth_login_with_pin', {
-              p_username: u, p_pin: secret, p_app_code: APP_CODE
+              p_username: u, p_pin: trimmed, p_app_code: APP_CODE
             });
             if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
               res = resPin;
@@ -335,7 +484,7 @@
           if (res.error || !res.data || !res.data.ok || !res.data.session) {
             throw new Error(res.data?.message || res.error?.message || 'Sai tài khoản hoặc mật khẩu/PIN.');
           }
-          document.getElementById('chpGateSecret').value = '';
+          secInp.value = '';
           applySession(res.data.session);
         } catch (e) {
           msg.textContent = '❌ ' + e.message;
@@ -345,14 +494,13 @@
       });
     };
     document.getElementById('chpGateBtn').onclick = doLogin;
-    document.getElementById('chpGateUser').addEventListener('keydown', (e) => {
+    userInp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        const sEl = document.getElementById('chpGateSecret');
-        if (sEl && !sEl.value.trim()) sEl.focus();
+        if (!secInp.value) secInp.focus();
         else doLogin();
       }
     });
-    document.getElementById('chpGateSecret').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+    secInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
     return g;
   }
 
@@ -410,6 +558,40 @@
     });
   }
 
+  // ===== 4. TỐI ƯU MOBILE DRAWER & AUTO-RESIZE CANVAS 2D/3D (CHỐNG TRẮNG KHUNG / CHỒNG LỚP) =====
+  function setupResponsiveHelpers() {
+    document.addEventListener('click', (ev) => {
+      if (window.innerWidth > 900) return;
+      const item = ev.target.closest('.side-nav button, .side-nav a, .nav-drawer button, .nav-drawer a, .drawer a, .sidebar button, .sidebar a');
+      if (!item) return;
+      document.body.classList.remove('mob-open', 'side-open', 'nav-open', 'menu-open', 'mob-nav-open');
+      document.querySelectorAll('.side-nav.open, .nav-drawer.open, .drawer.open, .mobile-menu.open, .sidebar.open').forEach((el) => {
+        el.classList.remove('open');
+      });
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
+    }, true);
+
+    const triggerCanvasSync = () => {
+      window.dispatchEvent(new Event('resize'));
+      if (window.Scene3D && typeof window.Scene3D.resize === 'function') {
+        try { window.Scene3D.resize(); } catch (_) {}
+      }
+      if (window.Map2D && typeof window.Map2D.resize === 'function') {
+        try { window.Map2D.resize(); } catch (_) {}
+      }
+    };
+    window.addEventListener('orientationchange', () => setTimeout(triggerCanvasSync, 200));
+    if (typeof ResizeObserver !== 'undefined') {
+      let roTimer = null;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(roTimer);
+        roTimer = setTimeout(triggerCanvasSync, 140);
+      });
+      const target = document.querySelector('.main-pane') || document.body;
+      if (target) ro.observe(target);
+    }
+  }
+
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object' || !isAllowedOrigin(ev.origin)) return;
@@ -436,14 +618,25 @@
     }
   });
 
+  // Boot
   injectStyles();
+  setupResponsiveHelpers();
+
   let booted = false;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (raw) booted = applySession(JSON.parse(raw));
   } catch (_) {}
 
-  if (window.parent && window.parent !== window) {
+  window.addEventListener('DOMContentLoaded', () => {
+    if (IS_IN_IFRAME) document.body?.classList.add('in-hub-iframe');
+    if (currentSession) {
+      syncToLegacyBridge(currentSession);
+      renderHeaderAccountMenu();
+    }
+  });
+
+  if (IS_IN_IFRAME) {
     try {
       window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE }, '*');
       if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.0' }, '*');
@@ -460,6 +653,7 @@
     canView: () => getCaps(currentSession).can_view,
     canUseBot: () => getCaps(currentSession).can_use_bot,
     canEditData: () => getCaps(currentSession).can_edit_data,
+    syncHostBridge: () => (currentSession ? syncToLegacyBridge(currentSession) : false),
     verifyPin,
     logout: clearSession
   };
