@@ -1,13 +1,3 @@
-/**
- * ============================================================================
- * chp-unified-auth-bridge.js (v2.1 — Final Audited)
- * CẦU NỐI CHUNG TK/MK/1-PIN · PHÂN QUYỀN 3 TRỤC · TỐI ƯU GIAO DIỆN MOBILE/IFRAME
- * ============================================================================
- * Nhúng 1 dòng trước thẻ </body> trên:
- *   - App 1 (vesselcalldaily):       <script src="/chp-unified-auth-bridge.js" data-app="BERTH_DAILY"></script>
- *   - App 2 (dailyoperationsreport): <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
- * ============================================================================
- */
 (function () {
   'use strict';
   if (window.__CHP_UNIFIED_AUTH_LOADED) return;
@@ -97,7 +87,6 @@
     const st = document.createElement('style');
     st.id = 'chpUnifiedAuthCss';
     st.textContent = `
-      /* ===== 1. KHÓA 3 TRỤC QUYỀN (XEM / BOT / SỬA DỮ LIỆU) ===== */
       html[data-chp-can-bot="0"] [data-perm="RUN_BOT"],
       html[data-chp-can-bot="0"] [data-chp-cap="bot"],
       html[data-chp-can-bot="0"] #btnAutoPoll,
@@ -133,7 +122,6 @@
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
 
-      /* ===== 2. TỐI ƯU KẾT CẤU HIỂN THỊ APP 1 & APP 2 (1 DÒNG, CHỐNG TRÀN & CHỒNG LỚP) ===== */
       html, body { max-width: 100vw; overflow-x: hidden; }
       .hp-embed-bar, .hp-embed-title, .hp-embed-actions {
         flex-wrap: nowrap !important;
@@ -142,51 +130,51 @@
       .hp-embed-bar { overflow-x: auto; scrollbar-width: none; }
       .hp-embed-bar::-webkit-scrollbar { display: none; }
 
-      /* Ẩn pill góc dưới khi nhúng trong iframe Hub */
       body.in-hub-iframe #chpUnifiedBadge,
-      body.in-hub-iframe .chp-hdr-acct-wrap { display: none !important; }
+      body.in-hub-iframe #hpCentralRolePill,
+      body.in-hub-iframe #btnAdminPinHeader,
+      body.in-hub-iframe .chp-hdr-acct-wrap,
+      body.in-hub-iframe .chp-hdr-acct-menu { display: none !important; }
 
-      /* Nút tài khoản + menu sổ 🚪 Thoát / Logout trên header khi mở lẻ */
       .chp-hdr-acct-wrap {
         position: relative; display: inline-flex; align-items: center; margin-left: 6px; z-index: 950; flex-shrink: 0;
       }
       .chp-hdr-acct-btn {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 4px 10px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 3px 9px; border-radius: 99px; cursor: pointer; white-space: nowrap;
         font: 800 11px/1.2 Inter, system-ui, sans-serif;
         background: rgba(2, 132, 199, 0.16); color: #0284c7;
         border: 1px solid rgba(56, 189, 248, 0.55);
+        max-width: 195px; overflow: hidden; text-overflow: ellipsis;
       }
       :root[data-theme="dark"] .chp-hdr-acct-btn,
       html[data-theme="dark"] .chp-hdr-acct-btn { color: #7dd3fc; background: rgba(14, 30, 51, 0.85); }
       .chp-hdr-acct-menu {
-        position: fixed; right: 10px; top: 44px; min-width: 185px; z-index: 99995;
-        display: none; flex-direction: column; gap: 5px; padding: 7px;
+        position: fixed; right: 10px; top: 44px; min-width: 170px; z-index: 99995;
+        display: none; flex-direction: column; gap: 4px; padding: 6px;
         border-radius: 10px; background: #0e1e33; color: #e2ecf8;
         border: 1.5px solid #38bdf8; box-shadow: 0 14px 36px rgba(0,0,0,0.55);
       }
       .chp-hdr-acct-menu.open { display: flex; }
       .chp-hdr-acct-meta {
-        font: 700 11px/1.35 Inter, system-ui, sans-serif; color: #94a3b8;
-        padding: 2px 4px 6px; border-bottom: 1px solid rgba(56,189,248,0.22);
+        font: 700 11px/1.3 Inter, system-ui, sans-serif; color: #94a3b8;
+        padding: 2px 4px 5px; border-bottom: 1px solid rgba(56,189,248,0.22);
       }
       .chp-hdr-acct-menu button {
-        width: 100%; border: 0; border-radius: 7px; padding: 7px 10px; cursor: pointer;
+        width: 100%; border: 0; border-radius: 7px; padding: 6px 10px; cursor: pointer;
         text-align: left; font: 800 11.5px/1.2 Inter, system-ui, sans-serif;
         background: #dc2626; color: #fff;
       }
       .chp-hdr-acct-menu button:hover { background: #b91c1c; }
 
-      /* Mobile responsive polish cho Vessel / Export (<= 768px) */
       @media (max-width: 768px) {
         .topbar, .hdr-time-filter, .filterbar, .toolbar { min-width: 0; max-width: 100%; }
         .filterbar input, .toolbar input[type="search"], .toolbar input[type="text"] {
           min-width: 0; flex: 1 1 130px;
         }
-        .chp-hdr-acct-btn { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
+        .chp-hdr-acct-btn { max-width: 36vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
       }
 
-      /* ===== 3. CỔNG ĐĂNG NHẬP LẺ (TÀI KHOẢN + MẬT KHẨU HUB / MÃ PIN) ===== */
       #chpStandaloneGate {
         position: fixed; inset: 0; z-index: 99999;
         background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.97) 68%);
@@ -245,9 +233,7 @@
       return;
     }
 
-    const caps = getCaps(currentSession);
     const role = currentSession.role_code || 'VIEWER';
-    const tags = [caps.can_use_bot ? '🤖' : '', caps.can_edit_data ? '✏️' : ''].filter(Boolean).join('') || '👁️';
 
     if (!wrap) {
       wrap = document.createElement('div');
@@ -277,13 +263,13 @@
 
     wrap.innerHTML = `
       <button type="button" class="chp-hdr-acct-btn" id="chpHdrAcctBtn" title="Bấm mở menu tài khoản / Thoát">
-        ${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} [${tags}] ▾
+        ${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} ▾
       </button>
     `;
     menu.innerHTML = `
       <div class="chp-hdr-acct-meta">
         <b style="color:#fff;">${currentSession.full_name || currentSession.username}</b><br/>
-        ${role} · ${tags}
+        ${role}
       </div>
       <button type="button" id="chpHdrLogoutBtn">🚪 Thoát / Logout</button>
     `;
@@ -558,7 +544,6 @@
     });
   }
 
-  // ===== 4. TỐI ƯU MOBILE DRAWER & AUTO-RESIZE CANVAS 2D/3D (CHỐNG TRẮNG KHUNG / CHỒNG LỚP) =====
   function setupResponsiveHelpers() {
     document.addEventListener('click', (ev) => {
       if (window.innerWidth > 900) return;
@@ -618,7 +603,6 @@
     }
   });
 
-  // Boot
   injectStyles();
   setupResponsiveHelpers();
 
@@ -639,7 +623,7 @@
   if (IS_IN_IFRAME) {
     try {
       window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE }, '*');
-      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.0' }, '*');
+      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.5' }, '*');
     } catch (_) {}
     setTimeout(() => { if (!currentSession) showGate(); }, 2500);
   } else if (!booted) {
