@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.68 - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.62.0 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -7715,14 +7715,26 @@ const AdminPinGuard = {
     if (!payload || typeof payload !== 'object') return false;
     const exp = Number(payload.exp_ms || payload.exp || 0);
     if (!exp || exp <= Date.now()) return false;
-    const roleCode = String(payload.role_code || 'OPS_ADMIN').toUpperCase();
+    const isPinViewer = payload.auth_mode === 'PIN_VIEWER' || String(payload.username || '').toLowerCase() === 'pin_viewer';
+    const roleCode = isPinViewer ? 'VIEWER' : String(payload.role_code || 'VIEWER').toUpperCase();
+    const perms = isPinViewer
+      ? ['VIEW_OPS', 'EXPORT_EXCEL']
+      : (Array.isArray(payload.permissions) && payload.permissions.length ? payload.permissions : (this.ROLE_DEFAULT_PERMS[roleCode] || ['VIEW_OPS']));
+    const caps = isPinViewer
+      ? { can_view: true, can_use_bot: false, can_edit_data: false }
+      : (payload.capabilities && typeof payload.capabilities === 'object' ? payload.capabilities : null);
     this.currentUser = {
-      username: String(payload.username || 'ADMIN'),
-      full_name: String(payload.full_name || payload.username || 'Quản trị'),
+      username: String(payload.username || (isPinViewer ? 'pin_viewer' : 'ADMIN')),
+      full_name: String(payload.full_name || payload.username || (isPinViewer ? 'Chế độ Xem (PIN)' : 'Quản trị')),
+      department: String(payload.department || 'TTKT&DVKH'),
       role_code: roleCode,
-      role_level: Number(payload.role_level || 2),
-      permissions: Array.isArray(payload.permissions) ? payload.permissions : (this.ROLE_DEFAULT_PERMS[roleCode] || ['VIEW_OPS']),
-      session_token: String(payload.session_token || '')
+      role_level: Number(payload.role_level || (isPinViewer ? 5 : 2)),
+      auth_mode: isPinViewer ? 'PIN_VIEWER' : String(payload.auth_mode || 'ACCOUNT_PASSWORD'),
+      allowed_apps: Array.isArray(payload.allowed_apps) ? payload.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'],
+      allowed_bots: isPinViewer ? [] : (Array.isArray(payload.allowed_bots) ? payload.allowed_bots : []),
+      permissions: perms,
+      capabilities: caps,
+      session_token: String(payload.session_token || payload.token || '')
     };
     this.saveToDevice(Math.min(exp, Date.now() + 8 * 3600000));
     try {
@@ -7841,13 +7853,18 @@ const AdminPinGuard = {
       }
     } else {
       ['bayModal','hold3DModal','bayDemandSummaryModal','botSchemaModal','botControlModal','botLiveLogModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
-      document.body.classList.add('app-locked-blur');
-      gate.classList.add('open');
-      if (reasonText) {
-        const p = document.getElementById('gatePinPrompt');
-        if (p) p.textContent = reasonText;
+      if (window.__CHP_UNIFIED_AUTH_LOADED || document.getElementById('chpStandaloneGate')) {
+        gate.classList.remove('open');
+        document.body.classList.remove('app-locked-blur');
+      } else {
+        document.body.classList.add('app-locked-blur');
+        gate.classList.add('open');
+        if (reasonText) {
+          const p = document.getElementById('gatePinPrompt');
+          if (p) p.textContent = reasonText;
+        }
+        setTimeout(() => document.getElementById('inpGatePin')?.focus(), 80);
       }
-      setTimeout(() => document.getElementById('inpGatePin')?.focus(), 80);
     }
     updateAdminPinHeaderBtn();
     this.applyRoleUI();
@@ -7887,10 +7904,11 @@ const AdminPinGuard = {
         const v2 = await sb.rpc('auth_verify_action_pin', {
           p_username: this.currentUser.username,
           p_pin: cleanPin,
-          p_action_code: String(actionCode || 'GENERAL')
+          p_action_code: String(actionCode || 'GENERAL'),
+          p_app_code: 'VESSEL_EXPORT'
         });
         if (!v2.error && v2.data) {
-          if (v2.data.ok) {
+          if (v2.data.ok && this.currentUser.auth_mode !== 'PIN_VIEWER') {
             this.saveToDevice(Date.now() + this.SESSION_TTL_MS);
             this.enforceGateUI();
           }
@@ -17732,7 +17750,7 @@ function updateAdminPinHeaderBtn() {
   const lockBtn = document.getElementById('btnLockPinNow');
   if (!btn) return;
   const inIframe = (() => { try { return Boolean(window.parent && window.parent !== window); } catch (_) { return true; } })();
-  if (inIframe) {
+  if (inIframe || window.__CHP_UNIFIED_AUTH_LOADED || document.getElementById('chpHdrAcctWrap')) {
     btn.style.display = 'none';
     return;
   }
@@ -31005,7 +31023,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Bộ giám sát phiên 60 phút: cập nhật số phút còn lại & tự khóa toàn màn hình ngay khi hết 60 phút
   setInterval(() => {
-    const wasUnlocked = !document.getElementById('appPinGateOverlay')?.classList.contains('open');
+    const gateClosed = !document.getElementById('appPinGateOverlay')?.classList.contains('open');
+    const unifiedGate = document.getElementById('chpStandaloneGate');
+    const unifiedClosed = !unifiedGate || unifiedGate.classList.contains('hidden');
+    const wasUnlocked = gateClosed && unifiedClosed;
     if (wasUnlocked && !AdminPinGuard.isUnlocked()) {
       AdminPinGuard.lockNow('⏰ Phiên đăng nhập 60 phút đã hết hạn! Vui lòng nhập lại mã PIN để tiếp tục thao tác.');
     } else {
@@ -35949,7 +35970,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 (function initChpButtonMarqueeApp2() {
   function scanButtons() {
     document.querySelectorAll('.topbar button, .nav-tabs-desktop button').forEach((btn) => {
-      if (btn.id === 'chpHdrAcctBtn') return;
+      if (btn.id === 'chpHdrAcctBtn' || btn.classList.contains('no-mq')) return;
       if (btn.children.length > 0 && !btn.classList.contains('chp-mq-btn')) return;
       if (!btn.classList.contains('chp-mq-btn')) {
         const txt = (btn.textContent || '').trim();
@@ -35973,6 +35994,6 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   setInterval(scanButtons, 3000);
 })();
 </script>
-<script src="/chp-unified-auth-bridge.js?v=2.1" data-app="VESSEL_EXPORT"></script>
+<script src="/chp-unified-auth-bridge.js?v=2.2" data-app="VESSEL_EXPORT"></script>
 </body>
 </html>

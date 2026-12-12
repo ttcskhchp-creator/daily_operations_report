@@ -1,3 +1,8 @@
+/**
+ * ============================================================================
+ * chp-unified-auth-bridge.js (v2.2 — PIN Viewer + Role Account + Admin PIN Edit)
+ * ============================================================================
+ */
 (function () {
   'use strict';
   if (window.__CHP_UNIFIED_AUTH_LOADED) return;
@@ -59,6 +64,9 @@
 
   function getCaps(sess) {
     const s = sess || currentSession || {};
+    if (s.auth_mode === 'PIN_VIEWER' || s.username === 'pin_viewer') {
+      return { can_view: true, can_use_bot: false, can_edit_data: false };
+    }
     if (s.capabilities && typeof s.capabilities === 'object') {
       return {
         can_view: Boolean(s.capabilities.can_view),
@@ -130,53 +138,60 @@
       .hp-embed-bar { overflow-x: auto; scrollbar-width: none; }
       .hp-embed-bar::-webkit-scrollbar { display: none; }
 
-      body.in-hub-iframe #chpUnifiedBadge,
-      body.in-hub-iframe #hpCentralRolePill,
+      #hpCentralRolePill,
+      #chpUnifiedBadge { display: none !important; }
       body.in-hub-iframe #btnAdminPinHeader,
       body.in-hub-iframe .chp-hdr-acct-wrap,
       body.in-hub-iframe .chp-hdr-acct-menu { display: none !important; }
 
       .chp-hdr-acct-wrap {
-        position: relative; display: inline-flex; align-items: center; margin-left: 6px; z-index: 950; flex-shrink: 0;
+        position: relative; display: inline-flex; align-items: center;
+        margin-left: 4px; z-index: 99990; flex-shrink: 0; pointer-events: auto !important;
       }
       .chp-hdr-acct-btn {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 3px 9px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+        display: inline-flex !important; align-items: center; gap: 4px;
+        padding: 4px 10px; border-radius: 99px; cursor: pointer !important; white-space: nowrap;
+        pointer-events: auto !important; user-select: none;
         font: 800 11px/1.2 Inter, system-ui, sans-serif;
         background: rgba(2, 132, 199, 0.16); color: #0284c7;
-        border: 1px solid rgba(56, 189, 248, 0.55);
-        max-width: 195px; overflow: hidden; text-overflow: ellipsis;
+        border: 1.5px solid rgba(56, 189, 248, 0.7);
+        max-width: 225px; overflow: hidden; text-overflow: ellipsis;
       }
+      .chp-hdr-acct-btn:hover { background: rgba(2, 132, 199, 0.26); }
       :root[data-theme="dark"] .chp-hdr-acct-btn,
-      html[data-theme="dark"] .chp-hdr-acct-btn { color: #7dd3fc; background: rgba(14, 30, 51, 0.85); }
+      html[data-theme="dark"] .chp-hdr-acct-btn { color: #7dd3fc; background: rgba(14, 30, 51, 0.92); }
       .chp-hdr-acct-menu {
-        position: fixed; right: 10px; top: 44px; min-width: 170px; z-index: 99995;
-        display: none; flex-direction: column; gap: 4px; padding: 6px;
-        border-radius: 10px; background: #0e1e33; color: #e2ecf8;
-        border: 1.5px solid #38bdf8; box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+        position: fixed !important; right: 12px; top: 44px; min-width: 210px;
+        z-index: 2147483647 !important; pointer-events: auto !important;
+        display: none; flex-direction: column; gap: 5px; padding: 8px;
+        border-radius: 11px; background: #0e1e33; color: #e2ecf8;
+        border: 1.5px solid #38bdf8; box-shadow: 0 16px 42px rgba(0,0,0,0.65);
       }
-      .chp-hdr-acct-menu.open { display: flex; }
+      .chp-hdr-acct-menu.open { display: flex !important; }
       .chp-hdr-acct-meta {
-        font: 700 11px/1.3 Inter, system-ui, sans-serif; color: #94a3b8;
-        padding: 2px 4px 5px; border-bottom: 1px solid rgba(56,189,248,0.22);
+        font: 700 11px/1.35 Inter, system-ui, sans-serif; color: #94a3b8;
+        padding: 2px 4px 6px; border-bottom: 1px solid rgba(56,189,248,0.25);
       }
       .chp-hdr-acct-menu button {
-        width: 100%; border: 0; border-radius: 7px; padding: 6px 10px; cursor: pointer;
+        width: 100%; border: 0; border-radius: 7px; padding: 7px 10px; cursor: pointer !important;
         text-align: left; font: 800 11.5px/1.2 Inter, system-ui, sans-serif;
-        background: #dc2626; color: #fff;
+        pointer-events: auto !important;
       }
-      .chp-hdr-acct-menu button:hover { background: #b91c1c; }
+      .chp-hdr-acct-menu button.chp-btn-upgrade { background: #0284c7; color: #fff; }
+      .chp-hdr-acct-menu button.chp-btn-upgrade:hover { background: #0369a1; }
+      .chp-hdr-acct-menu button.chp-btn-logout { background: #dc2626; color: #fff; }
+      .chp-hdr-acct-menu button.chp-btn-logout:hover { background: #b91c1c; }
 
       @media (max-width: 768px) {
         .topbar, .hdr-time-filter, .filterbar, .toolbar { min-width: 0; max-width: 100%; }
         .filterbar input, .toolbar input[type="search"], .toolbar input[type="text"] {
           min-width: 0; flex: 1 1 130px;
         }
-        .chp-hdr-acct-btn { max-width: 36vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
+        .chp-hdr-acct-btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
       }
 
       #chpStandaloneGate {
-        position: fixed; inset: 0; z-index: 99999;
+        position: fixed; inset: 0; z-index: 2147483646;
         background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.97) 68%);
         backdrop-filter: blur(10px);
         display: flex; align-items: center; justify-content: center; padding: 14px;
@@ -184,8 +199,8 @@
       }
       #chpStandaloneGate.hidden { display: none; }
       .chp-gate-card {
-        width: min(420px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
-        border-radius: 16px; padding: 22px 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+        width: min(430px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
+        border-radius: 16px; padding: 20px 18px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
       }
       .chp-gate-row { position: relative; display: flex; align-items: center; }
       .chp-gate-inp {
@@ -204,6 +219,11 @@
       }
       .chp-gate-btn:hover { background: #0369a1; }
       .chp-gate-btn:disabled { opacity: 0.65; cursor: wait; }
+      .chp-gate-note {
+        font-size: 11px; line-height: 1.45; color: #94a3b8;
+        background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.22);
+        border-radius: 8px; padding: 7px 9px;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -221,9 +241,31 @@
     );
   }
 
+  let outsideClickBound = false;
+  function toggleAccountDropdown(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const btn = document.getElementById('chpHdrAcctBtn');
+    const menu = document.getElementById('chpHdrAcctMenu');
+    if (!btn || !menu) return;
+    const willOpen = !menu.classList.contains('open');
+    if (willOpen) {
+      const r = btn.getBoundingClientRect();
+      menu.style.top = `${Math.max(36, Math.round(r.bottom + 6))}px`;
+      menu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+      menu.classList.add('open');
+    } else {
+      menu.classList.remove('open');
+    }
+  }
+
   function renderHeaderAccountMenu() {
     const oldBottom = document.getElementById('chpUnifiedBadge');
     if (oldBottom) oldBottom.remove();
+    const oldRolePill = document.getElementById('hpCentralRolePill');
+    if (oldRolePill) oldRolePill.remove();
 
     let wrap = document.getElementById('chpHdrAcctWrap');
     let menu = document.getElementById('chpHdrAcctMenu');
@@ -234,6 +276,10 @@
     }
 
     const role = currentSession.role_code || 'VIEWER';
+    const isPinViewer = currentSession.auth_mode === 'PIN_VIEWER' || currentSession.username === 'pin_viewer';
+    const labelText = isPinViewer
+      ? '👁️ Xem (PIN) · VIEWER ▾'
+      : `${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} ▾`;
 
     if (!wrap) {
       wrap = document.createElement('div');
@@ -243,15 +289,9 @@
       if (slot) {
         slot.appendChild(wrap);
       } else {
-        wrap.style.cssText = 'position:fixed;top:8px;right:10px;z-index:9990;';
+        wrap.style.cssText = 'position:fixed;top:8px;right:10px;z-index:99990;';
         document.body.appendChild(wrap);
       }
-      document.addEventListener('pointerdown', (ev) => {
-        const m = document.getElementById('chpHdrAcctMenu');
-        if (m && m.classList.contains('open') && !ev.target.closest('#chpHdrAcctWrap') && !ev.target.closest('#chpHdrAcctMenu')) {
-          m.classList.remove('open');
-        }
-      }, { passive: true });
     }
 
     if (!menu) {
@@ -261,32 +301,50 @@
       document.body.appendChild(menu);
     }
 
+    if (!outsideClickBound) {
+      outsideClickBound = true;
+      document.addEventListener('click', (ev) => {
+        const m = document.getElementById('chpHdrAcctMenu');
+        if (m && m.classList.contains('open') && !ev.target.closest('#chpHdrAcctWrap') && !ev.target.closest('#chpHdrAcctMenu')) {
+          m.classList.remove('open');
+        }
+      });
+    }
+
     wrap.innerHTML = `
-      <button type="button" class="chp-hdr-acct-btn" id="chpHdrAcctBtn" title="Bấm mở menu tài khoản / Thoát">
-        ${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} ▾
+      <button type="button" class="chp-hdr-acct-btn no-mq" id="chpHdrAcctBtn" title="Bấm mở menu tài khoản / Thoát">
+        ${labelText}
       </button>
     `;
     menu.innerHTML = `
       <div class="chp-hdr-acct-meta">
         <b style="color:#fff;">${currentSession.full_name || currentSession.username}</b><br/>
-        ${role}
+        ${isPinViewer ? 'VIEWER · Chỉ xem (Sửa cần PIN Admin / TK)' : role}
       </div>
-      <button type="button" id="chpHdrLogoutBtn">🚪 Thoát / Logout</button>
+      ${isPinViewer ? '<button type="button" class="chp-btn-upgrade" id="chpHdrUpgradeBtn">🔑 Đăng nhập TK có quyền Sửa/Bot</button>' : ''}
+      <button type="button" class="chp-btn-logout" id="chpHdrLogoutBtn">🚪 Thoát / Logout</button>
     `;
 
     const btn = document.getElementById('chpHdrAcctBtn');
+    const upg = document.getElementById('chpHdrUpgradeBtn');
     const out = document.getElementById('chpHdrLogoutBtn');
-    if (btn && menu) {
-      btn.onclick = (ev) => {
+    if (btn) btn.addEventListener('click', toggleAccountDropdown);
+    if (upg) {
+      upg.addEventListener('click', (ev) => {
+        ev.preventDefault();
         ev.stopPropagation();
-        const r = btn.getBoundingClientRect();
-        menu.style.top = `${Math.round(r.bottom + 5)}px`;
-        menu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
-        menu.classList.toggle('open');
-      };
+        menu?.classList.remove('open');
+        showGate('Nhập Tài khoản & Mật khẩu Hub để mở quyền Sửa dữ liệu / Dùng Bot.');
+        setTimeout(() => document.getElementById('chpGateUser')?.focus(), 60);
+      });
     }
     if (out) {
-      out.onclick = () => { menu?.classList.remove('open'); clearSession(); };
+      out.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        menu?.classList.remove('open');
+        clearSession();
+      });
     }
   }
 
@@ -358,15 +416,17 @@
   function applySession(sess) {
     if (!sess || !sess.username) return false;
     if (sess.exp_ms && Number(sess.exp_ms) < Date.now()) return false;
+    const isPinViewer = sess.auth_mode === 'PIN_VIEWER' || sess.username === 'pin_viewer';
     const allowedApps = Array.isArray(sess.allowed_apps) ? sess.allowed_apps : [];
-    const isSuper = sess.role_code === 'SUPER_ADMIN' || (Array.isArray(sess.permissions) && sess.permissions.includes('*'));
-    if (!isSuper && allowedApps.length && !allowedApps.includes(APP_CODE)) {
+    const isSuper = !isPinViewer && (sess.role_code === 'SUPER_ADMIN' || (Array.isArray(sess.permissions) && sess.permissions.includes('*')));
+    if (!isSuper && !isPinViewer && allowedApps.length && !allowedApps.includes(APP_CODE)) {
       showGate(`⛔ Tài khoản ${sess.username} chưa được cấp quyền mở phân hệ ${APP_CODE}.`);
       return false;
     }
 
     currentSession = {
       ...sess,
+      role_code: isPinViewer ? 'VIEWER' : (sess.role_code || 'VIEWER'),
       exp_ms: Number(sess.exp_ms || (Date.now() + 8 * 3600000)),
       capabilities: getCaps(sess)
     };
@@ -409,7 +469,7 @@
     }
     renderHeaderAccountMenu();
     window.dispatchEvent(new CustomEvent('chp:auth-logout'));
-    showGate('Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu CHP Hub.');
+    showGate('Phiên đăng nhập đã kết thúc. Nhập Mã PIN để xem (VIEWER) hoặc Tài khoản + Mật khẩu theo phân quyền.');
   }
 
   function ensureGate() {
@@ -420,20 +480,24 @@
     g.className = 'hidden';
     g.innerHTML = `
       <div class="chp-gate-card">
-        <div style="text-align:center;margin-bottom:14px;">
+        <div style="text-align:center;margin-bottom:13px;">
           <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP TẬP TRUNG</div>
           <h3 style="margin:5px 0 3px;font-size:17px;color:#fff;">Xác thực Phân quyền (${APP_CODE})</h3>
-          <div style="font-size:11.5px;color:#94a3b8;">Dùng chung Tài khoản + Mật khẩu (hoặc Mã PIN cá nhân) của CHP Command Hub</div>
+          <div style="font-size:11.5px;color:#94a3b8;">Chỉ nhập Mã PIN để Xem (VIEWER) · Hoặc nhập Tài khoản + Mật khẩu để có quyền Sửa/Bot</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;">
-          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (VD: admin)" autocomplete="username" />
+          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (để trống nếu chỉ nhập Mã PIN xem)" autocomplete="username" />
           <div class="chp-gate-row">
-            <input id="chpGateSecret" class="chp-gate-inp" style="padding-right:36px;" type="password" placeholder="Mật khẩu Hub (VD: Chp@2026) hoặc Mã PIN" autocomplete="current-password" />
+            <input id="chpGateSecret" class="chp-gate-inp" style="padding-right:36px;" type="password" placeholder="Mật khẩu Hub (theo phân quyền) hoặc Mã PIN (chỉ Xem)" autocomplete="current-password" />
             <button type="button" id="chpGateEye" class="chp-gate-eye" title="Hiện / Ẩn mật khẩu">👁</button>
           </div>
+          <div class="chp-gate-note">
+            • <b>Nhập Mã PIN (không cần Tài khoản):</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
+            • <b>Sửa dữ liệu / Chạy Bot:</b> Cần đăng nhập <b>Tài khoản + Mật khẩu</b> đúng phân quyền hoặc xác thực <b>Mã PIN Admin</b>.
+          </div>
           <div id="chpGateMsg" style="font-size:11.5px;color:#fca5a5;min-height:16px;text-align:center;font-weight:700;"></div>
-          <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập theo cấp quyền</button>
-          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:4px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
+          <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập / 👁️ Mở xem bằng PIN</button>
+          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:3px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
         </div>
       </div>
     `;
@@ -450,23 +514,69 @@
       const trimmed = rawSecret.trim();
       const msg = document.getElementById('chpGateMsg');
       const btn = document.getElementById('chpGateBtn');
-      if (!u || !trimmed) { msg.textContent = 'Vui lòng nhập đủ Tài khoản và Mật khẩu (hoặc PIN).'; return; }
+      if (!trimmed) {
+        msg.textContent = 'Vui lòng nhập Mã PIN (để Xem) hoặc Tài khoản + Mật khẩu.';
+        return;
+      }
       btn.disabled = true; btn.textContent = '⏳ Đang xác thực...'; msg.textContent = '';
 
       ensureSupabase(async (sb) => {
         try {
           if (!sb) throw new Error('Không tải được thư viện Supabase.');
-          let res = await sb.rpc('auth_login_user', {
-            p_username: u, p_password: rawSecret, p_app_code: APP_CODE
-          });
-          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(trimmed)) {
-            const resPin = await sb.rpc('auth_login_with_pin', {
-              p_username: u, p_pin: trimmed, p_app_code: APP_CODE
+          let res;
+          if (!u) {
+            // Chế độ nhập mỗi Mã PIN -> Chỉ cấp quyền VIEWER (chỉ xem)
+            res = await sb.rpc('auth_login_viewer_pin', {
+              p_pin: trimmed, p_app_code: APP_CODE
             });
-            if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
-              res = resPin;
+            // Dự phòng nếu chưa kịp chạy SQL v5 nhưng vẫn còn auth_login_with_pin
+            if (res.error && /Could not find the function/i.test(res.error.message || '')) {
+              const fb = await sb.rpc('auth_login_with_pin', {
+                p_username: 'admin', p_pin: trimmed, p_app_code: APP_CODE
+              });
+              if (!fb.error && fb.data && fb.data.ok) {
+                res = {
+                  data: {
+                    ok: true,
+                    session: {
+                      username: 'pin_viewer',
+                      full_name: 'Chế độ Xem (PIN)',
+                      department: 'TTKT&DVKH',
+                      role_code: 'VIEWER',
+                      role_level: 5,
+                      auth_mode: 'PIN_VIEWER',
+                      allowed_apps: ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'],
+                      allowed_bots: [],
+                      permissions: ['VIEW_OPS', 'EXPORT_EXCEL'],
+                      capabilities: { can_view: true, can_use_bot: false, can_edit_data: false },
+                      exp_ms: Date.now() + 8 * 3600000
+                    }
+                  }
+                };
+              } else {
+                res = fb;
+              }
+            }
+          } else {
+            // Có nhập Tài khoản -> ưu tiên xác thực Mật khẩu theo phân quyền đầy đủ
+            res = await sb.rpc('auth_login_user', {
+              p_username: u, p_password: rawSecret, p_app_code: APP_CODE
+            });
+            // Nếu nhập Tài khoản + Mã PIN số -> chỉ mở quyền VIEWER
+            if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(trimmed)) {
+              const resPin = await sb.rpc('auth_login_with_pin', {
+                p_username: u, p_pin: trimmed, p_app_code: APP_CODE
+              });
+              if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
+                resPin.data.session.role_code = 'VIEWER';
+                resPin.data.session.auth_mode = 'PIN_VIEWER';
+                resPin.data.session.permissions = ['VIEW_OPS', 'EXPORT_EXCEL'];
+                resPin.data.session.capabilities = { can_view: true, can_use_bot: false, can_edit_data: false };
+                res = resPin;
+              }
             }
           }
+
           if (res.error || !res.data || !res.data.ok || !res.data.session) {
             throw new Error(res.data?.message || res.error?.message || 'Sai tài khoản hoặc mật khẩu/PIN.');
           }
@@ -475,7 +585,7 @@
         } catch (e) {
           msg.textContent = '❌ ' + e.message;
         } finally {
-          btn.disabled = false; btn.textContent = '🔐 Đăng nhập theo cấp quyền';
+          btn.disabled = false; btn.textContent = '🔐 Đăng nhập / 👁️ Mở xem bằng PIN';
         }
       });
     };
@@ -505,14 +615,20 @@
 
   async function verifyPin(actionCode, requiredPerm, rawPin) {
     if (!currentSession) return { ok: false, message: 'Chưa đăng nhập.' };
+    const isPinViewer = currentSession.auth_mode === 'PIN_VIEWER' || currentSession.username === 'pin_viewer';
     const caps = getCaps(currentSession);
-    if (requiredPerm === 'RUN_BOT' && !caps.can_use_bot) {
-      return { ok: false, message: '⛔ Tài khoản không có quyền Dùng Bot.' };
+    if (!isPinViewer) {
+      if (requiredPerm === 'RUN_BOT' && !caps.can_use_bot) {
+        return { ok: false, message: '⛔ Tài khoản không có quyền Dùng Bot.' };
+      }
+      if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(requiredPerm) && !caps.can_edit_data) {
+        return { ok: false, message: '⛔ Tài khoản không có quyền Can thiệp dữ liệu.' };
+      }
     }
-    if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(requiredPerm) && !caps.can_edit_data) {
-      return { ok: false, message: '⛔ Tài khoản không có quyền Can thiệp dữ liệu.' };
-    }
-    const pin = rawPin || prompt(`Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác [${actionCode}]:`);
+    const promptMsg = isPinViewer
+      ? `Đang ở chế độ Xem (VIEWER). Nhập Mã PIN của Admin để xác thực thao tác [${actionCode}]:`
+      : `Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác [${actionCode}]:`;
+    const pin = rawPin || prompt(promptMsg);
     if (!pin) return { ok: false, cancelled: true, message: 'Đã hủy.' };
 
     return new Promise((resolve) => {
@@ -534,9 +650,9 @@
             });
           }
           if (res.error || !res.data || !res.data.ok) {
-            return resolve({ ok: false, message: res.data?.message || res.error?.message || 'Mã PIN không đúng.' });
+            return resolve({ ok: false, message: res.data?.message || res.error?.message || 'Mã PIN không đúng hoặc không đủ quyền.' });
           }
-          resolve({ ok: true, role: currentSession.role_code, actor: `${currentSession.username}(${currentSession.role_code})` });
+          resolve({ ok: true, role: res.data.role_code || currentSession.role_code, actor: `${currentSession.username}(${res.data.role_code || currentSession.role_code})` });
         } catch (e) {
           resolve({ ok: false, message: e.message });
         }
@@ -623,7 +739,7 @@
   if (IS_IN_IFRAME) {
     try {
       window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE }, '*');
-      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.5' }, '*');
+      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.8' }, '*');
     } catch (_) {}
     setTimeout(() => { if (!currentSession) showGate(); }, 2500);
   } else if (!booted) {
