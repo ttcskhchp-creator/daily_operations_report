@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.62.0 (Sửa tự tìm tàu mới & gọi Bot trước 60p trên lịch · Hết bị chặn vĩnh viễn bởi tàu xóa chuyến cũ / COMPLETED_100 cũ) · Phân tích Cẩu &amp; Xe Med/P90/P95 · Popup Chi tiết Cont · Gateway Vessel) (Đủ 100% Cổng Dữ liệu Cẩu/Chờ xe/Vòng đầu kéo/Hourly · NS Tàu Xuyên suốt &amp; Tổng Cuối cùng · Mốc Tentative) - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.68 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -5171,7 +5171,10 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
         </div>
         <div class="panel-body">
           <div class="grid-form">
-            <div><label>Tên tàu<br><input id="cfgVesselName" value="" placeholder="Nhập tên tàu..." style="width:100%" oninput="debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label></div>
+            <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:6px;">
+              <label>Tên tàu<br><input id="cfgVesselName" value="" placeholder="Nhập tên tàu..." style="width:100%" oninput="debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label>
+              <label>Số chuyến (Voyage)<br><input id="cfgVoyage" value="" placeholder="VD: 1009S / 2612E" style="width:100%;text-transform:uppercase;" oninput="state.voyage=this.value.trim().toUpperCase();debounceAction('cfgName', renderHorizontalShipRailCard, 220)"></label>
+            </div>
             <div>
               <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
                 <span>Cầu bến <span id="cfgBerthModeBadge" class="badge" style="font-size:9.5px;padding:1px 6px;vertical-align:middle;">📡 Tự động</span></span>
@@ -7715,26 +7718,14 @@ const AdminPinGuard = {
     if (!payload || typeof payload !== 'object') return false;
     const exp = Number(payload.exp_ms || payload.exp || 0);
     if (!exp || exp <= Date.now()) return false;
-    const isPinViewer = payload.auth_mode === 'PIN_VIEWER' || String(payload.username || '').toLowerCase() === 'pin_viewer';
-    const roleCode = isPinViewer ? 'VIEWER' : String(payload.role_code || 'VIEWER').toUpperCase();
-    const perms = isPinViewer
-      ? ['VIEW_OPS', 'EXPORT_EXCEL']
-      : (Array.isArray(payload.permissions) && payload.permissions.length ? payload.permissions : (this.ROLE_DEFAULT_PERMS[roleCode] || ['VIEW_OPS']));
-    const caps = isPinViewer
-      ? { can_view: true, can_use_bot: false, can_edit_data: false }
-      : (payload.capabilities && typeof payload.capabilities === 'object' ? payload.capabilities : null);
+    const roleCode = String(payload.role_code || 'OPS_ADMIN').toUpperCase();
     this.currentUser = {
-      username: String(payload.username || (isPinViewer ? 'pin_viewer' : 'ADMIN')),
-      full_name: String(payload.full_name || payload.username || (isPinViewer ? 'Chế độ Xem (PIN)' : 'Quản trị')),
-      department: String(payload.department || 'TTKT&DVKH'),
+      username: String(payload.username || 'ADMIN'),
+      full_name: String(payload.full_name || payload.username || 'Quản trị'),
       role_code: roleCode,
-      role_level: Number(payload.role_level || (isPinViewer ? 5 : 2)),
-      auth_mode: isPinViewer ? 'PIN_VIEWER' : String(payload.auth_mode || 'ACCOUNT_PASSWORD'),
-      allowed_apps: Array.isArray(payload.allowed_apps) ? payload.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'],
-      allowed_bots: isPinViewer ? [] : (Array.isArray(payload.allowed_bots) ? payload.allowed_bots : []),
-      permissions: perms,
-      capabilities: caps,
-      session_token: String(payload.session_token || payload.token || '')
+      role_level: Number(payload.role_level || 2),
+      permissions: Array.isArray(payload.permissions) ? payload.permissions : (this.ROLE_DEFAULT_PERMS[roleCode] || ['VIEW_OPS']),
+      session_token: String(payload.session_token || '')
     };
     this.saveToDevice(Math.min(exp, Date.now() + 8 * 3600000));
     try {
@@ -7853,18 +7844,13 @@ const AdminPinGuard = {
       }
     } else {
       ['bayModal','hold3DModal','bayDemandSummaryModal','botSchemaModal','botControlModal','botLiveLogModal','adminPinModal','newVesselModal'].forEach(id => closeModal(id));
-      if (window.__CHP_UNIFIED_AUTH_LOADED || document.getElementById('chpStandaloneGate')) {
-        gate.classList.remove('open');
-        document.body.classList.remove('app-locked-blur');
-      } else {
-        document.body.classList.add('app-locked-blur');
-        gate.classList.add('open');
-        if (reasonText) {
-          const p = document.getElementById('gatePinPrompt');
-          if (p) p.textContent = reasonText;
-        }
-        setTimeout(() => document.getElementById('inpGatePin')?.focus(), 80);
+      document.body.classList.add('app-locked-blur');
+      gate.classList.add('open');
+      if (reasonText) {
+        const p = document.getElementById('gatePinPrompt');
+        if (p) p.textContent = reasonText;
       }
+      setTimeout(() => document.getElementById('inpGatePin')?.focus(), 80);
     }
     updateAdminPinHeaderBtn();
     this.applyRoleUI();
@@ -7904,11 +7890,10 @@ const AdminPinGuard = {
         const v2 = await sb.rpc('auth_verify_action_pin', {
           p_username: this.currentUser.username,
           p_pin: cleanPin,
-          p_action_code: String(actionCode || 'GENERAL'),
-          p_app_code: 'VESSEL_EXPORT'
+          p_action_code: String(actionCode || 'GENERAL')
         });
         if (!v2.error && v2.data) {
-          if (v2.data.ok && this.currentUser.auth_mode !== 'PIN_VIEWER') {
+          if (v2.data.ok) {
             this.saveToDevice(Date.now() + this.SESSION_TTL_MS);
             this.enforceGateUI();
           }
@@ -8622,7 +8607,7 @@ const CloudRepo = {
     const metaPayload = {
       session_id: state.sessionId,
       vessel_name: vName,
-      voyage: '',
+      voyage: String(document.getElementById('cfgVoyage')?.value || state.voyage || parsedSid.voyage || '').trim().toUpperCase(),
       berth: berth,
       length_m: parseFloat(document.getElementById('cfgLength')?.value) || 172,
       beam_m: parseFloat(document.getElementById('cfgBeam')?.value) || 27.6,
@@ -8872,6 +8857,10 @@ const CloudRepo = {
     if (s) {
       const safeName = resolveDisplayVesselName(s.session_id || sessionId, s.vessel_name);
       document.getElementById('cfgVesselName').value = safeName;
+      const resolvedVoy = String(s.voyage || parsedFromSid.voyage || '').trim().toUpperCase();
+      state.voyage = resolvedVoy;
+      const voyEl = document.getElementById('cfgVoyage');
+      if (voyEl) voyEl.value = resolvedVoy;
       document.getElementById('cfgBerth').value = TanVuLiveFeed.normalizeBerth(s.berth || '') || '';
       document.getElementById('cfgLength').value = s.length_m || 172;
       document.getElementById('cfgBeam').value = s.beam_m || 27.6;
@@ -17750,7 +17739,7 @@ function updateAdminPinHeaderBtn() {
   const lockBtn = document.getElementById('btnLockPinNow');
   if (!btn) return;
   const inIframe = (() => { try { return Boolean(window.parent && window.parent !== window); } catch (_) { return true; } })();
-  if (inIframe || window.__CHP_UNIFIED_AUTH_LOADED || document.getElementById('chpHdrAcctWrap')) {
+  if (inIframe) {
     btn.style.display = 'none';
     return;
   }
@@ -31023,10 +31012,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Bộ giám sát phiên 60 phút: cập nhật số phút còn lại & tự khóa toàn màn hình ngay khi hết 60 phút
   setInterval(() => {
-    const gateClosed = !document.getElementById('appPinGateOverlay')?.classList.contains('open');
-    const unifiedGate = document.getElementById('chpStandaloneGate');
-    const unifiedClosed = !unifiedGate || unifiedGate.classList.contains('hidden');
-    const wasUnlocked = gateClosed && unifiedClosed;
+    const wasUnlocked = !document.getElementById('appPinGateOverlay')?.classList.contains('open');
     if (wasUnlocked && !AdminPinGuard.isUnlocked()) {
       AdminPinGuard.lockNow('⏰ Phiên đăng nhập 60 phút đã hết hạn! Vui lòng nhập lại mã PIN để tiếp tục thao tác.');
     } else {
@@ -32354,7 +32340,7 @@ if (document.readyState === 'loading') {
 }
 </script>
 
-<script id="vessel-analytics-archiver-v1">
+<script id="vessel-analytics-archiver-v2">
 (function () {
   'use strict';
   const ARCHIVE_INDEX_PATH = '_archive/_index.json';
@@ -32362,13 +32348,22 @@ if (document.readyState === 'loading') {
   const _lastTs = new Map();
   const CRANE_COLORS = ['#0284c7', '#059669', '#d97706', '#7c3aed', '#e11d48', '#0891b2', '#65a30d', '#ea580c'];
   let _cachedList = [];
-  let _activeDetailSid = '';
+  let _activeDetailId = '';
+  let _activeDetailRec = null;
 
   function escHtml(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function escJs(s) {
     return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+  function slugify(s, maxLen = 40) {
+    return String(s || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, maxLen) || 'NA';
   }
   function fmtHm(hoursVal) {
     const hNum = Number(hoursVal);
@@ -32385,21 +32380,47 @@ if (document.readyState === 'loading') {
     if (!isoOrMs) return '—';
     const d = typeof isoOrMs === 'number' ? new Date(isoOrMs) : new Date(String(isoOrMs));
     if (isNaN(d.getTime())) return String(isoOrMs);
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mo = String(d.getMonth() + 1).padStart(2, '0');
-    return `${hh}:${mm} ${dd}-${mo}`;
+    const vn = new Date(d.getTime() + 7 * 3600000);
+    const hh = String(vn.getUTCHours()).padStart(2, '0');
+    const mm = String(vn.getUTCMinutes()).padStart(2, '0');
+    const dd = String(vn.getUTCDate()).padStart(2, '0');
+    const mo = String(vn.getUTCMonth() + 1).padStart(2, '0');
+    return `${hh}:${mm} ${dd}/${mo}`;
+  }
+  function fmtVnDate(dateStrOrIso) {
+    if (!dateStrOrIso) return '—';
+    const s = String(dateStrOrIso).trim();
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    const iso = toIsoOrNull(s);
+    if (!iso) return s;
+    const vn = new Date(Date.parse(iso) + 7 * 3600000);
+    const p = n => String(n).padStart(2, '0');
+    return `${p(vn.getUTCDate())}/${p(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`;
+  }
+  function getVnDateParts(isoOrMs) {
+    const ms = typeof isoOrMs === 'number' ? isoOrMs : (isoOrMs ? Date.parse(toIsoOrNull(isoOrMs) || '') : NaN);
+    const useMs = Number.isFinite(ms) ? ms : Date.now();
+    const vn = new Date(useMs + 7 * 3600000);
+    const p = n => String(n).padStart(2, '0');
+    const yyyy = String(vn.getUTCFullYear());
+    const mm = p(vn.getUTCMonth() + 1);
+    const dd = p(vn.getUTCDate());
+    return {
+      call_date: `${yyyy}-${mm}-${dd}`,
+      call_month: `${yyyy}-${mm}`,
+      call_year: Number(yyyy),
+      vn_display: `${dd}/${mm}/${yyyy}`,
+      month_display: `Tháng ${mm}/${yyyy}`
+    };
   }
   function waitColorOf(pct) {
     return pct >= 30 ? 'var(--red)' : (pct >= 15 ? 'var(--amber)' : 'var(--green)');
   }
-  const DB_SKIP_LS_KEY = 'tos_vpa_db_skip_until_v1';
+
+  const DB_SKIP_LS_KEY = 'tos_vpa_db_skip_until_v2';
   function isDbArchiveTemporarilySkipped() {
-    try {
-      const until = Number(localStorage.getItem(DB_SKIP_LS_KEY) || 0);
-      return until > Date.now();
-    } catch (_) { return false; }
+    try { return Number(localStorage.getItem(DB_SKIP_LS_KEY) || 0) > Date.now(); } catch (_) { return false; }
   }
   function markDbArchiveSkipped(errObj, hours = 12) {
     window._vpaLastDbError = errObj ? `${errObj.code || ''} ${errObj.message || ''}`.trim() : 'DB_400';
@@ -32432,8 +32453,94 @@ if (document.readyState === 'loading') {
   function toSafeNum(v, maxAbs = 9999.99, decimals = 2) {
     const n = Number(v);
     if (!Number.isFinite(n)) return 0;
-    const clamped = Math.max(-maxAbs, Math.min(maxAbs, n));
-    return Number(clamped.toFixed(decimals));
+    return Number(Math.max(-maxAbs, Math.min(maxAbs, n)).toFixed(decimals));
+  }
+
+  // Tự động trích xuất Số chuyến (Voyage) từ mọi nguồn hợp lệ
+  function resolveVoyageCode(summaryObj = null) {
+    const cleanVoy = (raw) => {
+      const s = String(raw || '').trim().toUpperCase();
+      if (!s || s === 'AUTO_LATEST' || s === 'AUTO' || s === '---' || s === 'N/A' || s === 'NONE') return '';
+      return s.replace(/\s+/g, '');
+    };
+    const candidates = [
+      document.getElementById('cfgVoyage')?.value,
+      typeof state !== 'undefined' ? state.voyage : '',
+      summaryObj?.voyage,
+      summaryObj?.vessel_seq,
+      document.getElementById('botVesselSeq')?.value,
+      typeof state !== 'undefined' ? state._matchedLiveVessel?.voyage : '',
+      typeof state !== 'undefined' ? state._matchedLiveVessel?.voyage_in : '',
+      typeof state !== 'undefined' ? state._matchedLiveVessel?.voyage_out : '',
+      typeof parseVesselNameFromSessionId === 'function' && typeof state !== 'undefined'
+        ? parseVesselNameFromSessionId(state.sessionId).voyage
+        : ''
+    ];
+    for (const c of candidates) {
+      const v = cleanVoy(c);
+      if (v) return v;
+    }
+    // Dò thêm từ session_id dạng TEN_TAU_2601E hoặc TEN_TAU_V109
+    const sid = String(typeof state !== 'undefined' ? state.sessionId : '').trim().toUpperCase();
+    const m = sid.match(/_(V?\d{2,5}[A-Z]{0,2})$/);
+    if (m) return m[1];
+    return '';
+  }
+
+  // Chuẩn hóa bản ghi cũ & mới để mọi dòng trong Kho đều có đủ archive_id, voyage, call_date, call_month, call_year
+  function normalizeArchiveMeta(item) {
+    if (!item || typeof item !== 'object') return item;
+    const rawSid = String(item.session_id || '').trim();
+    const parsedSid = (typeof parseVesselNameFromSessionId === 'function') ? parseVesselNameFromSessionId(rawSid) : { name: rawSid, voyage: '' };
+    const vName = String(item.vessel_name || parsedSid.name || rawSid || 'UNKNOWN').trim().toUpperCase();
+    const voy = String(item.voyage || item.metadata?.voyage || parsedSid.voyage || '').trim().toUpperCase();
+    const refTime = item.call_date || item.first_move_at || item.etb_at || item.archived_at || item.updated_at || new Date().toISOString();
+    const dp = /^\d{4}-\d{2}-\d{2}$/.test(String(item.call_date || ''))
+      ? {
+          call_date: item.call_date,
+          call_month: item.call_month || item.call_date.slice(0, 7),
+          call_year: Number(item.call_year || item.call_date.slice(0, 4))
+        }
+      : getVnDateParts(refTime);
+
+    const aid = String(item.archive_id || item.metadata?.archive_id || '').trim()
+      || `${dp.call_date}__${slugify(vName, 28)}__${slugify(voy || rawSid || 'CALL', 18)}`;
+
+    const yStr = String(dp.call_year || dp.call_date.slice(0, 4));
+    const mStr = String(dp.call_month || dp.call_date.slice(0, 7)).slice(5, 7) || '01';
+    const storagePath = item.storage_path || item.metadata?.storage_path || `_archive/${yStr}/${mStr}/${aid}.json`;
+    const jobsPath = item.jobs_path || item.metadata?.jobs_path || `_archive/${yStr}/${mStr}/${aid}_jobs.json`;
+
+    return {
+      ...item,
+      archive_id: aid,
+      session_id: rawSid || aid,
+      vessel_name: vName,
+      voyage: voy,
+      call_date: dp.call_date,
+      call_month: dp.call_month,
+      call_year: Number(dp.call_year),
+      storage_path: storagePath,
+      jobs_path: jobsPath
+    };
+  }
+
+  // Giữ ổn định archive_id khi lưu nhiều lần trong cùng 1 chuyến (cùng session_id + cùng voyage hoặc cách nhau <= 3 ngày)
+  function resolveStableArchiveId(vName, voyage, callDate, sessionId) {
+    const existingList = Array.isArray(_cachedList) ? _cachedList : [];
+    const targetMs = Date.parse(`${callDate}T00:00:00+07:00`) || Date.now();
+    const vSlug = slugify(vName, 28);
+    const voyNorm = String(voyage || '').trim().toUpperCase();
+
+    for (const raw of existingList) {
+      const it = normalizeArchiveMeta(raw);
+      if (it.session_id !== sessionId) continue;
+      const itMs = Date.parse(`${it.call_date}T00:00:00+07:00`) || 0;
+      const daysDiff = Math.abs(targetMs - itMs) / 86400000;
+      if (voyNorm && it.voyage && voyNorm === it.voyage && daysDiff <= 10) return it.archive_id;
+      if ((!voyNorm || !it.voyage) && daysDiff <= 3.5) return it.archive_id;
+    }
+    return `${callDate}__${vSlug}__${slugify(voyNorm || sessionId || 'CALL', 18)}`;
   }
 
   function buildArchiveRecord(reason = 'AUTO_SYNC', forceFinalized = false, summaryObj = null) {
@@ -32451,7 +32558,6 @@ if (document.readyState === 'loading') {
         ? VesselOpsFeedPublisher._buildFullOpsMetrics(state, prog, vp)
         : null);
 
-    // Chụp chính xác dữ liệu biểu đồ cột chồng, thẻ thiết bị & bảng ma trận giờ × thiết bị từ CraneEngine
     let craneBalance = null;
     try {
       if (typeof CraneEngine !== 'undefined' && typeof CraneEngine.analyzeCraneBalance === 'function') {
@@ -32475,7 +32581,6 @@ if (document.readyState === 'loading') {
     const grandTotal = impTotal + expTotal;
     const pct = grandTotal > 0 ? Number(((totalMoves / grandTotal) * 100).toFixed(2)) : 0;
 
-    // Hợp nhất crane_metrics từ full.cranes.by_crane và CraneEngine (giữ đủ waitTruckPct, waitTruckMin, downtimeMin, activeHours...)
     const byCrane = Array.isArray(full?.cranes?.by_crane) ? full.cranes.by_crane : [];
     const seenIds = new Set();
     const craneMetrics = [];
@@ -32524,29 +32629,19 @@ if (document.readyState === 'loading') {
     const vpSum = summaryObj?.vessel_productivity || null;
     const vName = (summaryObj?.vessel_name || document.getElementById('cfgVesselName')?.value || state.sessionId).trim().toUpperCase();
     const berth = (summaryObj?.berth || (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || document.getElementById('cfgBerth')?.value || '').trim().toUpperCase();
+    const voyage = resolveVoyageCode(summaryObj);
+    if (voyage && !state.voyage) state.voyage = voyage;
 
     const hourlyTimeline = (Array.isArray(vp?.timeline) && vp.timeline.length)
       ? vp.timeline.map(pt => ({
-          key: pt.key,
-          shortDate: pt.shortDate,
-          hourLabel: pt.hourLabel,
-          windowLabel: pt.windowLabel,
-          hourlyMoves: pt.hourlyMoves,
-          hourlyImp: pt.hourlyImp,
-          hourlyExp: pt.hourlyExp,
-          activeCranesInHour: pt.activeCranesInHour,
-          cumMoves: pt.cumMoves,
-          elapsedHr: pt.elapsedHr,
-          cumGrossMph: pt.cumGrossMph,
-          cumNetMph: pt.cumNetMph,
-          deltaVsPrev: pt.deltaVsPrev,
-          isLastSlot: Boolean(pt.isLastSlot)
+          key: pt.key, shortDate: pt.shortDate, hourLabel: pt.hourLabel, windowLabel: pt.windowLabel,
+          hourlyMoves: pt.hourlyMoves, hourlyImp: pt.hourlyImp, hourlyExp: pt.hourlyExp,
+          activeCranesInHour: pt.activeCranesInHour, cumMoves: pt.cumMoves, elapsedHr: pt.elapsedHr,
+          cumGrossMph: pt.cumGrossMph, cumNetMph: pt.cumNetMph, deltaVsPrev: pt.deltaVsPrev, isLastSlot: Boolean(pt.isLastSlot)
         }))
       : ((Array.isArray(vpSum?.cumulative_timeline) && vpSum.cumulative_timeline.length)
         ? vpSum.cumulative_timeline.map((pt, idx, arr) => ({
-            key: pt.key,
-            shortDate: pt.date || pt.shortDate || '',
-            hourLabel: pt.hour || pt.hourLabel || '',
+            key: pt.key, shortDate: pt.date || pt.shortDate || '', hourLabel: pt.hour || pt.hourLabel || '',
             windowLabel: pt.window || pt.windowLabel || '',
             hourlyMoves: Number(pt.hourly_moves ?? pt.hourlyMoves ?? 0),
             hourlyImp: Number(pt.hourly_imp ?? pt.hourlyImp ?? 0),
@@ -32569,20 +32664,35 @@ if (document.readyState === 'loading') {
     const fleetWait = craneBalance?.fleetWaitSummary || { workingMin: 0, waitTruckMin: 0, waitTruckPct: 0, waitTruckEvents: 0, downtimeMin: 0 };
     const waitTotalMins = Math.round(Number(fleetWait.waitTruckMin || full?.truck_wait?.crane_wait?.total_stall_min || 0));
 
-    // Lệch nhịp giữa cẩu cao nhất & thấp nhất
     const nonZeroTotals = (Array.isArray(craneBalance?.totals) ? craneBalance.totals : []).filter(t => t.moves > 0);
     const imbalanceMoves = nonZeroTotals.length >= 2
       ? (nonZeroTotals[nonZeroTotals.length - 1].moves - nonZeroTotals[0].moves)
       : 0;
 
-    // Gói visual_snapshot chuẩn giống 100% ảnh báo cáo để lưu vào cột metadata (JSONB)
+    const etbIso = toIsoOrNull(summaryObj?.etb || state._matchedLiveVessel?.etbIso);
+    const etdIso = toIsoOrNull(summaryObj?.etd || state.etdAt || state._matchedLiveVessel?.etdIso);
+    const firstMoveIso = toIsoOrNull(vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at);
+    const lastMoveIso = toIsoOrNull(vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at);
+
+    // Ngày tàu chuẩn theo giờ VN: ưu tiên Mở máng (first_move_at) -> ETB -> Hiện tại
+    const dateParts = getVnDateParts(firstMoveIso || etbIso || Date.now());
+    const archiveId = resolveStableArchiveId(vName, voyage, dateParts.call_date, String(state.sessionId || '').trim());
+    const yStr = String(dateParts.call_year);
+    const mStr = dateParts.call_month.slice(5, 7);
+    const storagePath = `_archive/${yStr}/${mStr}/${archiveId}.json`;
+    const jobsPath = `_archive/${yStr}/${mStr}/${archiveId}_jobs.json`;
+
+    const compactEta = (typeof EquipTruckAnalyticsEngine !== 'undefined')
+      ? EquipTruckAnalyticsEngine.buildCompactArchiveSnapshot(state)
+      : null;
+
     const visualSnapshot = {
       vp: {
         hasData: Boolean(hourlyTimeline.length || totalMoves > 0),
         isFinalized,
         statusLabel: vp?.statusLabel || (isFinalized ? '🏁 CHỐT CUỐI CÙNG CẢ TÀU' : '📈 ĐANG LŨY KẾ XUYÊN SUỐT'),
-        firstMoveMs: vp?.firstMoveMs || (vpSum?.first_move_at ? Date.parse(vpSum.first_move_at) : null),
-        lastMoveMs: vp?.lastMoveMs || (vpSum?.last_move_at ? Date.parse(vpSum.last_move_at) : null),
+        firstMoveMs: vp?.firstMoveMs || (firstMoveIso ? Date.parse(firstMoveIso) : null),
+        lastMoveMs: vp?.lastMoveMs || (lastMoveIso ? Date.parse(lastMoveIso) : null),
         elapsedGrossHr: grossHrs,
         activeNetHr: netHrs,
         vesselDowntimeMin: Number(vp?.vesselDowntimeMin ?? vpSum?.vessel_downtime_min ?? 0),
@@ -32603,11 +32713,7 @@ if (document.readyState === 'loading') {
         timeline: hourlyTimeline
       },
       crane_hourly: craneBalance ? {
-        slots: (craneBalance.slots || []).map(sl => ({
-          key: sl.key,
-          hourLabel: sl.hourLabel,
-          shortDate: sl.shortDate
-        })),
+        slots: (craneBalance.slots || []).map(sl => ({ key: sl.key, hourLabel: sl.hourLabel, shortDate: sl.shortDate })),
         craneIds: Array.isArray(craneBalance.craneIds) ? [...craneBalance.craneIds] : [],
         hourlyMatrix: craneBalance.hourlyMatrix || {},
         hourlyIoMatrix: craneBalance.hourlyIoMatrix || {},
@@ -32619,16 +32725,23 @@ if (document.readyState === 'loading') {
       } : null
     };
 
+    const nowIso = new Date().toISOString();
     return {
+      archive_id: archiveId,
       session_id: String(state.sessionId || '').trim(),
       vessel_name: vName || String(state.sessionId || 'UNKNOWN'),
-      voyage: String(state.voyage || ''),
+      voyage: voyage,
+      call_date: dateParts.call_date,
+      call_month: dateParts.call_month,
+      call_year: dateParts.call_year,
+      storage_path: storagePath,
+      jobs_path: jobsPath,
       berth: String(berth || ''),
       berthing_side: String(state.berthingSide || 'PORT'),
-      etb_at: toIsoOrNull(summaryObj?.etb || state._matchedLiveVessel?.etbIso),
-      etd_at: toIsoOrNull(summaryObj?.etd || state.etdAt || state._matchedLiveVessel?.etdIso),
-      first_move_at: toIsoOrNull(vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at),
-      last_move_at: toIsoOrNull(vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at),
+      etb_at: etbIso,
+      etd_at: etdIso,
+      first_move_at: firstMoveIso,
+      last_move_at: lastMoveIso,
       import_total: toSafeInt(impTotal),
       import_done: toSafeInt(impDone),
       export_total: toSafeInt(expTotal),
@@ -32646,98 +32759,165 @@ if (document.readyState === 'loading') {
       truck_wait_stats: {
         ...(full?.truck_wait || {}),
         fleet_wait_summary: fleetWait,
-        equip_truck_analytics: (typeof EquipTruckAnalyticsEngine !== 'undefined')
-          ? EquipTruckAnalyticsEngine.buildCompactArchiveSnapshot(state)
-          : null
+        equip_truck_analytics: compactEta
       },
       metadata: {
+        archive_id: archiveId,
+        voyage: voyage,
+        call_date: dateParts.call_date,
+        call_month: dateParts.call_month,
+        call_year: dateParts.call_year,
+        storage_path: storagePath,
+        jobs_path: jobsPath,
         loa: toSafeNum(document.getElementById('cfgLength')?.value, 9999, 2),
         beam: toSafeNum(document.getElementById('cfgBeam')?.value, 9999, 2),
         total_holds: toSafeInt((state.holdConfig || []).length),
         wait_truck_pct: toSafeNum(fleetWait.waitTruckPct, 100, 1),
+        hard_moves: toSafeInt(compactEta?.fleet?.hardMoves || compactEta?.hardSummary?.total || 0),
+        nhuong_qc_stops: toSafeInt(compactEta?.fleet?.nhuongQcStops || compactEta?.stopSummary?.nhuongQcCnt || 0),
         imbalance_moves: toSafeInt(imbalanceMoves),
         visual_snapshot: visualSnapshot
       },
       is_finalized: Boolean(isFinalized),
       archive_reason: String(reason || 'AUTO_SYNC'),
-      archived_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      archived_at: nowIso,
+      updated_at: nowIso
     };
+  }
+
+  function makeIndexEntry(rec) {
+    return {
+      archive_id: rec.archive_id,
+      session_id: rec.session_id,
+      vessel_name: rec.vessel_name,
+      voyage: rec.voyage || '',
+      call_date: rec.call_date,
+      call_month: rec.call_month,
+      call_year: rec.call_year,
+      storage_path: rec.storage_path,
+      jobs_path: rec.jobs_path,
+      berth: rec.berth || '',
+      first_move_at: rec.first_move_at || null,
+      last_move_at: rec.last_move_at || null,
+      etb_at: rec.etb_at || null,
+      etd_at: rec.etd_at || null,
+      import_done: rec.import_done,
+      import_total: rec.import_total,
+      export_done: rec.export_done,
+      export_total: rec.export_total,
+      total_moves: rec.total_moves,
+      completion_pct: rec.completion_pct,
+      gross_hours: rec.gross_hours,
+      net_hours: rec.net_hours,
+      vessel_gross_mph: rec.vessel_gross_mph,
+      vessel_net_mph: rec.vessel_net_mph,
+      active_cranes_cnt: rec.active_cranes_cnt || 0,
+      wait_total_mins: rec.wait_total_mins,
+      wait_truck_pct: rec.metadata?.wait_truck_pct || 0,
+      hard_moves: rec.metadata?.hard_moves || 0,
+      nhuong_qc_stops: rec.metadata?.nhuong_qc_stops || 0,
+      is_finalized: rec.is_finalized,
+      archived_at: rec.archived_at,
+      updated_at: rec.updated_at
+    };
+  }
+
+  async function upsertIndexFile(pathStr, entry, maxItems = 5000) {
+    try {
+      const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(pathStr)}?t=${Date.now()}`;
+      const cur = await fetch(idxUrl, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      }).then(r => r.ok ? r.json() : []).catch(() => []);
+      const list = (Array.isArray(cur) ? cur : [])
+        .map(normalizeArchiveMeta)
+        .filter(x => x && x.archive_id !== entry.archive_id);
+      list.unshift(entry);
+      list.sort((a, b) =>
+        String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
+        (Date.parse(b.first_move_at || b.archived_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || '') || 0)
+      );
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+        pathStr,
+        new Blob([JSON.stringify(list.slice(0, maxItems))], { type: 'application/json' }),
+        { upsert: true, contentType: 'application/json' }
+      );
+      return true;
+    } catch (_) { return false; }
   }
 
   async function saveArchive({ reason = 'AUTO_SYNC', finalized = false, force = false, summaryObj = null } = {}) {
     const rec = buildArchiveRecord(reason, finalized, summaryObj);
     if (!rec || (rec.total_moves === 0 && !force)) return { ok: false, skipped: true };
 
-    const sig = `${rec.total_moves}|${rec.completion_pct}|${rec.vessel_gross_mph}|${rec.vessel_net_mph}|${rec.wait_total_mins}|${rec.is_finalized}`;
-    if (!force && !finalized && _lastSig.get(rec.session_id) === sig && (Date.now() - (_lastTs.get(rec.session_id) || 0)) < 300000) {
+    const sig = `${rec.archive_id}|${rec.voyage}|${rec.call_date}|${rec.total_moves}|${rec.completion_pct}|${rec.vessel_gross_mph}|${rec.vessel_net_mph}|${rec.wait_total_mins}|${rec.is_finalized}`;
+    if (!force && !finalized && _lastSig.get(rec.archive_id) === sig && (Date.now() - (_lastTs.get(rec.archive_id) || 0)) < 300000) {
       return { ok: true, skipped: true, record: rec };
     }
 
-    // Lớp 1: PostgreSQL vessel_performance_archives (tự bỏ qua tạm thời nếu bảng chưa tạo / lỗi schema 400 để không spam Console; vẫn lưu đủ 100% lên Storage _archive/)
+    // Lớp 1: PostgreSQL vessel_performance_archives (thử schema v2 có archive_id/call_date/call_month/call_year trước; tự fallback schema cũ nếu DB chưa chạy SQL)
     if (force) clearDbArchiveSkip();
     const pDb = isDbArchiveTemporarilySkipped()
       ? Promise.resolve(false)
-      : sb.from('vessel_performance_archives')
-          .upsert(rec, { onConflict: 'session_id' })
-          .then(r => {
+      : (async () => {
+          try {
+            let r = await sb.from('vessel_performance_archives').upsert(rec, { onConflict: 'archive_id' });
             if (r.error) {
-              markDbArchiveSkipped(r.error, 12);
-              return false;
+              // Fallback tương thích schema v1 (bỏ các cột mới ở top-level nhưng giữ đủ trong metadata)
+              const legacyRec = { ...rec };
+              delete legacyRec.archive_id;
+              delete legacyRec.call_date;
+              delete legacyRec.call_month;
+              delete legacyRec.call_year;
+              delete legacyRec.storage_path;
+              delete legacyRec.jobs_path;
+              r = await sb.from('vessel_performance_archives').upsert(legacyRec, { onConflict: 'session_id' });
             }
+            if (r.error) { markDbArchiveSkipped(r.error, 12); return false; }
             clearDbArchiveSkip();
             return true;
-          })
-          .catch(e => {
+          } catch (e) {
             markDbArchiveSkipped(e, 6);
             return false;
-          });
+          }
+        })();
 
-    // Lớp 2: Storage _archive/{session_id}_performance.json + _archive/_index.json
-    const pFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
-      .upload(
-        `_archive/${rec.session_id}_performance.json`,
-        new Blob([JSON.stringify(rec)], { type: 'application/json' }),
-        { upsert: true, contentType: 'application/json' }
-      )
-      .then(r => !r.error)
-      .catch(() => false);
+    // Lớp 2A: File báo cáo phân cấp dài hạn _archive/{YYYY}/{MM}/{archive_id}.json
+    const pPartitionFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
+      .upload(rec.storage_path, new Blob([JSON.stringify(rec)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
+      .then(r => !r.error).catch(() => false);
 
-    const pIdx = (async () => {
-      try {
-        const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`;
-        const cur = await fetch(idxUrl, {
-          cache: 'no-store',
-          headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
-        }).then(r => r.ok ? r.json() : []).catch(() => []);
-        const list = Array.isArray(cur) ? cur.filter(x => x && x.session_id !== rec.session_id) : [];
-        list.unshift({
-          session_id: rec.session_id, vessel_name: rec.vessel_name, berth: rec.berth,
-          import_done: rec.import_done, import_total: rec.import_total,
-          export_done: rec.export_done, export_total: rec.export_total,
-          total_moves: rec.total_moves, completion_pct: rec.completion_pct,
-          gross_hours: rec.gross_hours, net_hours: rec.net_hours,
-          vessel_gross_mph: rec.vessel_gross_mph, vessel_net_mph: rec.vessel_net_mph,
-          wait_total_mins: rec.wait_total_mins,
-          wait_truck_pct: rec.metadata?.wait_truck_pct || 0,
-          is_finalized: rec.is_finalized,
-          archived_at: rec.archived_at,
-          updated_at: rec.updated_at
-        });
-        await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
-          ARCHIVE_INDEX_PATH,
-          new Blob([JSON.stringify(list.slice(0, 500))], { type: 'application/json' }),
-          { upsert: true, contentType: 'application/json' }
-        );
-        return true;
-      } catch (_) { return false; }
-    })();
+    // Lớp 2B: File tương thích ngược _archive/{session_id}_performance.json
+    const pLegacyFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
+      .upload(`_archive/${rec.session_id}_performance.json`, new Blob([JSON.stringify(rec)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
+      .then(r => !r.error).catch(() => false);
 
-    const [dbOk, fileOk] = await Promise.all([pDb, pFile, pIdx]);
-    // Chỉ khóa cache chữ ký khi ghi thành công lên ít nhất 1 lớp lưu trữ
+    // Lớp 2C: Chụp bản sao rút gọn jobs hoàn thành (C) của riêng chuyến này -> không bao giờ bị chuyến sau ghi đè!
+    const compactJobs = Array.isArray(state.liveJobs)
+      ? state.liveJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C').map(j => ({
+          cntr: j.cntr || '', io: j.io || '', job_type: j.job_type || '', status: 'C',
+          pos: j.pos || '', size: j.size || j.iso || '', crane: j.crane || '', truck: j.truck || '', done_at: j.done_at || ''
+        }))
+      : [];
+    const pJobsSnap = compactJobs.length
+      ? sb.storage.from(APP_CONFIG.BUCKET_NAME)
+          .upload(rec.jobs_path, new Blob([JSON.stringify({ archive_id: rec.archive_id, session_id: rec.session_id, vessel_name: rec.vessel_name, voyage: rec.voyage, call_date: rec.call_date, rows: compactJobs })], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
+          .then(r => !r.error).catch(() => false)
+      : Promise.resolve(true);
+
+    // Lớp 2D: Cập nhật Chỉ mục tháng _archive/{YYYY}/{MM}/_index.json & Chỉ mục tổng _archive/_index.json
+    const idxEntry = makeIndexEntry(rec);
+    const monthIndexPath = `_archive/${rec.call_year}/${rec.call_month.slice(5, 7)}/_index.json`;
+    const pIdxMaster = upsertIndexFile(ARCHIVE_INDEX_PATH, idxEntry, 5000);
+    const pIdxMonth = upsertIndexFile(monthIndexPath, idxEntry, 600);
+
+    const [dbOk, partOk, legOk] = await Promise.all([pDb, pPartitionFile, pLegacyFile, pJobsSnap, pIdxMaster, pIdxMonth]);
+    const fileOk = partOk || legOk;
     if (dbOk || fileOk) {
-      _lastSig.set(rec.session_id, sig);
-      _lastTs.set(rec.session_id, Date.now());
+      _lastSig.set(rec.archive_id, sig);
+      _lastTs.set(rec.archive_id, Date.now());
+      // Cập nhật cache local ngay
+      _cachedList = [idxEntry, ...(_cachedList || []).filter(x => normalizeArchiveMeta(x).archive_id !== idxEntry.archive_id)];
     }
     return { ok: dbOk || fileOk, dbOk, fileOk, record: rec };
   }
@@ -32746,27 +32926,35 @@ if (document.readyState === 'loading') {
     const merged = new Map();
     const absorb = (arr) => {
       if (!Array.isArray(arr)) return;
-      arr.forEach(item => {
-        if (!item || !item.session_id) return;
-        const prev = merged.get(item.session_id);
+      arr.forEach(raw => {
+        if (!raw || (!raw.archive_id && !raw.session_id)) return;
+        const item = normalizeArchiveMeta(raw);
+        const prev = merged.get(item.archive_id);
         const curTs = Date.parse(item.updated_at || item.archived_at || '') || 0;
         const prevTs = prev ? (Date.parse(prev.updated_at || prev.archived_at || '') || 0) : -1;
-        if (!prev || curTs >= prevTs) merged.set(item.session_id, item);
+        if (!prev || curTs >= prevTs) merged.set(item.archive_id, item);
       });
     };
 
     const [dbRows, idxRows] = await Promise.all([
       isDbArchiveTemporarilySkipped()
         ? Promise.resolve([])
-        : sb.from('vessel_performance_archives')
-            .select('session_id,vessel_name,berth,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
-            .order('archived_at', { ascending: false })
-            .limit(250)
-            .then(r => {
+        : (async () => {
+            try {
+              let r = await sb.from('vessel_performance_archives')
+                .select('archive_id,session_id,vessel_name,voyage,call_date,call_month,call_year,storage_path,jobs_path,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
+                .order('call_date', { ascending: false })
+                .limit(1000);
+              if (r.error) {
+                r = await sb.from('vessel_performance_archives')
+                  .select('session_id,vessel_name,voyage,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
+                  .order('archived_at', { ascending: false })
+                  .limit(500);
+              }
               if (r.error) { markDbArchiveSkipped(r.error, 12); return []; }
               return Array.isArray(r.data) ? r.data : [];
-            })
-            .catch(() => []),
+            } catch (_) { return []; }
+          })(),
       fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`, {
         cache: 'no-store',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
@@ -32777,30 +32965,105 @@ if (document.readyState === 'loading') {
     absorb(dbRows);
 
     return Array.from(merged.values()).sort((a, b) =>
-      (Date.parse(b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.archived_at || a.updated_at || '') || 0)
+      String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
+      (Date.parse(b.first_move_at || b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || a.updated_at || '') || 0)
     );
   }
 
-  async function loadFullRecord(sid) {
-    if (!isDbArchiveTemporarilySkipped()) {
+  async function loadFullRecord(archiveIdOrSid) {
+    const targetKey = String(archiveIdOrSid || '').trim();
+    if (!targetKey) return null;
+    const hitIdx = (_cachedList || []).map(normalizeArchiveMeta).find(x => x.archive_id === targetKey || x.session_id === targetKey);
+    const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` };
+
+    // 1. Ưu tiên tải đúng file phân cấp theo Năm/Tháng _archive/{YYYY}/{MM}/{archive_id}.json
+    const candidatePaths = [];
+    if (hitIdx?.storage_path) candidatePaths.push(hitIdx.storage_path);
+    const mAid = targetKey.match(/^(\d{4})-(\d{2})-\d{2}__/);
+    if (mAid) candidatePaths.push(`_archive/${mAid[1]}/${mAid[2]}/${targetKey}.json`);
+    candidatePaths.push(`_archive/${hitIdx?.session_id || targetKey}_performance.json`);
+
+    for (const p of Array.from(new Set(candidatePaths))) {
       try {
-        const { data, error } = await sb.from('vessel_performance_archives').select('*').eq('session_id', sid).limit(1);
-        if (!error && data && data[0]) return data[0];
-        if (error) markDbArchiveSkipped(error, 12);
+        const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store', headers });
+        if (res.ok) return normalizeArchiveMeta(await res.json());
       } catch (_) {}
     }
-    try {
-      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_archive/${encodeURIComponent(sid)}_performance.json?t=${Date.now()}`;
-      const res = await fetch(url, {
-        cache: 'no-store',
-        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
-      });
-      if (res.ok) return await res.json();
-    } catch (_) {}
+
+    // 2. Dự phòng tải từ PostgreSQL
+    if (!isDbArchiveTemporarilySkipped()) {
+      try {
+        let r = await sb.from('vessel_performance_archives').select('*').eq('archive_id', targetKey).limit(1);
+        if (r.error || !r.data?.length) {
+          r = await sb.from('vessel_performance_archives').select('*').eq('session_id', hitIdx?.session_id || targetKey).limit(1);
+        }
+        if (!r.error && r.data && r.data[0]) return normalizeArchiveMeta(r.data[0]);
+      } catch (_) {}
+    }
     return null;
   }
 
-  // Xây dựng đối tượng vp chuẩn từ bản lưu (tương thích cả bản lưu mới lẫn bản lưu cũ)
+  // Cho phép chỉnh tay Số chuyến (Voyage) & Ngày tàu (Call Date) cho các chuyến cũ bị thiếu hoặc muốn chuẩn hóa lại
+  async function editArchiveVoyageDate(archiveId) {
+    const rec = await loadFullRecord(archiveId);
+    if (!rec) return alert('Không tìm thấy bản lưu cần chỉnh sửa.');
+    const curVoy = rec.voyage || '';
+    const newVoyRaw = prompt(`Nhập SỐ CHUYẾN (Voyage) cho tàu ${rec.vessel_name} (VD: 1009S, 2612E):`, curVoy);
+    if (newVoyRaw === null) return;
+    const newDateRaw = prompt(`Nhập NGÀY TÀU (YYYY-MM-DD) cho tàu ${rec.vessel_name}:`, rec.call_date || '');
+    if (newDateRaw === null) return;
+
+    const newVoy = String(newVoyRaw || '').trim().toUpperCase().replace(/\s+/g, '');
+    const newDate = /^\d{4}-\d{2}-\d{2}$/.test(String(newDateRaw).trim()) ? String(newDateRaw).trim() : rec.call_date;
+    const oldAid = rec.archive_id;
+    const oldPath = rec.storage_path;
+    const newAid = `${newDate}__${slugify(rec.vessel_name, 28)}__${slugify(newVoy || rec.session_id, 18)}`;
+    const newYear = Number(newDate.slice(0, 4));
+    const newMonth = newDate.slice(0, 7);
+    const newPath = `_archive/${newYear}/${newMonth.slice(5, 7)}/${newAid}.json`;
+
+    const updated = {
+      ...rec,
+      archive_id: newAid,
+      voyage: newVoy,
+      call_date: newDate,
+      call_month: newMonth,
+      call_year: newYear,
+      storage_path: newPath,
+      metadata: { ...(rec.metadata || {}), archive_id: newAid, voyage: newVoy, call_date: newDate, call_month: newMonth, call_year: newYear, storage_path: newPath },
+      updated_at: new Date().toISOString()
+    };
+
+    await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(newPath, new Blob([JSON.stringify(updated)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+    if (oldPath && oldPath !== newPath) {
+      try { await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([oldPath]); } catch (_) {}
+    }
+
+    // Cập nhật _archive/_index.json & monthly index
+    try {
+      const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`;
+      const cur = await fetch(idxUrl, { cache: 'no-store', headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` } })
+        .then(r => r.ok ? r.json() : []).catch(() => []);
+      const list = (Array.isArray(cur) ? cur : []).map(normalizeArchiveMeta).filter(x => x && x.archive_id !== oldAid && x.archive_id !== newAid);
+      list.unshift(makeIndexEntry(updated));
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(ARCHIVE_INDEX_PATH, new Blob([JSON.stringify(list.slice(0, 5000))], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+    } catch (_) {}
+    await upsertIndexFile(`_archive/${newYear}/${newMonth.slice(5, 7)}/_index.json`, makeIndexEntry(updated), 600);
+
+    try {
+      if (!isDbArchiveTemporarilySkipped()) {
+        if (oldAid !== newAid) await sb.from('vessel_performance_archives').delete().eq('archive_id', oldAid);
+        await sb.from('vessel_performance_archives').upsert(updated, { onConflict: 'archive_id' });
+      }
+    } catch (_) {}
+
+    _cachedList = await listArchives();
+    if (_activeDetailId === oldAid) renderDetailView(updated);
+    else window.VesselAnalyticsArchiver.renderModalList();
+    alert(`✅ Đã cập nhật: ${updated.vessel_name} · Chuyến ${updated.voyage || '—'} · Ngày ${fmtVnDate(updated.call_date)}`);
+  }
+
   function normalizeArchivedVp(rec) {
     const snapVp = rec?.metadata?.visual_snapshot?.vp || null;
     const rawTl = (Array.isArray(snapVp?.timeline) && snapVp.timeline.length)
@@ -32852,18 +33115,24 @@ if (document.readyState === 'loading') {
     };
   }
 
-  function renderDetailView(rec) {
-    _activeDetailSid = rec.session_id;
+  function renderDetailView(rawRec) {
+    const rec = normalizeArchiveMeta(rawRec);
+    _activeDetailId = rec.archive_id;
+    _activeDetailRec = rec;
     const body = document.getElementById('vpaModalBody');
     if (!body) return;
+
+    // Đăng ký bản ghi vào EquipTruckAnalyticsEngine theo cả archive_id và session_id để Popup mở đúng jobs_path của chuyến này!
+    if (typeof EquipTruckAnalyticsEngine !== 'undefined' && typeof EquipTruckAnalyticsEngine.registerArchivedRecord === 'function') {
+      EquipTruckAnalyticsEngine.registerArchivedRecord(rec);
+    }
 
     const vp = normalizeArchivedVp(rec);
     const ch = rec?.metadata?.visual_snapshot?.crane_hourly || null;
     const cranesRaw = Array.isArray(rec.crane_metrics) ? rec.crane_metrics : [];
-    const safeSidJs = escJs(rec.session_id);
+    const safeKeyJs = escJs(rec.archive_id);
     const isCurrentOpen = (typeof state !== 'undefined' && state.sessionId === rec.session_id);
 
-    // 1. Biểu đồ kết hợp Năng suất tàu xuyên suốt (dùng chung engine gốc để giống 100% ảnh)
     const dualSvg = (vp.timeline.length && typeof VesselProductivityEngine !== 'undefined' && typeof VesselProductivityEngine.buildDualSvgChart === 'function')
       ? VesselProductivityEngine.buildDualSvgChart(vp)
       : '<div style="font-size:11px;color:var(--muted);padding:8px;">Bản lưu chưa có dữ liệu chuỗi giờ để dựng biểu đồ.</div>';
@@ -32872,7 +33141,6 @@ if (document.readyState === 'loading') {
       ? `Cầu bến (từ ETB): <b style="color:var(--cyan);">${vp.berthMph} mv/h</b> (${fmtHm(vp.berthElapsedHr)})`
       : `Cường độ cẩu: <b>${vp.craneIntensity}</b> cẩu · <b>${vp.totalCranesWorked}</b> TB`;
 
-    // 2. Biểu đồ cột chồng sản lượng từng thiết bị theo giờ (QC/TK)
     const craneIds = (ch && Array.isArray(ch.craneIds) && ch.craneIds.length)
       ? ch.craneIds
       : cranesRaw.map(c => String(c.crane_id || c.id || '').toUpperCase()).filter(Boolean);
@@ -32920,10 +33188,9 @@ if (document.readyState === 'loading') {
         prevDate = sl.shortDate;
         const labelTitle = `${sl.shortDate} ${sl.hourLabel}`;
         const dataStr = JSON.stringify(ioRowObj).replace(/"/g, '&quot;');
-        const safeTitle = escJs(labelTitle);
         return `
           <div class="hbar-col"
-               onmousemove="if(typeof showCraneTooltip==='function') showCraneTooltip(event, '${safeTitle}', ${dataStr})"
+               onmousemove="if(typeof showCraneTooltip==='function') showCraneTooltip(event, '${escJs(labelTitle)}', ${dataStr})"
                onmouseleave="if(typeof hideCraneTooltip==='function') hideCraneTooltip()">
             <div class="hbar-val-top">${sumH > 0 ? sumH : ''}</div>
             <div class="hbar-stack">${segs}</div>
@@ -32937,13 +33204,12 @@ if (document.readyState === 'loading') {
         ${legendHtml}
         <div class="hourly-bars">${barsHtml}</div>`;
 
-      // Bảng ma trận Thiết bị × Giờ + Tổng C + TB mv/h + Chờ xe (%) + dòng TỔNG CẨU
       const activeCranes = craneIds.filter(id => slots.some(sl => (hourlyMatrix[sl.key]?.[id] || 0) > 0)).sort();
       if (activeCranes.length) {
         const fleetWCol = waitColorOf(fleetWait.waitTruckPct || 0);
         matrixTableHtml = `
           <details style="margin-top:10px;" open>
-            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--cyan);">📋 Bảng Sản lượng theo Giờ từng thiết bị TK / QC (Tính theo Cột 9: Ngày hoàn tất · Trạng thái C)</summary>
+            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--cyan);">📋 Bảng Sản lượng theo Giờ từng thiết bị TK / QC</summary>
             <div class="table-wrap" style="max-height:230px;margin-top:6px;">
               <table>
                 <thead>
@@ -32965,17 +33231,17 @@ if (document.readyState === 'loading') {
                     const wCol = waitColorOf(wPct);
                     const cidJs = escJs(id);
                     return `<tr>
-                      <td><span class="eta-click-val" style="font-weight:900;color:${colorMap[id] || 'var(--ink)'}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${cidJs}')" title="Xem danh sách container của ${escHtml(id)}">${escHtml(id)}</span></td>
+                      <td><span class="eta-click-val" style="font-weight:900;color:${colorMap[id] || 'var(--ink)'}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${cidJs}')">${escHtml(id)}</span></td>
                       ${slots.map(sl => {
                         const v = hourlyMatrix[sl.key]?.[id] || 0;
                         const hkJs = escJs(sl.key);
                         return v > 0
-                          ? `<td style="text-align:center;font-weight:800;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${cidJs}','ALL','${hkJs}')" title="Xem ${v} cont của ${escHtml(id)} khung ${escHtml(sl.hourLabel)}">${v}</span></td>`
+                          ? `<td style="text-align:center;font-weight:800;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${cidJs}','ALL','${hkJs}')">${v}</span></td>`
                           : `<td style="text-align:center;color:var(--muted);">·</td>`;
                       }).join('')}
-                      <td style="text-align:right;font-weight:900;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${cidJs}')">${moves}</span></td>
-                      <td style="text-align:right;font-weight:900;color:var(--cyan);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_INTERVALS','${cidJs}','ACTIVE')">${avgRate}</span></td>
-                      <td style="text-align:right;font-weight:900;color:${wCol};">${moves >= 2 ? `<span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_INTERVALS','${cidJs}','WAIT')">${wPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${wMin}p)</span></span>` : '—'}</td>
+                      <td style="text-align:right;font-weight:900;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${cidJs}')">${moves}</span></td>
+                      <td style="text-align:right;font-weight:900;color:var(--cyan);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_INTERVALS','${cidJs}','ACTIVE')">${avgRate}</span></td>
+                      <td style="text-align:right;font-weight:900;color:${wCol};">${moves >= 2 ? `<span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_INTERVALS','${cidJs}','WAIT')">${wPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${wMin}p)</span></span>` : '—'}</td>
                     </tr>`;
                   }).join('')}
                   <tr style="background:var(--bg);font-weight:900;">
@@ -32984,12 +33250,12 @@ if (document.readyState === 'loading') {
                       const s = activeCranes.reduce((a, id) => a + (hourlyMatrix[sl.key]?.[id] || 0), 0);
                       const hkJs = escJs(sl.key);
                       return s > 0
-                        ? `<td style="text-align:center;color:var(--cyan);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_FLEET_JOBS','','ALL','${hkJs}')" title="Xem ${s} cont toàn tàu khung ${escHtml(sl.hourLabel)}">${s}</span></td>`
+                        ? `<td style="text-align:center;color:var(--cyan);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_FLEET_JOBS','','ALL','${hkJs}')">${s}</span></td>`
                         : `<td style="text-align:center;color:var(--muted);">·</td>`;
                     }).join('')}
-                    <td style="text-align:right;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_FLEET_JOBS')">${activeCranes.reduce((a, id) => a + Number((cranesRaw.find(x => String(x.crane_id || x.id || '').toUpperCase() === id)?.moves_done) || 0), 0)}</span></td>
+                    <td style="text-align:right;"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_FLEET_JOBS')">${activeCranes.reduce((a, id) => a + Number((cranesRaw.find(x => String(x.crane_id || x.id || '').toUpperCase() === id)?.moves_done) || 0), 0)}</span></td>
                     <td style="text-align:right;">—</td>
-                    <td style="text-align:right;color:${fleetWCol};">${fleetWait.workingMin > 0 ? `<span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_CRANE_WAIT')">${fleetWait.waitTruckPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${fleetWait.waitTruckMin}p)</span></span>` : '—'}</td>
+                    <td style="text-align:right;color:${fleetWCol};">${fleetWait.workingMin > 0 ? `<span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_CRANE_WAIT')">${fleetWait.waitTruckPct}% <span style="font-size:9.5px;font-weight:700;color:var(--muted);">(${fleetWait.waitTruckMin}p)</span></span>` : '—'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -32998,7 +33264,6 @@ if (document.readyState === 'loading') {
       }
     }
 
-    // 3. Thẻ từng thiết bị (TK07, TK10, QC11, QC12...) có thanh tiến độ Chờ xe & Dừng/chuyển hầm
     const sortedCranes = [...cranesRaw].sort((a, b) => Number(b.avg_rate ?? b.gross_mph ?? 0) - Number(a.avg_rate ?? a.gross_mph ?? 0));
     const craneCardsHtml = sortedCranes.length ? `
       <div class="crane-prod-strip" style="margin-top:9px;">
@@ -33020,23 +33285,23 @@ if (document.readyState === 'loading') {
           return `
             <div class="crane-prod-card" style="border-left-color:${colorMap[cid] || 'var(--cyan)'}">
               <div class="cp-head">
-                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${escJs(cid)}')" title="Bấm xem toàn bộ container của ${escHtml(cid)}">${escHtml(cid)}</span>
-                <span class="cp-rate eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_INTERVALS','${escJs(cid)}','ACTIVE')" title="Bấm xem chi tiết nhịp cẩu ${escHtml(cid)}">${avgRate} mv/h</span>
+                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${escJs(cid)}')">${escHtml(cid)}</span>
+                <span class="cp-rate eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_INTERVALS','${escJs(cid)}','ACTIVE')">${avgRate} mv/h</span>
               </div>
               <div style="color:var(--muted);font-size:10.5px;margin-top:2px;">
-                Tổng C: <b class="eta-click-val" style="color:var(--ink);" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${escJs(cid)}')">${moves}</b>${actHrs ? ` (${actHrs}h)` : ''} · ${lastStr}
+                Tổng C: <b class="eta-click-val" style="color:var(--ink);" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${escJs(cid)}')">${moves}</b>${actHrs ? ` (${actHrs}h)` : ''} · ${lastStr}
               </div>
               <div style="color:var(--muted);font-size:10px;">
-                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${escJs(cid)}','IMP')">Nhập ${impM}</span> ·
-                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_JOBS','${escJs(cid)}','EXP')">Xuất ${expM}</span>
+                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${escJs(cid)}','IMP')">Nhập ${impM}</span> ·
+                <span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_JOBS','${escJs(cid)}','EXP')">Xuất ${expM}</span>
               </div>
               <div style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--line);">
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;">
                   <span style="font-weight:750;color:var(--ink);">🚛 Chờ xe:</span>
-                  <b class="eta-click-val" style="color:${wCol};" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_INTERVALS','${escJs(cid)}','WAIT')" title="Bấm xem các nhịp chờ xe của ${escHtml(cid)}">${moves >= 2 && (wPct > 0 || wMin > 0 || wEv > 0) ? `${wPct}% (${wMin}p · ${wEv} nhịp)` : '—'}</b>
+                  <b class="eta-click-val" style="color:${wCol};" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_INTERVALS','${escJs(cid)}','WAIT')">${moves >= 2 && (wPct > 0 || wMin > 0 || wEv > 0) ? `${wPct}% (${wMin}p · ${wEv} nhịp)` : '—'}</b>
                 </div>
                 <div class="prog-track" style="height:4px;margin:3px 0 1px;"><div class="prog-fill" style="width:${moves >= 2 ? Math.min(100, wPct) : 0}%;background:${wCol};"></div></div>
-                ${dtMin > 0 ? `<div style="font-size:9.5px;color:var(--muted);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','CRANE_INTERVALS','${escJs(cid)}','LONG')">⏸ Dừng/chuyển hầm tách riêng: ${dtMin}p</span></div>` : ''}
+                ${dtMin > 0 ? `<div style="font-size:9.5px;color:var(--muted);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','CRANE_INTERVALS','${escJs(cid)}','LONG')">⏸ Dừng/chuyển hầm: ${dtMin}p</span></div>` : ''}
               </div>
             </div>`;
         }).join('')}
@@ -33045,15 +33310,16 @@ if (document.readyState === 'loading') {
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <b style="font-size:14px;color:var(--navy);">🚢 ${escHtml(rec.vessel_name)}</b>
+          <b style="font-size:14.5px;color:var(--navy);">🚢 ${escHtml(rec.vessel_name)}</b>
+          <span class="badge" style="background:rgba(124,58,237,0.14);color:var(--purple);font-weight:900;">Chuyến: ${escHtml(rec.voyage || 'Chưa gắn')}</span>
+          <span class="badge" style="background:rgba(2,132,199,0.14);color:var(--cyan);font-weight:900;">📅 ${fmtVnDate(rec.call_date)}</span>
           <span class="badge">${escHtml(rec.berth || 'TV')}</span>
           <span class="badge ${vp.isFinalized ? 'green' : 'amber'}">${escHtml(vp.statusLabel)}</span>
-          ${rec.metadata?.imbalance_moves ? `<span class="badge">Lệch nhịp: ${rec.metadata.imbalance_moves} mv</span>` : ''}
-          <span style="font-size:10.5px;color:var(--muted);">· Lưu lúc: <b>${rec.archived_at ? new Date(rec.archived_at).toLocaleString('vi-VN') : '—'}</b> (${escHtml(rec.archive_reason || 'AUTO_SYNC')})</span>
+          <button type="button" class="sm" onclick="VesselAnalyticsArchiver.editVoyageDate('${safeKeyJs}')" title="Sửa số chuyến / ngày tàu">✏️ Sửa chuyến/ngày</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${isCurrentOpen ? `<button type="button" class="sm success" onclick="VesselAnalyticsArchiver.refreshCurrentSnapshot()">🔄 Chụp lại bản mới nhất</button>` : ''}
-          <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportBySid('${safeSidJs}')">⬇️ Xuất Excel</button>
+          <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportBySid('${safeKeyJs}')">⬇️ Xuất Excel chuyến này</button>
           <button type="button" class="sm" onclick="VesselAnalyticsArchiver.backToList()">⬅ Danh sách tàu</button>
         </div>
       </div>
@@ -33061,7 +33327,7 @@ if (document.readyState === 'loading') {
       <div class="vp-box">
         <div class="vp-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong style="font-size:12.5px;color:var(--navy);">🚢 Năng suất Tàu Xuyên suốt theo Thời gian làm &amp; Năng suất Tổng cuối cùng cả tàu</strong>
+            <strong style="font-size:12.5px;color:var(--navy);">🚢 Năng suất Tàu Xuyên suốt &amp; Chốt chuyến (${escHtml(rec.vessel_name)} · ${escHtml(rec.voyage || '—')} · ${fmtVnDate(rec.call_date)})</strong>
           </div>
           <span style="font-size:10.5px;color:var(--muted);font-weight:700;">
             Mở máng: <b>${fmtShortClock(vp.firstMoveMs || rec.first_move_at)}</b> ➔ Chốt: <b>${fmtShortClock(vp.lastMoveMs || rec.last_move_at)}</b> (<b>${fmtHm(vp.elapsedGrossHr)}</b>)
@@ -33069,77 +33335,37 @@ if (document.readyState === 'loading') {
         </div>
 
         <div class="vp-kpi-grid">
-          <div class="vp-kpi final-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_FLEET_JOBS')" title="Bấm xem danh sách toàn bộ ${vp.totalMoves} container hoàn thành (C)">
+          <div class="vp-kpi final-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_FLEET_JOBS')">
             <small>${vp.isFinalized ? '🏁 Năng suất Tổng Cuối cùng cả tàu' : '🏁 Năng suất Tổng cả tàu (Lũy kế)'}</small>
             <strong style="color:var(--green);">${vp.finalGrossMph} mv/h</strong>
             <div class="vp-sub"><b>${vp.totalMoves}</b> cont C (N:${vp.impMoves} · X:${vp.expMoves}) / <b>${fmtHm(vp.elapsedGrossHr)}</b> · <span style="color:var(--cyan);font-weight:800;">🔍 Xem cont</span></div>
           </div>
-
-          <div class="vp-kpi net-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_STOP_EVENTS')" title="Bấm xem chi tiết toàn bộ nhịp dừng / tàu nghỉ &amp; xuất Excel giải trình">
+          <div class="vp-kpi net-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_STOP_EVENTS')">
             <small>⚡ Năng suất Thực làm cả tàu (Net)</small>
             <strong style="color:var(--purple);">${vp.finalNetMph} mv/h</strong>
-            <div class="vp-sub">Thực làm: <b>${fmtHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ trọn nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục (0p nghỉ)'} · <span style="color:var(--cyan);font-weight:800;">🔍 Chi tiết nhịp dừng</span></div>
+            <div class="vp-sub">Thực làm: <b>${fmtHm(vp.activeNetHr)}</b>${vp.vesselDowntimeMin > 0 ? ` · Trừ nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p: <b>${vp.vesselDowntimeMin}p</b>` : ' · Làm liên tục'} · <span style="color:var(--cyan);font-weight:800;">🔍 Nhịp dừng</span></div>
           </div>
-
-          <div class="vp-kpi eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_CRANE_WAIT')" title="Bấm xem các nhịp cẩu bờ chờ xe">
+          <div class="vp-kpi eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_CRANE_WAIT')">
             <small>🏗️ Cường độ Cẩu &amp; NS 1 Cẩu toàn tàu</small>
             <strong style="color:var(--cyan);">${vp.avgCraneGrossMph} mv/h/cẩu</strong>
-            <div class="vp-sub">${berthCardHtml} · TB <b>${vp.craneIntensity}</b> cẩu song song · <span style="color:var(--cyan);font-weight:800;">🔍 Chờ xe</span></div>
+            <div class="vp-sub">${berthCardHtml} · TB <b>${vp.craneIntensity}</b> cẩu · <span style="color:var(--cyan);font-weight:800;">🔍 Chờ xe</span></div>
           </div>
-
-          <div class="vp-kpi pace-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeSidJs}','KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết vòng đầu kéo của tàu này">
-            <small>⏱️ Đối chiếu Tức thời vs Tổng cả tàu</small>
-            <strong style="color:var(--amber);">${vp.last60mMph} mv/h <span style="font-size:11px;font-weight:750;color:var(--muted);">(60p gần nhất)</span></strong>
-            <div class="vp-sub">Giờ gần nhất: <b>${vp.latestHourMph}</b> mv · Giờ đỉnh: <b>${vp.peakHourMph}</b> mv ${vp.peakHourLabel ? `(${escHtml(vp.peakHourLabel)})` : ''} · <span style="color:var(--cyan);font-weight:800;">🔍 Vòng xe</span></div>
+          <div class="vp-kpi pace-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_TRUCK_CYCLE')">
+            <small>⏱️ Tức thời vs Đỉnh giờ</small>
+            <strong style="color:var(--amber);">${vp.last60mMph} mv/h <span style="font-size:11px;font-weight:750;color:var(--muted);">(60p)</span></strong>
+            <div class="vp-sub">Giờ gần nhất: <b>${vp.latestHourMph}</b> mv · Đỉnh: <b>${vp.peakHourMph}</b> mv · <span style="color:var(--cyan);font-weight:800;">🔍 Vòng xe</span></div>
           </div>
         </div>
 
         <div class="vp-chart-wrap">
           <div class="vp-legend">
-            <span><i class="vp-leg-dot" style="background:rgba(2,132,199,0.3);border:1px solid #0284c7;"></i>Sản lượng từng giờ đơn lẻ (mv/h)</span>
-            <span><i class="vp-leg-line" style="background:#ea580c;"></i><b>Năng suất tàu xuyên suốt</b> (Lũy kế moves / giờ làm từ lúc mở máng)</span>
-            ${vp.vesselDowntimeMin > 0 ? '<span><i class="vp-leg-line" style="border-top:2px dashed #7c3aed;background:transparent;"></i>NS thuần xuyên suốt (Net)</span>' : ''}
-            <span><i class="vp-leg-line" style="border-top:2px dashed #059669;background:transparent;"></i><b>Năng suất tổng cuối cùng cả tàu (${vp.finalGrossMph} mv/h)</b></span>
+            <span><i class="vp-leg-dot" style="background:rgba(2,132,199,0.3);border:1px solid #0284c7;"></i>Sản lượng từng giờ (mv/h)</span>
+            <span><i class="vp-leg-line" style="background:#ea580c;"></i><b>Năng suất tàu xuyên suốt</b></span>
+            ${vp.vesselDowntimeMin > 0 ? '<span><i class="vp-leg-line" style="border-top:2px dashed #7c3aed;background:transparent;"></i>NS thuần (Net)</span>' : ''}
+            <span><i class="vp-leg-line" style="border-top:2px dashed #059669;background:transparent;"></i><b>Tổng cuối cùng (${vp.finalGrossMph} mv/h)</b></span>
           </div>
           ${dualSvg}
         </div>
-
-        ${vp.timeline.length ? `
-          <details style="margin-top:7px;">
-            <summary style="cursor:pointer;font-size:11px;font-weight:800;color:var(--cyan);">📈 Bảng chi tiết Năng suất Tàu Xuyên suốt qua từng mốc thời gian (${vp.timeline.length} mốc giờ — Khác với sản lượng từng giờ)</summary>
-            <div class="table-wrap" style="max-height:210px;margin-top:5px;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mốc thời gian</th>
-                    <th style="text-align:right;">Riêng giờ đó</th>
-                    <th style="text-align:center;">Số cẩu</th>
-                    <th style="text-align:right;">Lũy kế C</th>
-                    <th style="text-align:right;">Giờ làm lũy kế</th>
-                    <th style="text-align:right;">NS Tàu Xuyên suốt (Gross)</th>
-                    <th style="text-align:right;">NS Thuần (Net)</th>
-                    <th style="text-align:right;">Xu hướng</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${vp.timeline.map((pt, idx) => {
-                    const dCol = pt.deltaVsPrev > 0 ? 'var(--green)' : (pt.deltaVsPrev < 0 ? 'var(--red)' : 'var(--muted)');
-                    const dTxt = idx === 0 ? 'Mở máng' : (pt.deltaVsPrev > 0 ? `+${pt.deltaVsPrev}` : `${pt.deltaVsPrev}`);
-                    return `<tr ${pt.isLastSlot ? 'style="background:rgba(5,150,105,0.08);font-weight:850;"' : ''}>
-                      <td><b>${escHtml(pt.shortDate)} ${escHtml(pt.windowLabel)}</b>${pt.isLastSlot ? ' <span class="badge green">Chốt</span>' : ''}</td>
-                      <td style="text-align:right;">${pt.hourlyMoves} mv <span style="font-size:9.5px;color:var(--muted);">(N:${pt.hourlyImp}/X:${pt.hourlyExp})</span></td>
-                      <td style="text-align:center;">${pt.activeCranesInHour || '—'}</td>
-                      <td style="text-align:right;font-weight:800;">${pt.cumMoves}</td>
-                      <td style="text-align:right;">${fmtHm(pt.elapsedHr)}</td>
-                      <td style="text-align:right;font-weight:900;color:${pt.isLastSlot ? 'var(--green)' : '#ea580c'};">${pt.cumGrossMph} mv/h</td>
-                      <td style="text-align:right;font-weight:800;color:var(--purple);">${pt.cumNetMph} mv/h</td>
-                      <td style="text-align:right;font-weight:800;color:${dCol};">${dTxt}</td>
-                    </tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </details>` : ''}
       </div>
 
       ${stackedChartHtml}
@@ -33151,50 +33377,208 @@ if (document.readyState === 'loading') {
     `;
   }
 
-  function exportExcel(rec) {
-    if (!rec || typeof XLSX === 'undefined') return alert('Thiếu dữ liệu hoặc thư viện XLSX!');
+  function exportExcel(rawRec) {
+    if (!rawRec || typeof XLSX === 'undefined') return alert('Thiếu dữ liệu hoặc thư viện XLSX!');
+    const rec = normalizeArchiveMeta(rawRec);
     const vp = normalizeArchivedVp(rec);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
-      'Session': rec.session_id, 'Tên tàu': rec.vessel_name, 'Cầu bến': rec.berth,
-      'Mở máng': rec.first_move_at || '', 'Chốt': rec.last_move_at || '',
-      'Nhập': `${rec.import_done}/${rec.import_total}`, 'Xuất': `${rec.export_done}/${rec.export_total}`,
-      'Tổng Moves': rec.total_moves, 'Hoàn thành %': rec.completion_pct,
-      'Giờ tổng': rec.gross_hours, 'Giờ thực': rec.net_hours,
+      'Mã lưu trữ (Archive ID)': rec.archive_id,
+      'Tên tàu': rec.vessel_name,
+      'Số chuyến (Voyage)': rec.voyage || '—',
+      'Ngày tàu': fmtVnDate(rec.call_date),
+      'Tháng': rec.call_month,
+      'Cầu bến': rec.berth,
+      'Mở máng': rec.first_move_at || '',
+      'Chốt': rec.last_move_at || '',
+      'Nhập': `${rec.import_done}/${rec.import_total}`,
+      'Xuất': `${rec.export_done}/${rec.export_total}`,
+      'Tổng Moves': rec.total_moves,
+      'Hoàn thành %': rec.completion_pct,
+      'Giờ tổng': rec.gross_hours,
+      'Giờ thực': rec.net_hours,
       'Chờ xe (p)': rec.wait_total_mins,
       'Tỷ lệ chờ xe (%)': rec.metadata?.wait_truck_pct ?? '',
-      'NS Tổng cả tàu (mv/h)': rec.vessel_gross_mph, 'NS Thực làm Net (mv/h)': rec.vessel_net_mph,
+      'NS Tổng cả tàu (mv/h)': rec.vessel_gross_mph,
+      'NS Thực làm Net (mv/h)': rec.vessel_net_mph,
       'NS 1 cẩu TB (mv/h)': vp.avgCraneGrossMph,
       'Cường độ cẩu': vp.craneIntensity,
       '60p gần nhất (mv/h)': vp.last60mMph,
       'Giờ đỉnh (mv)': vp.peakHourMph,
       'Lưu lúc': rec.archived_at
-    }]), 'Tong_Hop');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rec.crane_metrics || []), 'Nang_Suat_Cau');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vp.timeline || []), 'NS_Theo_Gio');
+    }]), '1_Tong_Hop_Chuyen');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rec.crane_metrics || []), '2_Nang_Suat_Cau');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vp.timeline || []), '3_NS_Theo_Gio');
 
-    // Sheet 4: Ma trận Thiết bị × Khung giờ giống bảng trong ảnh
     const ch = rec?.metadata?.visual_snapshot?.crane_hourly;
     if (ch && Array.isArray(ch.slots) && ch.slots.length && Array.isArray(ch.craneIds) && ch.craneIds.length) {
       const mRows = ch.craneIds.map(id => {
         const m = (rec.crane_metrics || []).find(x => String(x.crane_id || x.id || '').toUpperCase() === id) || {};
         const row = { 'Thiết bị': id };
-        ch.slots.forEach(sl => {
-          row[`${sl.shortDate} ${sl.hourLabel}`.trim()] = ch.hourlyMatrix?.[sl.key]?.[id] || 0;
-        });
+        ch.slots.forEach(sl => { row[`${sl.shortDate} ${sl.hourLabel}`.trim()] = ch.hourlyMatrix?.[sl.key]?.[id] || 0; });
         row['Tổng C'] = Number(m.moves_done ?? m.moves ?? 0);
         row['TB mv/h'] = Number(m.avg_rate ?? m.gross_mph ?? 0);
         row['Chờ xe (%)'] = Number(m.wait_truck_pct ?? 0);
         row['Chờ xe (p)'] = Number(m.wait_truck_min ?? 0);
         return row;
       });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mRows), 'Ma_Tran_Cau_Theo_Gio');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mRows), '4_Ma_Tran_Cau_Gio');
     }
 
     if (typeof EquipTruckAnalyticsEngine !== 'undefined' && typeof EquipTruckAnalyticsEngine.appendArchivedSheets === 'function') {
       EquipTruckAnalyticsEngine.appendArchivedSheets(wb, rec);
     }
-    XLSX.writeFile(wb, `Kho_NS_${rec.vessel_name}_${String(rec.archived_at || '').slice(0, 10)}.xlsx`);
+    const vTag = slugify(rec.vessel_name, 24);
+    const voyTag = rec.voyage ? `_${slugify(rec.voyage, 12)}` : '';
+    XLSX.writeFile(wb, `Kho_NS_${vTag}${voyTag}_${rec.call_date}.xlsx`);
+  }
+
+  function getFilteredArchiveRows() {
+    const q = (document.getElementById('vpaSearchInp')?.value || '').trim().toUpperCase();
+    const yearF = document.getElementById('vpaYearSel')?.value || 'ALL';
+    const monthF = document.getElementById('vpaMonthSel')?.value || 'ALL';
+    const vesselF = document.getElementById('vpaVesselSel')?.value || 'ALL';
+    const statusF = document.getElementById('vpaStatusSel')?.value || 'ALL';
+    const fromD = (document.getElementById('vpaFromDate')?.value || '').trim();
+    const toD = (document.getElementById('vpaToDate')?.value || '').trim();
+
+    return (_cachedList || []).map(normalizeArchiveMeta).filter(r => {
+      if (yearF !== 'ALL' && String(r.call_year) !== yearF) return false;
+      if (monthF !== 'ALL' && String(r.call_month) !== monthF) return false;
+      if (vesselF !== 'ALL' && r.vessel_name !== vesselF) return false;
+      if (statusF === 'FINAL' && !r.is_finalized) return false;
+      if (statusF === 'ACTIVE' && r.is_finalized) return false;
+      if (fromD && r.call_date < fromD) return false;
+      if (toD && r.call_date > toD) return false;
+      if (!q) return true;
+      return `${r.vessel_name} ${r.voyage} ${r.call_date} ${fmtVnDate(r.call_date)} ${r.berth} ${r.archive_id} ${r.session_id}`.toUpperCase().includes(q);
+    });
+  }
+
+  function exportFilteredSummaryExcel() {
+    if (typeof XLSX === 'undefined') return alert('Thiếu thư viện XLSX!');
+    const rows = getFilteredArchiveRows();
+    if (!rows.length) return alert('Không có chuyến tàu nào trong kỳ đang lọc để xuất Excel.');
+
+    const wb = XLSX.utils.book_new();
+    const totMoves = rows.reduce((s, r) => s + (Number(r.total_moves) || 0), 0);
+    const totImp = rows.reduce((s, r) => s + (Number(r.import_done) || 0), 0);
+    const totExp = rows.reduce((s, r) => s + (Number(r.export_done) || 0), 0);
+    const totGrossHr = rows.reduce((s, r) => s + (Number(r.gross_hours) || 0), 0);
+    const totNetHr = rows.reduce((s, r) => s + (Number(r.net_hours) || 0), 0);
+    const avgGross = totGrossHr > 0 ? Number((totMoves / totGrossHr).toFixed(1)) : 0;
+    const avgNet = totNetHr > 0 ? Number((totMoves / totNetHr).toFixed(1)) : 0;
+
+    // Sheet 1: Tổng hợp kỳ lọc
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
+      'Kỳ báo cáo': `${document.getElementById('vpaMonthSel')?.value !== 'ALL' ? document.getElementById('vpaMonthSel').value : (document.getElementById('vpaYearSel')?.value || 'Tất cả')}`,
+      'Số chuyến tàu': rows.length,
+      'Đã chốt': rows.filter(r => r.is_finalized).length,
+      'Tổng Moves (C)': totMoves,
+      'Nhập đã dỡ': totImp,
+      'Xuất đã xếp': totExp,
+      'Tổng giờ làm Gross (h)': Number(totGrossHr.toFixed(2)),
+      'Tổng giờ thực làm Net (h)': Number(totNetHr.toFixed(2)),
+      'NS Gross bình quân gia quyền (mv/h)': avgGross,
+      'NS Net bình quân gia quyền (mv/h)': avgNet,
+      'Ngày xuất': new Date().toLocaleString('vi-VN')
+    }]), '1_Tong_Hop_Ky_Loc');
+
+    // Sheet 2: Chi tiết từng chuyến tàu (Tàu · Chuyến · Ngày · Tháng · Cầu)
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.map((r, i) => ({
+      'STT': i + 1,
+      'Ngày tàu': fmtVnDate(r.call_date),
+      'Tháng': r.call_month,
+      'Tên tàu': r.vessel_name,
+      'Số chuyến': r.voyage || '—',
+      'Cầu bến': r.berth || 'TV',
+      'Trạng thái': r.is_finalized ? 'Đã chốt' : 'Đang làm',
+      'Nhập': `${r.import_done}/${r.import_total}`,
+      'Xuất': `${r.export_done}/${r.export_total}`,
+      'Tổng Moves': r.total_moves,
+      'Hoàn thành (%)': r.completion_pct,
+      'Giờ Gross (h)': r.gross_hours,
+      'Giờ Net (h)': r.net_hours,
+      'NS Gross (mv/h)': r.vessel_gross_mph,
+      'NS Net (mv/h)': r.vessel_net_mph,
+      'Chờ xe (%)': r.wait_truck_pct ?? r.metadata?.wait_truck_pct ?? '',
+      'Chờ xe (p)': r.wait_total_mins || 0,
+      'Cont khó': r.hard_moves ?? r.metadata?.hard_moves ?? 0,
+      'Mở máng': r.first_move_at ? fmtShortClock(r.first_move_at) : '',
+      'Chốt máng': r.last_move_at ? fmtShortClock(r.last_move_at) : '',
+      'Archive ID': r.archive_id
+    }))), '2_Chi_Tiet_Tung_Chuyen');
+
+    // Sheet 3: Tổng hợp theo Tháng
+    const byMonth = new Map();
+    rows.forEach(r => {
+      const k = r.call_month || 'UNKNOWN';
+      const cur = byMonth.get(k) || { month: k, calls: 0, moves: 0, imp: 0, exp: 0, grossHr: 0, netHr: 0, waitMin: 0 };
+      cur.calls++; cur.moves += Number(r.total_moves) || 0; cur.imp += Number(r.import_done) || 0; cur.exp += Number(r.export_done) || 0;
+      cur.grossHr += Number(r.gross_hours) || 0; cur.netHr += Number(r.net_hours) || 0; cur.waitMin += Number(r.wait_total_mins) || 0;
+      byMonth.set(k, cur);
+    });
+    const mArr = Array.from(byMonth.values()).sort((a, b) => b.month.localeCompare(a.month)).map(x => ({
+      'Tháng': x.month, 'Số chuyến tàu': x.calls, 'Tổng Moves': x.moves, 'Nhập': x.imp, 'Xuất': x.exp,
+      'Tổng giờ Gross (h)': Number(x.grossHr.toFixed(1)), 'Tổng giờ Net (h)': Number(x.netHr.toFixed(1)),
+      'NS Gross TB (mv/h)': x.grossHr > 0 ? Number((x.moves / x.grossHr).toFixed(1)) : 0,
+      'NS Net TB (mv/h)': x.netHr > 0 ? Number((x.moves / x.netHr).toFixed(1)) : 0,
+      'Tổng chờ xe (p)': Math.round(x.waitMin)
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mArr), '3_Tong_Hop_Theo_Thang');
+
+    // Sheet 4: Tổng hợp theo Tên tàu (so sánh các chuyến của cùng 1 tàu)
+    const byVessel = new Map();
+    rows.forEach(r => {
+      const k = r.vessel_name || 'UNKNOWN';
+      const cur = byVessel.get(k) || { vessel: k, calls: 0, voyages: [], moves: 0, grossHr: 0, netHr: 0, lastDate: '' };
+      cur.calls++;
+      if (r.voyage) cur.voyages.push(r.voyage);
+      cur.moves += Number(r.total_moves) || 0;
+      cur.grossHr += Number(r.gross_hours) || 0;
+      cur.netHr += Number(r.net_hours) || 0;
+      if (r.call_date > cur.lastDate) cur.lastDate = r.call_date;
+      byVessel.set(k, cur);
+    });
+    const vArr = Array.from(byVessel.values()).sort((a, b) => b.moves - a.moves).map(x => ({
+      'Tên tàu': x.vessel, 'Số chuyến': x.calls, 'Danh sách chuyến': x.voyages.slice(0, 12).join(', ') || '—',
+      'Chuyến gần nhất': fmtVnDate(x.lastDate), 'Tổng Moves': x.moves,
+      'NS Gross TB (mv/h)': x.grossHr > 0 ? Number((x.moves / x.grossHr).toFixed(1)) : 0,
+      'NS Net TB (mv/h)': x.netHr > 0 ? Number((x.moves / x.netHr).toFixed(1)) : 0
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vArr), '4_Tong_Hop_Theo_Tau');
+
+    const mTag = document.getElementById('vpaMonthSel')?.value !== 'ALL' ? document.getElementById('vpaMonthSel').value : (document.getElementById('vpaYearSel')?.value || 'ALL');
+    XLSX.writeFile(wb, `Bao_Cao_Kho_Tau_${mTag}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  function populateFilterDropdowns() {
+    const list = (_cachedList || []).map(normalizeArchiveMeta);
+    const years = Array.from(new Set(list.map(x => String(x.call_year)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+    const months = Array.from(new Set(list.map(x => String(x.call_month)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+    const vessels = Array.from(new Set(list.map(x => x.vessel_name).filter(Boolean))).sort();
+
+    const yEl = document.getElementById('vpaYearSel');
+    if (yEl) {
+      const prev = yEl.value || 'ALL';
+      yEl.innerHTML = `<option value="ALL">📅 Tất cả năm (${years.length})</option>` + years.map(y => `<option value="${y}">Năm ${y}</option>`).join('');
+      if (years.includes(prev)) yEl.value = prev;
+    }
+    const mEl = document.getElementById('vpaMonthSel');
+    if (mEl) {
+      const prev = mEl.value || 'ALL';
+      mEl.innerHTML = `<option value="ALL">🗓️ Tất cả tháng</option>` + months.map(m => {
+        const [yy, mm] = m.split('-');
+        return `<option value="${m}">Tháng ${mm}/${yy}</option>`;
+      }).join('');
+      if (months.includes(prev)) mEl.value = prev;
+    }
+    const vEl = document.getElementById('vpaVesselSel');
+    if (vEl) {
+      const prev = vEl.value || 'ALL';
+      vEl.innerHTML = `<option value="ALL">🚢 Tất cả tàu (${vessels.length})</option>` + vessels.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+      if (vessels.includes(prev)) vEl.value = prev;
+    }
   }
 
   function ensureModal() {
@@ -33204,72 +33588,134 @@ if (document.readyState === 'loading') {
     m.id = 'vesselArchiveModal';
     m.className = 'modal-shade';
     m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
-    m.innerHTML = `<div class="modal-card" style="width:min(1220px,97vw);max-height:93vh;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h3 style="margin:0;">📚 Kho Thống kê Hiệu suất Tàu <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê &amp; giải trình">?</button></h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <input id="vpaSearchInp" type="search" placeholder="🔎 Tìm tên tàu, cầu bến..." style="min-height:30px;font-size:12px;" oninput="VesselAnalyticsArchiver.backToList()">
-          <select id="vpaStatusSel" style="min-height:30px;font-size:12px;" onchange="VesselAnalyticsArchiver.backToList()">
-            <option value="ALL">Tất cả</option>
-            <option value="FINAL">Đã chốt</option>
-            <option value="ACTIVE">Đang làm</option>
-          </select>
+    m.innerHTML = `<div class="modal-card" style="width:min(1260px,98vw);max-height:94vh;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;">📚 Kho Thống kê Dài hạn theo Tàu · Chuyến · Ngày · Tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
+          <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportFilteredSummaryExcel()">📥 Excel tổng hợp kỳ lọc</button>
           <button type="button" class="sm" onclick="document.getElementById('vesselArchiveModal').classList.remove('open')">✕ Đóng</button>
         </div>
       </div>
-      <div id="vpaModalBody" style="max-height:78vh;overflow-y:auto;padding-right:2px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:7px 8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;">
+        <select id="vpaYearSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">📅 Tất cả năm</option></select>
+        <select id="vpaMonthSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🗓️ Tất cả tháng</option></select>
+        <select id="vpaVesselSel" style="min-height:29px;font-size:11.5px;max-width:190px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🚢 Tất cả tàu</option></select>
+        <input id="vpaFromDate" type="date" title="Từ ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+        <span style="font-size:11px;color:var(--muted);">→</span>
+        <input id="vpaToDate" type="date" title="Đến ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+        <select id="vpaStatusSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+          <option value="ALL">Trạng thái: Tất cả</option>
+          <option value="FINAL">🏁 Đã chốt</option>
+          <option value="ACTIVE">📈 Đang làm</option>
+        </select>
+        <select id="vpaGroupMode" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+          <option value="DATE">Xem: 📅 Theo ngày mới nhất</option>
+          <option value="MONTH">Xem: 🗂️ Gom theo Tháng</option>
+          <option value="VESSEL">Xem: 🚢 Gom theo Tên tàu</option>
+        </select>
+        <input id="vpaSearchInp" type="search" placeholder="🔎 Tên tàu, chuyến, ngày, cầu..." style="min-height:29px;font-size:11.5px;margin-left:auto;min-width:170px;" oninput="VesselAnalyticsArchiver.backToList()">
+      </div>
+      <div id="vpaModalBody" style="max-height:73vh;overflow-y:auto;padding-right:2px;"></div>
     </div>`;
     document.body.appendChild(m);
     return m;
   }
 
-  async function deleteArchiveRecord(sid) {
-    if (!sid) return;
-    if (typeof AdminPinGuard !== 'undefined' && !(await AdminPinGuard.requireFreshPin(`xóa bản lưu thống kê tàu ${sid}`, 'DELETE_SESSION'))) return;
-    if (!confirm(`Xóa bản lưu thống kê của [ ${sid} ]?\n(Chỉ xóa bản lưu trong Kho thống kê, không ảnh hưởng đến session hiện tại)`)) return;
-    try { await sb.from('vessel_performance_archives').delete().eq('session_id', sid); } catch (_) {}
-    try { await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([`_archive/${sid}_performance.json`]); } catch (_) {}
-    try {
-      const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`;
-      const cur = await fetch(idxUrl, { cache: 'no-store', headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` } })
-        .then(r => r.ok ? r.json() : []).catch(() => []);
-      const nextList = (Array.isArray(cur) ? cur : []).filter(x => x && x.session_id !== sid);
-      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
-        ARCHIVE_INDEX_PATH,
-        new Blob([JSON.stringify(nextList)], { type: 'application/json' }),
-        { upsert: true, contentType: 'application/json' }
-      );
-    } catch (_) {}
-    _cachedList = (_cachedList || []).filter(x => x.session_id !== sid);
-    if (_activeDetailSid === sid) _activeDetailSid = '';
+  async function deleteArchiveRecord(archiveIdOrSid) {
+    const key = String(archiveIdOrSid || '').trim();
+    if (!key) return;
+    const item = (_cachedList || []).map(normalizeArchiveMeta).find(x => x.archive_id === key || x.session_id === key);
+    const label = item ? `${item.vessel_name} · Chuyến ${item.voyage || '—'} · ${fmtVnDate(item.call_date)}` : key;
+    if (typeof AdminPinGuard !== 'undefined' && !(await AdminPinGuard.requireFreshPin(`xóa bản lưu thống kê ${label}`, 'DELETE_SESSION'))) return;
+    if (!confirm(`Xóa bản lưu thống kê của [ ${label} ]?\n(Chỉ xóa bản lưu trong Kho thống kê, không ảnh hưởng các chuyến khác)`)) return;
+
+    try { await sb.from('vessel_performance_archives').delete().eq('archive_id', item?.archive_id || key); } catch (_) {}
+    const remPaths = [];
+    if (item?.storage_path) remPaths.push(item.storage_path);
+    if (item?.jobs_path) remPaths.push(item.jobs_path);
+    if (remPaths.length) { try { await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove(remPaths); } catch (_) {} }
+
+    const stripFromIdx = async (pathStr) => {
+      try {
+        const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(pathStr)}?t=${Date.now()}`;
+        const cur = await fetch(idxUrl, { cache: 'no-store', headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` } })
+          .then(r => r.ok ? r.json() : []).catch(() => []);
+        const nextList = (Array.isArray(cur) ? cur : []).map(normalizeArchiveMeta).filter(x => x && x.archive_id !== (item?.archive_id || key));
+        await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(pathStr, new Blob([JSON.stringify(nextList)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' });
+      } catch (_) {}
+    };
+    await stripFromIdx(ARCHIVE_INDEX_PATH);
+    if (item?.call_year && item?.call_month) {
+      await stripFromIdx(`_archive/${item.call_year}/${item.call_month.slice(5, 7)}/_index.json`);
+    }
+
+    _cachedList = (_cachedList || []).map(normalizeArchiveMeta).filter(x => x.archive_id !== (item?.archive_id || key));
+    if (_activeDetailId === (item?.archive_id || key)) _activeDetailId = '';
+    populateFilterDropdowns();
     window.VesselAnalyticsArchiver.renderModalList();
   }
 
-  async function inspectBySid(sid) {
+  async function inspectBySid(archiveIdOrSid) {
     const body = document.getElementById('vpaModalBody');
-    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;">⏳ Đang tải báo cáo chi tiết của tàu...</div>';
-    const full = await loadFullRecord(sid);
+    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;">⏳ Đang tải báo cáo chi tiết chuyến tàu...</div>';
+    const full = await loadFullRecord(archiveIdOrSid);
     if (full) renderDetailView(full);
     else {
-      alert('Không tìm thấy bản chi tiết lưu trữ của ' + sid);
-      _activeDetailSid = '';
+      alert('Không tìm thấy bản chi tiết lưu trữ của ' + archiveIdOrSid);
+      _activeDetailId = '';
       window.VesselAnalyticsArchiver.renderModalList();
     }
+  }
+
+  function renderArchiveRowHtml(r) {
+    const safeAid = escJs(r.archive_id);
+    const wPct = r.wait_truck_pct ?? r.metadata?.wait_truck_pct ?? '';
+    const voyBadge = r.voyage
+      ? `<span class="badge" style="background:rgba(124,58,237,0.14);color:var(--purple);font-weight:900;">${escHtml(r.voyage)}</span>`
+      : `<span class="badge" style="opacity:0.65;">Chưa gắn chuyến</span>`;
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <b>${escHtml(r.vessel_name)}</b> ${voyBadge}
+          <span class="badge">${escHtml(r.berth || 'TV')}</span>
+          ${r.is_finalized ? '<span class="badge green">Chốt</span>' : '<span class="badge amber">Đang làm</span>'}
+        </div>
+      </td>
+      <td>
+        <b>${fmtVnDate(r.call_date)}</b>
+        <div style="font-size:10px;color:var(--muted);">${r.first_move_at ? `${fmtShortClock(r.first_move_at)} → ${fmtShortClock(r.last_move_at)}` : `Tháng ${r.call_month}`}</div>
+      </td>
+      <td>N: <b>${r.import_done}/${r.import_total}</b> · X: <b>${r.export_done}/${r.export_total}</b></td>
+      <td><b>${r.total_moves}</b> (${r.completion_pct}%)</td>
+      <td><b>${r.vessel_gross_mph}</b> / <span style="color:var(--cyan);font-weight:800;">${r.vessel_net_mph} mv/h</span></td>
+      <td>${wPct !== '' && Number(wPct) > 0 ? `<b>${wPct}%</b> (${r.wait_total_mins || 0}p)` : `${r.wait_total_mins || 0}p`}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap;">
+        <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.inspectBySid('${safeAid}')">🔍 Chi tiết</button>
+        <button type="button" class="sm" onclick="VesselAnalyticsArchiver.exportBySid('${safeAid}')">⬇️ Excel</button>
+        <button type="button" class="sm" onclick="VesselAnalyticsArchiver.editVoyageDate('${safeAid}')" title="Sửa số chuyến / ngày tàu">✏️</button>
+        <button type="button" class="sm danger" onclick="VesselAnalyticsArchiver.deleteArchiveRecord('${safeAid}')" title="Xóa bản lưu chuyến này">🗑️</button>
+      </td>
+    </tr>`;
   }
 
   window.VesselAnalyticsArchiver = {
     saveArchive,
     inspectBySid,
     deleteArchiveRecord,
+    editVoyageDate: editArchiveVoyageDate,
+    exportFilteredSummaryExcel,
+    listArchives,
+    loadFullRecord,
     backToList() {
-      _activeDetailSid = '';
+      _activeDetailId = '';
       this.renderModalList();
     },
     async refreshCurrentSnapshot() {
       const r = await saveArchive({ reason: 'MANUAL_REFRESH', force: true });
       if (r.ok && r.record) {
         _cachedList = await listArchives();
+        populateFilterDropdowns();
         renderDetailView(r.record);
       } else {
         alert('⚠️ Tàu hiện chưa có dữ liệu moves để lưu.');
@@ -33277,70 +33723,92 @@ if (document.readyState === 'loading') {
     },
     async saveNowManual() {
       const r = await saveArchive({ reason: 'MANUAL_SAVE', force: true });
-      alert(r.ok ? `✅ Đã lưu đầy đủ chi tiết hiệu suất tàu ${r.record.vessel_name} vào Kho lưu trữ!` : '⚠️ Tàu chưa có dữ liệu moves để lưu.');
+      alert(r.ok ? `✅ Đã lưu tàu ${r.record.vessel_name} · Chuyến ${r.record.voyage || '—'} · Ngày ${fmtVnDate(r.record.call_date)} vào Kho lưu trữ dài hạn!` : '⚠️ Tàu chưa có dữ liệu moves để lưu.');
       await this.openModal();
       if (r.ok && r.record) renderDetailView(r.record);
     },
     async openModal() {
-      _activeDetailSid = '';
+      _activeDetailId = '';
       const m = ensureModal();
       m.classList.add('open');
       if (typeof ModalStackManager !== 'undefined') ModalStackManager.bringToFront(m);
-      document.getElementById('vpaModalBody').innerHTML = '<div style="padding:16px;text-align:center;">⏳ Đang tải Kho lưu trữ...</div>';
+      document.getElementById('vpaModalBody').innerHTML = '<div style="padding:16px;text-align:center;">⏳ Đang tải Kho lưu trữ dài hạn...</div>';
       _cachedList = await listArchives();
+      populateFilterDropdowns();
       this.renderModalList();
     },
     renderModalList() {
-      const q = (document.getElementById('vpaSearchInp')?.value || '').trim().toUpperCase();
-      const statusF = document.getElementById('vpaStatusSel')?.value || 'ALL';
-      const rows = (_cachedList || []).filter(r => {
-        if (statusF === 'FINAL' && !r.is_finalized) return false;
-        if (statusF === 'ACTIVE' && r.is_finalized) return false;
-        if (!q) return true;
-        return `${r.vessel_name} ${r.berth} ${r.session_id}`.toUpperCase().includes(q);
-      });
+      const rows = getFilteredArchiveRows();
+      const groupMode = document.getElementById('vpaGroupMode')?.value || 'DATE';
       const body = document.getElementById('vpaModalBody');
       if (!body) return;
       if (!rows.length) {
-        body.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);">Chưa có tàu nào trong kho lưu trữ phù hợp bộ lọc.</div>';
+        body.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);">Chưa có chuyến tàu nào trong kho lưu trữ phù hợp bộ lọc.</div>';
         return;
       }
       const finCnt = rows.filter(x => x.is_finalized).length;
-      const avgNet = rows.length ? (rows.reduce((s, x) => s + (Number(x.vessel_net_mph) || 0), 0) / rows.length).toFixed(1) : '0.0';
       const totMv = rows.reduce((s, x) => s + (Number(x.total_moves) || 0), 0);
+      const totNetHr = rows.reduce((s, x) => s + (Number(x.net_hours) || 0), 0);
+      const avgNet = totNetHr > 0
+        ? (totMv / totNetHr).toFixed(1)
+        : (rows.length ? (rows.reduce((s, x) => s + (Number(x.vessel_net_mph) || 0), 0) / rows.length).toFixed(1) : '0.0');
+      const uniqVessels = new Set(rows.map(x => x.vessel_name)).size;
+      const uniqMonths = new Set(rows.map(x => x.call_month)).size;
+
+      let tableContentHtml = '';
+      if (groupMode === 'MONTH' || groupMode === 'VESSEL') {
+        const grpMap = new Map();
+        rows.forEach(r => {
+          const gk = groupMode === 'MONTH' ? (r.call_month || 'KHÁC') : (r.vessel_name || 'KHÁC');
+          if (!grpMap.has(gk)) grpMap.set(gk, []);
+          grpMap.get(gk).push(r);
+        });
+        const keys = Array.from(grpMap.keys()).sort((a, b) => groupMode === 'MONTH' ? b.localeCompare(a) : a.localeCompare(b));
+        tableContentHtml = keys.map(gk => {
+          const items = grpMap.get(gk);
+          const gMoves = items.reduce((s, x) => s + (Number(x.total_moves) || 0), 0);
+          const gNetHr = items.reduce((s, x) => s + (Number(x.net_hours) || 0), 0);
+          const gNetMph = gNetHr > 0 ? (gMoves / gNetHr).toFixed(1) : '—';
+          const titleLbl = groupMode === 'MONTH'
+            ? `🗓️ Tháng ${gk.slice(5, 7)}/${gk.slice(0, 4)}`
+            : `🚢 Tàu ${gk}`;
+          return `
+            <details open style="margin-bottom:9px;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden;">
+              <summary style="cursor:pointer;padding:7px 10px;background:var(--bg);font-weight:850;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span>${escHtml(titleLbl)} · <span style="color:var(--cyan);">${items.length} chuyến</span></span>
+                <span style="font-size:11px;color:var(--muted);">Tổng Moves: <b style="color:var(--ink);">${gMoves.toLocaleString('vi-VN')}</b> · NS Net TB: <b style="color:var(--green);">${gNetMph} mv/h</b></span>
+              </summary>
+              <div class="table-wrap" style="border:0;border-radius:0;">
+                <table>
+                  <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Thao tác</th></tr></thead>
+                  <tbody>${items.map(renderArchiveRowHtml).join('')}</tbody>
+                </table>
+              </div>
+            </details>`;
+        }).join('');
+      } else {
+        tableContentHtml = `
+          <div class="table-wrap" style="max-height:58vh;">
+            <table>
+              <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Thao tác</th></tr></thead>
+              <tbody>${rows.map(renderArchiveRowHtml).join('')}</tbody>
+            </table>
+          </div>`;
+      }
+
       body.innerHTML = `
         <div class="vp-kpi-grid" style="margin-bottom:8px;">
-          <div class="vp-kpi"><small>Số chuyến tàu lưu</small><strong>${rows.length} chuyến</strong><div class="vp-sub">Đã chốt: ${finCnt} · Đang làm: ${rows.length - finCnt}</div></div>
-          <div class="vp-kpi final-card"><small>Tổng Moves đã lưu</small><strong>${totMv.toLocaleString('vi-VN')}</strong><div class="vp-sub">Không bị mất khi xóa tàu khai thác</div></div>
-          <div class="vp-kpi net-card"><small>NS Thực làm TB</small><strong>${avgNet} mv/h</strong><div class="vp-sub">Tính trên danh sách đang lọc</div></div>
-          <div class="vp-kpi pace-card"><small>Chi tiết lưu trữ</small><strong>Đủ biểu đồ + Ma trận</strong><div class="vp-sub">Bấm 🔍 Chi tiết để mở báo cáo đầy đủ</div></div>
+          <div class="vp-kpi"><small>Số chuyến tàu trong kỳ</small><strong>${rows.length} chuyến</strong><div class="vp-sub">${uniqVessels} con tàu · ${uniqMonths} tháng · Chốt: ${finCnt}</div></div>
+          <div class="vp-kpi final-card"><small>Tổng Moves đã lưu</small><strong>${totMv.toLocaleString('vi-VN')}</strong><div class="vp-sub">Tách riêng từng chuyến, không bị ghi đè</div></div>
+          <div class="vp-kpi net-card"><small>NS Thực làm TB (Gia quyền)</small><strong>${avgNet} mv/h</strong><div class="vp-sub">Tính trên ${rows.length} chuyến đang lọc</div></div>
+          <div class="vp-kpi pace-card"><small>Lưu trữ dài hạn</small><strong>Theo Năm / Tháng</strong><div class="vp-sub">_archive/YYYY/MM/ + bản chụp jobs riêng</div></div>
         </div>
-        <div class="table-wrap" style="max-height:60vh;">
-          <table><thead><tr>
-            <th>Tàu / Cầu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Lưu lúc</th><th>Thao tác</th>
-          </tr></thead><tbody>${rows.map(r => {
-            const safeSid = escJs(r.session_id);
-            const wPct = r.wait_truck_pct ?? r.metadata?.wait_truck_pct ?? '';
-            return `<tr>
-              <td><b>${escHtml(r.vessel_name)}</b> <span class="badge">${escHtml(r.berth || 'TV')}</span> ${r.is_finalized ? '<span class="badge green">Chốt</span>' : '<span class="badge amber">Đang làm</span>'}</td>
-              <td>N: <b>${r.import_done}/${r.import_total}</b> · X: <b>${r.export_done}/${r.export_total}</b></td>
-              <td><b>${r.total_moves}</b> (${r.completion_pct}%)</td>
-              <td><b>${r.vessel_gross_mph}</b> / <span style="color:var(--cyan);">${r.vessel_net_mph} mv/h</span></td>
-              <td>${wPct !== '' && Number(wPct) > 0 ? `<b>${wPct}%</b> (${r.wait_total_mins || 0}p)` : `${r.wait_total_mins || 0}p`}</td>
-              <td style="font-size:10.5px;">${r.archived_at ? new Date(r.archived_at).toLocaleString('vi-VN') : '—'}</td>
-              <td style="display:flex;gap:4px;flex-wrap:wrap;">
-                <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.inspectBySid('${safeSid}')">🔍 Chi tiết</button>
-                <button type="button" class="sm" onclick="VesselAnalyticsArchiver.exportBySid('${safeSid}')">⬇️ Excel</button>
-                <button type="button" class="sm danger" onclick="VesselAnalyticsArchiver.deleteArchiveRecord('${safeSid}')" title="Xóa bản lưu thống kê">🗑️</button>
-              </td>
-            </tr>`;
-          }).join('')}</tbody></table>
-        </div>`;
+        ${tableContentHtml}`;
     },
-    async exportBySid(sid) {
-      const full = await loadFullRecord(sid);
+    async exportBySid(archiveIdOrSid) {
+      const full = await loadFullRecord(archiveIdOrSid);
       if (full) exportExcel(full);
-      else alert('Không tải được bản chi tiết của ' + sid);
+      else alert('Không tải được bản chi tiết của ' + archiveIdOrSid);
     }
   };
 
@@ -35574,40 +36042,59 @@ const EquipTruckAnalyticsEngine = (function () {
     } catch (_) { return null; }
   }
 
-  async function loadArchivedReport(sessionId) {
-    const sid = String(sessionId || '').trim();
-    if (!sid) return null;
-    if (typeof state !== 'undefined' && state.sessionId === sid && Array.isArray(state.liveJobs) && state.liveJobs.length > 0) {
+  function registerArchivedRecord(rec) {
+    if (!rec) return;
+    if (rec.archive_id) _archivedRecMap.set(rec.archive_id, rec);
+    if (rec.session_id) _archivedRecMap.set(rec.session_id, rec);
+  }
+
+  async function loadArchivedReport(archiveIdOrSid) {
+    const key = String(archiveIdOrSid || '').trim();
+    if (!key) return null;
+    const rec = _archivedRecMap.get(key) || null;
+    const realSid = rec?.session_id || key;
+    if (_archivedReportCache.has(key)) return _archivedReportCache.get(key);
+
+    const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` };
+    const candidateJobUrls = [];
+    // 1. Ưu tiên đọc bản chụp jobs riêng của đúng chuyến đó (_archive/YYYY/MM/{archive_id}_jobs.json) -> tránh lẫn với chuyến sau!
+    const jobsPath = rec?.jobs_path || rec?.metadata?.jobs_path || '';
+    if (jobsPath) {
+      candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(jobsPath)}?t=${Date.now()}`);
+    }
+    const mAid = key.match(/^(\d{4})-(\d{2})-\d{2}__/);
+    if (mAid && !jobsPath) {
+      candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_archive/${mAid[1]}/${mAid[2]}/${encodeURIComponent(key)}_jobs.json?t=${Date.now()}`);
+    }
+    // 2. Nếu chưa có bản chụp jobs riêng mới dùng state đang mở hoặc {session_id}/jobs.json
+    if (typeof state !== 'undefined' && state.sessionId === realSid && Array.isArray(state.liveJobs) && state.liveJobs.length > 0 && (!rec || !rec.is_finalized)) {
       const r = compute(state);
-      _archivedReportCache.set(sid, r);
+      _archivedReportCache.set(key, r);
       return r;
     }
-    if (_archivedReportCache.has(sid)) return _archivedReportCache.get(sid);
-    try {
-      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURIComponent(sid)}/jobs.json?t=${Date.now()}`;
-      const res = await fetch(url, {
-        cache: 'no-store',
-        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
-      });
-      if (res.ok) {
+    candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURIComponent(realSid)}/jobs.json?t=${Date.now()}`);
+
+    for (const url of candidateJobUrls) {
+      try {
+        const res = await fetch(url, { cache: 'no-store', headers });
+        if (!res.ok) continue;
         const jobs = await res.json();
         const rows = Array.isArray(jobs?.rows) ? jobs.rows : (Array.isArray(jobs) ? jobs : []);
         if (rows.length) {
-          const rec = _archivedRecMap.get(sid);
           const r = compute({
-            sessionId: sid,
+            sessionId: realSid,
             liveJobs: rows,
             berthingSide: rec?.berthing_side || 'PORT',
             _berthingSideOverride: rec?.berthing_side || 'PORT',
-            _vesselNameOverride: rec?.vessel_name || sid,
+            _vesselNameOverride: rec?.vessel_name || realSid,
             _berthOverride: rec?.berth || 'TV',
             _isArchivedCompute: true
           });
-          _archivedReportCache.set(sid, r);
+          _archivedReportCache.set(key, r);
           return r;
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
     return null;
   }
 
@@ -35725,7 +36212,7 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   function renderArchivedSection(rec) {
-    if (rec && rec.session_id) _archivedRecMap.set(rec.session_id, rec);
+    registerArchivedRecord(rec);
     const snap = rec?.truck_wait_stats?.equip_truck_analytics;
     if (!snap || !snap.fleet) return '';
     const f = snap.fleet;
@@ -35743,7 +36230,7 @@ const EquipTruckAnalyticsEngine = (function () {
     };
     const trucks = Array.isArray(snap.trucks) ? snap.trucks : [];
     const cranes = Array.isArray(snap.cranes) ? snap.cranes : [];
-    const sidJs = escJsStr(rec.session_id || '');
+    const sidJs = escJsStr(rec.archive_id || rec.session_id || '');
     const waitCls = (f.craneWaitPct || 0) >= 28 ? 'k-red' : ((f.craneWaitPct || 0) >= 15 ? 'k-amber' : 'k-green');
     const truckCls = (f.truckCycle?.p90 || 0) > 22 ? 'k-red' : ((f.truckCycle?.p90 || 0) > 16 ? 'k-amber' : 'k-green');
     const slaCls = f.truckSla15Pct === null || f.truckSla15Pct === undefined ? '' : (f.truckSla15Pct >= 75 ? 'k-green' : (f.truckSla15Pct >= 55 ? 'k-amber' : 'k-red'));
@@ -35926,6 +36413,7 @@ const EquipTruckAnalyticsEngine = (function () {
       openPopupByAction(kind, id, initialChip, ui.popup.activeReport || null);
     },
     buildCompactArchiveSnapshot,
+    registerArchivedRecord,
     renderArchivedSection,
     appendArchivedSheets,
     setTab(tab) {
@@ -35970,7 +36458,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 (function initChpButtonMarqueeApp2() {
   function scanButtons() {
     document.querySelectorAll('.topbar button, .nav-tabs-desktop button').forEach((btn) => {
-      if (btn.id === 'chpHdrAcctBtn' || btn.classList.contains('no-mq')) return;
+      if (btn.id === 'chpHdrAcctBtn') return;
       if (btn.children.length > 0 && !btn.classList.contains('chp-mq-btn')) return;
       if (!btn.classList.contains('chp-mq-btn')) {
         const txt = (btn.textContent || '').trim();
@@ -35994,6 +36482,6 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   setInterval(scanButtons, 3000);
 })();
 </script>
-<script src="/chp-unified-auth-bridge.js?v=2.2" data-app="VESSEL_EXPORT"></script>
+<script src="/chp-unified-auth-bridge.js?v=2.1" data-app="VESSEL_EXPORT"></script>
 </body>
 </html>
