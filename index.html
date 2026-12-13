@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.68- Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.68 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4081,7 +4081,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   .topbar-btn-group button, .tb-mini button { max-width: 96px; padding: 4px 7px !important; font-size: 11px !important; }
 }
 
-/* ===== v2.63.1 KHÓA CỨNG GIAO DIỆN QUYỀN VIEWER (KHÔNG XEM CHI TIẾT & KHÔNG XUẤT EXCEL) ===== */
+/* ===== v2.63.2 KHÓA CỨNG GIAO DIỆN QUYỀN VIEWER (KHÔNG XEM CHI TIẾT & KHÔNG XUẤT EXCEL) ===== */
 body.role-viewer button[onclick*="exportExcel"],
 body.role-viewer button[onclick*="exportPopupExcel"],
 body.role-viewer button[onclick*="exportArchivedExcel"],
@@ -4090,6 +4090,8 @@ body.role-viewer button[onclick*="exportBySid"],
 body.role-viewer button[onclick*="inspectBySid"],
 body.role-viewer button[onclick*="editVoyageDate"],
 body.role-viewer button[onclick*="deleteArchiveRecord"],
+body.role-viewer button[onclick*="syncAllCompletedVessels"],
+body.role-viewer button[onclick*="saveNowManual"],
 body.role-viewer .eta-kpi-hint,
 body.role-viewer .hub-detail-btn,
 body.role-viewer .hub-excel-btn {
@@ -32582,43 +32584,173 @@ if (document.readyState === 'loading') {
     };
   }
 
-  // Giữ ổn định archive_id khi lưu nhiều lần trong cùng 1 chuyến (cùng session_id + cùng voyage hoặc cách nhau <= 3 ngày)
-  function resolveStableArchiveId(vName, voyage, callDate, sessionId) {
+  let _indexWarmTs = 0;
+
+  function normCoreVessel(nameOrSid) {
+    return String(nameOrSid || '')
+      .toUpperCase()
+      .replace(/_+/g, ' ')
+      .replace(/\((?:SB|VN|SG|TH|CN|HK|JP|KR)\)\s*$/i, '')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  function isSameVesselCallArchive(aRaw, bRaw) {
+    if (!aRaw || !bRaw) return false;
+    const a = normalizeArchiveMeta(aRaw);
+    const b = normalizeArchiveMeta(bRaw);
+    if (a.archive_id === b.archive_id) return true;
+
+    const sameVessel = (normCoreVessel(a.vessel_name) && normCoreVessel(a.vessel_name) === normCoreVessel(b.vessel_name))
+      || (a.session_id && b.session_id && a.session_id === b.session_id);
+    if (!sameVessel) return false;
+
+    // 1. Cùng mốc mở máng (first_move_at chênh <= 6 giờ) -> chắc chắn là 1 chuyến cập cầu!
+    const fmA = a.first_move_at ? Date.parse(a.first_move_at) : 0;
+    const fmB = b.first_move_at ? Date.parse(b.first_move_at) : 0;
+    if (fmA > 0 && fmB > 0 && Math.abs(fmA - fmB) <= 6 * 3600000) return true;
+
+    const cdA = Date.parse(`${a.call_date}T00:00:00+07:00`) || 0;
+    const cdB = Date.parse(`${b.call_date}T00:00:00+07:00`) || 0;
+    const daysDiff = (cdA > 0 && cdB > 0) ? (Math.abs(cdA - cdB) / 86400000) : 99;
+
+    // 2. Cùng số chuyến (voyage) trong vòng 10 ngày -> 1 chuyến
+    if (a.voyage && b.voyage && a.voyage === b.voyage && daysDiff <= 10) return true;
+
+    // 3. Cùng tổng sản lượng hoàn thành giống hệt nhau trong vòng 5 ngày (chống lệch ngày mở máng vs ngày lưu)
+    if (daysDiff <= 5 && Number(a.total_moves) > 0 && Number(a.total_moves) === Number(b.total_moves)
+      && Number(a.import_total) === Number(b.import_total) && Number(a.export_total) === Number(b.export_total)) {
+      return true;
+    }
+
+    // 4. Cùng session_id trong vòng 3.5 ngày khi 1 trong 2 thiếu first_move_at hoặc thiếu voyage
+    if (a.session_id === b.session_id && daysDiff <= 3.5 && (!fmA || !fmB || !a.voyage || !b.voyage)) {
+      return true;
+    }
+    return false;
+  }
+
+  function pickBetterArchive(aRaw, bRaw) {
+    const a = normalizeArchiveMeta(aRaw);
+    const b = normalizeArchiveMeta(bRaw);
+
+    const score = (x) => {
+      const mv = Number(x.total_moves) || 0;
+      const pct = Number(x.completion_pct) || 0;
+      const fin = x.is_finalized ? 1 : 0;
+      const hasFm = x.first_move_at ? 1 : 0;
+      const hasVoy = x.voyage ? 1 : 0;
+      const ts = Date.parse(x.updated_at || x.archived_at || '') || 0;
+      return [mv, fin, pct, hasFm, hasVoy, ts];
+    };
+    const sa = score(a);
+    const sb = score(b);
+    let win = a, lose = b;
+    for (let i = 0; i < sa.length; i++) {
+      if (sb[i] !== sa[i]) {
+        if (sb[i] > sa[i]) { win = b; lose = a; }
+        break;
+      }
+    }
+    const mergedVoy = win.voyage || lose.voyage || '';
+    const mergedFm = win.first_move_at || lose.first_move_at || null;
+    const mergedLm = win.last_move_at || lose.last_move_at || null;
+    const mergedBerth = win.berth || lose.berth || '';
+    const useDateFromFm = (!win.first_move_at && lose.first_move_at) ? getVnDateParts(lose.first_move_at) : null;
+
+    return {
+      ...win,
+      voyage: mergedVoy,
+      berth: mergedBerth,
+      first_move_at: mergedFm,
+      last_move_at: mergedLm,
+      call_date: useDateFromFm ? useDateFromFm.call_date : win.call_date,
+      call_month: useDateFromFm ? useDateFromFm.call_month : win.call_month,
+      call_year: useDateFromFm ? useDateFromFm.call_year : win.call_year,
+      wait_truck_pct: win.wait_truck_pct || lose.wait_truck_pct || win.metadata?.wait_truck_pct || lose.metadata?.wait_truck_pct || 0,
+      hard_moves: win.hard_moves || lose.hard_moves || 0,
+      nhuong_qc_stops: win.nhuong_qc_stops || lose.nhuong_qc_stops || 0
+    };
+  }
+
+  function dedupeArchiveList(rawList) {
+    const out = [];
+    for (const raw of (Array.isArray(rawList) ? rawList : [])) {
+      if (!raw || (!raw.archive_id && !raw.session_id)) continue;
+      const item = normalizeArchiveMeta(raw);
+      const hitIdx = out.findIndex(existing => isSameVesselCallArchive(existing, item));
+      if (hitIdx < 0) out.push(item);
+      else out[hitIdx] = pickBetterArchive(out[hitIdx], item);
+    }
+    return out.sort((a, b) =>
+      String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
+      (Date.parse(b.first_move_at || b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || a.updated_at || '') || 0)
+    );
+  }
+
+  async function ensureIndexWarmed(force = false) {
+    if (!force && Array.isArray(_cachedList) && _cachedList.length > 0 && (Date.now() - _indexWarmTs) < 90000) {
+      return _cachedList;
+    }
+    try {
+      const idxUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`;
+      const cur = await fetch(idxUrl, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      }).then(r => r.ok ? r.json() : []).catch(() => []);
+      if (Array.isArray(cur) && cur.length) {
+        _cachedList = dedupeArchiveList([...cur, ...(_cachedList || [])]);
+        _indexWarmTs = Date.now();
+      }
+    } catch (_) {}
+    return _cachedList;
+  }
+
+  // Giữ ổn định archive_id khi lưu nhiều lần trong cùng 1 chuyến (dựa trên first_move_at, voyage, ngày tàu)
+  function resolveStableArchiveId(vName, voyage, callDate, sessionId, firstMoveIso = null) {
     const existingList = Array.isArray(_cachedList) ? _cachedList : [];
     const targetMs = Date.parse(`${callDate}T00:00:00+07:00`) || Date.now();
+    const targetFmMs = firstMoveIso ? Date.parse(firstMoveIso) : 0;
     const vSlug = slugify(vName, 28);
+    const vCore = normCoreVessel(vName);
     const voyNorm = String(voyage || '').trim().toUpperCase();
 
     for (const raw of existingList) {
       const it = normalizeArchiveMeta(raw);
-      if (it.session_id !== sessionId) continue;
+      const sameV = it.session_id === sessionId || (vCore && normCoreVessel(it.vessel_name) === vCore);
+      if (!sameV) continue;
+      const itFmMs = it.first_move_at ? Date.parse(it.first_move_at) : 0;
+      if (targetFmMs > 0 && itFmMs > 0 && Math.abs(targetFmMs - itFmMs) <= 6 * 3600000) return it.archive_id;
       const itMs = Date.parse(`${it.call_date}T00:00:00+07:00`) || 0;
       const daysDiff = Math.abs(targetMs - itMs) / 86400000;
       if (voyNorm && it.voyage && voyNorm === it.voyage && daysDiff <= 10) return it.archive_id;
-      if ((!voyNorm || !it.voyage) && daysDiff <= 3.5) return it.archive_id;
+      if (it.session_id === sessionId && (!voyNorm || !it.voyage) && daysDiff <= 3.5) return it.archive_id;
     }
     return `${callDate}__${vSlug}__${slugify(voyNorm || sessionId || 'CALL', 18)}`;
   }
 
-  function buildArchiveRecord(reason = 'AUTO_SYNC', forceFinalized = false, summaryObj = null) {
-    if (typeof state === 'undefined' || !state.sessionId) return null;
+  function buildArchiveRecord(reason = 'AUTO_SYNC', forceFinalized = false, summaryObj = null, customState = null) {
+    const stObj = customState || (typeof state !== 'undefined' ? state : null);
+    if (!stObj || !stObj.sessionId) return null;
+    const isHeadless = Boolean(customState);
 
-    const deckTier = parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80;
-    const pool = window._latestExportPool || (typeof UnifiedPoolBuilder !== 'undefined' ? UnifiedPoolBuilder.build(state, deckTier) : []);
-    const prog = (typeof computeActualBotProgress === 'function') ? computeActualBotProgress(state, pool) : null;
+    const deckTier = isHeadless ? (Number(stObj.deckTierMin) || 80) : (parseInt(document.getElementById('cfgDeckTier')?.value, 10) || 80);
+    const pool = isHeadless
+      ? (typeof UnifiedPoolBuilder !== 'undefined' ? UnifiedPoolBuilder.build(stObj, deckTier) : [])
+      : (window._latestExportPool || (typeof UnifiedPoolBuilder !== 'undefined' ? UnifiedPoolBuilder.build(stObj, deckTier) : []));
+    const prog = (typeof computeActualBotProgress === 'function') ? computeActualBotProgress(stObj, pool) : null;
     const vp = (typeof VesselProductivityEngine !== 'undefined' && prog)
-      ? VesselProductivityEngine.compute(state, prog)
-      : (window._latestVesselProductivity || null);
+      ? VesselProductivityEngine.compute(stObj, prog)
+      : (!isHeadless ? (window._latestVesselProductivity || null) : null);
     const full = (summaryObj && typeof summaryObj === 'object')
       ? { cranes: summaryObj.cranes || {}, truck_wait: summaryObj.truck_wait || {} }
       : ((typeof VesselOpsFeedPublisher !== 'undefined' && typeof VesselOpsFeedPublisher._buildFullOpsMetrics === 'function' && prog)
-        ? VesselOpsFeedPublisher._buildFullOpsMetrics(state, prog, vp)
+        ? VesselOpsFeedPublisher._buildFullOpsMetrics(stObj, prog, vp)
         : null);
 
     let craneBalance = null;
     try {
       if (typeof CraneEngine !== 'undefined' && typeof CraneEngine.analyzeCraneBalance === 'function') {
-        craneBalance = CraneEngine.analyzeCraneBalance(state, pool, 'ALL');
+        craneBalance = CraneEngine.analyzeCraneBalance(stObj, pool, 'ALL');
       }
     } catch (_) {}
 
@@ -32642,7 +32774,7 @@ if (document.readyState === 'loading') {
     const seenIds = new Set();
     const craneMetrics = [];
     const mergeCraneEntry = (cid, baseObj, lm) => {
-      const cfgC = (state.cranes || []).find(x => String(x.id).toUpperCase() === cid);
+      const cfgC = (stObj.cranes || []).find(x => String(x.id).toUpperCase() === cid);
       return {
         ...(baseObj || {}),
         crane_id: cid,
@@ -32684,10 +32816,12 @@ if (document.readyState === 'loading') {
     });
 
     const vpSum = summaryObj?.vessel_productivity || null;
-    const vName = (summaryObj?.vessel_name || document.getElementById('cfgVesselName')?.value || state.sessionId).trim().toUpperCase();
-    const berth = (summaryObj?.berth || (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || document.getElementById('cfgBerth')?.value || '').trim().toUpperCase();
-    const voyage = resolveVoyageCode(summaryObj);
-    if (voyage && !state.voyage) state.voyage = voyage;
+    const vName = (summaryObj?.vessel_name || (isHeadless ? stObj.vesselName : document.getElementById('cfgVesselName')?.value) || stObj.sessionId).trim().toUpperCase();
+    const berth = (summaryObj?.berth || (isHeadless ? stObj.berth : ((typeof getEffectiveBerth === 'function' ? getEffectiveBerth(stObj) : '') || document.getElementById('cfgBerth')?.value)) || '').trim().toUpperCase();
+    const voyage = isHeadless
+      ? String(stObj.voyage || summaryObj?.voyage || '').trim().toUpperCase().replace(/^(AUTO|AUTO_LATEST|---)$/i, '')
+      : resolveVoyageCode(summaryObj);
+    if (voyage && !stObj.voyage) stObj.voyage = voyage;
 
     const hourlyTimeline = (Array.isArray(vp?.timeline) && vp.timeline.length)
       ? vp.timeline.map(pt => ({
@@ -32717,7 +32851,7 @@ if (document.readyState === 'loading') {
     const netHrs = Number(vp?.activeNetHr ?? vpSum?.active_net_hr ?? 0);
     const vesselGrossMph = Number(vp?.finalGrossMph ?? vpSum?.final_gross_mph ?? full?.cranes?.vessel_gross_mph ?? 0);
     const vesselNetMph = Number(vp?.finalNetMph ?? vpSum?.final_net_mph ?? full?.cranes?.vessel_net_mph ?? 0);
-    const isFinalized = Boolean(forceFinalized || (pct >= 100 && (prog?.grandRem ?? 0) <= 0 && (prog?.jobRem ?? 0) <= 0) || state.vesselDepartedManual || vp?.isFinalized || vpSum?.is_finalized);
+    const isFinalized = Boolean(forceFinalized || (totalMoves > 0 && pct >= 100 && (prog?.grandRem ?? 0) <= 0 && (prog?.jobRem ?? 0) <= 0) || stObj.vesselDepartedManual || vp?.isFinalized || vpSum?.is_finalized);
     const fleetWait = craneBalance?.fleetWaitSummary || { workingMin: 0, waitTruckMin: 0, waitTruckPct: 0, waitTruckEvents: 0, downtimeMin: 0 };
     const waitTotalMins = Math.round(Number(fleetWait.waitTruckMin || full?.truck_wait?.crane_wait?.total_stall_min || 0));
 
@@ -32726,21 +32860,21 @@ if (document.readyState === 'loading') {
       ? (nonZeroTotals[nonZeroTotals.length - 1].moves - nonZeroTotals[0].moves)
       : 0;
 
-    const etbIso = toIsoOrNull(summaryObj?.etb || state._matchedLiveVessel?.etbIso);
-    const etdIso = toIsoOrNull(summaryObj?.etd || state.etdAt || state._matchedLiveVessel?.etdIso);
+    const etbIso = toIsoOrNull(summaryObj?.etb || stObj._matchedLiveVessel?.etbIso);
+    const etdIso = toIsoOrNull(summaryObj?.etd || stObj.etdAt || stObj._matchedLiveVessel?.etdIso);
     const firstMoveIso = toIsoOrNull(vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at);
     const lastMoveIso = toIsoOrNull(vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at);
 
     // Ngày tàu chuẩn theo giờ VN: ưu tiên Mở máng (first_move_at) -> ETB -> Hiện tại
     const dateParts = getVnDateParts(firstMoveIso || etbIso || Date.now());
-    const archiveId = resolveStableArchiveId(vName, voyage, dateParts.call_date, String(state.sessionId || '').trim());
+    const archiveId = resolveStableArchiveId(vName, voyage, dateParts.call_date, String(stObj.sessionId || '').trim(), firstMoveIso);
     const yStr = String(dateParts.call_year);
     const mStr = dateParts.call_month.slice(5, 7);
     const storagePath = `_archive/${yStr}/${mStr}/${archiveId}.json`;
     const jobsPath = `_archive/${yStr}/${mStr}/${archiveId}_jobs.json`;
 
     const compactEta = (typeof EquipTruckAnalyticsEngine !== 'undefined')
-      ? EquipTruckAnalyticsEngine.buildCompactArchiveSnapshot(state)
+      ? EquipTruckAnalyticsEngine.buildCompactArchiveSnapshot(stObj)
       : null;
 
     const visualSnapshot = {
@@ -32785,8 +32919,8 @@ if (document.readyState === 'loading') {
     const nowIso = new Date().toISOString();
     return {
       archive_id: archiveId,
-      session_id: String(state.sessionId || '').trim(),
-      vessel_name: vName || String(state.sessionId || 'UNKNOWN'),
+      session_id: String(stObj.sessionId || '').trim(),
+      vessel_name: vName || String(stObj.sessionId || 'UNKNOWN'),
       voyage: voyage,
       call_date: dateParts.call_date,
       call_month: dateParts.call_month,
@@ -32794,7 +32928,7 @@ if (document.readyState === 'loading') {
       storage_path: storagePath,
       jobs_path: jobsPath,
       berth: String(berth || ''),
-      berthing_side: String(state.berthingSide || 'PORT'),
+      berthing_side: String(stObj.berthingSide || 'PORT'),
       etb_at: etbIso,
       etd_at: etdIso,
       first_move_at: firstMoveIso,
@@ -32826,9 +32960,9 @@ if (document.readyState === 'loading') {
         call_year: dateParts.call_year,
         storage_path: storagePath,
         jobs_path: jobsPath,
-        loa: toSafeNum(document.getElementById('cfgLength')?.value, 9999, 2),
-        beam: toSafeNum(document.getElementById('cfgBeam')?.value, 9999, 2),
-        total_holds: toSafeInt((state.holdConfig || []).length),
+        loa: toSafeNum(isHeadless ? (stObj.length_m || 172) : document.getElementById('cfgLength')?.value, 9999, 2),
+        beam: toSafeNum(isHeadless ? (stObj.beam_m || 27.6) : document.getElementById('cfgBeam')?.value, 9999, 2),
+        total_holds: toSafeInt((stObj.holdConfig || []).length),
         wait_truck_pct: toSafeNum(fleetWait.waitTruckPct, 100, 1),
         hard_moves: toSafeInt(compactEta?.fleet?.hardMoves || compactEta?.hardSummary?.total || 0),
         nhuong_qc_stops: toSafeInt(compactEta?.fleet?.nhuongQcStops || compactEta?.stopSummary?.nhuongQcCnt || 0),
@@ -32886,14 +33020,11 @@ if (document.readyState === 'loading') {
         cache: 'no-store',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
       }).then(r => r.ok ? r.json() : []).catch(() => []);
-      const list = (Array.isArray(cur) ? cur : [])
+      const filtered = (Array.isArray(cur) ? cur : [])
         .map(normalizeArchiveMeta)
-        .filter(x => x && x.archive_id !== entry.archive_id);
-      list.unshift(entry);
-      list.sort((a, b) =>
-        String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
-        (Date.parse(b.first_move_at || b.archived_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || '') || 0)
-      );
+        .filter(x => x && x.archive_id !== entry.archive_id && !isSameVesselCallArchive(x, entry));
+      filtered.unshift(entry);
+      const list = dedupeArchiveList(filtered);
       await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
         pathStr,
         new Blob([JSON.stringify(list.slice(0, maxItems))], { type: 'application/json' }),
@@ -32903,9 +33034,12 @@ if (document.readyState === 'loading') {
     } catch (_) { return false; }
   }
 
-  async function saveArchive({ reason = 'AUTO_SYNC', finalized = false, force = false, summaryObj = null } = {}) {
-    const rec = buildArchiveRecord(reason, finalized, summaryObj);
-    if (!rec || (rec.total_moves === 0 && !force)) return { ok: false, skipped: true };
+  async function saveArchive({ reason = 'AUTO_SYNC', finalized = false, force = false, summaryObj = null, customState = null } = {}) {
+    // Luôn nạp chỉ mục hiện có từ Cloud trước khi tạo archive_id -> chấm dứt tuyệt đối lỗi sinh 2 dòng trùng cùng 1 chuyến!
+    await ensureIndexWarmed(false);
+    const stObj = customState || (typeof state !== 'undefined' ? state : null);
+    const rec = buildArchiveRecord(reason, finalized, summaryObj, customState);
+    if (!rec || rec.total_moves === 0) return { ok: false, skipped: true };
 
     const sig = `${rec.archive_id}|${rec.voyage}|${rec.call_date}|${rec.total_moves}|${rec.completion_pct}|${rec.vessel_gross_mph}|${rec.vessel_net_mph}|${rec.wait_total_mins}|${rec.is_finalized}`;
     if (!force && !finalized && _lastSig.get(rec.archive_id) === sig && (Date.now() - (_lastTs.get(rec.archive_id) || 0)) < 300000) {
@@ -32950,8 +33084,8 @@ if (document.readyState === 'loading') {
       .then(r => !r.error).catch(() => false);
 
     // Lớp 2C: Chụp bản sao rút gọn jobs hoàn thành (C) của riêng chuyến này -> không bao giờ bị chuyến sau ghi đè!
-    const compactJobs = Array.isArray(state.liveJobs)
-      ? state.liveJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C').map(j => ({
+    const compactJobs = Array.isArray(stObj?.liveJobs)
+      ? stObj.liveJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C').map(j => ({
           cntr: j.cntr || '', io: j.io || '', job_type: j.job_type || '', status: 'C',
           pos: j.pos || '', size: j.size || j.iso || '', crane: j.crane || '', truck: j.truck || '', done_at: j.done_at || ''
         }))
@@ -32974,7 +33108,7 @@ if (document.readyState === 'loading') {
       _lastSig.set(rec.archive_id, sig);
       _lastTs.set(rec.archive_id, Date.now());
       // Cập nhật cache local ngay
-      _cachedList = [idxEntry, ...(_cachedList || []).filter(x => normalizeArchiveMeta(x).archive_id !== idxEntry.archive_id)];
+      _cachedList = dedupeArchiveList([idxEntry, ...(_cachedList || []).filter(x => !isSameVesselCallArchive(x, idxEntry))]);
     }
     return { ok: dbOk || fileOk, dbOk, fileOk, record: rec };
   }
@@ -33021,10 +33155,7 @@ if (document.readyState === 'loading') {
     absorb(idxRows);
     absorb(dbRows);
 
-    return Array.from(merged.values()).sort((a, b) =>
-      String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
-      (Date.parse(b.first_move_at || b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || a.updated_at || '') || 0)
-    );
+    return dedupeArchiveList(Array.from(merged.values()));
   }
 
   async function loadFullRecord(archiveIdOrSid) {
@@ -33651,6 +33782,7 @@ if (document.readyState === 'loading') {
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;">📚 Kho Thống kê Dài hạn theo Tàu · Chuyến · Ngày · Tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="sm" id="btnVpaSyncAll100" style="background:#0891b2;border-color:#0891b2;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.syncAllCompletedVessels()" title="Tự động quét toàn bộ tàu đã đạt Bot 100% (chốt) đưa vào Kho & gộp sạch các dòng bị nhân đôi">🔄 Gom tàu 100% &amp; Dọn trùng</button>
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
           <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportFilteredSummaryExcel()">📥 Excel tổng hợp kỳ lọc</button>
           <button type="button" class="sm" onclick="document.getElementById('vesselArchiveModal').classList.remove('open')">✕ Đóng</button>
@@ -33759,8 +33891,162 @@ if (document.readyState === 'loading') {
     </tr>`;
   }
 
+  // Quét toàn bộ tàu đã đạt 100% trên Cloud (không cần mở từng tàu) + tự động gộp sạch dòng trùng lặp & dòng 0 moves rác
+  async function syncAllCompletedVessels() {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) {
+      alert('🔒 Tài khoản VIEWER không có quyền đồng bộ / chỉnh sửa Kho thống kê.');
+      return;
+    }
+    const btn = document.getElementById('btnVpaSyncAll100');
+    const body = document.getElementById('vpaModalBody');
+    const origText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gom tàu 100%...'; }
+    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;font-weight:700;">⏳ Đang quét toàn bộ tàu đạt 100% trên Cloud, chốt vào Kho &amp; gộp sạch dòng trùng...</div>';
+
+    try {
+      const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
+      const [sessRes, cmdRes, rawIdx] = await Promise.all([
+        sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, length_m, beam_m, deck_tier_min, stats_summary').limit(80),
+        sb.from('bot_commands').select('session_id, status, vessel_code, vessel_seq, last_stats').limit(100),
+        fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`, { cache: 'no-store', headers })
+          .then(r => r.ok ? r.json() : []).catch(() => [])
+      ]);
+
+      const rawIdxArr = Array.isArray(rawIdx) ? rawIdx : [];
+      const beforeRawCount = rawIdxArr.length;
+      const cleanedBefore = dedupeArchiveList(rawIdxArr.filter(x => x && Number(x.total_moves) > 0));
+      _cachedList = cleanedBefore;
+      _indexWarmTs = Date.now();
+
+      const sessions = Array.isArray(sessRes?.data) ? sessRes.data : [];
+      const cmdMap = new Map((Array.isArray(cmdRes?.data) ? cmdRes.data : []).map(c => [c.session_id, c]));
+
+      let syncedCount = 0;
+      const syncedNames = [];
+
+      for (const sRow of sessions) {
+        const sid = String(sRow?.session_id || '').trim();
+        if (!sid) continue;
+        const cRow = cmdMap.get(sid) || null;
+        const isCmd100 = cRow && cRow.status === 'COMPLETED_100';
+
+        const jobsUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sid)}/jobs.json?t=${Date.now()}`;
+        const jobsDoc = await fetch(jobsUrl, { cache: 'no-store', headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const rawJobs = Array.isArray(jobsDoc?.rows) ? jobsDoc.rows : [];
+        if (!rawJobs.length) continue;
+
+        const doneRows = rawJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C');
+        const remCount = rawJobs.length - doneRows.length;
+        const is100 = isCmd100 || (doneRows.length > 0 && remCount === 0);
+        if (!is100) continue;
+
+        const existingHit = (_cachedList || []).find(x =>
+          x.session_id === sid && x.is_finalized && Number(x.total_moves) >= doneRows.length
+        );
+        if (existingHit) continue;
+
+        const voyClean = String(
+          sRow.voyage || sRow.stats_summary?.scheduleVoyage || sRow.stats_summary?.omVoyageSeq
+          || (cRow?.vessel_seq && !/^AUTO/i.test(cRow.vessel_seq) ? cRow.vessel_seq : '')
+          || ''
+        ).trim().toUpperCase();
+
+        const fakeState = {
+          sessionId: sid,
+          vesselName: String(sRow.vessel_name || sid.replace(/_/g, ' ')).trim().toUpperCase(),
+          voyage: voyClean,
+          berth: String(sRow.berth || '').trim().toUpperCase(),
+          berthingSide: sRow.stats_summary?.berthingSide || 'PORT',
+          length_m: Number(sRow.length_m) || 172,
+          beam_m: Number(sRow.beam_m) || 27.6,
+          deckTierMin: Number(sRow.deck_tier_min) || 80,
+          etdAt: sRow.stats_summary?.etdAt || '',
+          _matchedLiveVessel: { etbIso: sRow.stats_summary?.scheduledEtb || '', etdIso: sRow.stats_summary?.etdAt || '' },
+          liveJobs: rawJobs,
+          reservedList: [],
+          finalList: [],
+          sbpList: [],
+          ediStowage: { preStowage: [], instructions: {} },
+          cranes: [],
+          holdConfig: [],
+          vesselDepartedManual: false
+        };
+
+        const res = await saveArchive({
+          reason: 'SYNC_ALL_100',
+          finalized: true,
+          force: true,
+          customState: fakeState
+        });
+        if (res && res.ok && res.record) {
+          syncedCount++;
+          syncedNames.push(`${res.record.vessel_name}${res.record.voyage ? ' (' + res.record.voyage + ')' : ''}: ${res.record.total_moves} moves`);
+        }
+      }
+
+      // Viết lại sạch _archive/_index.json & từng _archive/{YYYY}/{MM}/_index.json (đã gộp trùng + bỏ dòng 0 moves rác)
+      const freshAll = dedupeArchiveList((await listArchives()).filter(x => x && Number(x.total_moves) > 0));
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+        ARCHIVE_INDEX_PATH,
+        new Blob([JSON.stringify(freshAll.slice(0, 5000))], { type: 'application/json' }),
+        { upsert: true, contentType: 'application/json' }
+      );
+
+      const byMo = new Map();
+      freshAll.forEach(item => {
+        if (!item.call_month || !item.call_year) return;
+        if (!byMo.has(item.call_month)) byMo.set(item.call_month, []);
+        byMo.get(item.call_month).push(item);
+      });
+      for (const [moKey, items] of byMo.entries()) {
+        const [yy, mm] = moKey.split('-');
+        if (yy && mm) {
+          await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+            `_archive/${yy}/${mm}/_index.json`,
+            new Blob([JSON.stringify(items.slice(0, 600))], { type: 'application/json' }),
+            { upsert: true, contentType: 'application/json' }
+          ).catch(() => {});
+        }
+      }
+
+      // Dọn các bản ghi thừa / trùng / 0 moves trên bảng PostgreSQL vessel_performance_archives (nếu có quyền)
+      try {
+        if (!isDbArchiveTemporarilySkipped()) {
+          const validIds = new Set(freshAll.map(x => x.archive_id));
+          const { data: dbAll } = await sb.from('vessel_performance_archives').select('archive_id, session_id, total_moves').limit(1000);
+          if (Array.isArray(dbAll)) {
+            for (const row of dbAll) {
+              if (row.archive_id && (!validIds.has(row.archive_id) || Number(row.total_moves) === 0)) {
+                await sb.from('vessel_performance_archives').delete().eq('archive_id', row.archive_id);
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      const removedDups = Math.max(0, beforeRawCount - cleanedBefore.length);
+      _cachedList = freshAll;
+      populateFilterDropdowns();
+      window.VesselAnalyticsArchiver.renderModalList();
+
+      const msgLines = [
+        '✅ Hoàn tất đồng bộ Kho Thống kê!',
+        `• Đã chốt thêm / cập nhật lên 100%: ${syncedCount} chuyến tàu${syncedNames.length ? ' (' + syncedNames.join(', ') + ')' : ''}`,
+        `• Đã gộp sạch dòng trùng lặp & dòng 0 moves rác: ${removedDups} bản ghi`,
+        `• Tổng số chuyến chuẩn hiện có trong Kho: ${freshAll.length} chuyến`
+      ];
+      alert(msgLines.join('\n'));
+    } catch (err) {
+      alert('❌ Lỗi khi gom tàu 100% vào Kho: ' + (err?.message || err));
+      window.VesselAnalyticsArchiver.renderModalList();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = origText || '🔄 Gom tàu 100% & Dọn trùng'; }
+    }
+  }
+
   window.VesselAnalyticsArchiver = {
     saveArchive,
+    syncAllCompletedVessels,
     inspectBySid,
     deleteArchiveRecord,
     editVoyageDate: editArchiveVoyageDate,
