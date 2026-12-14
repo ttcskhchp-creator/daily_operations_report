@@ -4081,7 +4081,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   .topbar-btn-group button, .tb-mini button { max-width: 96px; padding: 4px 7px !important; font-size: 11px !important; }
 }
 
-/* ===== v2.63.3 KHÓA CỨNG GIAO DIỆN QUYỀN VIEWER (KHÔNG XEM CHI TIẾT & KHÔNG XUẤT EXCEL) ===== */
+/* ===== v2.63.4 KHÓA CỨNG GIAO DIỆN QUYỀN VIEWER (KHÔNG XEM CHI TIẾT & KHÔNG XUẤT EXCEL) ===== */
 body.role-viewer button[onclick*="exportExcel"],
 body.role-viewer button[onclick*="exportPopupExcel"],
 body.role-viewer button[onclick*="exportArchivedExcel"],
@@ -7459,9 +7459,13 @@ function isInternalTvZone(code) {
 // ==================== [BỘ NHẬN DIỆN TÀU KHÔNG PHẢI TÀU CONTAINER (RO-RO / HÀNG RỜI / SÀ LAN)] ====================
 const VesselTypeClassifier = {
   STORAGE_KEY: 'tos_tanvu_custom_noncont_vessels_v1',
-  // Danh sách tàu Ro-Ro / chở xe đã xác nhận tại Tân Vũ (người dùng có thể thêm/bỏ trực tiếp trên giao diện)
+  // Danh sách tàu Ro-Ro / chở xe đã xác nhận tại Tân Vũ (người dùng có thể thêm/bỏ trực tiếp trên giao diện & đồng bộ Cloud)
   DEFAULT_NON_CONTAINER_NAMES: ['PAGNA', 'PULAU TIOMAN'],
-  NON_CONT_TYPE_RE: /\b(RO[\s\-\/]*RO|RORO|VEHICLE\s*CARRIER|CAR\s*CARRIER|PCTC|PCC|BULK|BULKER|GENERAL\s*CARGO|BREAK\s*BULK|MULTI[\s\-]*PURPOSE|TANKER|OIL|CHEMICAL|LPG|LNG|PASSENGER|FERRY|CRUISE|TUG|BARGE|SÀ\s*LAN|SA\s*LAN|HÀNG\s*RỜI|HANG\s*ROI|Ô\s*TÔ|O\s*TO)\b/i,
+  // Nhóm tuyệt đối không phải tàu Container (Ro-Ro, Tàu dầu/hóa chất, Tàu khách, Tàu kéo, Sà lan)
+  STRICT_NON_CONT_RE: /\b(RO[\s\-\/]*RO|RORO|VEHICLE\s*CARRIER|CAR\s*CARRIER|PCTC|PCC|TANKER|OIL|CHEMICAL|LPG|LNG|PASSENGER|FERRY|CRUISE|TUG|BARGE|SÀ\s*LAN|SA\s*LAN|Ô\s*TÔ|O\s*TO)\b/i,
+  // Nhóm tàu hàng rời / tổng hợp / đa năng: hay bị AIS/IMO gắn nhãn General Cargo dù thực tế chở Container feeder (như HENG HUI)
+  SOFT_NON_CONT_RE: /\b(BULK|BULKER|GENERAL\s*CARGO|BREAK\s*BULK|MULTI[\s\-]*PURPOSE|HÀNG\s*RỜI|HANG\s*ROI)\b/i,
+  CONT_CONFIRM_RE: /\b(CONTAINER|FEEDER|CELLULAR|CONT)\b/i,
   BARGE_NAME_RE: /^(BV|BN|HP|SG|NB|HD|QN|TB|SL|BARGE)[\s\-_0-9]/i,
 
   normCore(name) {
@@ -7469,20 +7473,50 @@ const VesselTypeClassifier = {
   },
 
   loadCustomRules() {
+    let local = { blocked: [], allowed: [] };
     try {
       const raw = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
       if (raw && typeof raw === 'object') {
-        return {
+        local = {
           blocked: Array.isArray(raw.blocked) ? raw.blocked : [],
           allowed: Array.isArray(raw.allowed) ? raw.allowed : []
         };
       }
     } catch (_) {}
-    return { blocked: [], allowed: [] };
+    // Gộp thêm danh sách xác nhận đồng bộ từ Cloud (_bot_control/auto_schedule_cfg.json -> vessel_type_overrides)
+    const cloudOv = (typeof AutoScheduleBotEngine !== 'undefined' && AutoScheduleBotEngine?.cfg?.vessel_type_overrides)
+      ? AutoScheduleBotEngine.cfg.vessel_type_overrides
+      : null;
+    if (cloudOv && typeof cloudOv === 'object') {
+      const addUniq = (arr, src) => {
+        const seen = new Set(arr.map(x => this.normCore(x)));
+        (Array.isArray(src) ? src : []).forEach(v => {
+          const c = this.normCore(v);
+          if (c && !seen.has(c)) { seen.add(c); arr.push(String(v).trim().toUpperCase()); }
+        });
+      };
+      addUniq(local.allowed, cloudOv.allowed);
+      addUniq(local.blocked, cloudOv.blocked);
+      // Nếu cùng tên có trong allowed -> ưu tiên bỏ khỏi blocked
+      const allowedSet = new Set(local.allowed.map(x => this.normCore(x)));
+      local.blocked = local.blocked.filter(x => !allowedSet.has(this.normCore(x)));
+    }
+    return local;
   },
 
   saveCustomRules(rules) {
-    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(rules)); } catch (_) {}
+    const clean = {
+      blocked: Array.isArray(rules?.blocked) ? rules.blocked : [],
+      allowed: Array.isArray(rules?.allowed) ? rules.allowed : []
+    };
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(clean)); } catch (_) {}
+    // Đồng bộ ngay lên Cloud để mọi thiết bị & Bot OM Windows đều nhận cùng danh sách tàu Container!
+    if (typeof AutoScheduleBotEngine !== 'undefined' && AutoScheduleBotEngine?.cfg) {
+      AutoScheduleBotEngine.cfg.vessel_type_overrides = clean;
+      if (typeof AutoScheduleBotEngine.saveCloudCfg === 'function') {
+        AutoScheduleBotEngine.saveCloudCfg().catch(() => {});
+      }
+    }
   },
 
   markVesselAsNonContainer(vesselName, isNonCont = true) {
@@ -7494,6 +7528,32 @@ const VesselTypeClassifier = {
     if (isNonCont) rules.blocked.push(String(vesselName).trim().toUpperCase());
     else rules.allowed.push(String(vesselName).trim().toUpperCase());
     this.saveCustomRules(rules);
+  },
+
+  // Kiểm tra tàu đã từng chạy Container thực tế trên PL-TOS (có mã OM trong vessel_code_map hoặc có job trên bot_commands)
+  isKnownPlTosContainerVessel(core) {
+    if (!core) return false;
+    try {
+      if (typeof AutoScheduleBotEngine !== 'undefined' && AutoScheduleBotEngine?.cfg?.vessel_code_map) {
+        for (const [k, code] of Object.entries(AutoScheduleBotEngine.cfg.vessel_code_map)) {
+          if (this.normCore(k) === core && code && !String(code).toUpperCase().startsWith('AUTO')) return true;
+        }
+      }
+      if (typeof state !== 'undefined' && state.botCommandStatsMap && typeof state.botCommandStatsMap === 'object') {
+        for (const cmd of Object.values(state.botCommandStatsMap)) {
+          if (!cmd) continue;
+          const sidName = (typeof parseVesselNameFromSessionId === 'function')
+            ? parseVesselNameFromSessionId(cmd.session_id).name
+            : cmd.session_id;
+          if (this.normCore(sidName) === core || this.normCore(cmd.session_id) === core) {
+            const hasValidCode = cmd.vessel_code && !String(cmd.vessel_code).toUpperCase().startsWith('AUTO');
+            const hasJobs = Number(cmd.last_stats?.total || 0) > 0;
+            if (hasValidCode || hasJobs) return true;
+          }
+        }
+      }
+    } catch (_) {}
+    return false;
   },
 
   classify(vesselName, rawCallObj = null, specArg = null) {
@@ -7519,10 +7579,10 @@ const VesselTypeClassifier = {
       ? state.tanVuLiveVessels.find(x => this.normCore(x?.vessel) === core)
       : null);
 
-    const typeStr = String(
-      spec?.type || spec?.vessel_type || spec?.ship_type ||
-      liveItem?.vessel_type || liveItem?.type || liveItem?.ship_type || ''
-    ).trim().toUpperCase();
+    // Ưu tiên phân loại thực tế từ vesselcalldaily (liveItem) TRƯỚC vessel_catalog (AIS/IMO tĩnh hay gắn nhầm General Cargo!)
+    const liveType = String(liveItem?.vessel_type || liveItem?.type || liveItem?.ship_type || '').trim().toUpperCase();
+    const specType = String(spec?.type || spec?.vessel_type || spec?.ship_type || '').trim().toUpperCase();
+    const typeStr = liveType || specType;
     const extraStr = String(
       liveItem?.cargo || liveItem?.remark || liveItem?.note || spec?.cargo || ''
     ).trim().toUpperCase();
@@ -7537,7 +7597,7 @@ const VesselTypeClassifier = {
       };
     }
 
-    // 2. Danh sách tàu Ro-Ro mặc định hoặc người dùng tự gắn nhãn
+    // 2. Danh sách tàu Ro-Ro mặc định hoặc người dùng tự gắn nhãn chặn
     const isDefaultKnown = this.DEFAULT_NON_CONTAINER_NAMES.some(x => this.normCore(x) === core);
     const isCustomBlocked = rules.blocked.some(x => this.normCore(x) === core);
     if (isDefaultKnown || isCustomBlocked) {
@@ -7551,10 +7611,10 @@ const VesselTypeClassifier = {
       };
     }
 
-    // 3. Từ khóa loại tàu trên Catalog / Cảng vụ / Ghi chú
-    const combined = `${typeStr} ${extraStr} ${cleanName}`;
-    if (this.NON_CONT_TYPE_RE.test(combined)) {
-      const isRoro = /(RO[\s\-\/]*RO|RORO|VEHICLE|CAR\s*CARRIER|PCTC|PCC|Ô\s*TÔ|O\s*TO)/i.test(combined);
+    // 3. Nhóm tuyệt đối không phải Container (Ro-Ro, Tanker, Passenger, Tug...)
+    const strictCombined = `${liveType} ${specType} ${extraStr} ${cleanName}`;
+    if (this.STRICT_NON_CONT_RE.test(strictCombined)) {
+      const isRoro = /(RO[\s\-\/]*RO|RORO|VEHICLE|CAR\s*CARRIER|PCTC|PCC|Ô\s*TÔ|O\s*TO)/i.test(strictCombined);
       const tag = isRoro ? 'Ro-Ro' : (typeStr || 'Khác tàu Cont');
       return {
         isNonContainer: true,
@@ -7563,6 +7623,29 @@ const VesselTypeClassifier = {
         reason: isRoro
           ? `Tàu Ro-Ro / chở xe (${typeStr || 'nhận diện từ lịch tàu'}) — thường không có dữ liệu container/Job trên PL-TOS`
           : `Loại tàu "${typeStr || 'khác tàu container'}" — có thể không có dữ liệu container/Job trên PL-TOS`
+      };
+    }
+
+    // 4. BẢO VỆ TÀU CONTAINER FEEDER (như HENG HUI):
+    // Nếu vesselcalldaily xác nhận là Container, HOẶC có sức chở TEU > 0, HOẶC đã từng có mã OM / chạy Job trên PL-TOS -> LUÔN GIỮ LÀ TÀU CONTAINER!
+    const hasContainerConfirm = this.CONT_CONFIRM_RE.test(liveType)
+      || (this.CONT_CONFIRM_RE.test(specType) && !this.SOFT_NON_CONT_RE.test(liveType))
+      || Number(liveItem?.teu || 0) > 0
+      || Number(spec?.teu || 0) > 0
+      || this.isKnownPlTosContainerVessel(core);
+
+    if (hasContainerConfirm) {
+      return { isNonContainer: false, kind: 'CONTAINER', label: liveType || 'Container', reason: '' };
+    }
+
+    // 5. Nhóm Hàng rời / General Cargo / Multi-purpose (chỉ loại khi KHÔNG có bất kỳ dấu hiệu Container/TEU/PL-TOS nào ở trên)
+    const softCombined = `${typeStr} ${extraStr}`;
+    if (this.SOFT_NON_CONT_RE.test(softCombined)) {
+      return {
+        isNonContainer: true,
+        kind: 'NON_CONTAINER',
+        label: typeStr || 'Hàng rời / Tổng hợp',
+        reason: `Loại tàu "${typeStr || extraStr || 'Hàng rời / General Cargo'}" — chưa có xác nhận Container/TEU trên lịch tàu hoặc PL-TOS`
       };
     }
 
@@ -22017,9 +22100,9 @@ async function refreshNewVesselSuggestions(forceFetch = false) {
             </summary>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
               ${excludedNonCont.map(v => {
-                const safeN = v.vessel.replace(/'/g, "\'");
-                const safeB = TanVuLiveFeed.normalizeBerth(v.berth || '').replace(/'/g, "\'");
-                const safeE = String(v.etd || '').replace(/'/g, "\'");
+                const safeN = v.vessel.replace(/'/g, "\\'");
+                const safeB = TanVuLiveFeed.normalizeBerth(v.berth || '').replace(/'/g, "\\'");
+                const safeE = String(v.etd || '').replace(/'/g, "\\'");
                 return `<div style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-size:11px;">
                   <span style="cursor:pointer;" title="Bấm để vẫn chọn tàu này (sẽ hiện cảnh báo)" onclick="pickSuggestedVessel('${safeN}', '${safeB}', ${v.loa || 172}, ${v.beam || 0}, '${safeE}')">
                     🚗 <b>${v.vessel}</b> <span class="badge amber">${v._nc.label}</span> ${safeB ? `<span class="badge">${safeB}</span>` : ''}
@@ -27433,6 +27516,7 @@ const AutoScheduleBotEngine = {
   async saveCloudCfg() {
     // Luôn gộp (merge) với vessel_code_map mới nhất trên Cloud để KHÔNG BAO GIỜ mất mã tàu do Bot hoặc thiết bị khác vừa lưu!
     let latestCloudMap = {};
+    let latestCloudOverrides = null;
     try {
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${this.CFG_STORAGE_PATH}?t=${Date.now()}`;
       const res = await fetch(url, {
@@ -27443,6 +27527,9 @@ const AutoScheduleBotEngine = {
         const cloud = await res.json();
         if (cloud && cloud.vessel_code_map && typeof cloud.vessel_code_map === 'object') {
           latestCloudMap = cloud.vessel_code_map;
+        }
+        if (cloud && cloud.vessel_type_overrides && typeof cloud.vessel_type_overrides === 'object') {
+          latestCloudOverrides = cloud.vessel_type_overrides;
         }
       }
     } catch (_) {}
@@ -27457,6 +27544,7 @@ const AutoScheduleBotEngine = {
     const payload = {
       ...this.cfg,
       vessel_code_map: mergedCodeMap,
+      vessel_type_overrides: this.cfg.vessel_type_overrides || latestCloudOverrides || { allowed: [], blocked: [] },
       tos_user: (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim(),
       exe_path: (document.getElementById('botExePath')?.value || this.cfg.exe_path || '').trim(),
       updated_at: new Date().toISOString()
