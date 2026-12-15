@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.15.12 - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.68.15 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1784,6 +1784,14 @@ pre.schema-box {
   cursor: pointer;
 }
 .help-q-btn:hover { background: var(--cyan) !important; color: #fff !important; }
+.help-q-btn.sm-th { width: 16px; height: 16px; min-height: 16px !important; font-size: 9.5px !important; margin-left: 3px; pointer-events: auto !important; }
+.help-note-box { font-size: 11.5px; padding: 7px 10px; border-radius: 8px; background: rgba(2,132,199,0.08); border-left: 3.5px solid var(--cyan); line-height: 1.45; margin-bottom: 9px; }
+.help-tbl-wrap { overflow: auto; max-height: 58vh; border: 1px solid var(--line); border-radius: 8px; }
+.help-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.45; }
+.help-tbl th, .help-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal !important; }
+.help-tbl th { background: var(--bg); font-weight: 850; position: sticky; top: 0; z-index: 2; }
+#helpInfoModal { z-index: 1750 !important; }
+body.role-viewer .help-q-btn { pointer-events: auto !important; cursor: pointer !important; display: inline-flex !important; }
 
 .swipe-wrap {
   position: relative;
@@ -5368,6 +5376,7 @@ body.role-viewer .eta-clickable {
         <div id="etaPopupSub" style="font-size:11px;color:var(--muted);margin-top:2px;">—</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="sm" onclick="EquipTruckAnalyticsEngine.openPopupHelp()" title="Giải thích các cột, cách tính &amp; công dụng">❓ Giải thích cột</button>
         <button type="button" class="sm success" onclick="EquipTruckAnalyticsEngine.exportPopupExcel()" title="Xuất danh sách đang hiển thị ra Excel">📥 Xuất Excel nhóm này</button>
         <button type="button" class="sm" onclick="closeModal('etaDetailPopupModal')">✕ Đóng</button>
       </div>
@@ -5402,7 +5411,7 @@ body.role-viewer .eta-clickable {
 
 <!-- MODAL HƯỚNG DẪN SỬ DỤNG & CƠ CHẾ HOẠT ĐỘNG (?) -->
 <div class="modal-shade" id="helpInfoModal" onclick="if(event.target===this) closeModal('helpInfoModal')">
-  <div class="modal-card" style="width:min(640px, 100%);">
+  <div class="modal-card" style="width:min(760px, 96vw);">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;gap:8px;">
       <h3 id="helpModalTitle" style="margin:0;">❓ Hướng dẫn & Cơ chế hoạt động</h3>
       <button class="sm" onclick="closeModal('helpInfoModal')">✕ Đóng</button>
@@ -26771,6 +26780,174 @@ const HELP_TOPICS = {
         <li><b>Định mức & Năng suất công bằng:</b> Nhập <b>5.0p/cont</b> (12 mv/h) · Xuất <b>10.0p/cont</b> (6 mv/h). Tự tách <b>NS Chuẩn</b>, <b>NS Quy đổi</b> và <b>% Đạt ĐM</b>.</li>
       </ul>`
   },
+  eta_kpi_crane_cycle: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '🏗️ Giải thích: Nhịp Cẩu bờ (Med / P90) & Định mức',
+      html: `<div class="help-note-box">Đo tốc độ gắp container thực tế toàn đội cẩu (chỉ tính nhịp hoạt động, đã tách nhịp dừng/chuyển hầm). Chuẩn: <b>QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH}</b> · <b>TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h</b>.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Med (P50)</b></td><td>Trung vị thời gian giữa 2 cont liên tiếp (50% nhịp nhanh hơn mốc này).</td><td>Phản ánh tốc độ gắp thực tế phổ biến, không bị kéo lệch bởi vài nhịp kẹt.</td></tr>
+        <tr><td><b>P90 / P95</b></td><td>Mốc thời gian mà 90% / 95% số nhịp hoàn thành nhanh hơn.</td><td>Đo mức độ rớt nhịp ở đuôi chậm; P90 càng sát Med cẩu chạy càng đều.</td></tr>
+        <tr><td><b>ĐM (mv/h · p)</b></td><td>Bình quân gia quyền theo đúng tỷ lệ Nhập/Xuất và số cont vị trí khó của tàu.</td><td>Mốc chuẩn công bằng riêng cho từng tàu thay vì áp cứng một con số chung.</td></tr>
+        <tr><td><b>Đạt ĐM (%)</b></td><td>(Tổng phút định mức / Tổng phút thực làm) × 100%.</td><td>≥100% là vượt định mức; &lt;95% cần soi chờ xe hoặc nghẽn hầm.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_crane_wait: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '⏱️ Giải thích: Cẩu bờ Chờ xe',
+      html: `<div class="help-note-box">Chỉ tính phần thời gian chờ dư sau khi vượt ngưỡng <b>Định mức nhịp + dung sai ${bm.WAIT_TOLERANCE_MIN}p</b> (và ≤ ${bm.MAX_TRUCK_WAIT_GAP_MIN}p). Đã loại trừ chuyển hầm, đóng/mở nắp hầm và nhường QC/25m.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Chờ xe % (phút)</b></td><td>(Tổng phút chờ dư / Tổng phút thực làm của cẩu) × 100%.</td><td>Xanh &lt;15% tốt · Vàng 15–28% theo dõi · Đỏ ≥28% thiếu xe hoặc nghẽn bãi.</td></tr>
+        <tr><td><b>Nhịp vượt chuẩn</b></td><td>Số lần khoảng cách giữa 2 cont vượt quá (ĐM nhịp + ${bm.WAIT_TOLERANCE_MIN}p).</td><td>Cho biết tình trạng đứt nhịp cấp xe xảy ra lác đác hay liên tục.</td></tr>
+        <tr><td><b>Wait Med / P90</b></td><td>Trung vị và P90 của riêng phần phút chờ dư trong các nhịp bị chờ.</td><td>Phân biệt chờ lặt vặt (1–2p) với đứt xe kéo dài (5–15p/lần).</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_hard_positions: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: `🎯 Giải thích: Vị trí khó (Row ≥${bm.HARD_ROW_FROM} · Boong T${bm.HARD_DECK_TIER_MIN}–5)`,
+      html: `<div class="help-note-box">Định mức riêng vị trí khó: <b>Nhập ${bm.HARD_IMP_MIN}p/cont</b> (${bm.HARD_IMP_MPH} mv/h) · <b>Xuất ${bm.HARD_EXP_MIN}p/cont</b> (${bm.HARD_EXP_MPH} mv/h).</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Row ≥${bm.HARD_ROW_FROM} ngoài sông</b></td><td>Áp dụng cho MỌI cẩu QC khi gắp các hàng sát mép ngoài phía sông (với xa, chậm tầm cần).</td><td>Bù định mức công bằng cho QC gắp hàng ngoài cùng, không phạt nhầm thành chờ xe.</td></tr>
+        <tr><td><b>Boong tầng ${bm.HARD_DECK_TIER_MIN}–5</b></td><td>Áp dụng cho QC cao khi tàu có TK hoặc QC thấp (${bm.LOW_QC_IDS}) phải đi rà hộ tầng cao.</td><td>Ghi nhận đúng khối lượng QC cao làm hộ tầng trên boong.</td></tr>
+        <tr><td><b>ĐM (phút)</b></td><td>Tổng phút định mức bù cho toàn bộ cont khó (N×${bm.HARD_IMP_MIN}p + X×${bm.HARD_EXP_MIN}p).</td><td>Cơ sở tính NS Chuẩn, NS Quy đổi và % Đạt ĐM chính xác.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_stops: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '⏸️ Giải thích: Nhịp dừng & Nhường QC/25m (Giải trình)',
+      html: `<div class="help-note-box">Toàn bộ các khoảng dừng khách quan được tách riêng khỏi thời gian chờ xe và thời gian thực làm (Net).</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Loại dừng</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Nhường QC/25m</b></td><td>TK/QC thấp buộc nghỉ khi QC vào rà hầm, hoặc 2 QC kề nhau &lt;25m (&lt;1 bay 40' trống).</td><td>Giải trình minh bạch thời gian nghỉ an toàn chân cẩu, tính 0p lỗi chờ xe.</td></tr>
+        <tr><td><b>Chuyển hầm / Nắp hầm</b></td><td>Khoảng cách ≥${bm.HOLD_SHIFT_GAP_MIN}p khi cẩu đổi bay (|ΔBay|≥4) hoặc đổi Boong↔Hầm.</td><td>Tách thời gian thao tác kỹ thuật khỏi năng suất thực làm của cẩu.</td></tr>
+        <tr><td><b>Dừng máng nghỉ</b></td><td>Khoảng cách &gt;${bm.MAX_TRUCK_WAIT_GAP_MIN}p trên 1 cẩu (hết hàng, sự cố, nghỉ ca).</td><td>Không để sự cố dừng lâu kéo tụt năng suất Net hoặc phồng lỗi chờ xe.</td></tr>
+        <tr><td><b>Tàu nghỉ</b></td><td>Toàn tàu không phát sinh cont C liên tục ≥${bm.VESSEL_REST_GAP_MIN}p.</td><td>Tách trọn khỏi giờ thực làm toàn tàu (Net).</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_truck_cycle: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '🚛 Giải thích: Vòng Đầu kéo (Med / P90) & Định mức',
+      html: `<div class="help-note-box">Chỉ tính các vòng quay hợp lệ từ <b>${bm.TRUCK_MIN_CYCLE_MIN} đến ${bm.TRUCK_MAX_CYCLE_MIN} phút</b> giữa 2 lần giao/nhận (C) liên tiếp của cùng 1 xe (loại nhiễu &lt;${bm.TRUCK_MIN_CYCLE_MIN}p và nghỉ ca &gt;${bm.TRUCK_MAX_CYCLE_MIN}p).</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Med (P50)</b></td><td>Trung vị thời gian 1 vòng quay bãi ↔ cầu tàu của toàn đội xe.</td><td>Tốc độ chạy thực tế đại diện của đội đầu kéo.</td></tr>
+        <tr><td><b>P90</b></td><td>90% số vòng chạy nhanh hơn mốc này; &gt;16p cảnh báo, &gt;22p chậm/nghẽn.</td><td>Phát hiện nút thắt bãi (RTG/RS bận, đảo chuyển hoặc đường chạy xa).</td></tr>
+        <tr><td><b>ĐM (p · ch/h)</b></td><td>Chu kỳ chuẩn gia quyền theo tỷ lệ chuyến Nhập (${bm.TRUCK_IMP_CYCLE_MIN}p) &amp; Xuất (${bm.TRUCK_EXP_CYCLE_MIN}p).</td><td>Mốc so sánh công bằng cho từng xe và cả đội xe.</td></tr>
+        <tr><td><b>Đạt (%)</b></td><td>(Định mức vòng / Med thực tế) × 100%.</td><td>≥100% là chạy nhanh hơn chuẩn; &lt;90% cần soi nguyên nhân chậm.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_truck_sla: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: `🎯 Giải thích: ${bm.getSlaShortLabel()} & Ổn định xe`,
+      html: `<div class="help-note-box">Mỗi vòng xe chấm SLA theo đúng hướng chuyến: <b>Nhập ≤${bm.TRUCK_IMP_CYCLE_MIN}p</b> · <b>Xuất ≤${bm.TRUCK_EXP_CYCLE_MIN}p</b>.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Tỷ lệ đạt SLA (%)</b></td><td>(Số vòng đạt ≤ định mức hướng / Tổng vòng hợp lệ) × 100%.</td><td>Xanh ≥75% đạt · Vàng 55–75% theo dõi · Đỏ &lt;55% cần điều tiết xe/RTG.</td></tr>
+        <tr><td><b>CV (%)</b></td><td>(Độ lệch chuẩn / Trung bình vòng) × 100%.</td><td>CV% càng thấp xe chạy càng đều, ít bị kẹt đột xuất.</td></tr>
+        <tr><td><b>Vòng &gt;${bm.TRUCK_SLOW_MIN}p</b></td><td>Số vòng kéo dài bất thường trên ${bm.TRUCK_SLOW_MIN} phút (≤${bm.TRUCK_MAX_CYCLE_MIN}p).</td><td>Bấm để lọc ngay các vòng chậm nhất truy ra block bãi hoặc xe kẹt.</td></tr>
+        <tr><td><b>Dual-Cycle (%)</b></td><td>Chuyến ghép 2 chiều Nhập ↔ Xuất liên tiếp trong ≤${bm.TRUCK_DUAL_MAX_MIN}p.</td><td>Giảm xe chạy rỗng và tăng hiệu suất vòng quay đội xe.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_kpi_fleet_jobs: () => ({
+    title: '🚚 Giải thích: Quy mô Đội xe phục vụ',
+    html: `<div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+      <tr><td><b>Số xe (xe/cẩu)</b></td><td>Tổng số đầu kéo đã tham gia tàu chia cho số cẩu bờ hoạt động.</td><td>Kiểm tra mật độ bố trí xe/máng (chuẩn thường 4–6 xe/cẩu).</td></tr>
+      <tr><td><b>Tổng chuyến · TB/xe</b></td><td>Tổng lượt hoàn thành (C) và bình quân chuyến mỗi xe.</td><td>Đánh giá mức độ huy động đồng đều giữa các đầu kéo.</td></tr>
+    </tbody></table></div>`
+  }),
+  eta_tab_cranes: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '🏗️ Giải thích các cột bảng Cẩu bờ (QC/TK)',
+      html: `<div class="help-note-box">Bảo toàn thời gian: <b>T_gross = (Cuối − Đầu) + Nhịp đầu</b> · <b>T_thực = T_gross − Tổng dừng</b> (luôn đảm bảo <b>Net ≥ Gross</b>). Chuẩn: QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH} · TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Tổng C (N/X)</b></td><td>Tổng cont hoàn thành (C), tách rõ Nhập (N) và Xuất (X).</td><td>Đo khối lượng thực hiện &amp; cơ cấu hàng từng cẩu.</td></tr>
+        <tr><td><b>Cont khó (N/X)</b></td><td>Số cont Row ≥${bm.HARD_ROW_FROM} mọi QC; Boong T${bm.HARD_DECK_TIER_MIN}–5 cho QC cao khi có TK/QC thấp.</td><td>Bấm vào số để mở danh sách cont khó của riêng cẩu đó.</td></tr>
+        <tr><td><b>Gross / Net thô</b></td><td>Gross = Tổng C / Giờ tổng; Net = Tổng C / Giờ thực làm (đã trừ dừng).</td><td>Gross phản ánh tiến độ tổng; Net phản ánh tốc độ gắp thật khi cẩu chạy.</td></tr>
+        <tr><td><b>Định mức</b></td><td>NS chuẩn (mv/h) &amp; nhịp chuẩn (p/mv) tính theo cơ cấu N/X + cont khó của cẩu.</td><td>Mốc chuẩn công bằng riêng cho từng cẩu (QC cao/thấp/TK khác nhau).</td></tr>
+        <tr><td><b>So ĐM</b></td><td>Net thực làm − Định mức (±mv/h). Xanh ≥0, Vàng −2..0, Đỏ &lt;−2.</td><td>Nhìn ngay cẩu nào vượt chuẩn hay đang hụt bao nhiêu mv/h.</td></tr>
+        <tr><td><b>NS Chuẩn</b></td><td>Năng suất Net tính riêng cho các cont tiêu chuẩn (đã tách cont khó &amp; giờ làm khó).</td><td>Đo tốc độ gắp thật của cẩu trên hàng thường.</td></tr>
+        <tr><td><b>NS Quy đổi</b></td><td>Quy đổi cont khó về cont thường theo hệ số (ĐM khó / ĐM chuẩn) rồi chia Giờ thực.</td><td>So sánh công bằng giữa cẩu làm nhiều hàng khó với cẩu làm hàng dễ.</td></tr>
+        <tr><td><b>Đạt ĐM (%)</b></td><td>(Tổng phút định mức / Phút thực làm) × 100%.</td><td>Chấm điểm hiệu suất tổng hợp của từng cẩu so với chuẩn.</td></tr>
+        <tr><td><b>Med / P90</b></td><td>Trung vị và phân vị 90% thời gian giữa 2 cont liên tiếp (phút).</td><td>Đo độ nhanh và độ đều nhịp; bấm để soi các nhịp chậm ≥P90.</td></tr>
+        <tr><td><b>Chờ xe % (p)</b></td><td>Tỷ lệ % và tổng phút chờ dư vượt (ĐM nhịp + ${bm.WAIT_TOLERANCE_MIN}p).</td><td>Xác định máng thiếu đầu kéo hoặc kẹt bãi.</td></tr>
+        <tr><td><b>Dừng / Ch.hầm</b></td><td>Tổng lần &amp; phút dừng khách quan (Nhường QC/25m, chuyển hầm, nắp hầm, dừng &gt;${bm.MAX_TRUCK_WAIT_GAP_MIN}p).</td><td>Đối chiếu chênh lệch Gross–Net; bấm để xem giải trình từng lần.</td></tr>
+        <tr><td><b>Số xe / Đánh giá</b></td><td>Số đầu kéo phục vụ cẩu &amp; xếp hạng tổng hợp (Tốt / Theo dõi / Chậm-Chờ xe).</td><td>Cân đối lại số lượng xe phân bổ cho từng máng.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_tab_trucks: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '🚛 Giải thích các cột bảng Xe đầu kéo',
+      html: `<div class="help-note-box">Mẫu vòng hợp lệ: <b>${bm.TRUCK_MIN_CYCLE_MIN}–${bm.TRUCK_MAX_CYCLE_MIN}p</b>. Định mức vòng: <b>Nhập ${bm.TRUCK_IMP_CYCLE_MIN}p (${bm.TRUCK_IMP_MPH} ch/h)</b> · <b>Xuất ${bm.TRUCK_EXP_CYCLE_MIN}p (${bm.TRUCK_EXP_MPH} ch/h)</b>.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Chuyến · Ch/giờ</b></td><td>Tổng lượt hoàn thành (C) tách N/X và năng suất = Tổng chuyến / Giờ chạy.</td><td>Đo khối lượng đóng góp và tốc độ khai thác thực tế từng xe.</td></tr>
+        <tr><td><b>Định mức</b></td><td>Chu kỳ chuẩn (p) &amp; năng suất chuẩn (ch/h) gia quyền theo tỷ lệ N/X của xe.</td><td>Chuẩn so sánh công bằng cho xe chạy nhiều Nhập hay nhiều Xuất.</td></tr>
+        <tr><td><b>Med P50</b></td><td>Trung vị thời gian 1 vòng quay của xe (phút).</td><td>Tốc độ chạy phổ biến, không bị méo bởi 1–2 chuyến kẹt đột xuất.</td></tr>
+        <tr><td><b>So ĐM (Med)</b></td><td>(Med − Định mức vòng) tính bằng ±phút và % Đạt ĐM = (ĐM/Med)×100%.</td><td>Xanh (âm) = nhanh hơn chuẩn; Đỏ (dương) = chậm hơn chuẩn.</td></tr>
+        <tr><td><b>Avg · P90 · P95</b></td><td>Trung bình và mốc 90% / 95% số vòng nhanh hơn.</td><td>Đo mức độ kẹt/chờ nặng của xe ở nhóm chuyến chậm nhất.</td></tr>
+        <tr><td><b>Phân bố · CV%</b></td><td>Biểu đồ thanh IQR (P25–P75), vạch Med/P90 và hệ số biến thiên CV%.</td><td>Càng gọn, CV% càng thấp thì xe chạy càng ổn định.</td></tr>
+        <tr><td><b>${bm.getSlaShortLabel()}</b></td><td>% số vòng hợp lệ hoàn thành ≤ định mức hướng (N ${bm.TRUCK_IMP_CYCLE_MIN}p / X ${bm.TRUCK_EXP_CYCLE_MIN}p).</td><td>Chỉ số KPI chính đánh giá xe có đáp ứng nhịp cấp cẩu hay không.</td></tr>
+        <tr><td><b>Vòng &gt;${bm.TRUCK_SLOW_MIN}p · Dual</b></td><td>Số vòng chậm quá ${bm.TRUCK_SLOW_MIN}p và số lượt ghép 2 chiều Nhập↔Xuất (≤${bm.TRUCK_DUAL_MAX_MIN}p).</td><td>Bấm vào số &gt;${bm.TRUCK_SLOW_MIN}p để soi đích danh cont/cẩu gây chậm; Dual cao giảm chạy rỗng.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_tab_logs_truck: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '📄 Giải thích các cột: Chi tiết Vòng xe đầu kéo',
+      html: `<div class="help-note-box">Mỗi dòng là 1 cặp 2 container liên tiếp do cùng 1 xe đầu kéo thực hiện.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Giờ trước → Giờ sau</b></td><td>Mốc hoàn thành (C) của chuyến trước và chuyến hiện tại.</td><td>Truy vết chính xác khung giờ xe bị chậm.</td></tr>
+        <tr><td><b>Vòng (p)</b></td><td>Khoảng thời gian (phút) giữa 2 lần hoàn tất liên tiếp của xe.</td><td>Đo thời gian quay vòng thực tế từng chuyến.</td></tr>
+        <tr><td><b>Định mức</b></td><td>Chuẩn SLA theo hướng chuyến hiện tại (Nhập ${bm.TRUCK_IMP_CYCLE_MIN}p / Xuất ${bm.TRUCK_EXP_CYCLE_MIN}p).</td><td>Mốc đối chiếu đạt hay vượt SLA cho riêng chuyến này.</td></tr>
+        <tr><td><b>So ĐM</b></td><td>Vòng thực tế − Định mức (±phút). Xanh ≤0p (đạt), Đỏ &gt;0p (trễ hơn chuẩn).</td><td>Nhìn ngay chuyến này nhanh hay trễ bao nhiêu phút.</td></tr>
+        <tr><td><b>Cẩu · Container · Loại</b></td><td>Cẩu trước → sau, số cont và phân loại (Hợp lệ / Chậm &gt;${bm.TRUCK_SLOW_MIN}p / Nhiễu / Nghỉ ca).</td><td>Phân biệt vòng chậm thật với nhiễu hoặc nghỉ giữa ca.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_tab_logs_crane: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '📄 Giải thích các cột: Chi tiết Nhịp cẩu bờ',
+      html: `<div class="help-note-box">Mỗi dòng là khoảng thời gian (Gap) giữa 2 container hoàn tất liên tiếp trên cùng 1 cẩu.</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Gap (p)</b></td><td>Thời gian (phút) từ cont trước tới cont hiện tại trên cùng cẩu.</td><td>Đo nhịp gắp thực tế của từng cont.</td></tr>
+        <tr><td><b>Định mức</b></td><td>Chuẩn nhịp theo hướng N/X (tự đổi sang ${bm.HARD_IMP_MIN}p/${bm.HARD_EXP_MIN}p khi gặp vị trí khó).</td><td>Đảm bảo đánh giá công bằng khi cẩu gặp cont khó.</td></tr>
+        <tr><td><b>Chờ dư (p)</b></td><td>Gap − Định mức nhịp (chỉ tính khi Gap &gt; ĐM + ${bm.WAIT_TOLERANCE_MIN}p và không phải nhịp dừng).</td><td>Thời gian cẩu thực sự phải chờ xe ở nhịp này.</td></tr>
+        <tr><td><b>Loại</b></td><td>NHỊP_CHUẨN, CHỜ_XE, VỊ_TRÍ_KHÓ, CHUYỂN_HẦM, NHƯỜNG_QC_RÀ, NHƯỜNG_CHÂN_25M, DỪNG_MÁNG_NGHỈ.</td><td>Biết rõ nguyên nhân chậm là do chờ xe, vị trí khó hay dừng kỹ thuật.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_tab_hard_stops: () => {
+    const bm = OPS_BENCHMARKS;
+    return {
+      title: '🎯 Giải thích các cột: Vị trí khó & Nhịp dừng giải trình',
+      html: `<div class="help-note-box">Vị trí khó: <b>Row ≥${bm.HARD_ROW_FROM}</b> mọi QC · <b>Boong T${bm.HARD_DECK_TIER_MIN}–5</b> cho QC cao khi có TK/QC thấp (ĐM <b>${bm.HARD_IMP_MIN}p N / ${bm.HARD_EXP_MIN}p X</b>).</div>
+        <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+        <tr><td><b>Row sông · Boong</b></td><td>Thứ tự Row tính từ mép cầu ra sông (≥${bm.HARD_ROW_FROM}) và tầng boong (≥T${bm.HARD_DECK_TIER_MIN}).</td><td>Xác minh điều kiện áp dụng định mức khó.</td></tr>
+        <tr><td><b>Thực tế / ĐM · So ĐM</b></td><td>Nhịp thực tế (p), định mức khó (${bm.HARD_IMP_MIN}p/${bm.HARD_EXP_MIN}p) và chênh lệch (±p).</td><td>Đánh giá tốc độ gắp khó nhanh hay chậm hơn chuẩn bù.</td></tr>
+        <tr><td><b>Loại dừng · Giải trình</b></td><td>Nhường QC/25m, Chuyển hầm, Nắp hầm, Dừng máng, Tàu nghỉ kèm bay trước → sau.</td><td>Giải trình minh bạch toàn bộ thời gian dừng tách khỏi lỗi chờ xe.</td></tr>
+      </tbody></table></div>`
+    };
+  },
+  eta_drill_jobs: () => ({
+    title: '📦 Giải thích các cột: Danh sách Container đã hoàn thành (C)',
+    html: `<div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
+      <tr><td><b>Cỡ · Hướng · Vị trí</b></td><td>Kích cỡ cont, hướng Nhập (IMP)/Xuất (EXP) và tọa độ Bay-Row-Tier trên tàu.</td><td>Đối chiếu trực tiếp sản lượng với sơ đồ tàu.</td></tr>
+      <tr><td><b>Nhịp cẩu (p)</b></td><td>Khoảng thời gian (p) kể từ cont liền trước trên cùng cẩu.</td><td>Xem nhanh cont nào làm cẩu bị ngắt nhịp.</td></tr>
+      <tr><td><b>Vòng xe (p)</b></td><td>Khoảng thời gian (p) kể từ chuyến liền trước của cùng đầu kéo.</td><td>Xem nhanh cont nào làm xe kéo dài vòng quay.</td></tr>
+    </tbody></table></div>`
+  }),
   analytics: {
     title: '📈 Giải thích Chỉ số Phân tích Cẩu bờ, Vị trí khó, Nhịp dừng & Xe kéo',
     html: `
@@ -26848,7 +27025,8 @@ const HELP_TOPICS = {
 };
 
 function openHelpPopup(topicKey) {
-  const t = HELP_TOPICS[topicKey] || HELP_TOPICS.overview;
+  const raw = HELP_TOPICS[topicKey] || HELP_TOPICS.overview;
+  const t = typeof raw === 'function' ? raw() : raw;
   document.getElementById('helpModalTitle').textContent = t.title;
   document.getElementById('helpModalBody').innerHTML = t.html;
   document.getElementById('helpInfoModal').classList.add('open');
@@ -36481,43 +36659,43 @@ const EquipTruckAnalyticsEngine = (function () {
       const stopCls = ss.totalEvents > 0 ? 'k-purple' : 'k-green';
       kpiGrid.innerHTML = `
         <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_CYCLE')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
-          <small>🏗️ Nhịp Cẩu bờ (Med / P90)</small>
+          <small>🏗️ Nhịp Cẩu bờ (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_cycle')" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small>
           <strong>${fmtNum(f.craneCycle.med, 'p')} / ${fmtNum(f.craneCycle.p90, 'p')}</strong>
           <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> (${fmtNum(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b> · P95: ${fmtNum(f.craneCycle.p95, 'p')}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents} nhịp cẩu bờ chờ xe">
-          <small>⏱️ Cẩu bờ chờ xe</small>
+          <small>⏱️ Cẩu bờ chờ xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe">?</button></small>
           <strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong>
           <div class="eta-kpi-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: <b>${fmtNum(f.craneWaitMed, 'p')}/${fmtNum(f.craneWaitP90, 'p')}</b></div>
           <div class="eta-kpi-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp chờ</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${hardCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_HARD_POSITIONS')" title="Bấm xem chi tiết cont vị trí khó (Row ≥${hs.rowFrom} ngoài sông · Boong ≥T${hs.deckTierMin}) &amp; xuất Excel giải trình">
-          <small>🎯 Vị trí khó (R${hs.rowFrom}–12 · T${hs.deckTierMin}–5) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('hard_positions')" title="Giải thích quy tắc Vị trí khó">?</button></small>
+          <small>🎯 Vị trí khó (R${hs.rowFrom}–12 · T${hs.deckTierMin}–5) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_hard_positions')" title="Giải thích quy tắc Vị trí khó">?</button></small>
           <strong>${hs.total} cont <span style="font-size:11px;font-weight:750;color:var(--muted);">(N:${hs.imp} · X:${hs.exp})</span></strong>
           <div class="eta-kpi-sub">Row sông: <b>${hs.rowOuter}</b> · Boong cao: <b>${hs.highDeck}</b> · ĐM: <b>${hs.allowanceMin}p</b> (${esc(hs.contextLabel)})</div>
           <div class="eta-kpi-hint"><span>🔍 Chi tiết &amp; Xuất Excel</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${stopCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_STOP_EVENTS')" title="Bấm xem chi tiết toàn bộ các nhịp dừng, chuyển hầm, nắp hầm &amp; tàu nghỉ để phân tích &amp; giải trình">
-          <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình)</small>
+          <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng &amp; Nhường QC/25m">?</button></small>
           <strong>${ss.totalEvents} nhịp <span style="font-size:11px;font-weight:750;color:var(--muted);">(${ss.craneStopMin}p cẩu)</span></strong>
           <div class="eta-kpi-sub">Dừng: <b>${ss.dungMangCnt}</b> · Ch.hầm: <b>${ss.chuyenHamCnt}</b> · Nắp: <b>${ss.napHamCnt}</b> · Nhường QC: <b>${ss.nhuongQcCnt || 0}</b> (${ss.nhuongQcMin || 0}p) · Tàu nghỉ: <b>${ss.vesselRestEvents}</b></div>
           <div class="eta-kpi-hint"><span>🔍 Xem &amp; Xuất Excel giải trình</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo &amp; số container">
-          <small>🚛 Vòng Đầu kéo (Med / P90)</small>
+          <small>🚛 Vòng Đầu kéo (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small>
           <strong>${fmtNum(f.truckCycle.med, 'p')} / ${fmtNum(f.truckCycle.p90, 'p')}</strong>
           <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.truckTargetCycleMin, 'p')}</b> (${fmtNum(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtNum(f.truckBenchPct, '%')}</b> · Mẫu: ${f.truckCycle.n}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem ${f.truckCycle.n} vòng xe</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p, vượt SLA &amp; Dual-Cycle">
-          <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe</small>
+          <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button></small>
           <strong>${f.truckSla15Pct !== null ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle.cvPct, '%')})</span></strong>
           <div class="eta-kpi-sub">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20}</b> · Dual-Cycle: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
           <div class="eta-kpi-hint"><span>🔍 Soi ${f.truckSlowOver20} vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable k-purple" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_FLEET_JOBS')" title="Bấm xem toàn bộ ${r.totalCompleted} container đã hoàn thành">
-          <small>🚚 Quy mô Đội xe phục vụ</small>
+          <small>🚚 Quy mô Đội xe phục vụ <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_fleet_jobs')" title="Giải thích Quy mô Đội xe">?</button></small>
           <strong>${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)</strong>
           <div class="eta-kpi-sub">Tổng <b>${f.truckTotalTrips}</b> chuyến · TB <b>${f.avgTripsPerTruck}</b> chuyến/xe</div>
           <div class="eta-kpi-hint"><span>🔍 Xem ${r.totalCompleted} cont (C)</span><span>→</span></div>
@@ -36545,7 +36723,8 @@ const EquipTruckAnalyticsEngine = (function () {
           <option value="ok" ${ui.ratingFilter === 'ok' ? 'selected' : ''}>🔵 Ổn định</option>
           <option value="fast" ${ui.ratingFilter === 'fast' ? 'selected' : ''}>🟢 Nhanh</option>
         </select>
-        <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">💡 Bấm vào <b>Mã Xe / Chuyến / Med / P90 / SLA / Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</b> để mở Popup chi tiết</span>
+        <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">💡 Bấm ô số để soi chi tiết</span>
+        <button type="button" class="sm" onclick="openHelpPopup('eta_tab_trucks')" title="Giải thích các cột, cách tính &amp; công dụng bảng Xe đầu kéo">❓ Giải thích cột</button>
       `;
 
       const q = ui.search.trim().toUpperCase();
@@ -36585,15 +36764,15 @@ const EquipTruckAnalyticsEngine = (function () {
               <th>Cẩu chính</th>
               ${thSort('trips', 'Chuyến', 'right')}
               ${thSort('tripsPerHr', 'Ch/giờ', 'right')}
-              ${thSort('targetCycleMin', 'Định mức', 'right', 'Chu kỳ & chuyến/h định mức tính theo cơ cấu Nhập/Xuất của xe')}
+              ${thSort('targetCycleMin', `Định mức<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_tab_trucks')" title="Giải thích các cột Xe đầu kéo">?</button>`, 'right', 'Chu kỳ & chuyến/h định mức tính theo cơ cấu Nhập/Xuất của xe')}
               ${thSort('med', 'Med P50', 'right')}
-              ${thSort('deltaCycleMin', 'So ĐM (Med)', 'right', 'Chênh lệch Med P50 so với Định mức vòng (âm = nhanh hơn ĐM)')}
+              ${thSort('deltaCycleMin', `So ĐM (Med)<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_tab_trucks')" title="Giải thích So ĐM &amp; % Đạt">?</button>`, 'right', 'Chênh lệch Med P50 so với Định mức vòng (âm = nhanh hơn ĐM)')}
               ${thSort('avg', 'Avg (p)', 'right')}
               ${thSort('p90', 'P90 (p)', 'right')}
               ${thSort('p95', 'P95 (p)', 'right')}
               <th>Phân bố (Med|P90)</th>
               ${thSort('cvPct', 'CV%', 'right')}
-              ${thSort('sla15Pct', OPS_BENCHMARKS.getSlaShortLabel(), 'right')}
+              ${thSort('sla15Pct', `${OPS_BENCHMARKS.getSlaShortLabel()}<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button>`, 'right')}
               ${thSort('slow20', `Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`, 'right')}
               ${thSort('dualCnt', 'Dual-Cycle', 'right')}
               <th>Đánh giá</th>
@@ -36638,7 +36817,8 @@ const EquipTruckAnalyticsEngine = (function () {
           <option value="warn" ${ui.ratingFilter === 'warn' ? 'selected' : ''}>🟠 Theo dõi</option>
           <option value="fast" ${ui.ratingFilter === 'fast' ? 'selected' : ''}>🟢 Tốt</option>
         </select>
-        <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">💡 Bấm vào <b>Cont khó / Dừng / Chờ xe / Med / P90</b> để mở Popup chi tiết &amp; Xuất Excel</span>
+        <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">💡 Bấm ô số để soi chi tiết &amp; Excel</span>
+        <button type="button" class="sm" onclick="openHelpPopup('eta_tab_cranes')" title="Giải thích các cột, cách tính &amp; công dụng bảng Cẩu bờ">❓ Giải thích cột</button>
       `;
       const q = ui.search.trim().toUpperCase();
       let list = r.cranes.filter(c => {
@@ -36677,17 +36857,17 @@ const EquipTruckAnalyticsEngine = (function () {
             <tr>
               ${thSort('craneId', 'Thiết bị', 'left')}
               ${thSort('moves', 'Tổng C', 'right')}
-              ${thSort('hardMoves', 'Cont khó (N/X)', 'right', `Row ≥${hs.rowFrom} ngoài sông · Boong ≥T${hs.deckTierMin} (${hs.benchImpMin}p N / ${hs.benchExpMin}p X)`)}
+              ${thSort('hardMoves', `Cont khó (N/X)<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_hard_positions')" title="Giải thích Vị trí khó">?</button>`, 'right', `Row ≥${hs.rowFrom} ngoài sông · Boong ≥T${hs.deckTierMin} (${hs.benchImpMin}p N / ${hs.benchExpMin}p X)`)}
               ${thSort('grossMph', 'Gross mv/h', 'right')}
               ${thSort('netMph', 'Net thô', 'right')}
-              ${thSort('targetMph', 'Định mức', 'right', 'Năng suất & nhịp định mức theo tỷ lệ Nhập/Xuất và cont vị trí khó của từng cẩu')}
+              ${thSort('targetMph', `Định mức<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_tab_cranes')" title="Giải thích các cột Cẩu bờ">?</button>`, 'right', 'Năng suất & nhịp định mức theo tỷ lệ Nhập/Xuất và cont vị trí khó của từng cẩu')}
               ${thSort('deltaMph', 'So ĐM', 'right', 'Chênh lệch Net thực làm so với Định mức (±mv/h)')}
               ${thSort('stdNetMph', 'NS Chuẩn (tách khó)', 'right', 'Năng suất thực làm riêng cho các cont tiêu chuẩn sau khi tách cont vị trí khó & thời gian làm khó')}
               ${thSort('fairAdjMph', 'NS Quy đổi', 'right', 'Năng suất quy đổi công bằng theo định mức 5p Nhập / 10p Xuất cho cont khó')}
               ${thSort('benchPct', 'Đạt ĐM', 'right', 'Tỷ lệ hoàn thành định mức (%)')}
               ${thSort('med', 'Med / P90', 'right')}
-              ${thSort('waitPct', 'Chờ xe %', 'right')}
-              ${thSort('downtimeMin', 'Dừng / Ch.hầm', 'right')}
+              ${thSort('waitPct', `Chờ xe %<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Chờ xe %">?</button>`, 'right')}
+              ${thSort('downtimeMin', `Dừng / Ch.hầm<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Dừng &amp; Nhường QC/25m">?</button>`, 'right')}
               ${thSort('trucksCount', 'Số xe', 'right')}
               <th>Đánh giá</th>
             </tr>
@@ -36726,6 +36906,7 @@ const EquipTruckAnalyticsEngine = (function () {
           <button type="button" class="${ui.hardStopSubTab === 'HARD' ? 'active' : ''}" onclick="EquipTruckAnalyticsEngine.setHardStopSubTab('HARD')">🎯 Cont Vị trí khó (${r.hardPositions.length})</button>
           <button type="button" class="${ui.hardStopSubTab === 'STOPS' ? 'active' : ''}" onclick="EquipTruckAnalyticsEngine.setHardStopSubTab('STOPS')">⏸️ Nhịp dừng giải trình (${r.stopEvents.length})</button>
         </div>
+        <button type="button" class="sm" onclick="openHelpPopup('eta_tab_hard_stops')" title="Giải thích cột Vị trí khó &amp; Nhịp dừng">❓ Giải thích cột</button>
         <input type="search" value="${esc(ui.search)}" placeholder="🔎 Tìm cẩu, cont, vị trí..." oninput="EquipTruckAnalyticsEngine.setFilter('search', this.value)" style="width:165px;">
         <select onchange="EquipTruckAnalyticsEngine.setFilter('craneFilter', this.value)">
           <option value="ALL" ${ui.craneFilter === 'ALL' ? 'selected' : ''}>🏗️ Tất cả cẩu</option>
@@ -36837,7 +37018,8 @@ const EquipTruckAnalyticsEngine = (function () {
         <option value="SLOW" ${ui.logFlagFilter === 'SLOW' ? 'selected' : ''}>🔴 Chỉ vòng/nhịp chậm</option>
         ${ui.logSubTab === 'TRUCK' ? `<option value="DUAL" ${ui.logFlagFilter === 'DUAL' ? 'selected' : ''}>🟣 Chỉ Dual-Cycle (2 chiều)</option>` : `<option value="HARD" ${ui.logFlagFilter === 'HARD' ? 'selected' : ''}>🎯 Chỉ Vị trí khó</option><option value="STOP" ${ui.logFlagFilter === 'STOP' ? 'selected' : ''}>⏸️ Chỉ Nhịp dừng</option>`}
       </select>
-      <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">Hiển thị tối đa 250 dòng mới nhất (Xuất Excel đủ 100%)</span>
+      <span style="margin-left:auto;font-size:10.5px;color:var(--muted);">Tối đa 250 dòng (Excel đủ 100%)</span>
+      <button type="button" class="sm" onclick="openHelpPopup('${ui.logSubTab === 'TRUCK' ? 'eta_tab_logs_truck' : 'eta_tab_logs_crane'}')" title="Giải thích các cột bảng đang xem">❓ Giải thích cột</button>
     `;
 
     const q = ui.search.trim().toUpperCase();
@@ -37297,43 +37479,43 @@ const EquipTruckAnalyticsEngine = (function () {
 
         <div class="eta-kpi-grid" style="margin-top:8px;">
           <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_CRANE_CYCLE')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
-            <small>🏗️ Nhịp Cẩu bờ (Med / P90)</small>
+            <small>🏗️ Nhịp Cẩu bờ (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_cycle')" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small>
             <strong>${fmtNum(f.craneCycle?.med, 'p')} / ${fmtNum(f.craneCycle?.p90, 'p')}</strong>
-            <div class="eta-kpi-sub">P95: <b>${fmtNum(f.craneCycle?.p95, 'p')}</b> · Avg: ${fmtNum(f.craneCycle?.avg, 'p')} · CV: <b>${fmtNum(f.craneCycle?.cvPct, '%')}</b></div>
+            <div class="eta-kpi-sub">${f.craneTargetMph != null ? `ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> (${fmtNum(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b> · ` : ''}P95: <b>${fmtNum(f.craneCycle?.p95, 'p')}</b> · CV: ${fmtNum(f.craneCycle?.cvPct, '%')}</div>
             <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents || 0} nhịp cẩu bờ chờ xe">
-            <small>⏱️ Cẩu bờ chờ xe</small>
+            <small>⏱️ Cẩu bờ chờ xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe">?</button></small>
             <strong>${f.craneWaitPct ?? 0}% (${f.craneWaitMin ?? 0}p)</strong>
             <div class="eta-kpi-sub">${f.craneWaitEvents || 0} nhịp vượt chuẩn · Wait Med/P90: <b>${fmtNum(f.craneWaitMed, 'p')}/${fmtNum(f.craneWaitP90, 'p')}</b></div>
             <div class="eta-kpi-hint"><span>🔍 Xem ${f.craneWaitEvents || 0} nhịp chờ</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${hardCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_HARD_POSITIONS')" title="Bấm xem chi tiết cont vị trí khó &amp; xuất Excel giải trình">
-            <small>🎯 Vị trí khó (Row ${hs.rowFrom || 11}–12 · Boong ${hs.deckTierMin || 4}–5)</small>
+            <small>🎯 Vị trí khó (Row ${hs.rowFrom || 11}–12 · Boong ${hs.deckTierMin || 4}–5) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_hard_positions')" title="Giải thích Vị trí khó">?</button></small>
             <strong>${hs.total || 0} cont <span style="font-size:11px;font-weight:750;color:var(--muted);">(N:${hs.imp || 0} · X:${hs.exp || 0})</span></strong>
             <div class="eta-kpi-sub">Row sông: <b>${hs.rowOuter || 0}</b> · Boong cao: <b>${hs.highDeck || 0}</b> · ĐM: <b>${hs.allowanceMin || 0}p</b></div>
             <div class="eta-kpi-hint"><span>🔍 Chi tiết &amp; Xuất Excel</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${stopCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_STOP_EVENTS')" title="Bấm xem chi tiết toàn bộ nhịp dừng / chuyển hầm / tàu nghỉ &amp; xuất Excel giải trình">
-            <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình)</small>
+            <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng &amp; Nhường QC/25m">?</button></small>
             <strong>${ss.totalEvents || 0} nhịp <span style="font-size:11px;font-weight:750;color:var(--muted);">(${ss.craneStopMin || 0}p cẩu)</span></strong>
             <div class="eta-kpi-sub">Tàu nghỉ: <b>${ss.vesselRestEvents || 0} (${ss.vesselRestMin || 0}p)</b> · Cẩu dừng: <b>${ss.craneStopEvents || 0}</b></div>
             <div class="eta-kpi-hint"><span>🔍 Xem &amp; Xuất Excel giải trình</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle?.n || 0} vòng đầu kéo">
-            <small>🚛 Vòng Đầu kéo (Med / P90)</small>
+            <small>🚛 Vòng Đầu kéo (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small>
             <strong>${fmtNum(f.truckCycle?.med, 'p')} / ${fmtNum(f.truckCycle?.p90, 'p')}</strong>
-            <div class="eta-kpi-sub">P95: <b>${fmtNum(f.truckCycle?.p95, 'p')}</b> · Avg: ${fmtNum(f.truckCycle?.avg, 'p')} · Mẫu: ${f.truckCycle?.n || 0}</div>
+            <div class="eta-kpi-sub">${f.truckTargetCycleMin != null ? `ĐM: <b>${fmtNum(f.truckTargetCycleMin, 'p')}</b> (${fmtNum(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtNum(f.truckBenchPct, '%')}</b> · ` : ''}Mẫu: ${f.truckCycle?.n || 0} · P95: ${fmtNum(f.truckCycle?.p95, 'p')}</div>
             <div class="eta-kpi-hint"><span>🔍 Xem ${f.truckCycle?.n || 0} vòng xe</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_TRUCK_SLA')" title="Bấm xem chi tiết vòng chậm &amp; vượt SLA">
-            <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe</small>
+            <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button></small>
             <strong>${f.truckSla15Pct !== null && f.truckSla15Pct !== undefined ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle?.cvPct, '%')})</span></strong>
             <div class="eta-kpi-sub">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20 || 0}</b> · Dual: <b style="color:var(--purple);">${f.dualCycleCount || 0} (${f.dualCyclePct || 0}%)</b></div>
             <div class="eta-kpi-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable k-purple" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_FLEET_JOBS')" title="Bấm xem toàn bộ container đã hoàn thành">
-            <small>🚚 Quy mô Đội xe phục vụ</small>
+            <small>🚚 Quy mô Đội xe phục vụ <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_fleet_jobs')" title="Giải thích Quy mô Đội xe">?</button></small>
             <strong>${f.truckCount || trucks.length} xe (${f.trucksPerCrane || 0} xe/cẩu)</strong>
             <div class="eta-kpi-sub">Tổng <b>${f.truckTotalTrips || 0}</b> chuyến · TB <b>${f.avgTripsPerTruck || 0}</b> chuyến/xe</div>
             <div class="eta-kpi-hint"><span>🔍 Xem toàn bộ cont</span><span>→</span></div>
@@ -37343,7 +37525,7 @@ const EquipTruckAnalyticsEngine = (function () {
         ${renderGroupComparisonStrip(snap.groupSummary, hs, sidJs)}
 
         ${cranes.length ? `
-        <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:8px 0 4px;">🏗️ Chi tiết Cẩu bờ QC/TK — Đã tách Vị trí khó (${cranes.length} thiết bị)</div>
+        <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:8px 0 4px;">🏗️ Chi tiết Cẩu bờ QC/TK — Đã tách Vị trí khó (${cranes.length} thiết bị) <button type="button" class="help-q-btn" onclick="openHelpPopup('eta_tab_cranes')" title="Giải thích các cột bảng Cẩu bờ">?</button></div>
         <div class="table-wrap" style="max-height:230px;margin-bottom:9px;">
           <table>
             <thead><tr><th>Thiết bị</th><th class="eta-num">Tổng C</th><th class="eta-num">Cont khó</th><th class="eta-num">Net thô</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th class="eta-num">NS Chuẩn</th><th class="eta-num">NS Quy đổi</th><th class="eta-num">Med / P90</th><th class="eta-num">Chờ xe %</th><th class="eta-num">Dừng/Ch.hầm</th><th class="eta-num">Số xe</th><th>Đánh giá</th></tr></thead>
@@ -37372,7 +37554,7 @@ const EquipTruckAnalyticsEngine = (function () {
         </div>` : ''}
 
         ${trucks.length ? `
-        <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:6px 0 4px;">🚛 Chi tiết Đội Xe đầu kéo (${trucks.length} xe)</div>
+        <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:6px 0 4px;">🚛 Chi tiết Đội Xe đầu kéo (${trucks.length} xe) <button type="button" class="help-q-btn" onclick="openHelpPopup('eta_tab_trucks')" title="Giải thích các cột bảng Xe đầu kéo">?</button></div>
         <div class="table-wrap" style="max-height:260px;">
           <table>
             <thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="eta-num">Chuyến</th><th class="eta-num">Định mức</th><th class="eta-num">Med (P50)</th><th class="eta-num">So ĐM (Med)</th><th class="eta-num">Avg</th><th class="eta-num">P90</th><th class="eta-num">P95</th><th class="eta-num">CV%</th><th class="eta-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="eta-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="eta-num">Dual-Cycle</th><th>Đánh giá</th></tr></thead>
@@ -37464,6 +37646,15 @@ const EquipTruckAnalyticsEngine = (function () {
     render,
     exportExcel,
     exportPopupExcel,
+    openPopupHelp() {
+      const m = ui.popup?.mode || '';
+      const key = m === 'TRUCK_CYCLES' ? 'eta_tab_logs_truck'
+        : (m === 'CRANE_INTERVALS' ? 'eta_tab_logs_crane'
+        : ((m === 'HARD_POSITIONS' || m === 'STOP_EVENTS') ? 'eta_tab_hard_stops'
+        : (m === 'CRANE_TRUCKS' ? 'eta_tab_trucks'
+        : ((m === 'TRUCK_JOBS' || m === 'CRANE_JOBS') ? 'eta_drill_jobs' : 'analytics'))));
+      openHelpPopup(key);
+    },
     openPopup: openPopupByAction,
     openArchivedPopup,
     exportArchivedExcel,
