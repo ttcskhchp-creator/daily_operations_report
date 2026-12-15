@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.68.15 - Cảng Hải Phòng</title>
+<title>Điều độ Hàng Container Xuất v2.68.15.12 - Cảng Hải Phòng</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -37445,10 +37445,178 @@ const EquipTruckAnalyticsEngine = (function () {
     alert('⚠️ Không tìm thấy dữ liệu chi tiết để xuất Excel cho tàu này.');
   }
 
+  function hydrateArchivedSnapBenchmarks(snap) {
+    if (!snap || typeof snap !== 'object') return snap;
+    const rawCranes = Array.isArray(snap.cranes) ? snap.cranes : [];
+    const rawTrucks = Array.isArray(snap.trucks) ? snap.trucks : [];
+
+    let fleetCraneMoves = 0, fleetCraneExpMin = 0, fleetCraneActiveMin = 0;
+    const cranes = rawCranes.map(c => {
+      if (!c) return c;
+      const cid = c.craneId || '';
+      const cRule = OPS_BENCHMARKS.getCraneRule(cid);
+      const cRuleImp = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
+      const cRuleExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
+      const moves = Number(c.moves) || 0;
+      const imp = Number(c.impMoves) || 0;
+      const exp = Number(c.expMoves) || 0;
+      const hardMoves = Number(c.hardMoves) || 0;
+      let hardImp = Number(c.hardImpMoves) || 0;
+      let hardExp = Number(c.hardExpMoves) || 0;
+      if (hardMoves > 0 && (hardImp + hardExp) === 0) {
+        const impShare = (imp + exp) > 0 ? (imp / (imp + exp)) : 0.5;
+        hardImp = Math.round(hardMoves * impShare);
+        hardExp = Math.max(0, hardMoves - hardImp);
+      }
+      const stdImp = Math.max(0, imp - hardImp);
+      const stdExp = Math.max(0, exp - hardExp);
+      const hasDirCounts = (imp + exp) > 0;
+      const expectedBenchMin = hasDirCounts
+        ? ((stdImp * cRuleImp.stdCycle) + (stdExp * cRuleExp.stdCycle) + (hardImp * OPS_BENCHMARKS.HARD_IMP_MIN) + (hardExp * OPS_BENCHMARKS.HARD_EXP_MIN))
+        : ((Math.max(0, moves - hardMoves) * cRule.stdCycle) + (hardImp * OPS_BENCHMARKS.HARD_IMP_MIN) + (hardExp * OPS_BENCHMARKS.HARD_EXP_MIN));
+      const stdOnlyBenchMin = hasDirCounts
+        ? ((imp * cRuleImp.stdCycle) + (exp * cRuleExp.stdCycle))
+        : (moves * cRule.stdCycle);
+
+      const targetCycleMin = (c.targetCycleMin != null && Number.isFinite(Number(c.targetCycleMin)))
+        ? Number(c.targetCycleMin)
+        : (moves > 0 ? round(expectedBenchMin / moves, 2) : cRule.stdCycle);
+      const targetMph = (c.targetMph != null && Number.isFinite(Number(c.targetMph)))
+        ? Number(c.targetMph)
+        : (expectedBenchMin > 0 && moves > 0 ? round((moves / expectedBenchMin) * 60, 1) : cRule.targetMph);
+      const stdTargetMph = (c.stdTargetMph != null && Number.isFinite(Number(c.stdTargetMph)))
+        ? Number(c.stdTargetMph)
+        : (stdOnlyBenchMin > 0 && moves > 0 ? round((moves / stdOnlyBenchMin) * 60, 1) : cRule.targetMph);
+      const netMphVal = (c.netMph != null && Number.isFinite(Number(c.netMph))) ? Number(c.netMph) : null;
+      const deltaMph = (c.deltaMph != null && Number.isFinite(Number(c.deltaMph)))
+        ? Number(c.deltaMph)
+        : ((netMphVal !== null && targetMph !== null) ? round(netMphVal - targetMph, 1) : null);
+      const medVal = (c.med != null && Number.isFinite(Number(c.med))) ? Number(c.med) : null;
+      const deltaCycleMin = (c.deltaCycleMin != null && Number.isFinite(Number(c.deltaCycleMin)))
+        ? Number(c.deltaCycleMin)
+        : ((medVal !== null && targetCycleMin !== null) ? round(medVal - targetCycleMin, 2) : null);
+      const activeMin = (Number(c.activeHr) > 0)
+        ? (Number(c.activeHr) * 60)
+        : ((netMphVal > 0 && moves > 0) ? ((moves / netMphVal) * 60) : 0);
+      const benchPct = (c.benchPct != null && Number.isFinite(Number(c.benchPct)))
+        ? Number(c.benchPct)
+        : (activeMin > 0 ? round(Math.min(200, (expectedBenchMin / activeMin) * 100), 1) : null);
+
+      fleetCraneMoves += moves;
+      fleetCraneExpMin += (moves > 0 && targetCycleMin > 0) ? (moves * targetCycleMin) : expectedBenchMin;
+      fleetCraneActiveMin += activeMin;
+
+      return {
+        ...c,
+        targetMph,
+        stdTargetMph,
+        targetCycleMin,
+        deltaMph,
+        deltaCycleMin,
+        benchPct
+      };
+    });
+
+    const tRuleImp = OPS_BENCHMARKS.getTruckRule('IMP');
+    const tRuleExp = OPS_BENCHMARKS.getTruckRule('EXP');
+    const tRuleMix = OPS_BENCHMARKS.getTruckRule('MIX');
+    let fleetTruckTrips = 0, fleetTruckExpMin = 0;
+    const trucks = rawTrucks.map(t => {
+      if (!t) return t;
+      const trips = Number(t.trips) || 0;
+      const impT = Number(t.impTrips) || 0;
+      const expT = Number(t.expTrips) || 0;
+      const hasDirT = (impT + expT) > 0;
+      const truckExpMin = hasDirT
+        ? ((impT * tRuleImp.stdCycle) + (expT * tRuleExp.stdCycle))
+        : (trips * tRuleMix.stdCycle);
+      const denomT = hasDirT ? (impT + expT) : trips;
+      const targetCycleMin = (t.targetCycleMin != null && Number.isFinite(Number(t.targetCycleMin)))
+        ? Number(t.targetCycleMin)
+        : (denomT > 0 ? round(truckExpMin / denomT, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN);
+      const targetTripsPerHr = (t.targetTripsPerHr != null && Number.isFinite(Number(t.targetTripsPerHr)))
+        ? Number(t.targetTripsPerHr)
+        : (targetCycleMin > 0 ? round(60 / targetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH);
+      const medVal = (t.med != null && Number.isFinite(Number(t.med))) ? Number(t.med) : null;
+      const deltaCycleMin = (t.deltaCycleMin != null && Number.isFinite(Number(t.deltaCycleMin)))
+        ? Number(t.deltaCycleMin)
+        : ((medVal !== null && targetCycleMin !== null) ? round(medVal - targetCycleMin, 1) : null);
+      const tphVal = (t.tripsPerHr != null && Number.isFinite(Number(t.tripsPerHr))) ? Number(t.tripsPerHr) : null;
+      const deltaTripsPerHr = (t.deltaTripsPerHr != null && Number.isFinite(Number(t.deltaTripsPerHr)))
+        ? Number(t.deltaTripsPerHr)
+        : ((tphVal !== null && targetTripsPerHr !== null) ? round(tphVal - targetTripsPerHr, 1) : null);
+      const benchPct = (t.benchPct != null && Number.isFinite(Number(t.benchPct)))
+        ? Number(t.benchPct)
+        : ((medVal && medVal > 0 && targetCycleMin > 0) ? round(Math.min(200, (targetCycleMin / medVal) * 100), 1) : null);
+
+      fleetTruckTrips += denomT;
+      fleetTruckExpMin += (denomT > 0 && targetCycleMin > 0) ? (denomT * targetCycleMin) : truckExpMin;
+
+      return {
+        ...t,
+        targetCycleMin,
+        targetTripsPerHr,
+        deltaCycleMin,
+        deltaTripsPerHr,
+        benchPct
+      };
+    });
+
+    const fRaw = snap.fleet || {};
+    const craneNetMph = (fRaw.craneNetMph != null && Number.isFinite(Number(fRaw.craneNetMph)))
+      ? Number(fRaw.craneNetMph)
+      : (fleetCraneActiveMin > 0 ? round((fleetCraneMoves / fleetCraneActiveMin) * 60, 1) : null);
+    const craneTargetMph = (fRaw.craneTargetMph != null && Number.isFinite(Number(fRaw.craneTargetMph)))
+      ? Number(fRaw.craneTargetMph)
+      : (fleetCraneExpMin > 0 && fleetCraneMoves > 0 ? round((fleetCraneMoves / fleetCraneExpMin) * 60, 1) : null);
+    const craneTargetCycleMin = (fRaw.craneTargetCycleMin != null && Number.isFinite(Number(fRaw.craneTargetCycleMin)))
+      ? Number(fRaw.craneTargetCycleMin)
+      : (fleetCraneMoves > 0 ? round(fleetCraneExpMin / fleetCraneMoves, 2) : null);
+    const craneDeltaMph = (fRaw.craneDeltaMph != null && Number.isFinite(Number(fRaw.craneDeltaMph)))
+      ? Number(fRaw.craneDeltaMph)
+      : ((craneNetMph !== null && craneTargetMph !== null) ? round(craneNetMph - craneTargetMph, 1) : null);
+    const craneBenchPct = (fRaw.craneBenchPct != null && Number.isFinite(Number(fRaw.craneBenchPct)))
+      ? Number(fRaw.craneBenchPct)
+      : (fleetCraneActiveMin > 0 && fleetCraneExpMin > 0 ? round(Math.min(200, (fleetCraneExpMin / fleetCraneActiveMin) * 100), 1) : null);
+
+    const truckTargetCycleMin = (fRaw.truckTargetCycleMin != null && Number.isFinite(Number(fRaw.truckTargetCycleMin)))
+      ? Number(fRaw.truckTargetCycleMin)
+      : (fleetTruckTrips > 0 ? round(fleetTruckExpMin / fleetTruckTrips, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN);
+    const truckTargetTripsPerHr = (fRaw.truckTargetTripsPerHr != null && Number.isFinite(Number(fRaw.truckTargetTripsPerHr)))
+      ? Number(fRaw.truckTargetTripsPerHr)
+      : (truckTargetCycleMin > 0 ? round(60 / truckTargetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH);
+    const fleetTruckMed = (fRaw.truckCycle?.med != null && Number.isFinite(Number(fRaw.truckCycle.med))) ? Number(fRaw.truckCycle.med) : null;
+    const truckDeltaCycleMin = (fRaw.truckDeltaCycleMin != null && Number.isFinite(Number(fRaw.truckDeltaCycleMin)))
+      ? Number(fRaw.truckDeltaCycleMin)
+      : ((fleetTruckMed !== null && truckTargetCycleMin !== null) ? round(fleetTruckMed - truckTargetCycleMin, 1) : null);
+    const truckBenchPct = (fRaw.truckBenchPct != null && Number.isFinite(Number(fRaw.truckBenchPct)))
+      ? Number(fRaw.truckBenchPct)
+      : ((fleetTruckMed && fleetTruckMed > 0 && truckTargetCycleMin > 0) ? round(Math.min(200, (truckTargetCycleMin / fleetTruckMed) * 100), 1) : null);
+
+    return {
+      ...snap,
+      cranes,
+      trucks,
+      fleet: {
+        ...fRaw,
+        craneNetMph,
+        craneTargetMph,
+        craneTargetCycleMin,
+        craneDeltaMph,
+        craneBenchPct,
+        truckTargetCycleMin,
+        truckTargetTripsPerHr,
+        truckDeltaCycleMin,
+        truckBenchPct
+      }
+    };
+  }
+
   function renderArchivedSection(rec) {
     registerArchivedRecord(rec);
-    const snap = rec?.truck_wait_stats?.equip_truck_analytics;
-    if (!snap || !snap.fleet) return '';
+    const rawSnap = rec?.truck_wait_stats?.equip_truck_analytics;
+    if (!rawSnap || !rawSnap.fleet) return '';
+    const snap = hydrateArchivedSnapBenchmarks(rawSnap);
     const f = snap.fleet;
     const hs = snap.hardSummary || {
       total: f.hardMoves || 0, imp: f.hardImp || 0, exp: f.hardExp || 0,
@@ -37528,7 +37696,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:8px 0 4px;">🏗️ Chi tiết Cẩu bờ QC/TK — Đã tách Vị trí khó (${cranes.length} thiết bị) <button type="button" class="help-q-btn" onclick="openHelpPopup('eta_tab_cranes')" title="Giải thích các cột bảng Cẩu bờ">?</button></div>
         <div class="table-wrap" style="max-height:230px;margin-bottom:9px;">
           <table>
-            <thead><tr><th>Thiết bị</th><th class="eta-num">Tổng C</th><th class="eta-num">Cont khó</th><th class="eta-num">Net thô</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th class="eta-num">NS Chuẩn</th><th class="eta-num">NS Quy đổi</th><th class="eta-num">Med / P90</th><th class="eta-num">Chờ xe %</th><th class="eta-num">Dừng/Ch.hầm</th><th class="eta-num">Số xe</th><th>Đánh giá</th></tr></thead>
+            <thead><tr><th>Thiết bị</th><th class="eta-num">Tổng C</th><th class="eta-num">Cont khó</th><th class="eta-num">Net thô</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th class="eta-num">NS Chuẩn</th><th class="eta-num">NS Quy đổi</th><th class="eta-num">Đạt ĐM</th><th class="eta-num">Med / P90</th><th class="eta-num">Chờ xe %</th><th class="eta-num">Dừng/Ch.hầm</th><th class="eta-num">Số xe</th><th>Đánh giá</th></tr></thead>
             <tbody>
               ${cranes.slice().sort((a, b) => (b.waitPct || 0) - (a.waitPct || 0)).map(c => {
                 const cid = escJsStr(c.craneId);
@@ -37542,6 +37710,7 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td class="eta-num" style="font-weight:850;color:${c.deltaMph == null ? 'var(--muted)' : (c.deltaMph >= 0 ? 'var(--green)' : (c.deltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${c.deltaMph == null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`}</td>
                   <td class="eta-num" style="color:var(--green);font-weight:900;">${fmtNum(c.stdNetMph ?? c.netMph)}</td>
                   <td class="eta-num" style="color:var(--purple);font-weight:900;">${fmtNum(c.fairAdjMph ?? c.netMph)}</td>
+                  <td class="eta-num" style="font-weight:850;color:${c.benchPct == null ? 'var(--muted)' : (c.benchPct >= 95 ? 'var(--green)' : (c.benchPct >= 80 ? 'var(--amber)' : 'var(--red)'))};">${fmtNum(c.benchPct, '%')}</td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','ACTIVE')">${fmtNum(c.med, 'p')} / ${fmtNum(c.p90, 'p')}</span></td>
                   <td class="eta-num" style="font-weight:900;color:${(c.waitPct || 0) >= 28 ? 'var(--red)' : ((c.waitPct || 0) >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','WAIT')">${c.waitPct ?? 0}% (${c.waitMin ?? 0}p)</span></td>
                   <td class="eta-num">${c.longStops ? `<span class="eta-click-val" style="color:var(--purple);font-weight:850;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_STOPS','${cid}')">${c.longStops} (${c.downtimeMin || 0}p)</span>` : '0'}</td>
@@ -37566,9 +37735,9 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_JOBS','${tid}')" title="Xem toàn bộ container xe ${tid} đã chạy">${esc(t.truckId)}</span></td>
                   <td>${esc(t.primaryCrane || '—')}</td>
                   <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_JOBS','${tid}')">${t.trips}</span></td>
-                  <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(t.targetCycleMin, 'p')}</td>
+                  <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(t.targetCycleMin, 'p')}${t.targetTripsPerHr != null ? ` <span style="font-size:9.5px;color:var(--muted);font-weight:600;">(${t.targetTripsPerHr} ch/h)</span>` : ''}</td>
                   <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','VALID')">${fmtNum(t.med, 'p')}</span></td>
-                  <td class="eta-num" style="font-weight:850;color:${t.deltaCycleMin == null ? 'var(--muted)' : (t.deltaCycleMin <= 0 ? 'var(--green)' : 'var(--red)')};">${t.deltaCycleMin == null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p`}</td>
+                  <td class="eta-num" style="font-weight:850;color:${t.deltaCycleMin == null ? 'var(--muted)' : (t.deltaCycleMin <= 0 ? 'var(--green)' : (t.deltaCycleMin <= 2.5 ? 'var(--amber)' : 'var(--red)'))};">${t.deltaCycleMin == null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p${t.benchPct != null ? ` (${t.benchPct}%)` : ''}`}</td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','VALID')">${fmtNum(t.avg, 'p')}</span></td>
                   <td class="eta-num" style="font-weight:900;color:var(--red);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','GE_P90')">${fmtNum(t.p90, 'p')}</span></td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','GE_P90')">${fmtNum(t.p95, 'p')}</span></td>
@@ -37586,8 +37755,9 @@ const EquipTruckAnalyticsEngine = (function () {
   }
 
   function appendArchivedSheets(wb, rec) {
-    const snap = rec?.truck_wait_stats?.equip_truck_analytics;
-    if (!snap || typeof XLSX === 'undefined') return;
+    const rawSnap = rec?.truck_wait_stats?.equip_truck_analytics;
+    if (!rawSnap || typeof XLSX === 'undefined') return;
+    const snap = hydrateArchivedSnapBenchmarks(rawSnap);
     if (Array.isArray(snap.cranes) && snap.cranes.length) {
       const cRows = snap.cranes.map(c => ({
         'Thiết bị': c.craneId, 'Nhóm': c.craneGroupLabel || '', 'Moves': c.moves,
