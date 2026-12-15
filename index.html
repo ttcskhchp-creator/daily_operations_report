@@ -4032,9 +4032,6 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   background: var(--red);
 }
 .eta-num { text-align: right; font-variant-numeric: tabular-nums; }
-.eta-std { text-align: right; font-variant-numeric: tabular-nums; color: #0369a1; background: rgba(2,132,199,0.06); font-weight: 800; }
-:root[data-theme="dark"] .eta-std { color: #7dd3fc; background: rgba(56,189,248,0.09); }
-.eta-std small { font-weight: 600; opacity: 0.85; font-size: 9.5px; }
 .eta-sub-section-title {
   font-size: 11.5px;
   font-weight: 900;
@@ -34874,43 +34871,6 @@ const EquipTruckAnalyticsEngine = (function () {
     return Number.isFinite(t) ? t : 0;
   }
 
-
-  function getCraneStdMeta(c) {
-    const cid = c?.craneId || c?.crane_id || c?.id || '';
-    const imp = Number(c?.impMoves ?? c?.import_done ?? 0);
-    const exp = Number(c?.expMoves ?? c?.export_done ?? 0);
-    const tot = imp + exp;
-    const rImp = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
-    const rExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
-    const targetMph = tot > 0
-      ? round((imp * rImp.targetMph + exp * rExp.targetMph) / tot, 1)
-      : round((rImp.targetMph + rExp.targetMph) / 2, 1);
-    const stdCycle = round(60 / Math.max(1, targetMph), 2);
-    return { targetMph, stdCycle };
-  }
-
-  function getTruckStdMeta(t) {
-    const imp = Number(t?.impTrips ?? 0);
-    const exp = Number(t?.expTrips ?? 0);
-    const tot = imp + exp;
-    const impC = OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN;
-    const expC = OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN;
-    const stdCycle = tot > 0
-      ? round((imp * impC + exp * expC) / tot, 1)
-      : round((impC + expC) / 2, 1);
-    const targetTph = round(60 / Math.max(0.5, stdCycle), 1);
-    return { stdCycle, targetTph };
-  }
-
-  function getStopStdLabel(kind) {
-    if (kind === 'TÀU_NGHỈ') return `≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`;
-    if (kind === 'DỪNG_MÁNG_NGHỈ') return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
-    if (kind === 'CHUYỂN_HẦM' || kind === 'ĐÓNG_MỞ_NẮP_HẦM') return `≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p`;
-    if (kind === 'NHƯỜNG_QC_RÀ') return 'TK<12.5m / QC<25m';
-    if (kind === 'NHƯỜNG_CHÂN_25M') return 'QC <25m (1 bay 40\')';
-    return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
-  }
-
   function buildStopExplanation(scope, craneId, kind, durationMin, prevPos, curPos, deckTierMin = 80, extraNote = '') {
     const dur = round(durationMin, 1);
     if (scope === 'VESSEL' || kind === 'TÀU_NGHỈ') {
@@ -35085,7 +35045,7 @@ const EquipTruckAnalyticsEngine = (function () {
     const stopEvents = [];
     const allCraneGaps = [];
     const allCraneWaits = [];
-    let fleetCraneWorkMin = 0, fleetCraneWaitMin = 0, fleetCraneWaitEvents = 0, fleetCraneDowntimeMin = 0, fleetCraneLongStops = 0;
+    let fleetCraneWorkMin = 0, fleetCraneExpectedMin = 0, fleetCraneWaitMin = 0, fleetCraneWaitEvents = 0, fleetCraneDowntimeMin = 0, fleetCraneLongStops = 0;
 
     for (const cid of Array.from(craneEventsMap.keys()).sort()) {
       const c = craneEventsMap.get(cid);
@@ -35346,6 +35306,13 @@ const EquipTruckAnalyticsEngine = (function () {
       const equivMoves = round(stdMoves + hardImpMoves * impFactor + hardExpMoves * expFactor, 1);
       const fairAdjMph = activeHr > 0 ? round(equivMoves / activeHr, 1) : 0;
       const expectedBenchMin = (stdImpMoves * cRuleImp.stdCycle) + (stdExpMoves * cRuleExp.stdCycle) + (hardImpMoves * OPS_BENCHMARKS.HARD_IMP_MIN) + (hardExpMoves * OPS_BENCHMARKS.HARD_EXP_MIN);
+      const stdOnlyBenchMin = (c.imp * cRuleImp.stdCycle) + (c.exp * cRuleExp.stdCycle);
+      const targetCycleMin = c.moves > 0 ? round(expectedBenchMin / c.moves, 2) : cRule.stdCycle;
+      const targetMph = expectedBenchMin > 0 ? round((c.moves / expectedBenchMin) * 60, 1) : cRule.targetMph;
+      const stdTargetMph = stdOnlyBenchMin > 0 ? round((c.moves / stdOnlyBenchMin) * 60, 1) : cRule.targetMph;
+      const netMphVal = activeHr > 0 ? round(c.moves / activeHr, 1) : 0;
+      const deltaMph = targetMph !== null ? round(netMphVal - targetMph, 1) : null;
+      const deltaCycleMin = (cycleStats.med !== null && targetCycleMin !== null) ? round(cycleStats.med - targetCycleMin, 2) : null;
       const benchPct = workingMin > 0 ? round(Math.min(200, (expectedBenchMin / workingMin) * 100), 1) : null;
 
       let status = 'ACTIVE';
@@ -35360,6 +35327,7 @@ const EquipTruckAnalyticsEngine = (function () {
       else if (hardMoves > 0 && fairAdjMph >= cRule.targetMph * 0.9) { rating = 'Tốt (Rà khó)'; ratingKey = 'fast'; }
 
       fleetCraneWorkMin += workingMin;
+      fleetCraneExpectedMin += expectedBenchMin;
       fleetCraneWaitMin += waitMin;
       fleetCraneWaitEvents += waitEvents;
       fleetCraneDowntimeMin += downtimeMin;
@@ -35393,7 +35361,14 @@ const EquipTruckAnalyticsEngine = (function () {
         grossHr: round(grossHr, 2),
         activeHr: round(activeHr, 2),
         grossMph: grossHr > 0 ? round(c.moves / grossHr, 1) : 0,
-        netMph: activeHr > 0 ? round(c.moves / activeHr, 1) : 0,
+        netMph: netMphVal,
+        targetMph,
+        stdTargetMph,
+        targetCycleMin,
+        deltaMph,
+        deltaCycleMin,
+        targetImpMph: cRuleImp.targetMph,
+        targetExpMph: cRuleExp.targetMph,
         last60mMoves,
         idleMin,
         status,
@@ -35571,7 +35546,7 @@ const EquipTruckAnalyticsEngine = (function () {
     const trucks = [];
     const truckTrips = [];
     const allTruckCycles = [];
-    let fleetTruckTrips = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
+    let fleetTruckTrips = 0, fleetTruckExpectedMin = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
 
     for (const tid of Array.from(truckEventsMap.keys()).sort()) {
       const t = truckEventsMap.get(tid);
@@ -35645,6 +35620,14 @@ const EquipTruckAnalyticsEngine = (function () {
       const sla15Pct = cycles.length ? round((sla15 / cycles.length) * 100, 1) : null;
       const dualPct = dualElig ? round((dualCnt / dualElig) * 100, 1) : 0;
       const p90ToMed = (cycleStats.p90 && cycleStats.med && cycleStats.med > 0) ? round(cycleStats.p90 / cycleStats.med, 2) : null;
+      const tRuleImp = OPS_BENCHMARKS.getTruckRule('IMP');
+      const tRuleExp = OPS_BENCHMARKS.getTruckRule('EXP');
+      const truckExpMinTotal = (t.imp * tRuleImp.stdCycle) + (t.exp * tRuleExp.stdCycle);
+      const targetCycleMin = t.trips > 0 ? round(truckExpMinTotal / t.trips, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
+      const targetTripsPerHr = targetCycleMin > 0 ? round(60 / targetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH;
+      const deltaCycleMin = (cycleStats.med !== null && targetCycleMin !== null) ? round(cycleStats.med - targetCycleMin, 1) : null;
+      const deltaTripsPerHr = targetTripsPerHr !== null ? round(tripsPerHr - targetTripsPerHr, 1) : null;
+      const benchPct = (cycleStats.med && cycleStats.med > 0 && targetCycleMin > 0) ? round(Math.min(200, (targetCycleMin / cycleStats.med) * 100), 1) : null;
 
       const craneEntries = Object.entries(t.craneCounts).sort((a, b) => b[1] - a[1]);
       const primaryCrane = craneEntries[0]?.[0] || '—';
@@ -35659,6 +35642,7 @@ const EquipTruckAnalyticsEngine = (function () {
       else if (cycleStats.p90 > 18 || (sla15Pct !== null && sla15Pct < 60)) { rating = 'Cần theo dõi'; ratingKey = 'warn'; }
 
       fleetTruckTrips += t.trips;
+      fleetTruckExpectedMin += truckExpMinTotal;
       fleetTruckSla15 += sla15;
       fleetTruckSlow20 += slow20;
       fleetDualCount += dualCnt;
@@ -35675,6 +35659,11 @@ const EquipTruckAnalyticsEngine = (function () {
         craneCounts: t.craneCounts,
         activeHr: round(activeHr, 2),
         tripsPerHr,
+        targetTripsPerHr,
+        targetCycleMin,
+        deltaCycleMin,
+        deltaTripsPerHr,
+        benchPct,
         cycleStats,
         p90ToMed,
         sla15Pct,
@@ -35726,8 +35715,24 @@ const EquipTruckAnalyticsEngine = (function () {
       completedJobs: completedJobs.sort((a, b) => b.ts - a.ts),
       craneIntervals: craneIntervals.sort((a, b) => b.curTs - a.curTs),
       truckTrips: truckTrips.sort((a, b) => b.curTs - a.curTs),
-      fleet: {
+      fleet: (() => {
+        const totalCraneMoves = cranes.reduce((s, c) => s + (c.moves || 0), 0);
+        const craneNetMphFleet = fleetCraneWorkMin > 0 ? round((totalCraneMoves / fleetCraneWorkMin) * 60, 1) : null;
+        const craneTargetMph = fleetCraneExpectedMin > 0 ? round((totalCraneMoves / fleetCraneExpectedMin) * 60, 1) : null;
+        const craneTargetCycleMin = totalCraneMoves > 0 ? round(fleetCraneExpectedMin / totalCraneMoves, 2) : null;
+        const craneDeltaMph = (craneNetMphFleet !== null && craneTargetMph !== null) ? round(craneNetMphFleet - craneTargetMph, 1) : null;
+        const craneBenchPct = fleetCraneWorkMin > 0 ? round(Math.min(200, (fleetCraneExpectedMin / fleetCraneWorkMin) * 100), 1) : null;
+        const truckTargetCycleMin = fleetTruckTrips > 0 ? round(fleetTruckExpectedMin / fleetTruckTrips, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
+        const truckTargetTripsPerHr = truckTargetCycleMin > 0 ? round(60 / truckTargetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH;
+        const truckDeltaCycleMin = (fleetTruckCycle.med !== null && truckTargetCycleMin !== null) ? round(fleetTruckCycle.med - truckTargetCycleMin, 1) : null;
+        const truckBenchPct = (fleetTruckCycle.med && fleetTruckCycle.med > 0 && truckTargetCycleMin > 0) ? round(Math.min(200, (truckTargetCycleMin / fleetTruckCycle.med) * 100), 1) : null;
+        return {
         craneCount: cranes.length,
+        craneNetMph: craneNetMphFleet,
+        craneTargetMph,
+        craneTargetCycleMin,
+        craneDeltaMph,
+        craneBenchPct,
         craneCycle: fleetCraneCycle,
         craneWaitPct: fleetCraneWorkMin > 0 ? round(Math.min(100, (fleetCraneWaitMin / fleetCraneWorkMin) * 100), 1) : 0,
         craneWaitMin: round(fleetCraneWaitMin, 1),
@@ -35755,9 +35760,13 @@ const EquipTruckAnalyticsEngine = (function () {
         truckCycle: fleetTruckCycle,
         truckSla15Pct: allTruckCycles.length ? round((fleetTruckSla15 / allTruckCycles.length) * 100, 1) : null,
         truckSlowOver20: fleetTruckSlow20,
+        truckTargetCycleMin,
+        truckTargetTripsPerHr,
+        truckDeltaCycleMin,
+        truckBenchPct,
         dualCycleCount: fleetDualCount,
         dualCyclePct: fleetDualEligible ? round((fleetDualCount / fleetDualEligible) * 100, 1) : 0
-      }
+      }; })()
     };
     report._craneMap = new Map(cranes.map(x => [x.craneId, x]));
     report._truckMap = new Map(trucks.map(x => [x.truckId, x]));
@@ -36070,7 +36079,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Hướng</th><th>Vị trí tàu</th><th class="eta-num">Row sông</th><th class="eta-num">Boong</th><th>Phân loại khó</th><th>Bối cảnh rà</th><th>Giờ hoàn tất</th><th class="eta-num">Thực tế</th><th class="eta-std">Tiêu chuẩn</th><th>Xe kéo</th></tr></thead>
+          <thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Hướng</th><th>Vị trí tàu</th><th class="eta-num">Row sông</th><th class="eta-num">Boong</th><th>Phân loại khó</th><th>Bối cảnh rà</th><th>Giờ hoàn tất</th><th class="eta-num">Thực tế / ĐM</th><th class="eta-num">So ĐM</th><th>Xe kéo</th></tr></thead>
           <tbody>
             ${filtered.map((x, idx) => {
               const over = x.deltaMin !== null && x.deltaMin > OPS_BENCHMARKS.WAIT_TOLERANCE_MIN;
@@ -36085,8 +36094,8 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td><span class="eta-pill hard">${esc(x.hardLabel)}</span></td>
                 <td style="font-size:10.5px;white-space:normal;max-width:190px;">${x.isSharedSweepBay ? `<b style="color:var(--purple);">🔁 ${esc(x.sweptForLabel)}</b>` : esc(x.sweptForLabel)}</td>
                 <td style="font-size:10.5px;">${x.ts ? fmtClock(x.ts) : esc(x.doneAt || '—')}</td>
-                <td class="eta-num" style="font-weight:850;color:${over ? 'var(--red)' : 'var(--green)'};">${fmtNum(x.actualGapMin, 'p')}</td>
-                <td class="eta-std">${x.allowMin}p <small>(≤${round(x.allowMin + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 1)}p)</small></td>
+                <td class="eta-num" style="font-weight:850;color:${over ? 'var(--red)' : 'var(--green)'};">${fmtNum(x.actualGapMin, 'p')} / <span style="color:var(--cyan);">${x.allowMin}p</span></td>
+                <td class="eta-num" style="font-weight:850;color:${x.deltaMin === null ? 'var(--muted)' : (x.deltaMin <= 0 ? 'var(--green)' : 'var(--red)')};">${x.deltaMin === null ? '—' : `${x.deltaMin > 0 ? '+' : ''}${x.deltaMin}p`}</td>
                 <td>${esc(x.truckId)}</td>
               </tr>`;
             }).join('')}
@@ -36127,7 +36136,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Thiết bị / Cấp</th><th>Phân loại dừng</th><th>Từ giờ → Đến giờ</th><th class="eta-num">Thời lượng</th><th class="eta-std">Tiêu chuẩn tách</th><th>Cont &amp; Vị trí trước → sau</th><th>Giải trình chi tiết</th></tr></thead>
+          <thead><tr><th>#</th><th>Thiết bị / Cấp</th><th>Phân loại dừng</th><th>Từ giờ → Đến giờ</th><th class="eta-num">Thời lượng</th><th>Cont &amp; Vị trí trước → sau</th><th>Giải trình chi tiết</th></tr></thead>
           <tbody>
             ${filtered.map((x, idx) => {
               const pillCls = x.kind === 'TÀU_NGHỈ' ? 'slow' : (x.kind === 'DỪNG_MÁNG_NGHỈ' ? 'warn' : 'dual');
@@ -36137,7 +36146,6 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td><span class="eta-pill ${pillCls}">${esc(x.kind)}</span></td>
                 <td style="font-size:10.5px;">${fmtClock(x.startTs)} → <b>${fmtClock(x.endTs)}</b></td>
                 <td class="eta-num" style="font-weight:900;color:${x.scope === 'VESSEL' ? 'var(--red)' : 'var(--purple)'};">${x.durationMin}p</td>
-                <td class="eta-std">${esc(getStopStdLabel(x.kind))}</td>
                 <td style="font-size:10.5px;white-space:normal;min-width:190px;"><b>${esc(x.prevCntr)}</b> (${esc(x.prevPos)})<br>→ <b>${esc(x.curCntr)}</b> (${esc(x.curPos)})</td>
                 <td style="font-size:10.5px;white-space:normal;min-width:220px;">${esc(x.explanation)}</td>
               </tr>`;
@@ -36186,10 +36194,12 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí tàu</th><th>Cẩu (Trước → Sau)</th><th>Hướng</th><th>Giờ chuyến trước → Giờ hoàn tất</th><th class="eta-num">Vòng (p)</th><th class="eta-std">Tiêu chuẩn</th><th>Phân loại</th></tr></thead>
+          <thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí tàu</th><th>Cẩu (Trước → Sau)</th><th>Hướng</th><th>Giờ chuyến trước → Giờ hoàn tất</th><th class="eta-num">Vòng (p)</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th>Phân loại</th></tr></thead>
           <tbody>
             ${filtered.map((x, idx) => {
               const isHighP90 = p.thresholdP90 !== null && x.isValid && x.diffMin >= p.thresholdP90;
+              const dBm = (x.slaLimitMin != null && x.diffMin != null) ? round(x.diffMin - x.slaLimitMin, 1) : null;
+              const dCol = dBm === null ? 'var(--muted)' : (dBm <= 0 ? 'var(--green)' : 'var(--red)');
               return `<tr ${isHighP90 ? 'style="background:rgba(220,38,38,0.06);"' : ''}>
                 <td style="color:var(--muted);">${idx + 1}</td>
                 <td><b>${esc(x.truckId)}</b></td>
@@ -36198,8 +36208,9 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td>${esc(x.prevCrane)} → <b>${esc(x.curCrane)}</b></td>
                 <td>${x.prevIo} → <b>${x.curIo}</b> ${x.isDual ? '<span class="eta-pill dual">2 chiều</span>' : ''}</td>
                 <td style="font-size:10.5px;">${fmtClock(x.prevTs)} → <b>${fmtClock(x.curTs)}</b></td>
-                <td class="eta-num" style="font-weight:900;color:${x.isSlow ? 'var(--red)' : (x.isOver15 ? 'var(--amber)' : (x.isSla15 ? 'var(--green)' : 'var(--muted)'))};">${x.diffMin}p</td>
-                <td class="eta-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'Xuất' : 'Nhập'})</small></td>
+                <td class="eta-num" style="font-weight:900;color:${x.isSlow ? 'var(--red)' : (isHighP90 ? 'var(--amber)' : 'var(--ink)')};">${x.diffMin}p</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:750;">${fmtNum(x.slaLimitMin, 'p')}</td>
+                <td class="eta-num" style="font-weight:850;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td>
                 <td><span class="eta-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${esc(x.kind)}</span></td>
               </tr>`;
             }).join('')}
@@ -36244,7 +36255,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí tàu</th><th>Xe kéo</th><th>Giờ cont trước → Giờ hoàn tất</th><th class="eta-num">Gap (p)</th><th class="eta-std">Tiêu chuẩn</th><th class="eta-num">Chờ dư (p)</th><th>Phân loại</th></tr></thead>
+          <thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí tàu</th><th>Xe kéo</th><th>Giờ cont trước → Giờ hoàn tất</th><th class="eta-num">Gap (p)</th><th class="eta-num">Định mức</th><th class="eta-num">Chờ dư (p)</th><th>Phân loại</th></tr></thead>
           <tbody>
             ${filtered.map((x, idx) => `
               <tr ${x.isSlow ? 'style="background:rgba(217,119,6,0.06);"' : ''}>
@@ -36254,8 +36265,8 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td>${esc(x.pos)}</td>
                 <td><b>${esc(x.truckId)}</b></td>
                 <td style="font-size:10.5px;">${fmtClock(x.prevTs)} → <b>${fmtClock(x.curTs)}</b></td>
-                <td class="eta-num" style="font-weight:900;color:${x.isLongStop ? 'var(--purple)' : (x.isSlow ? 'var(--red)' : 'var(--green)')};">${x.gapMin}p</td>
-                <td class="eta-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td>
+                <td class="eta-num" style="font-weight:900;color:${x.isLongStop ? 'var(--purple)' : (x.isSlow ? 'var(--red)' : 'var(--ink)')};">${x.gapMin}p</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:750;">${fmtNum(x.stdCycleMin, 'p')}</td>
                 <td class="eta-num">${x.waitExcessMin > 0 ? `<b style="color:var(--red);">+${x.waitExcessMin}p</b>` : '0'}</td>
                 <td><span class="eta-pill ${x.kind === 'CHỜ_XE_NẶNG' || x.kind === 'VỊ_TRÍ_KHÓ_CHỜ_XE' ? 'slow' : (x.isSlow ? 'warn' : (x.isLongStop ? 'dual' : (x.isHardPos ? 'hard' : 'ok')))}">${esc(x.kind)}</span></td>
               </tr>`).join('')}
@@ -36289,7 +36300,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí tàu</th><th>Cẩu bờ</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="eta-num">Nhịp cẩu</th><th class="eta-num">Vòng xe</th><th class="eta-std">Tiêu chuẩn (Cẩu/Xe)</th></tr></thead>
+          <thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí tàu</th><th>Cẩu bờ</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="eta-num">Nhịp cẩu</th><th class="eta-num">Vòng xe</th></tr></thead>
           <tbody>
             ${filtered.map((x, idx) => `
               <tr ${x.isHardPos ? 'style="background:rgba(234,88,12,0.05);"' : ''}>
@@ -36303,7 +36314,6 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td style="font-size:10.5px;"><b>${x.ts ? fmtClock(x.ts) : esc(x.doneAt || '—')}</b></td>
                 <td class="eta-num" style="color:${(x.prevCraneGapMin || 0) > 3.5 && (x.prevCraneGapMin || 0) <= 30 ? 'var(--red)' : 'var(--muted)'};">${fmtNum(x.prevCraneGapMin, 'p')}</td>
                 <td class="eta-num" style="color:${(x.prevTruckDiffMin || 0) > 20 && (x.prevTruckDiffMin || 0) <= 45 ? 'var(--red)' : 'var(--ink)'};font-weight:${(x.prevTruckDiffMin || 0) > 20 ? '850' : '500'};">${fmtNum(x.prevTruckDiffMin, 'p')}</td>
-                <td class="eta-std">${x.isHardPos ? x.hardAllowMin : OPS_BENCHMARKS.getCraneRule(x.craneId, x.ioTag).stdCycle}p / ≤${OPS_BENCHMARKS.getTruckRule(x.ioTag).stdCycle}p</td>
               </tr>`).join('')}
           </tbody>
         </table>` : '<div style="padding:16px;text-align:center;color:var(--muted);">Không có container nào khớp điều kiện lọc.</div>';
@@ -36316,7 +36326,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       wrapEl.innerHTML = filtered.length ? `
         <table>
-          <thead><tr><th>#</th><th>Mã Xe</th><th class="eta-num">Chuyến tại cẩu này</th><th class="eta-num">Tổng chuyến cả tàu</th><th class="eta-std">Tiêu chuẩn</th><th class="eta-num">Med (P50)</th><th class="eta-num">P90</th><th class="eta-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="eta-num">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th>Đánh giá</th></tr></thead>
+          <thead><tr><th>#</th><th>Mã Xe</th><th class="eta-num">Chuyến tại cẩu này</th><th class="eta-num">Tổng chuyến cả tàu</th><th class="eta-num">Định mức</th><th class="eta-num">Med (P50)</th><th class="eta-num">So ĐM (Med)</th><th class="eta-num">P90</th><th class="eta-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="eta-num">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th>Đánh giá</th></tr></thead>
           <tbody>
             ${filtered.map((t, idx) => `
               <tr>
@@ -36324,8 +36334,9 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openFromActivePopup('TRUCK_JOBS','${esc(t.truckId)}')">${esc(t.truckId)}</span></td>
                 <td class="eta-num"><b>${t.movesOnCrane}</b></td>
                 <td class="eta-num">${t.trips}</td>
-                <td class="eta-std">≤${getTruckStdMeta(t).stdCycle}p</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(t.targetCycleMin, 'p')}</td>
                 <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openFromActivePopup('TRUCK_CYCLES','${esc(t.truckId)}','VALID')">${fmtNum(t.cycleStats.med, 'p')}</span></td>
+                <td class="eta-num" style="font-weight:850;color:${t.deltaCycleMin === null ? 'var(--muted)' : (t.deltaCycleMin <= 0 ? 'var(--green)' : (t.deltaCycleMin <= 2.5 ? 'var(--amber)' : 'var(--red)'))};">${t.deltaCycleMin === null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p (${fmtNum(t.benchPct, '%')})`}</td>
                 <td class="eta-num" style="font-weight:900;color:var(--red);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openFromActivePopup('TRUCK_CYCLES','${esc(t.truckId)}','GE_P90')">${fmtNum(t.cycleStats.p90, 'p')}</span></td>
                 <td class="eta-num">${fmtNum(t.sla15Pct, '%')}</td>
                 <td class="eta-num">${t.slow20}</td>
@@ -36398,14 +36409,18 @@ const EquipTruckAnalyticsEngine = (function () {
         'Vị trí tàu': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane,
         'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '',
         'Giờ trước': fmtClock(x.prevTs), 'Giờ hoàn tất': fmtClock(x.curTs),
-        'Vòng (p)': x.diffMin, 'Phân loại': x.kind
+        'Vòng (p)': x.diffMin, 'Định mức (p)': x.slaLimitMin ?? '',
+        'Chênh ĐM (p)': (x.slaLimitMin != null && x.diffMin != null) ? round(x.diffMin - x.slaLimitMin, 1) : '',
+        'Phân loại': x.kind
       }));
     } else if (p.mode === 'CRANE_INTERVALS') {
       rows = p.filteredRows.map((x, i) => ({
         'STT': i + 1, 'Cẩu bờ': x.craneId, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
         'Hướng': x.ioTag, 'Vị trí tàu': x.pos, 'Vị trí khó': x.isHardPos ? (x.hardLabel || 'CÓ') : '',
         'Xe kéo': x.truckId, 'Giờ trước': fmtClock(x.prevTs), 'Giờ hoàn tất': fmtClock(x.curTs),
-        'Gap (p)': x.gapMin, 'Chờ dư (p)': x.waitExcessMin, 'Phân loại': x.kind
+        'Gap (p)': x.gapMin, 'Định mức (p)': x.stdCycleMin ?? '',
+        'Chênh ĐM (p)': (x.stdCycleMin != null && x.gapMin != null) ? round(x.gapMin - x.stdCycleMin, 2) : '',
+        'Chờ dư (p)': x.waitExcessMin, 'Phân loại': x.kind
       }));
     } else if (p.mode === 'TRUCK_JOBS' || p.mode === 'CRANE_JOBS') {
       rows = p.filteredRows.map((x, i) => ({
@@ -36418,7 +36433,10 @@ const EquipTruckAnalyticsEngine = (function () {
     } else if (p.mode === 'CRANE_TRUCKS') {
       rows = p.filteredRows.map((t, i) => ({
         'STT': i + 1, 'Mã Xe': t.truckId, 'Chuyến tại cẩu': t.movesOnCrane, 'Tổng chuyến': t.trips,
-        'Avg (p)': t.cycleStats.avg, 'Med P50 (p)': t.cycleStats.med, 'P90 (p)': t.cycleStats.p90,
+        'Định mức (ch/h)': t.targetTripsPerHr ?? '', 'Định mức vòng (p)': t.targetCycleMin ?? '',
+        'Avg (p)': t.cycleStats.avg, 'Med P50 (p)': t.cycleStats.med,
+        'Chênh Med vs ĐM (p)': t.deltaCycleMin ?? '', 'Đạt ĐM vòng (%)': t.benchPct ?? '',
+        'P90 (p)': t.cycleStats.p90,
         'P95 (p)': t.cycleStats.p95, [OPS_BENCHMARKS.getSlaShortLabel()]: t.sla15Pct, [`Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`]: t.slow20, 'Đánh giá': t.rating
       }));
     }
@@ -36465,7 +36483,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_CYCLE')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
           <small>🏗️ Nhịp Cẩu bờ (Med / P90)</small>
           <strong>${fmtNum(f.craneCycle.med, 'p')} / ${fmtNum(f.craneCycle.p90, 'p')}</strong>
-          <div class="eta-kpi-sub">P95: <b>${fmtNum(f.craneCycle.p95, 'p')}</b> · Avg: ${fmtNum(f.craneCycle.avg, 'p')} · CV: <b>${fmtNum(f.craneCycle.cvPct, '%')}</b></div>
+          <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> (${fmtNum(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b> · P95: ${fmtNum(f.craneCycle.p95, 'p')}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents} nhịp cẩu bờ chờ xe">
@@ -36489,7 +36507,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo &amp; số container">
           <small>🚛 Vòng Đầu kéo (Med / P90)</small>
           <strong>${fmtNum(f.truckCycle.med, 'p')} / ${fmtNum(f.truckCycle.p90, 'p')}</strong>
-          <div class="eta-kpi-sub">P95: <b>${fmtNum(f.truckCycle.p95, 'p')}</b> · Avg: ${fmtNum(f.truckCycle.avg, 'p')} · Mẫu: ${f.truckCycle.n}</div>
+          <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.truckTargetCycleMin, 'p')}</b> (${fmtNum(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtNum(f.truckBenchPct, '%')}</b> · Mẫu: ${f.truckCycle.n}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem ${f.truckCycle.n} vòng xe</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p, vượt SLA &amp; Dual-Cycle">
@@ -36541,6 +36559,8 @@ const EquipTruckAnalyticsEngine = (function () {
         truckId: x => x.truckId,
         trips: x => x.trips,
         tripsPerHr: x => x.tripsPerHr,
+        targetCycleMin: x => x.targetCycleMin,
+        deltaCycleMin: x => x.deltaCycleMin,
         avg: x => x.cycleStats.avg,
         med: x => x.cycleStats.med,
         p90: x => x.cycleStats.p90,
@@ -36565,9 +36585,10 @@ const EquipTruckAnalyticsEngine = (function () {
               <th>Cẩu chính</th>
               ${thSort('trips', 'Chuyến', 'right')}
               ${thSort('tripsPerHr', 'Ch/giờ', 'right')}
-              <th class="eta-std">Tiêu chuẩn</th>
-              ${thSort('avg', 'Avg (p)', 'right')}
+              ${thSort('targetCycleMin', 'Định mức', 'right', 'Chu kỳ & chuyến/h định mức tính theo cơ cấu Nhập/Xuất của xe')}
               ${thSort('med', 'Med P50', 'right')}
+              ${thSort('deltaCycleMin', 'So ĐM (Med)', 'right', 'Chênh lệch Med P50 so với Định mức vòng (âm = nhanh hơn ĐM)')}
+              ${thSort('avg', 'Avg (p)', 'right')}
               ${thSort('p90', 'P90 (p)', 'right')}
               ${thSort('p95', 'P95 (p)', 'right')}
               <th>Phân bố (Med|P90)</th>
@@ -36581,15 +36602,18 @@ const EquipTruckAnalyticsEngine = (function () {
           <tbody>
             ${list.map(t => {
               const sid = escJsStr(t.truckId);
+              const dCol = t.deltaCycleMin === null ? 'var(--muted)' : (t.deltaCycleMin <= 0 ? 'var(--green)' : (t.deltaCycleMin <= 2.5 ? 'var(--amber)' : 'var(--red)'));
+              const dTxt = t.deltaCycleMin === null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p (${fmtNum(t.benchPct, '%')})`;
               return `
               <tr>
                 <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_JOBS','${sid}')">${esc(t.truckId)}</span></td>
                 <td><span class="badge">${esc(t.primaryCrane)}</span>${t.cranesServed.length > 1 ? ` <span style="font-size:9.5px;color:var(--muted);">+${t.cranesServed.length - 1}</span>` : ''}</td>
                 <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_JOBS','${sid}')">${t.trips}</span> <span style="font-size:9.5px;color:var(--muted);">(${t.impTrips}N/${t.expTrips}X)</span></td>
-                <td class="eta-num" style="font-weight:800;color:${t.tripsPerHr >= getTruckStdMeta(t).targetTph ? 'var(--green)' : 'var(--amber)'};">${t.tripsPerHr}</td>
-                <td class="eta-std">≤${getTruckStdMeta(t).stdCycle}p <small>(${getTruckStdMeta(t).targetTph}ch/h)</small></td>
-                <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.avg, 'p')}</span></td>
+                <td class="eta-num" style="font-weight:800;">${t.tripsPerHr}</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:800;" title="Định mức tính theo tỷ lệ Nhập (${OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN}p) / Xuất (${OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN}p)">${fmtNum(t.targetCycleMin, 'p')} <span style="font-size:9.5px;color:var(--muted);font-weight:600;">(${fmtNum(t.targetTripsPerHr)} ch/h)</span></td>
                 <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.med, 'p')}</span></td>
+                <td class="eta-num" style="font-weight:850;color:${dCol};">${dTxt}</td>
+                <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.avg, 'p')}</span></td>
                 <td class="eta-num" style="font-weight:900;color:${(t.cycleStats.p90 || 0) > 22 ? 'var(--red)' : ((t.cycleStats.p90 || 0) > 16 ? 'var(--amber)' : 'var(--cyan)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','GE_P90')">${fmtNum(t.cycleStats.p90, 'p')}</span></td>
                 <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','GE_P90')">${fmtNum(t.cycleStats.p95, 'p')}</span></td>
                 <td style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${renderRangeBar(t.cycleStats, 30)}</td>
@@ -36628,6 +36652,9 @@ const EquipTruckAnalyticsEngine = (function () {
         hardMoves: x => x.hardMoves,
         grossMph: x => x.grossMph,
         netMph: x => x.netMph,
+        targetMph: x => x.targetMph,
+        deltaMph: x => x.deltaMph,
+        benchPct: x => x.benchPct,
         stdNetMph: x => x.stdNetMph,
         fairAdjMph: x => x.fairAdjMph,
         avg: x => x.cycleStats.avg,
@@ -36651,11 +36678,13 @@ const EquipTruckAnalyticsEngine = (function () {
               ${thSort('craneId', 'Thiết bị', 'left')}
               ${thSort('moves', 'Tổng C', 'right')}
               ${thSort('hardMoves', 'Cont khó (N/X)', 'right', `Row ≥${hs.rowFrom} ngoài sông · Boong ≥T${hs.deckTierMin} (${hs.benchImpMin}p N / ${hs.benchExpMin}p X)`)}
-              <th class="eta-std">Tiêu chuẩn</th>
               ${thSort('grossMph', 'Gross mv/h', 'right')}
               ${thSort('netMph', 'Net thô', 'right')}
+              ${thSort('targetMph', 'Định mức', 'right', 'Năng suất & nhịp định mức theo tỷ lệ Nhập/Xuất và cont vị trí khó của từng cẩu')}
+              ${thSort('deltaMph', 'So ĐM', 'right', 'Chênh lệch Net thực làm so với Định mức (±mv/h)')}
               ${thSort('stdNetMph', 'NS Chuẩn (tách khó)', 'right', 'Năng suất thực làm riêng cho các cont tiêu chuẩn sau khi tách cont vị trí khó & thời gian làm khó')}
               ${thSort('fairAdjMph', 'NS Quy đổi', 'right', 'Năng suất quy đổi công bằng theo định mức 5p Nhập / 10p Xuất cho cont khó')}
+              ${thSort('benchPct', 'Đạt ĐM', 'right', 'Tỷ lệ hoàn thành định mức (%)')}
               ${thSort('med', 'Med / P90', 'right')}
               ${thSort('waitPct', 'Chờ xe %', 'right')}
               ${thSort('downtimeMin', 'Dừng / Ch.hầm', 'right')}
@@ -36672,11 +36701,13 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_JOBS','${cid}')" title="Xem tất cả container của ${cid}">${esc(c.craneId)}</span> ${gTag} <span style="font-size:9.5px;color:var(--muted);">(${c.activeHr}h)</span></td>
                 <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_JOBS','${cid}')">${c.moves}</span> <span style="font-size:9.5px;color:var(--muted);">(${c.impMoves}N/${c.expMoves}X)</span></td>
                 <td class="eta-num">${c.hardMoves ? `<span class="eta-pill hard" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_HARD_POSITIONS','${cid}')" title="Thực tế ${c.hardActualMin}p / Định mức ${c.hardAllowanceMin}p — Bấm xem danh sách cont khó">${c.hardMoves} (${c.hardImpMoves}N/${c.hardExpMoves}X)</span>` : '<span style="color:var(--muted);">0</span>'}</td>
-                <td class="eta-std">${getCraneStdMeta(c).targetMph} mv/h <small>(${getCraneStdMeta(c).stdCycle}p)</small></td>
                 <td class="eta-num" style="font-weight:800;color:var(--muted);">${c.grossMph}</td>
-                <td class="eta-num" style="font-weight:850;color:var(--cyan);">${c.netMph}</td>
+                <td class="eta-num" style="font-weight:850;color:var(--purple);">${c.netMph}</td>
+                <td class="eta-num" style="font-weight:800;color:var(--cyan);" title="Định mức riêng của ${esc(c.craneId)} (Chuẩn N:${c.targetImpMph}/X:${c.targetExpMph} mv/h${c.hardMoves ? ` · Đã bù ${c.hardMoves} cont khó` : ''}) · Nhịp ĐM: ${fmtNum(c.targetCycleMin, 'p')}">${fmtNum(c.targetMph)} <span style="font-size:9.5px;color:var(--muted);font-weight:600;">(${fmtNum(c.targetCycleMin, 'p')})</span></td>
+                <td class="eta-num" style="font-weight:900;color:${c.deltaMph === null ? 'var(--muted)' : (c.deltaMph >= 0 ? 'var(--green)' : (c.deltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${c.deltaMph === null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`}</td>
                 <td class="eta-num" style="font-weight:900;color:var(--green);">${fmtNum(c.stdNetMph)}</td>
-                <td class="eta-num" style="font-weight:900;color:var(--purple);" title="Moves quy đổi: ${c.equivMoves} / ${c.activeHr}h · Đạt ĐM: ${fmtNum(c.benchPct, '%')}">${c.fairAdjMph}${c.benchPct !== null && c.benchPct !== undefined ? ` <span style="font-size:9.5px;color:${c.benchPct >= 95 ? 'var(--green)' : (c.benchPct >= 80 ? 'var(--amber)' : 'var(--red)')};">(${c.benchPct}%)</span>` : ''}</td>
+                <td class="eta-num" style="font-weight:900;" title="Moves quy đổi: ${c.equivMoves} / ${c.activeHr}h">${c.fairAdjMph}</td>
+                <td class="eta-num" style="font-weight:850;color:${c.benchPct === null ? 'var(--muted)' : (c.benchPct >= 95 ? 'var(--green)' : (c.benchPct >= 80 ? 'var(--amber)' : 'var(--red)'))};">${fmtNum(c.benchPct, '%')}</td>
                 <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_INTERVALS','${cid}','ACTIVE')"><b style="color:var(--green);">${fmtNum(c.cycleStats.med, 'p')}</b> / <b style="color:${(c.cycleStats.p90 || 0) >= 6.5 ? 'var(--red)' : 'var(--amber)'};">${fmtNum(c.cycleStats.p90, 'p')}</b></span></td>
                 <td class="eta-num" style="font-weight:900;color:${c.waitPct >= 28 ? 'var(--red)' : (c.waitPct >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_INTERVALS','${cid}','WAIT')">${c.waitPct}%</span> <span style="font-size:9.5px;color:var(--muted);">(${c.waitMin}p)</span></td>
                 <td class="eta-num">${c.longStops ? `<span class="eta-click-val" style="color:var(--purple);font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_STOPS','${cid}')" title="Bấm xem chi tiết &amp; xuất Excel giải trình nhịp dừng">${c.longStops} lần (${c.downtimeMin}p)</span>` : '0'}</td>
@@ -36739,7 +36770,7 @@ const EquipTruckAnalyticsEngine = (function () {
           ${renderGroupComparisonStrip(r.groupSummary, hs)}
           ${listH.length ? `
           <table>
-            <thead><tr><th>Cẩu</th><th>Số Container</th><th>Hướng</th><th>Vị trí tàu</th><th class="eta-num">Row sông</th><th class="eta-num">Boong</th><th>Loại khó</th><th>Bối cảnh rà</th><th>Giờ xong</th><th class="eta-num">Thực tế</th><th class="eta-std">Tiêu chuẩn</th></tr></thead>
+            <thead><tr><th>Cẩu</th><th>Số Container</th><th>Hướng</th><th>Vị trí tàu</th><th class="eta-num">Row sông</th><th class="eta-num">Boong</th><th>Loại khó</th><th>Bối cảnh rà</th><th>Giờ xong</th><th class="eta-num">Thực tế / ĐM</th><th class="eta-num">So ĐM</th></tr></thead>
             <tbody>
               ${listH.slice(0, 250).map(x => `
                 <tr>
@@ -36752,8 +36783,8 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td><span class="eta-pill hard">${esc(x.hardLabel)}</span></td>
                   <td style="font-size:10.5px;white-space:normal;">${esc(x.sweptForLabel)}</td>
                   <td style="font-size:10.5px;">${x.ts ? fmtClock(x.ts) : esc(x.doneAt || '—')}</td>
-                  <td class="eta-num" style="font-weight:850;color:${(x.deltaMin !== null && x.deltaMin > OPS_BENCHMARKS.WAIT_TOLERANCE_MIN) ? 'var(--red)' : 'var(--green)'};">${fmtNum(x.actualGapMin, 'p')}</td>
-                  <td class="eta-std">${x.allowMin}p <small>(≤${round(x.allowMin + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 1)}p)</small></td>
+                  <td class="eta-num" style="font-weight:850;">${fmtNum(x.actualGapMin, 'p')} / <span style="color:var(--cyan);">${x.allowMin}p</span></td>
+                  <td class="eta-num" style="font-weight:850;color:${x.deltaMin === null ? 'var(--muted)' : (x.deltaMin <= 0 ? 'var(--green)' : 'var(--red)')};">${x.deltaMin === null ? '—' : `${x.deltaMin > 0 ? '+' : ''}${x.deltaMin}p`}</td>
                 </tr>`).join('')}
             </tbody>
           </table>` : `<div style="padding:16px;text-align:center;color:var(--muted);">Hiện có <b>0</b> cont vị trí khó khớp bộ lọc (${esc(hs.contextLabel)}).</div>`}`;
@@ -36770,7 +36801,7 @@ const EquipTruckAnalyticsEngine = (function () {
         });
         wrap.innerHTML = listS.length ? `
           <table>
-            <thead><tr><th>Thiết bị / Cấp</th><th>Phân loại dừng</th><th>Từ giờ → Đến giờ</th><th class="eta-num">Thời lượng</th><th class="eta-std">Tiêu chuẩn tách</th><th>Cont trước → sau</th><th>Giải trình chi tiết</th></tr></thead>
+            <thead><tr><th>Thiết bị / Cấp</th><th>Phân loại dừng</th><th>Từ giờ → Đến giờ</th><th class="eta-num">Thời lượng</th><th>Cont trước → sau</th><th>Giải trình chi tiết</th></tr></thead>
             <tbody>
               ${listS.slice(0, 250).map(x => {
                 const pillCls = x.kind === 'TÀU_NGHỈ' ? 'slow' : (x.kind === 'DỪNG_MÁNG_NGHỈ' ? 'warn' : 'dual');
@@ -36780,7 +36811,6 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td><span class="eta-pill ${pillCls}">${esc(x.kind)}</span></td>
                   <td style="font-size:10.5px;">${fmtClock(x.startTs)} → <b>${fmtClock(x.endTs)}</b></td>
                   <td class="eta-num" style="font-weight:900;color:${x.scope === 'VESSEL' ? 'var(--red)' : 'var(--purple)'};">${x.durationMin}p</td>
-                  <td class="eta-std">${esc(getStopStdLabel(x.kind))}</td>
                   <td style="font-size:10.5px;white-space:normal;">${esc(x.prevCntr)} → <b>${esc(x.curCntr)}</b></td>
                   <td style="font-size:10.5px;white-space:normal;">${esc(x.explanation)}</td>
                 </tr>`;
@@ -36821,20 +36851,25 @@ const EquipTruckAnalyticsEngine = (function () {
       });
       wrap.innerHTML = rowsT.length ? `
         <table>
-          <thead><tr><th>Mã Xe</th><th>Giờ trước → Giờ sau</th><th class="eta-num">Vòng (p)</th><th class="eta-std">Tiêu chuẩn</th><th>Cẩu trước → Sau</th><th>Container</th><th>Vị trí</th><th>Hướng</th><th>Phân loại</th></tr></thead>
+          <thead><tr><th>Mã Xe</th><th>Giờ trước → Giờ sau</th><th class="eta-num">Vòng (p)</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th>Cẩu trước → Sau</th><th>Container</th><th>Vị trí</th><th>Hướng</th><th>Phân loại</th></tr></thead>
           <tbody>
-            ${rowsT.slice(0, 250).map(x => `
+            ${rowsT.slice(0, 250).map(x => {
+              const dBm = (x.slaLimitMin != null && x.diffMin != null) ? round(x.diffMin - x.slaLimitMin, 1) : null;
+              const dCol = dBm === null ? 'var(--muted)' : (dBm <= 0 ? 'var(--green)' : 'var(--red)');
+              return `
               <tr>
                 <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_JOBS','${escJsStr(x.truckId)}')">${esc(x.truckId)}</span></td>
                 <td style="font-size:10.5px;">${fmtClock(x.prevTs)} → <b>${fmtClock(x.curTs)}</b></td>
-                <td class="eta-num" style="font-weight:900;color:${x.isSlow ? 'var(--red)' : (x.isOver15 ? 'var(--amber)' : (x.isSla15 ? 'var(--green)' : 'var(--muted)'))};">${x.diffMin}p</td>
-                <td class="eta-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'Xuất' : 'Nhập'})</small></td>
+                <td class="eta-num" style="font-weight:900;color:${x.isSlow ? 'var(--red)' : (x.isValid ? 'var(--ink)' : 'var(--muted)')};">${x.diffMin}p</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:750;">${fmtNum(x.slaLimitMin, 'p')}</td>
+                <td class="eta-num" style="font-weight:850;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td>
                 <td>${esc(x.prevCrane)} → <b>${esc(x.curCrane)}</b></td>
                 <td><b>${esc(x.cntr)}</b></td>
                 <td>${esc(x.pos)}</td>
                 <td>${x.prevIo} → ${x.curIo} ${x.isDual ? '<span class="eta-pill dual">2 chiều</span>' : ''}</td>
                 <td><span class="eta-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${esc(x.kind)}</span></td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>` : '<div style="padding:14px;text-align:center;color:var(--muted);">Không có vòng xe phù hợp bộ lọc.</div>';
     } else {
@@ -36848,14 +36883,14 @@ const EquipTruckAnalyticsEngine = (function () {
       });
       wrap.innerHTML = rowsC.length ? `
         <table>
-          <thead><tr><th>Cẩu bờ</th><th>Giờ trước → Giờ sau</th><th class="eta-num">Gap (p)</th><th class="eta-std">Tiêu chuẩn</th><th class="eta-num">Chờ dư (p)</th><th>Xe kéo</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead>
+          <thead><tr><th>Cẩu bờ</th><th>Giờ trước → Giờ sau</th><th class="eta-num">Gap (p)</th><th class="eta-num">Định mức</th><th class="eta-num">Chờ dư (p)</th><th>Xe kéo</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead>
           <tbody>
             ${rowsC.slice(0, 250).map(x => `
               <tr>
                 <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_JOBS','${escJsStr(x.craneId)}')">${esc(x.craneId)}</span></td>
                 <td style="font-size:10.5px;">${fmtClock(x.prevTs)} → <b>${fmtClock(x.curTs)}</b></td>
-                <td class="eta-num" style="font-weight:900;color:${x.isLongStop ? 'var(--purple)' : (x.isSlow ? 'var(--red)' : 'var(--green)')};">${x.gapMin}p</td>
-                <td class="eta-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td>
+                <td class="eta-num" style="font-weight:900;color:${x.isLongStop ? 'var(--purple)' : (x.isSlow ? 'var(--red)' : 'var(--ink)')};">${x.gapMin}p</td>
+                <td class="eta-num" style="color:var(--cyan);font-weight:750;">${fmtNum(x.stdCycleMin, 'p')}</td>
                 <td class="eta-num">${x.waitExcessMin > 0 ? `<b style="color:var(--red);">+${x.waitExcessMin}p</b>` : '0'}</td>
                 <td><span class="eta-click-val" style="font-weight:800;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_JOBS','${escJsStr(x.truckId)}')">${esc(x.truckId)}</span></td>
                 <td><b>${esc(x.cntr)}</b> (${x.ioTag})${x.isHardPos ? ` <span class="eta-pill hard">🎯 ${esc(x.hardLabel)}</span>` : ''}</td>
@@ -36888,20 +36923,20 @@ const EquipTruckAnalyticsEngine = (function () {
     const ss = r.stopSummary || {};
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: 1_Tong_Hop_KPI (Gồm QC/TK, Vị trí khó Row 11-12/Boong 4-5, Nhịp dừng giải trình & Đầu kéo)
+    // Sheet 1: 1_Tong_Hop_KPI (Đủ cột Định mức & So sánh / Đạt ĐM khớp Gateway v2.6.3)
+    const fmtDeltaX = (val, unit) => (val === null || val === undefined || !Number.isFinite(Number(val))) ? '—' : `${Number(val) > 0 ? '+' : ''}${val}${unit || ''}`;
     const s1Rows = [
-      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Tên tàu / Session', 'Giá trị': `${r.vesselName} (${r.sessionId})`, 'Ghi chú': `Cầu bến: ${r.berth} · Cập mạn: ${r.berthingSide || 'PORT'}` },
-      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Mở máng → Chốt/Hiện tại', 'Giá trị': `${fmtClock(r.firstVesselMs)} → ${fmtClock(r.lastVesselMs)}`, 'Ghi chú': `Tổng job C: ${r.totalCompleted}` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Số cẩu khai thác', 'Giá trị': f.craneCount, 'Ghi chú': (r.groupSummary || []).map(g => `${g.label}: ${g.craneIds.join(',')} (NS Chuẩn ${g.stdNetMph} · Quy đổi ${g.fairAdjMph} mv/h)`).join(' | ') },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Chu kỳ nhịp cẩu Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.craneCycle.avg)} / ${fmtNum(f.craneCycle.med)} / ${fmtNum(f.craneCycle.p90)} / ${fmtNum(f.craneCycle.p95)}`, 'Ghi chú': `Min ${fmtNum(f.craneCycle.min)} · Max ${fmtNum(f.craneCycle.max)} · IQR ${fmtNum(f.craneCycle.iqr)} · CV ${fmtNum(f.craneCycle.cvPct, '%')}` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Tỷ lệ thời gian cẩu bờ chờ xe (%)', 'Giá trị': f.craneWaitPct, 'Ghi chú': `${f.craneWaitMin} phút · ${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: ${fmtNum(f.craneWaitMed)}/${fmtNum(f.craneWaitP90)}p` },
-      { 'Nhóm': 'Vị trí khó (QC đi rà)', 'Chỉ số': `Tổng Cont vị trí khó (Row ≥${hs.rowFrom || 11} sông · Boong ≥T${hs.deckTierMin || 4})`, 'Giá trị': `${hs.total || 0} cont (${hs.pctOfVessel || 0}% tàu)`, 'Ghi chú': `${hs.contextLabel || ''} · Nhập ${hs.imp || 0} (${hs.benchImpMin || 5}p) · Xuất ${hs.exp || 0} (${hs.benchExpMin || 10}p) · Row sông: ${hs.rowOuter || 0} · Boong cao: ${hs.highDeck || 0}` },
-      { 'Nhóm': 'Vị trí khó (QC đi rà)', 'Chỉ số': 'Tổng thời gian Thực tế / Định mức vị trí khó (phút)', 'Giá trị': `${hs.actualMin || 0}p / ${hs.allowanceMin || 0}p`, 'Ghi chú': `Cont rà hộ bay TK/QC thấp: ${hs.sharedSweepBay || 0} cont (đã tách để tính NS Chuẩn & NS Quy đổi công bằng)` },
-      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': 'Dừng cẩu / Chuyển hầm / Đóng mở nắp hầm', 'Giá trị': `${ss.craneStopEvents || 0} nhịp (${ss.craneStopMin || 0}p)`, 'Ghi chú': `Dừng máng >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p: ${ss.dungMangCnt || 0} · Chuyển hầm: ${ss.chuyenHamCnt || 0} · Đóng/mở nắp hầm: ${ss.napHamCnt || 0}` },
-      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': `Toàn tàu nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`, 'Giá trị': `${ss.vesselRestEvents || 0} nhịp (${ss.vesselRestMin || 0}p)`, 'Ghi chú': 'Tách trọn khỏi NS thực làm (Net) — chi tiết tại Sheet 7_Nhip_Dung_Giai_Trinh' },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Tổng số đầu kéo phục vụ / Tỷ lệ xe/cẩu', 'Giá trị': `${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)`, 'Ghi chú': `Tổng ${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck} chuyến/xe` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Chu kỳ vòng xe Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.truckCycle.avg)} / ${fmtNum(f.truckCycle.med)} / ${fmtNum(f.truckCycle.p90)} / ${fmtNum(f.truckCycle.p95)}`, 'Ghi chú': `Mẫu ${f.truckCycle.n} vòng (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p) · CV ${fmtNum(f.truckCycle.cvPct, '%')}` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `${OPS_BENCHMARKS.getSlaShortLabel()} (%) & Số vòng chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`, 'Giá trị': `${fmtNum(f.truckSla15Pct, '%')} (${f.truckSlowOver20} vòng)`, 'Ghi chú': `Dual-Cycle: ${f.dualCycleCount} lượt (${f.dualCyclePct}%)` }
+      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Tên tàu / Session', 'Giá trị': `${r.vesselName} (${r.sessionId})`, 'Định mức': '—', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Cầu bến: ${r.berth} · Cập mạn: ${r.berthingSide || 'PORT'}` },
+      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Mở máng → Chốt/Hiện tại', 'Giá trị': `${fmtClock(r.firstVesselMs)} → ${fmtClock(r.lastVesselMs)}`, 'Định mức': '—', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Tổng job C: ${r.totalCompleted}` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'NS thực làm TB cẩu (Net mv/h)', 'Giá trị': fmtNum(f.craneNetMph, ' mv/h'), 'Định mức': fmtNum(f.craneTargetMph, ' mv/h'), 'So sánh / Đạt ĐM': `${fmtDeltaX(f.craneDeltaMph, ' mv/h')} (${fmtNum(f.craneBenchPct, '%')})`, 'Ghi chú': `${f.craneCount} cẩu · ` + (r.groupSummary || []).map(g => `${g.label}: ${g.craneIds.join(',')} (NS Chuẩn ${g.stdNetMph} · Quy đổi ${g.fairAdjMph} mv/h)`).join(' | ') },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Chu kỳ nhịp cẩu Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.craneCycle.avg)} / ${fmtNum(f.craneCycle.med)} / ${fmtNum(f.craneCycle.p90)} / ${fmtNum(f.craneCycle.p95)}`, 'Định mức': fmtNum(f.craneTargetCycleMin, 'p/mv'), 'So sánh / Đạt ĐM': (f.craneCycle.med !== null && f.craneTargetCycleMin !== null) ? fmtDeltaX(round(f.craneCycle.med - f.craneTargetCycleMin, 2), 'p') : '—', 'Ghi chú': `Min ${fmtNum(f.craneCycle.min)} · Max ${fmtNum(f.craneCycle.max)} · IQR ${fmtNum(f.craneCycle.iqr)} · CV ${fmtNum(f.craneCycle.cvPct, '%')}` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Tỷ lệ thời gian cẩu bờ chờ xe (%)', 'Giá trị': `${f.craneWaitPct}%`, 'Định mức': '< 15%', 'So sánh / Đạt ĐM': f.craneWaitPct < 15 ? 'Đạt' : (f.craneWaitPct < 28 ? 'Theo dõi' : 'Vượt ngưỡng'), 'Ghi chú': `${f.craneWaitMin} phút · ${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: ${fmtNum(f.craneWaitMed)}/${fmtNum(f.craneWaitP90)}p` },
+      { 'Nhóm': 'Vị trí khó (QC đi rà)', 'Chỉ số': `Tổng Cont vị trí khó (Row ≥${hs.rowFrom || 11} sông · Boong ≥T${hs.deckTierMin || 4})`, 'Giá trị': `${hs.total || 0} cont (${hs.pctOfVessel || 0}% tàu)`, 'Định mức': `N ${hs.benchImpMin || 5}p / X ${hs.benchExpMin || 10}p`, 'So sánh / Đạt ĐM': `ĐM ${hs.allowanceMin || 0}p vs TT ${hs.actualMin || 0}p`, 'Ghi chú': `${hs.contextLabel || ''} · Nhập ${hs.imp || 0} · Xuất ${hs.exp || 0} · Row sông: ${hs.rowOuter || 0} · Boong cao: ${hs.highDeck || 0}` },
+      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': 'Dừng cẩu / Chuyển hầm / Đóng mở nắp hầm', 'Giá trị': `${ss.craneStopEvents || 0} nhịp (${ss.craneStopMin || 0}p)`, 'Định mức': 'Tách khỏi chờ xe', 'So sánh / Đạt ĐM': `Nhường QC/25m: ${ss.nhuongQcCnt || 0} (${ss.nhuongQcMin || 0}p)`, 'Ghi chú': `Dừng máng >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p: ${ss.dungMangCnt || 0} · Chuyển hầm: ${ss.chuyenHamCnt || 0} · Đóng/mở nắp hầm: ${ss.napHamCnt || 0}` },
+      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': `Toàn tàu nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`, 'Giá trị': `${ss.vesselRestEvents || 0} nhịp (${ss.vesselRestMin || 0}p)`, 'Định mức': 'Tách khỏi Net', 'So sánh / Đạt ĐM': '—', 'Ghi chú': 'Chi tiết tại Sheet 7_Nhip_Dung_Giai_Trinh' },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Tổng số đầu kéo phục vụ / Tỷ lệ xe/cẩu', 'Giá trị': `${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)`, 'Định mức': '4–6 xe/cẩu', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Tổng ${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck} chuyến/xe` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Chu kỳ vòng xe Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.truckCycle.avg)} / ${fmtNum(f.truckCycle.med)} / ${fmtNum(f.truckCycle.p90)} / ${fmtNum(f.truckCycle.p95)}`, 'Định mức': `${fmtNum(f.truckTargetCycleMin, 'p')} (${fmtNum(f.truckTargetTripsPerHr, ' ch/h')})`, 'So sánh / Đạt ĐM': `${fmtDeltaX(f.truckDeltaCycleMin, 'p')} (${fmtNum(f.truckBenchPct, '%')})`, 'Ghi chú': `Mẫu ${f.truckCycle.n} vòng (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p) · CV ${fmtNum(f.truckCycle.cvPct, '%')}` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `${OPS_BENCHMARKS.getSlaShortLabel()} (%) & Số vòng chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`, 'Giá trị': `${fmtNum(f.truckSla15Pct, '%')} (${f.truckSlowOver20} vòng)`, 'Định mức': '≥ 75%', 'So sánh / Đạt ĐM': f.truckSla15Pct === null ? '—' : (f.truckSla15Pct >= 75 ? 'Đạt' : 'Chưa đạt'), 'Ghi chú': `Dual-Cycle: ${f.dualCycleCount} lượt (${f.dualCyclePct}%)` }
     ];
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s1Rows), s1Rows), '1_Tong_Hop_KPI');
 
@@ -36923,10 +36958,11 @@ const EquipTruckAnalyticsEngine = (function () {
       'Phút ĐM khó': c.hardAllowanceMin,
       'Giờ tổng (h)': c.grossHr,
       'Giờ thực làm (h)': c.activeHr,
-      'Tiêu chuẩn NS (mv/h)': getCraneStdMeta(c).targetMph,
-      'Tiêu chuẩn nhịp (p)': getCraneStdMeta(c).stdCycle,
       'Gross (mv/h)': c.grossMph,
       'Net thô (mv/h)': c.netMph,
+      'Định mức NS (mv/h)': c.targetMph ?? '',
+      'Định mức nhịp (p)': c.targetCycleMin ?? '',
+      'Chênh Net vs ĐM (mv/h)': c.deltaMph ?? '',
       'NS Chuẩn tách khó (mv/h)': c.stdNetMph ?? '',
       'Moves quy đổi': c.equivMoves,
       'NS Quy đổi công bằng (mv/h)': c.fairAdjMph,
@@ -36950,9 +36986,10 @@ const EquipTruckAnalyticsEngine = (function () {
     const s3Rows = r.trucks.map(t => ({
       'Mã Xe': t.truckId, 'Cẩu chính': t.primaryCrane, 'Các cẩu phục vụ': t.cranesServed.join(', '),
       'Tổng chuyến': t.trips, 'Chuyến Nhập': t.impTrips, 'Chuyến Xuất': t.expTrips,
-      'Giờ hoạt động (h)': t.activeHr, 'Chuyến/giờ': t.tripsPerHr, 'Tiêu chuẩn (ch/h)': getTruckStdMeta(t).targetTph, 'Tiêu chuẩn vòng (p)': getTruckStdMeta(t).stdCycle, 'Mẫu vòng': t.cycleStats.n,
+      'Giờ hoạt động (h)': t.activeHr, 'Chuyến/giờ': t.tripsPerHr, 'Định mức (ch/h)': t.targetTripsPerHr ?? '', 'Mẫu vòng': t.cycleStats.n,
       'Avg (p)': t.cycleStats.avg, 'Min (p)': t.cycleStats.min, 'P25 (p)': t.cycleStats.p25,
-      'Med P50 (p)': t.cycleStats.med, 'P75 (p)': t.cycleStats.p75, 'P90 (p)': t.cycleStats.p90,
+      'Med P50 (p)': t.cycleStats.med, 'Định mức vòng (p)': t.targetCycleMin ?? '', 'Chênh Med vs ĐM (p)': t.deltaCycleMin ?? '', 'Đạt ĐM vòng (%)': t.benchPct ?? '',
+      'P75 (p)': t.cycleStats.p75, 'P90 (p)': t.cycleStats.p90,
       'P95 (p)': t.cycleStats.p95, 'Max (p)': t.cycleStats.max, 'CV (%)': t.cycleStats.cvPct,
       [OPS_BENCHMARKS.getSlaShortLabel()]: t.sla15Pct, [`Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`]: t.slow20,
       'Dual-Cycle': t.dualCnt, 'Dual-Cycle (%)': t.dualPct, 'Đánh giá': t.rating
@@ -36962,7 +36999,7 @@ const EquipTruckAnalyticsEngine = (function () {
     // Sheet 4: 4_Chi_Tiet_Vong_Xe
     const s4Rows = r.truckTrips.map(x => ({
       'Mã Xe': x.truckId, 'Giờ trước': fmtClock(x.prevTs), 'Giờ sau': fmtClock(x.curTs),
-      'Thời gian vòng (p)': x.diffMin, 'Tiêu chuẩn vòng (p)': x.slaLimitMin ?? '', 'Chênh chuẩn (p)': (x.slaLimitMin != null && x.isValid) ? round(x.diffMin - x.slaLimitMin, 1) : '', 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane,
+      'Thời gian vòng (p)': x.diffMin, 'Định mức (p)': x.slaLimitMin ?? '', 'Chênh ĐM (p)': (x.slaLimitMin != null && x.diffMin != null) ? round(x.diffMin - x.slaLimitMin, 1) : '', 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane,
       'Số Container': x.cntr, 'Cont trước': x.prevCntr || '', 'Vị trí tàu': x.pos,
       'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '', 'Phân loại': x.kind
     }));
@@ -36971,7 +37008,7 @@ const EquipTruckAnalyticsEngine = (function () {
     // Sheet 5: 5_Chi_Tiet_Nhip_Cau
     const s5Rows = r.craneIntervals.map(x => ({
       'Cẩu bờ': x.craneId, 'Giờ trước': fmtClock(x.prevTs), 'Giờ sau': fmtClock(x.curTs),
-      'Gap (p)': x.gapMin, 'Tiêu chuẩn nhịp (p)': x.stdCycleMin, 'Ngưỡng chờ (p)': x.waitTriggerMin ?? '', 'Chờ dư (p)': x.waitExcessMin,
+      'Gap (p)': x.gapMin, 'Định mức nhịp (p)': x.stdCycleMin ?? '', 'Chênh ĐM (p)': (x.stdCycleMin != null && x.gapMin != null) ? round(x.gapMin - x.stdCycleMin, 2) : '', 'Chờ dư (p)': x.waitExcessMin,
       'Xe kéo': x.truckId, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
       'Vị trí tàu': x.pos, 'Nhập/Xuất': x.ioTag, 'Vị trí khó': x.isHardPos ? (x.hardLabel || 'CÓ') : '',
       'Phân loại nhịp': x.kind
@@ -36996,7 +37033,7 @@ const EquipTruckAnalyticsEngine = (function () {
       'STT': i + 1, 'Cấp độ': x.scope === 'VESSEL' ? 'Toàn tàu' : 'Cẩu bờ',
       'Thiết bị': x.craneId, 'Phân loại dừng': x.kind,
       'Từ giờ': fmtClock(x.startTs), 'Đến giờ': fmtClock(x.endTs),
-      'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabel(x.kind), 'Cont trước': x.prevCntr || '', 'Vị trí trước': x.prevPos || '',
+      'Thời lượng (p)': x.durationMin, 'Cont trước': x.prevCntr || '', 'Vị trí trước': x.prevPos || '',
       'Cont sau': x.curCntr || '', 'Vị trí sau': x.curPos || '',
       'Hướng': x.ioTag || '', 'Xe kéo': x.truckId || '', 'Giải trình chi tiết': x.explanation || ''
     }));
@@ -37032,7 +37069,7 @@ const EquipTruckAnalyticsEngine = (function () {
           stdMoves: c.stdMoves, hardMoves: c.hardMoves, hardImpMoves: c.hardImpMoves, hardExpMoves: c.hardExpMoves,
           hardRowMoves: c.hardRowMoves, hardDeckMoves: c.hardDeckMoves,
           hardActualMin: c.hardActualMin, hardAllowanceMin: c.hardAllowanceMin,
-          grossMph: c.grossMph, netMph: c.netMph, stdNetMph: c.stdNetMph, equivMoves: c.equivMoves, fairAdjMph: c.fairAdjMph, benchPct: c.benchPct,
+          grossMph: c.grossMph, netMph: c.netMph, targetMph: c.targetMph, stdTargetMph: c.stdTargetMph, targetCycleMin: c.targetCycleMin, deltaMph: c.deltaMph, deltaCycleMin: c.deltaCycleMin, stdNetMph: c.stdNetMph, equivMoves: c.equivMoves, fairAdjMph: c.fairAdjMph, benchPct: c.benchPct,
           activeHr: c.activeHr, last60mMoves: c.last60mMoves,
           avg: c.cycleStats.avg, min: c.cycleStats.min, p25: c.cycleStats.p25, med: c.cycleStats.med,
           p75: c.cycleStats.p75, p90: c.cycleStats.p90, p95: c.cycleStats.p95, max: c.cycleStats.max,
@@ -37045,7 +37082,7 @@ const EquipTruckAnalyticsEngine = (function () {
         })),
         trucks: r.trucks.map(t => ({
           truckId: t.truckId, primaryCrane: t.primaryCrane, cranesServed: t.cranesServed,
-          trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr,
+          trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr, targetTripsPerHr: t.targetTripsPerHr, targetCycleMin: t.targetCycleMin, deltaCycleMin: t.deltaCycleMin, deltaTripsPerHr: t.deltaTripsPerHr, benchPct: t.benchPct,
           n: t.cycleStats.n, avg: t.cycleStats.avg, min: t.cycleStats.min, p25: t.cycleStats.p25,
           med: t.cycleStats.med, p75: t.cycleStats.p75, p90: t.cycleStats.p90, p95: t.cycleStats.p95,
           max: t.cycleStats.max, iqr: t.cycleStats.iqr, std: t.cycleStats.std, cvPct: t.cycleStats.cvPct,
@@ -37309,7 +37346,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:8px 0 4px;">🏗️ Chi tiết Cẩu bờ QC/TK — Đã tách Vị trí khó (${cranes.length} thiết bị)</div>
         <div class="table-wrap" style="max-height:230px;margin-bottom:9px;">
           <table>
-            <thead><tr><th>Thiết bị</th><th class="eta-num">Tổng C</th><th class="eta-num">Cont khó</th><th class="eta-std">Tiêu chuẩn</th><th class="eta-num">Net thô</th><th class="eta-num">NS Chuẩn</th><th class="eta-num">NS Quy đổi</th><th class="eta-num">Med / P90</th><th class="eta-num">Chờ xe %</th><th class="eta-num">Dừng/Ch.hầm</th><th class="eta-num">Số xe</th><th>Đánh giá</th></tr></thead>
+            <thead><tr><th>Thiết bị</th><th class="eta-num">Tổng C</th><th class="eta-num">Cont khó</th><th class="eta-num">Net thô</th><th class="eta-num">Định mức</th><th class="eta-num">So ĐM</th><th class="eta-num">NS Chuẩn</th><th class="eta-num">NS Quy đổi</th><th class="eta-num">Med / P90</th><th class="eta-num">Chờ xe %</th><th class="eta-num">Dừng/Ch.hầm</th><th class="eta-num">Số xe</th><th>Đánh giá</th></tr></thead>
             <tbody>
               ${cranes.slice().sort((a, b) => (b.waitPct || 0) - (a.waitPct || 0)).map(c => {
                 const cid = escJsStr(c.craneId);
@@ -37318,8 +37355,9 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_JOBS','${cid}')">${esc(c.craneId)}</span></td>
                   <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_JOBS','${cid}')">${c.moves}</span></td>
                   <td class="eta-num">${c.hardMoves ? `<span class="eta-pill hard" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_HARD_POSITIONS','${cid}')">${c.hardMoves} (${c.hardImpMoves || 0}N/${c.hardExpMoves || 0}X)</span>` : '0'}</td>
-                  <td class="eta-std">${getCraneStdMeta(c).targetMph} mv/h <small>(${getCraneStdMeta(c).stdCycle}p)</small></td>
-                  <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(c.netMph)}</td>
+                  <td class="eta-num" style="color:var(--purple);font-weight:800;">${fmtNum(c.netMph)}</td>
+                  <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(c.targetMph)}${c.targetCycleMin != null ? ` <span style="font-size:9.5px;color:var(--muted);">(${c.targetCycleMin}p)</span>` : ''}</td>
+                  <td class="eta-num" style="font-weight:850;color:${c.deltaMph == null ? 'var(--muted)' : (c.deltaMph >= 0 ? 'var(--green)' : (c.deltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${c.deltaMph == null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`}</td>
                   <td class="eta-num" style="color:var(--green);font-weight:900;">${fmtNum(c.stdNetMph ?? c.netMph)}</td>
                   <td class="eta-num" style="color:var(--purple);font-weight:900;">${fmtNum(c.fairAdjMph ?? c.netMph)}</td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','ACTIVE')">${fmtNum(c.med, 'p')} / ${fmtNum(c.p90, 'p')}</span></td>
@@ -37337,7 +37375,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div style="font-size:11.5px;font-weight:850;color:var(--navy);margin:6px 0 4px;">🚛 Chi tiết Đội Xe đầu kéo (${trucks.length} xe)</div>
         <div class="table-wrap" style="max-height:260px;">
           <table>
-            <thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="eta-num">Chuyến</th><th class="eta-std">Tiêu chuẩn</th><th class="eta-num">Avg</th><th class="eta-num">Med (P50)</th><th class="eta-num">P90</th><th class="eta-num">P95</th><th class="eta-num">CV%</th><th class="eta-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="eta-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="eta-num">Dual-Cycle</th><th>Đánh giá</th></tr></thead>
+            <thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="eta-num">Chuyến</th><th class="eta-num">Định mức</th><th class="eta-num">Med (P50)</th><th class="eta-num">So ĐM (Med)</th><th class="eta-num">Avg</th><th class="eta-num">P90</th><th class="eta-num">P95</th><th class="eta-num">CV%</th><th class="eta-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="eta-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="eta-num">Dual-Cycle</th><th>Đánh giá</th></tr></thead>
             <tbody>
               ${trucks.slice().sort((a, b) => (b.p90 || 0) - (a.p90 || 0)).map(t => {
                 const tid = escJsStr(t.truckId);
@@ -37346,9 +37384,10 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td><span class="eta-click-val" style="font-weight:900;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_JOBS','${tid}')" title="Xem toàn bộ container xe ${tid} đã chạy">${esc(t.truckId)}</span></td>
                   <td>${esc(t.primaryCrane || '—')}</td>
                   <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_JOBS','${tid}')">${t.trips}</span></td>
-                  <td class="eta-std">≤${getTruckStdMeta(t).stdCycle}p</td>
-                  <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','VALID')">${fmtNum(t.avg, 'p')}</span></td>
+                  <td class="eta-num" style="color:var(--cyan);font-weight:800;">${fmtNum(t.targetCycleMin, 'p')}</td>
                   <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','VALID')">${fmtNum(t.med, 'p')}</span></td>
+                  <td class="eta-num" style="font-weight:850;color:${t.deltaCycleMin == null ? 'var(--muted)' : (t.deltaCycleMin <= 0 ? 'var(--green)' : 'var(--red)')};">${t.deltaCycleMin == null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p`}</td>
+                  <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','VALID')">${fmtNum(t.avg, 'p')}</span></td>
                   <td class="eta-num" style="font-weight:900;color:var(--red);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','GE_P90')">${fmtNum(t.p90, 'p')}</span></td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','TRUCK_CYCLES','${tid}','GE_P90')">${fmtNum(t.p95, 'p')}</span></td>
                   <td class="eta-num">${fmtNum(t.cvPct, '%')}</td>
@@ -37374,6 +37413,7 @@ const EquipTruckAnalyticsEngine = (function () {
         'Khó Nhập': c.hardImpMoves ?? 0, 'Khó Xuất': c.hardExpMoves ?? 0,
         'Phút khó thực tế': c.hardActualMin ?? 0, 'Phút ĐM khó': c.hardAllowanceMin ?? 0,
         'Gross mv/h': c.grossMph, 'Net thô mv/h': c.netMph,
+        'Định mức NS (mv/h)': c.targetMph ?? '', 'Định mức nhịp (p)': c.targetCycleMin ?? '', 'Chênh Net vs ĐM (mv/h)': c.deltaMph ?? '', 'Đạt ĐM (%)': c.benchPct ?? '',
         'NS Chuẩn tách khó': c.stdNetMph ?? c.netMph, 'NS Quy đổi công bằng': c.fairAdjMph ?? c.netMph,
         'Avg (p)': c.avg, 'Med P50 (p)': c.med, 'P90 (p)': c.p90, 'P95 (p)': c.p95, 'CV (%)': c.cvPct,
         'Chờ xe (%)': c.waitPct, 'Chờ xe (p)': c.waitMin ?? 0,
@@ -37399,7 +37439,7 @@ const EquipTruckAnalyticsEngine = (function () {
         'STT': i + 1, 'Cấp độ': x.scope === 'VESSEL' ? 'Toàn tàu' : 'Cẩu bờ',
         'Thiết bị': x.craneId, 'Phân loại dừng': x.kind,
         'Từ giờ': fmtClock(x.startTs), 'Đến giờ': fmtClock(x.endTs),
-        'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabel(x.kind), 'Cont trước': x.prevCntr || '', 'Vị trí trước': x.prevPos || '',
+        'Thời lượng (p)': x.durationMin, 'Cont trước': x.prevCntr || '', 'Vị trí trước': x.prevPos || '',
         'Cont sau': x.curCntr || '', 'Vị trí sau': x.curPos || '',
         'Giải trình chi tiết': x.explanation || ''
       }));
@@ -37408,8 +37448,9 @@ const EquipTruckAnalyticsEngine = (function () {
     if (Array.isArray(snap.trucks) && snap.trucks.length) {
       const tRows = snap.trucks.map(t => ({
         'Mã Xe': t.truckId, 'Cẩu chính': t.primaryCrane, 'Các cẩu': (t.cranesServed || []).join(', '),
-        'Chuyến': t.trips, 'Chuyến/h': t.tripsPerHr, 'Mẫu vòng': t.n,
-        'Avg (p)': t.avg, 'Min (p)': t.min, 'P25 (p)': t.p25, 'Med P50 (p)': t.med, 'P75 (p)': t.p75,
+        'Chuyến': t.trips, 'Chuyến/h': t.tripsPerHr, 'Định mức (ch/h)': t.targetTripsPerHr ?? '', 'Mẫu vòng': t.n,
+        'Avg (p)': t.avg, 'Min (p)': t.min, 'P25 (p)': t.p25, 'Med P50 (p)': t.med,
+        'Định mức vòng (p)': t.targetCycleMin ?? '', 'Chênh Med vs ĐM (p)': t.deltaCycleMin ?? '', 'Đạt ĐM vòng (%)': t.benchPct ?? '', 'P75 (p)': t.p75,
         'P90 (p)': t.p90, 'P95 (p)': t.p95, 'Max (p)': t.max, 'CV (%)': t.cvPct, 'P90/Med': t.p90ToMed,
         [OPS_BENCHMARKS.getSlaShortLabel()]: t.sla15Pct, [`Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`]: t.slow20,
         'Dual-Cycle': t.dualCnt, 'Dual-Cycle (%)': t.dualPct, 'Đánh giá': t.rating
