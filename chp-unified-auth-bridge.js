@@ -1,6 +1,22 @@
 /**
  * ============================================================================
- * chp-unified-auth-bridge.js (v2.2 — PIN Viewer + Role Account + Admin PIN Edit)
+ * chp-unified-auth-bridge.js (v2.2.0)
+ * CẦU NỐI SSO TẬP TRUNG · ĐỒNG BỘ APP 1 · APP 2 · YARD APP 3 · CHP COMMAND HUB v19.22
+ * ============================================================================
+ * Nhúng 1 dòng trước thẻ </body> trên:
+ *   - App 1 (Lịch tàu & Cầu bến):       <script src="/chp-unified-auth-bridge.js" data-app="BERTH_DAILY"></script>
+ *   - App 2 (Điều độ Hàng Xuất v2.63):  <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
+ *   - App 3 (Yard Monitoring v15.19):   (đã tích hợp sẵn PORTAL_AUTH_SYNC, tương thích 100%)
+ *
+ * Nâng cấp v2.2.0:
+ *   1. Điều khiển Bot theo phiên Hub KHÔNG CẦN NHẬP PIN: mọi tài khoản có quyền
+ *      RUN_BOT (SUPER_ADMIN / OPS_ADMIN / SHIFT_DISPATCHER) đang đăng nhập Hub đều
+ *      thao tác Bot trực tiếp trên Hub & App 1 / App 2 / Yard App 3 mà không bị hỏi PIN.
+ *   2. Bổ sung đầy đủ hàm mà App 1 (index-v4) & App 2 gọi: isViewer(), isAdmin(),
+ *      canViewDetail(), canExportExcel(), getYardBotToken(), syncHostBridge().
+ *   3. Đồng bộ chuẩn chế độ Tham quan công khai (PIN 6868 -> VIEWER, khóa chi tiết & Excel)
+ *      và chế độ đăng nhập lẻ bằng TK/MK Hub hoặc PIN cá nhân.
+ *   4. Tự động bọc CHPAuthBridge.verifyActionPin để lệnh Bot từ App 1/2 không bị hỏi lại PIN.
  * ============================================================================
  */
 (function () {
@@ -8,10 +24,12 @@
   if (window.__CHP_UNIFIED_AUTH_LOADED) return;
   window.__CHP_UNIFIED_AUTH_LOADED = true;
 
+  const VERSION     = '2.2.0';
   const HUB_ORIGIN  = 'https://man-hinh-hien-thi-hieu-suat.vercel.app';
   const CENTRAL_URL = 'https://tncacmmosygygbplwobr.supabase.co';
   const CENTRAL_KEY = 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL';
   const SESSION_KEY = 'chp_central_auth_session_v1';
+  const PUBLIC_VIEWER_PIN = '6868';
 
   const curScript = document.currentScript;
   const APP_CODE = (
@@ -19,10 +37,6 @@
     (/vesselcalldaily/i.test(location.hostname) ? 'BERTH_DAILY' :
       (/dailyoperationsreport/i.test(location.hostname) ? 'VESSEL_EXPORT' : 'YARD_3D'))
   ).toUpperCase();
-
-  const IS_IN_IFRAME = (() => {
-    try { return Boolean(window.parent && window.parent !== window); } catch (_) { return true; }
-  })();
 
   const ROLE_ICON = {
     SUPER_ADMIN: '👑',
@@ -34,7 +48,6 @@
 
   let currentSession = null;
   let centralSb = null;
-  let bridgeRetryTimer = null;
 
   function isAllowedOrigin(origin) {
     if (!origin || origin === 'null') return true;
@@ -62,36 +75,78 @@
     document.head.appendChild(s);
   }
 
-  function getCaps(sess) {
-    const s = sess || currentSession || {};
-    if (s.auth_mode === 'PIN_VIEWER' || s.username === 'pin_viewer') {
-      return { can_view: true, can_use_bot: false, can_edit_data: false };
-    }
+  function isViewerSession(sess = currentSession) {
+    if (!sess || typeof sess !== 'object') return false;
+    const role = String(sess.role_code || sess.role || 'VIEWER').toUpperCase();
+    const mode = String(sess.auth_mode || '').toUpperCase();
+    const uname = String(sess.username || '').toLowerCase();
+    return role === 'VIEWER' || mode === 'PIN_VIEWER' || uname === 'pin_viewer';
+  }
+
+  function isAdminSession(sess = currentSession) {
+    if (!sess || typeof sess !== 'object' || isViewerSession(sess)) return false;
+    const role = String(sess.role_code || sess.role || '').toUpperCase();
+    const perms = Array.isArray(sess.permissions) ? sess.permissions : [];
+    return perms.includes('*') || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(role);
+  }
+
+  function getCaps(sess = currentSession) {
+    const s = sess || {};
+    const viewerLocked = isViewerSession(s);
     if (s.capabilities && typeof s.capabilities === 'object') {
       return {
         can_view: Boolean(s.capabilities.can_view),
-        can_use_bot: Boolean(s.capabilities.can_use_bot),
-        can_edit_data: Boolean(s.capabilities.can_edit_data)
+        can_view_detail: !viewerLocked && (s.capabilities.can_view_detail !== false),
+        can_export_excel: !viewerLocked && (s.capabilities.can_export_excel !== false),
+        can_use_bot: !viewerLocked && Boolean(s.capabilities.can_use_bot),
+        can_edit_data: !viewerLocked && Boolean(s.capabilities.can_edit_data)
       };
     }
     const perms = Array.isArray(s.permissions) ? s.permissions : [];
     const role = String(s.role_code || s.role || 'VIEWER').toUpperCase();
-    const all = perms.includes('*') || role === 'SUPER_ADMIN';
+    const all = !viewerLocked && (perms.includes('*') || role === 'SUPER_ADMIN');
     if (perms.length) {
       return {
         can_view: all || perms.includes('VIEW_OPS'),
-        can_use_bot: all || perms.includes('RUN_BOT'),
-        can_edit_data: all || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') ||
-          perms.includes('EDIT_BERTH') || perms.includes('EDIT_BENCHMARKS') || perms.includes('DELETE_SESSION')
+        can_view_detail: !viewerLocked,
+        can_export_excel: !viewerLocked && (all || perms.includes('EXPORT_EXCEL')),
+        can_use_bot: !viewerLocked && (all || perms.includes('RUN_BOT')),
+        can_edit_data: !viewerLocked && (all || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') ||
+          perms.includes('EDIT_BERTH') || perms.includes('EDIT_BENCHMARKS') || perms.includes('DELETE_SESSION'))
       };
     }
-    const isOps = ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
-    return { can_view: true, can_use_bot: isOps, can_edit_data: isOps };
+    const isOps = !viewerLocked && ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
+    return {
+      can_view: true,
+      can_view_detail: !viewerLocked,
+      can_export_excel: !viewerLocked,
+      can_use_bot: isOps,
+      can_edit_data: isOps
+    };
+  }
+
+  function getYardBotToken(sess = currentSession) {
+    if (!sess || isViewerSession(sess)) return '';
+    const caps = getCaps(sess);
+    if (!caps.can_use_bot) return '';
+    const uname = String(sess.username || '').trim();
+    if (!uname) return '';
+    const role = String(sess.role_code || sess.role || '').toUpperCase();
+    if (['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role) || isAdminSession(sess)) {
+      return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${uname}`;
+    }
+    return '';
+  }
+
+  function isBotOperation(actionCode, requiredPerm) {
+    const p = String(requiredPerm || '').trim().toUpperCase();
+    if (p === 'RUN_BOT') return true;
+    const a = String(actionCode || '').trim().toUpperCase();
+    return /^(RUN_BOT|BOT_|START_BOT|STOP_BOT|RESTART_OM|RESTART_BOT|RESTART_BOTH|KILL_OM|UNLOCK_LOGIN_GUARD|UNLOCK_EPORT_GUARD|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|STOP_OM|START_LOGIN|RUN_EPORT|RUN_CANGVU|RUN_TIDE|RUN_CSKH|BACKFILL_CANGVU|SYNC_HISTORY|FLEET_)/.test(a);
   }
 
   function injectStyles() {
     if (document.getElementById('chpUnifiedAuthCss')) return;
-    if (IS_IN_IFRAME) document.body?.classList.add('in-hub-iframe');
     const st = document.createElement('style');
     st.id = 'chpUnifiedAuthCss';
     st.textContent = `
@@ -129,243 +184,78 @@
       html[data-chp-can-edit="0"] button[onclick*="saveOffDockAndPeakConfig"] {
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
-
-      html, body { max-width: 100vw; overflow-x: hidden; }
-      .hp-embed-bar, .hp-embed-title, .hp-embed-actions {
-        flex-wrap: nowrap !important;
-        white-space: nowrap !important;
-      }
-      .hp-embed-bar { overflow-x: auto; scrollbar-width: none; }
-      .hp-embed-bar::-webkit-scrollbar { display: none; }
-
-      #hpCentralRolePill,
-      #chpUnifiedBadge { display: none !important; }
-      body.in-hub-iframe #btnAdminPinHeader,
-      body.in-hub-iframe .chp-hdr-acct-wrap,
-      body.in-hub-iframe .chp-hdr-acct-menu { display: none !important; }
-
-      .chp-hdr-acct-wrap {
-        position: relative; display: inline-flex; align-items: center;
-        margin-left: 4px; z-index: 99990; flex-shrink: 0; pointer-events: auto !important;
-      }
-      .chp-hdr-acct-btn {
-        display: inline-flex !important; align-items: center; gap: 4px;
-        padding: 4px 10px; border-radius: 99px; cursor: pointer !important; white-space: nowrap;
-        pointer-events: auto !important; user-select: none;
-        font: 800 11px/1.2 Inter, system-ui, sans-serif;
-        background: rgba(2, 132, 199, 0.16); color: #0284c7;
-        border: 1.5px solid rgba(56, 189, 248, 0.7);
-        max-width: 225px; overflow: hidden; text-overflow: ellipsis;
-      }
-      .chp-hdr-acct-btn:hover { background: rgba(2, 132, 199, 0.26); }
-      :root[data-theme="dark"] .chp-hdr-acct-btn,
-      html[data-theme="dark"] .chp-hdr-acct-btn { color: #7dd3fc; background: rgba(14, 30, 51, 0.92); }
-      .chp-hdr-acct-menu {
-        position: fixed !important; right: 12px; top: 44px; min-width: 210px;
-        z-index: 2147483647 !important; pointer-events: auto !important;
-        display: none; flex-direction: column; gap: 5px; padding: 8px;
-        border-radius: 11px; background: #0e1e33; color: #e2ecf8;
-        border: 1.5px solid #38bdf8; box-shadow: 0 16px 42px rgba(0,0,0,0.65);
-      }
-      .chp-hdr-acct-menu.open { display: flex !important; }
-      .chp-hdr-acct-meta {
-        font: 700 11px/1.35 Inter, system-ui, sans-serif; color: #94a3b8;
-        padding: 2px 4px 6px; border-bottom: 1px solid rgba(56,189,248,0.25);
-      }
-      .chp-hdr-acct-menu button {
-        width: 100%; border: 0; border-radius: 7px; padding: 7px 10px; cursor: pointer !important;
-        text-align: left; font: 800 11.5px/1.2 Inter, system-ui, sans-serif;
-        pointer-events: auto !important;
-      }
-      .chp-hdr-acct-menu button.chp-btn-upgrade { background: #0284c7; color: #fff; }
-      .chp-hdr-acct-menu button.chp-btn-upgrade:hover { background: #0369a1; }
-      .chp-hdr-acct-menu button.chp-btn-logout { background: #dc2626; color: #fff; }
-      .chp-hdr-acct-menu button.chp-btn-logout:hover { background: #b91c1c; }
-
-      @media (max-width: 768px) {
-        .topbar, .hdr-time-filter, .filterbar, .toolbar { min-width: 0; max-width: 100%; }
-        .filterbar input, .toolbar input[type="search"], .toolbar input[type="text"] {
-          min-width: 0; flex: 1 1 130px;
-        }
-        .chp-hdr-acct-btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; padding: 3px 8px; }
-      }
-
       #chpStandaloneGate {
-        position: fixed; inset: 0; z-index: 2147483646;
+        position: fixed; inset: 0; z-index: 99999;
         background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.97) 68%);
-        backdrop-filter: blur(10px);
         display: flex; align-items: center; justify-content: center; padding: 14px;
         font-family: Inter, system-ui, -apple-system, sans-serif; color: #e2ecf8;
       }
       #chpStandaloneGate.hidden { display: none; }
       .chp-gate-card {
-        width: min(430px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
-        border-radius: 16px; padding: 20px 18px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+        width: min(420px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
+        border-radius: 16px; padding: 22px 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
       }
-      .chp-gate-row { position: relative; display: flex; align-items: center; }
       .chp-gate-inp {
         width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid #2b4c77;
         background: #07111e; color: #f1f5f9; font-size: 13.5px; outline: none; box-sizing: border-box;
       }
-      .chp-gate-inp:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.2); }
-      .chp-gate-eye {
-        position: absolute; right: 8px; border: 0; background: transparent; color: #94a3b8;
-        cursor: pointer; font-size: 14px; padding: 4px 6px;
-      }
-      .chp-gate-eye:hover { color: #e2ecf8; }
+      .chp-gate-inp:focus { border-color: #38bdf8; }
       .chp-gate-btn {
         width: 100%; padding: 10px 14px; border-radius: 9px; border: 0; cursor: pointer;
         background: #0284c7; color: #fff; font-weight: 800; font-size: 13px;
       }
       .chp-gate-btn:hover { background: #0369a1; }
-      .chp-gate-btn:disabled { opacity: 0.65; cursor: wait; }
-      .chp-gate-note {
-        font-size: 11px; line-height: 1.45; color: #94a3b8;
-        background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.22);
-        border-radius: 8px; padding: 7px 9px;
+      .chp-gate-btn.ghost {
+        background: transparent; border: 1px dashed #38bdf8; color: #7dd3fc; font-size: 12px; padding: 8px 12px;
+      }
+      #chpUnifiedBadge {
+        position: fixed; right: 12px; bottom: 12px; z-index: 9998;
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 10px; border-radius: 99px; font: 700 11px/1.2 Inter, system-ui, sans-serif;
+        background: rgba(11, 25, 48, 0.9); color: #e0f2fe;
+        border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      }
+      #chpUnifiedBadge button {
+        border: 0; background: rgba(239,68,68,0.22); color: #fca5a5;
+        border-radius: 99px; padding: 2px 7px; font-size: 10px; font-weight: 800; cursor: pointer;
       }
     `;
     document.head.appendChild(st);
   }
 
-  function findHeaderSlot() {
-    return (
-      document.querySelector('header.topbar .tb-mini') ||
-      document.querySelector('header.topbar .head-tools') ||
-      document.querySelector('header.topbar .topbar-header-left') ||
-      document.querySelector('header .top-actions') ||
-      document.querySelector('header .header-actions') ||
-      document.querySelector('header.topbar') ||
-      document.querySelector('header') ||
-      null
-    );
-  }
-
-  let outsideClickBound = false;
-  function toggleAccountDropdown(ev) {
-    if (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-    }
-    const btn = document.getElementById('chpHdrAcctBtn');
-    const menu = document.getElementById('chpHdrAcctMenu');
-    if (!btn || !menu) return;
-    const willOpen = !menu.classList.contains('open');
-    if (willOpen) {
-      const r = btn.getBoundingClientRect();
-      menu.style.top = `${Math.max(36, Math.round(r.bottom + 6))}px`;
-      menu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
-      menu.classList.add('open');
-    } else {
-      menu.classList.remove('open');
-    }
-  }
-
-  function renderHeaderAccountMenu() {
-    const oldBottom = document.getElementById('chpUnifiedBadge');
-    if (oldBottom) oldBottom.remove();
-    const oldRolePill = document.getElementById('hpCentralRolePill');
-    if (oldRolePill) oldRolePill.remove();
-
-    let wrap = document.getElementById('chpHdrAcctWrap');
-    let menu = document.getElementById('chpHdrAcctMenu');
-    if (!currentSession || IS_IN_IFRAME) {
-      if (wrap) wrap.remove();
-      if (menu) menu.remove();
+  function renderUnifiedBadge() {
+    let el = document.getElementById('chpUnifiedBadge');
+    if (!currentSession || (window.parent && window.parent !== window)) {
+      if (el) el.remove();
       return;
     }
-
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'chpUnifiedBadge';
+      document.body.appendChild(el);
+    }
+    const caps = getCaps(currentSession);
     const role = currentSession.role_code || 'VIEWER';
-    const isPinViewer = currentSession.auth_mode === 'PIN_VIEWER' || currentSession.username === 'pin_viewer';
-    const labelText = isPinViewer
-      ? '👁️ Xem (PIN) · VIEWER ▾'
-      : `${ROLE_ICON[role] || '👤'} ${currentSession.username} · ${role} ▾`;
-
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'chpHdrAcctWrap';
-      wrap.className = 'chp-hdr-acct-wrap';
-      const slot = findHeaderSlot();
-      if (slot) {
-        slot.appendChild(wrap);
-      } else {
-        wrap.style.cssText = 'position:fixed;top:8px;right:10px;z-index:99990;';
-        document.body.appendChild(wrap);
-      }
-    }
-
-    if (!menu) {
-      menu = document.createElement('div');
-      menu.id = 'chpHdrAcctMenu';
-      menu.className = 'chp-hdr-acct-menu';
-      document.body.appendChild(menu);
-    }
-
-    if (!outsideClickBound) {
-      outsideClickBound = true;
-      document.addEventListener('click', (ev) => {
-        const m = document.getElementById('chpHdrAcctMenu');
-        if (m && m.classList.contains('open') && !ev.target.closest('#chpHdrAcctWrap') && !ev.target.closest('#chpHdrAcctMenu')) {
-          m.classList.remove('open');
-        }
-      });
-    }
-
-    wrap.innerHTML = `
-      <button type="button" class="chp-hdr-acct-btn no-mq" id="chpHdrAcctBtn" title="Bấm mở menu tài khoản / Thoát">
-        ${labelText}
-      </button>
-    `;
-    menu.innerHTML = `
-      <div class="chp-hdr-acct-meta">
-        <b style="color:#fff;">${currentSession.full_name || currentSession.username}</b><br/>
-        ${isPinViewer ? 'VIEWER · Chỉ xem (Sửa cần PIN Admin / TK)' : role}
-      </div>
-      ${isPinViewer ? '<button type="button" class="chp-btn-upgrade" id="chpHdrUpgradeBtn">🔑 Đăng nhập TK có quyền Sửa/Bot</button>' : ''}
-      <button type="button" class="chp-btn-logout" id="chpHdrLogoutBtn">🚪 Thoát / Logout</button>
-    `;
-
-    const btn = document.getElementById('chpHdrAcctBtn');
-    const upg = document.getElementById('chpHdrUpgradeBtn');
-    const out = document.getElementById('chpHdrLogoutBtn');
-    if (btn) btn.addEventListener('click', toggleAccountDropdown);
-    if (upg) {
-      upg.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        menu?.classList.remove('open');
-        showGate('Nhập Tài khoản & Mật khẩu Hub để mở quyền Sửa dữ liệu / Dùng Bot.');
-        setTimeout(() => document.getElementById('chpGateUser')?.focus(), 60);
-      });
-    }
-    if (out) {
-      out.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        menu?.classList.remove('open');
-        clearSession();
-      });
-    }
+    const tags = [caps.can_use_bot ? '🤖' : '', caps.can_edit_data ? '✏️' : ''].filter(Boolean).join('') || '👁️';
+    el.innerHTML = `<span>${ROLE_ICON[role] || '👤'} ${currentSession.username} • ${role} [${tags}]</span><button type="button" id="chpUnifiedLogoutBtn">Thoát</button>`;
+    const outBtn = document.getElementById('chpUnifiedLogoutBtn');
+    if (outBtn) outBtn.onclick = () => clearSession();
   }
 
   function syncToLegacyBridge(sess) {
     const bridge = window.CHPAuthBridge;
-    if (!bridge || typeof bridge !== 'object') return false;
-    let synced = false;
+    if (!bridge || typeof bridge !== 'object') return;
     try {
       if (APP_CODE === 'BERTH_DAILY' && typeof bridge.applyExternalSession === 'function') {
         bridge.applyExternalSession(sess);
-        synced = true;
       } else if (APP_CODE === 'VESSEL_EXPORT' && typeof bridge.applyCentralSession === 'function') {
         bridge.applyCentralSession(sess);
-        synced = true;
-      } else {
-        if (typeof bridge.applyExternalSession === 'function') { bridge.applyExternalSession(sess); synced = true; }
-        if (typeof bridge.applyCentralSession === 'function') { bridge.applyCentralSession(sess); synced = true; }
-      }
-      if (!synced && typeof bridge.applySession === 'function') {
+      } else if (typeof bridge.applyCentralSession === 'function') {
+        bridge.applyCentralSession(sess);
+      } else if (typeof bridge.applyExternalSession === 'function') {
+        bridge.applyExternalSession(sess);
+      } else if (typeof bridge.applySession === 'function') {
         bridge.applySession(sess);
-        synced = true;
       }
       if (typeof bridge.applyRoleUI === 'function') bridge.applyRoleUI();
 
@@ -376,6 +266,8 @@
             const p = String(perm || '').toUpperCase();
             const c = getCaps(currentSession);
             if (p === 'RUN_BOT') return c.can_use_bot;
+            if (p === 'EXPORT_EXCEL') return c.can_export_excel;
+            if (p === 'VIEW_DETAIL') return c.can_view_detail;
             if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'MANAGE_EPORT'].includes(p)) {
               return c.can_edit_data;
             }
@@ -388,88 +280,110 @@
             const p = String(perm || '').toUpperCase();
             const c = getCaps(currentSession);
             if (p === 'RUN_BOT') return c.can_use_bot;
+            if (p === 'EXPORT_EXCEL') return c.can_export_excel;
+            if (p === 'VIEW_DETAIL') return c.can_view_detail;
             if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'MANAGE_EPORT'].includes(p)) {
               return c.can_edit_data;
             }
             return _origHas(perm);
           };
         }
+        // Tự động bỏ hỏi PIN cho thao tác Bot khi phiên Hub đã có quyền RUN_BOT
+        if (typeof bridge.verifyActionPin === 'function') {
+          const _origVerify = bridge.verifyActionPin.bind(bridge);
+          bridge.verifyActionPin = async function (pin, actionCode) {
+            if (currentSession && !isViewerSession(currentSession) && getCaps(currentSession).can_use_bot && isBotOperation(actionCode, actionCode)) {
+              return { ok: true, bypassPin: true, role: currentSession.role_code, actor: `${currentSession.username}(${currentSession.role_code})` };
+            }
+            return await _origVerify(pin, actionCode);
+          };
+        }
         bridge.__unifiedCapWrapped = true;
       }
-    } catch (_) {}
-    return synced;
-  }
 
-  function scheduleBridgeSync(sess) {
-    if (bridgeRetryTimer) { clearInterval(bridgeRetryTimer); bridgeRetryTimer = null; }
-    if (syncToLegacyBridge(sess)) return;
-    let tries = 0;
-    bridgeRetryTimer = setInterval(() => {
-      tries += 1;
-      if (!currentSession || syncToLegacyBridge(currentSession) || tries >= 25) {
-        clearInterval(bridgeRetryTimer);
-        bridgeRetryTimer = null;
+      if (window.HPSettingsAdminGate && typeof window.HPSettingsAdminGate.sync === 'function') {
+        window.HPSettingsAdminGate.sync();
       }
-    }, 150);
+    } catch (_) {}
   }
 
   function applySession(sess) {
     if (!sess || !sess.username) return false;
     if (sess.exp_ms && Number(sess.exp_ms) < Date.now()) return false;
-    const isPinViewer = sess.auth_mode === 'PIN_VIEWER' || sess.username === 'pin_viewer';
+    const viewer = isViewerSession(sess);
     const allowedApps = Array.isArray(sess.allowed_apps) ? sess.allowed_apps : [];
-    const isSuper = !isPinViewer && (sess.role_code === 'SUPER_ADMIN' || (Array.isArray(sess.permissions) && sess.permissions.includes('*')));
-    if (!isSuper && !isPinViewer && allowedApps.length && !allowedApps.includes(APP_CODE)) {
+    const isSuper = !viewer && (sess.role_code === 'SUPER_ADMIN' || (Array.isArray(sess.permissions) && sess.permissions.includes('*')));
+    if (!viewer && !isSuper && allowedApps.length && !allowedApps.includes(APP_CODE)) {
       showGate(`⛔ Tài khoản ${sess.username} chưa được cấp quyền mở phân hệ ${APP_CODE}.`);
       return false;
     }
 
+    const caps = getCaps(sess);
     currentSession = {
       ...sess,
-      role_code: isPinViewer ? 'VIEWER' : (sess.role_code || 'VIEWER'),
       exp_ms: Number(sess.exp_ms || (Date.now() + 8 * 3600000)),
-      capabilities: getCaps(sess)
+      capabilities: caps
     };
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession)); } catch (_) {}
 
-    const caps = currentSession.capabilities;
-    document.documentElement.dataset.chpRole    = currentSession.role_code || 'VIEWER';
+    document.documentElement.dataset.chpRole    = viewer ? 'VIEWER' : (currentSession.role_code || 'VIEWER');
     document.documentElement.dataset.chpCanView = caps.can_view ? '1' : '0';
     document.documentElement.dataset.chpCanBot  = caps.can_use_bot ? '1' : '0';
     document.documentElement.dataset.chpCanEdit = caps.can_edit_data ? '1' : '0';
+    if (document.body) {
+      document.body.classList.toggle('role-viewer', viewer);
+    }
 
     hideGate();
     const oldGate2 = document.getElementById('appPinGateOverlay');
     if (oldGate2) {
       oldGate2.classList.remove('open');
-      document.body.classList.remove('app-locked-blur');
+      if (document.body) document.body.classList.remove('app-locked-blur');
     }
 
-    scheduleBridgeSync(currentSession);
-    renderHeaderAccountMenu();
+    syncToLegacyBridge(currentSession);
+    renderUnifiedBadge();
     window.dispatchEvent(new CustomEvent('chp:auth-ready', { detail: currentSession }));
     return true;
   }
 
+  function createPublicViewerSession() {
+    return {
+      username: 'pin_viewer',
+      full_name: 'Khách tham quan (Chỉ xem)',
+      department: 'Chế độ Tham quan Công khai',
+      role_code: 'VIEWER',
+      auth_mode: 'PIN_VIEWER',
+      permissions: ['VIEW_OPS'],
+      allowed_apps: ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D'],
+      allowed_bots: [],
+      capabilities: {
+        can_view: true,
+        can_view_detail: false,
+        can_export_excel: false,
+        can_use_bot: false,
+        can_edit_data: false
+      },
+      exp_ms: Date.now() + 8 * 3600000
+    };
+  }
+
   function clearSession() {
     currentSession = null;
-    if (bridgeRetryTimer) { clearInterval(bridgeRetryTimer); bridgeRetryTimer = null; }
     try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
-    document.documentElement.dataset.chpRole    = 'VIEWER';
+    document.documentElement.dataset.chpRole = 'VIEWER';
     document.documentElement.dataset.chpCanView = '0';
-    document.documentElement.dataset.chpCanBot  = '0';
+    document.documentElement.dataset.chpCanBot = '0';
     document.documentElement.dataset.chpCanEdit = '0';
+    if (document.body) document.body.classList.remove('role-viewer');
     if (window.CHPAuthBridge) {
       try {
         if (typeof window.CHPAuthBridge.clearSession === 'function') window.CHPAuthBridge.clearSession();
-        else if (typeof window.CHPAuthBridge.logout === 'function') window.CHPAuthBridge.logout();
         if (typeof window.CHPAuthBridge.lockNow === 'function') window.CHPAuthBridge.lockNow('Đã đăng xuất phiên tập trung.');
-        if (typeof window.CHPAuthBridge.applyRoleUI === 'function') window.CHPAuthBridge.applyRoleUI();
       } catch (_) {}
     }
-    renderHeaderAccountMenu();
-    window.dispatchEvent(new CustomEvent('chp:auth-logout'));
-    showGate('Phiên đăng nhập đã kết thúc. Nhập Mã PIN để xem (VIEWER) hoặc Tài khoản + Mật khẩu theo phân quyền.');
+    renderUnifiedBadge();
+    showGate('Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu CHP Hub (hoặc PIN 6868 để tham quan).');
   }
 
   function ensureGate() {
@@ -480,42 +394,36 @@
     g.className = 'hidden';
     g.innerHTML = `
       <div class="chp-gate-card">
-        <div style="text-align:center;margin-bottom:13px;">
-          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP TẬP TRUNG</div>
+        <div style="text-align:center;margin-bottom:14px;">
+          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP CHUNG SSO</div>
           <h3 style="margin:5px 0 3px;font-size:17px;color:#fff;">Xác thực Phân quyền (${APP_CODE})</h3>
-          <div style="font-size:11.5px;color:#94a3b8;">Chỉ nhập Mã PIN để Xem (VIEWER) · Hoặc nhập Tài khoản + Mật khẩu để có quyền Sửa/Bot</div>
+          <div style="font-size:11.5px;color:#94a3b8;">Dùng Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản &amp; gõ <b>6868</b> để tham quan)</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;">
-          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (để trống nếu chỉ nhập Mã PIN xem)" autocomplete="username" />
-          <div class="chp-gate-row">
-            <input id="chpGateSecret" class="chp-gate-inp" style="padding-right:36px;" type="password" placeholder="Mật khẩu Hub (theo phân quyền) hoặc Mã PIN (chỉ Xem)" autocomplete="current-password" />
-            <button type="button" id="chpGateEye" class="chp-gate-eye" title="Hiện / Ẩn mật khẩu">👁</button>
-          </div>
-          <div class="chp-gate-note">
-            • <b>Nhập Mã PIN (không cần Tài khoản):</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
-            • <b>Sửa dữ liệu / Chạy Bot:</b> Cần đăng nhập <b>Tài khoản + Mật khẩu</b> đúng phân quyền hoặc xác thực <b>Mã PIN Admin</b>.
-          </div>
+          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (trống = tham quan PIN 6868)" autocomplete="username" />
+          <input id="chpGateSecret" class="chp-gate-inp" type="password" placeholder="Mật khẩu Hub / Mã PIN cá nhân / 6868" autocomplete="current-password" />
           <div id="chpGateMsg" style="font-size:11.5px;color:#fca5a5;min-height:16px;text-align:center;font-weight:700;"></div>
-          <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập / 👁️ Mở xem bằng PIN</button>
-          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:3px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
+          <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập theo cấp quyền</button>
+          <button type="button" id="chpGateTourBtn" class="chp-gate-btn ghost">👁️ Vào tham quan công khai (PIN 6868)</button>
+          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:2px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
         </div>
       </div>
     `;
     document.body.appendChild(g);
 
-    const userInp = document.getElementById('chpGateUser');
-    const secInp  = document.getElementById('chpGateSecret');
-    const eyeBtn  = document.getElementById('chpGateEye');
-    eyeBtn.onclick = () => { secInp.type = secInp.type === 'password' ? 'text' : 'password'; secInp.focus(); };
-
     const doLogin = () => {
-      const u = (userInp.value || '').trim();
-      const rawSecret = secInp.value || '';
-      const trimmed = rawSecret.trim();
+      const u = (document.getElementById('chpGateUser').value || '').trim();
+      const secret = (document.getElementById('chpGateSecret').value || '').trim();
       const msg = document.getElementById('chpGateMsg');
       const btn = document.getElementById('chpGateBtn');
-      if (!trimmed) {
-        msg.textContent = 'Vui lòng nhập Mã PIN (để Xem) hoặc Tài khoản + Mật khẩu.';
+
+      if (!u && secret === PUBLIC_VIEWER_PIN) {
+        document.getElementById('chpGateSecret').value = '';
+        applySession(createPublicViewerSession());
+        return;
+      }
+      if (!u || !secret) {
+        msg.textContent = 'Nhập Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản & nhập 6868 để tham quan).';
         return;
       }
       btn.disabled = true; btn.textContent = '⏳ Đang xác thực...'; msg.textContent = '';
@@ -523,80 +431,39 @@
       ensureSupabase(async (sb) => {
         try {
           if (!sb) throw new Error('Không tải được thư viện Supabase.');
-          let res;
-          if (!u) {
-            // Chế độ nhập mỗi Mã PIN -> Chỉ cấp quyền VIEWER (chỉ xem)
-            res = await sb.rpc('auth_login_viewer_pin', {
-              p_pin: trimmed, p_app_code: APP_CODE
+          let res = await sb.rpc('auth_login_user', {
+            p_username: u, p_password: secret, p_app_code: APP_CODE
+          });
+          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(secret)) {
+            const resPin = await sb.rpc('auth_login_with_pin', {
+              p_username: u, p_pin: secret, p_app_code: APP_CODE
             });
-            // Dự phòng nếu chưa kịp chạy SQL v5 nhưng vẫn còn auth_login_with_pin
-            if (res.error && /Could not find the function/i.test(res.error.message || '')) {
-              const fb = await sb.rpc('auth_login_with_pin', {
-                p_username: 'admin', p_pin: trimmed, p_app_code: APP_CODE
-              });
-              if (!fb.error && fb.data && fb.data.ok) {
-                res = {
-                  data: {
-                    ok: true,
-                    session: {
-                      username: 'pin_viewer',
-                      full_name: 'Chế độ Xem (PIN)',
-                      department: 'TTKT&DVKH',
-                      role_code: 'VIEWER',
-                      role_level: 5,
-                      auth_mode: 'PIN_VIEWER',
-                      allowed_apps: ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'],
-                      allowed_bots: [],
-                      permissions: ['VIEW_OPS', 'EXPORT_EXCEL'],
-                      capabilities: { can_view: true, can_use_bot: false, can_edit_data: false },
-                      exp_ms: Date.now() + 8 * 3600000
-                    }
-                  }
-                };
-              } else {
-                res = fb;
-              }
-            }
-          } else {
-            // Có nhập Tài khoản -> ưu tiên xác thực Mật khẩu theo phân quyền đầy đủ
-            res = await sb.rpc('auth_login_user', {
-              p_username: u, p_password: rawSecret, p_app_code: APP_CODE
-            });
-            // Nếu nhập Tài khoản + Mã PIN số -> chỉ mở quyền VIEWER
-            if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(trimmed)) {
-              const resPin = await sb.rpc('auth_login_with_pin', {
-                p_username: u, p_pin: trimmed, p_app_code: APP_CODE
-              });
-              if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
-                resPin.data.session.role_code = 'VIEWER';
-                resPin.data.session.auth_mode = 'PIN_VIEWER';
-                resPin.data.session.permissions = ['VIEW_OPS', 'EXPORT_EXCEL'];
-                resPin.data.session.capabilities = { can_view: true, can_use_bot: false, can_edit_data: false };
-                res = resPin;
-              }
+            if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
+              res = resPin;
             }
           }
-
           if (res.error || !res.data || !res.data.ok || !res.data.session) {
             throw new Error(res.data?.message || res.error?.message || 'Sai tài khoản hoặc mật khẩu/PIN.');
           }
-          secInp.value = '';
+          document.getElementById('chpGateSecret').value = '';
           applySession(res.data.session);
         } catch (e) {
           msg.textContent = '❌ ' + e.message;
         } finally {
-          btn.disabled = false; btn.textContent = '🔐 Đăng nhập / 👁️ Mở xem bằng PIN';
+          btn.disabled = false; btn.textContent = '🔐 Đăng nhập theo cấp quyền';
         }
       });
     };
     document.getElementById('chpGateBtn').onclick = doLogin;
-    userInp.addEventListener('keydown', (e) => {
+    document.getElementById('chpGateTourBtn').onclick = () => applySession(createPublicViewerSession());
+    document.getElementById('chpGateUser').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        if (!secInp.value) secInp.focus();
+        const sEl = document.getElementById('chpGateSecret');
+        if (sEl && !sEl.value.trim()) sEl.focus();
         else doLogin();
       }
     });
-    secInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('chpGateSecret').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
     return g;
   }
 
@@ -615,20 +482,27 @@
 
   async function verifyPin(actionCode, requiredPerm, rawPin) {
     if (!currentSession) return { ok: false, message: 'Chưa đăng nhập.' };
-    const isPinViewer = currentSession.auth_mode === 'PIN_VIEWER' || currentSession.username === 'pin_viewer';
+    if (isViewerSession(currentSession)) {
+      return { ok: false, message: '⛔ Chế độ Tham quan (VIEWER) không có quyền thực hiện thao tác này.' };
+    }
     const caps = getCaps(currentSession);
-    if (!isPinViewer) {
-      if (requiredPerm === 'RUN_BOT' && !caps.can_use_bot) {
+    const botOp = isBotOperation(actionCode, requiredPerm);
+    if (botOp) {
+      if (!caps.can_use_bot) {
         return { ok: false, message: '⛔ Tài khoản không có quyền Dùng Bot.' };
       }
-      if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(requiredPerm) && !caps.can_edit_data) {
-        return { ok: false, message: '⛔ Tài khoản không có quyền Can thiệp dữ liệu.' };
-      }
+      // Đồng bộ theo phiên CHP Command Hub: tài khoản đã xác thực & có quyền RUN_BOT dùng Bot trực tiếp KHÔNG CẦN PIN
+      return {
+        ok: true,
+        bypassPin: true,
+        role: currentSession.role_code,
+        actor: `${currentSession.username}(${currentSession.role_code})`
+      };
     }
-    const promptMsg = isPinViewer
-      ? `Đang ở chế độ Xem (VIEWER). Nhập Mã PIN của Admin để xác thực thao tác [${actionCode}]:`
-      : `Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác [${actionCode}]:`;
-    const pin = rawPin || prompt(promptMsg);
+    if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(requiredPerm) && !caps.can_edit_data) {
+      return { ok: false, message: '⛔ Tài khoản không có quyền Can thiệp dữ liệu.' };
+    }
+    const pin = rawPin || prompt(`Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác [${actionCode}]:`);
     if (!pin) return { ok: false, cancelled: true, message: 'Đã hủy.' };
 
     return new Promise((resolve) => {
@@ -650,47 +524,14 @@
             });
           }
           if (res.error || !res.data || !res.data.ok) {
-            return resolve({ ok: false, message: res.data?.message || res.error?.message || 'Mã PIN không đúng hoặc không đủ quyền.' });
+            return resolve({ ok: false, message: res.data?.message || res.error?.message || 'Mã PIN không đúng.' });
           }
-          resolve({ ok: true, role: res.data.role_code || currentSession.role_code, actor: `${currentSession.username}(${res.data.role_code || currentSession.role_code})` });
+          resolve({ ok: true, role: currentSession.role_code, actor: `${currentSession.username}(${currentSession.role_code})` });
         } catch (e) {
           resolve({ ok: false, message: e.message });
         }
       });
     });
-  }
-
-  function setupResponsiveHelpers() {
-    document.addEventListener('click', (ev) => {
-      if (window.innerWidth > 900) return;
-      const item = ev.target.closest('.side-nav button, .side-nav a, .nav-drawer button, .nav-drawer a, .drawer a, .sidebar button, .sidebar a');
-      if (!item) return;
-      document.body.classList.remove('mob-open', 'side-open', 'nav-open', 'menu-open', 'mob-nav-open');
-      document.querySelectorAll('.side-nav.open, .nav-drawer.open, .drawer.open, .mobile-menu.open, .sidebar.open').forEach((el) => {
-        el.classList.remove('open');
-      });
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
-    }, true);
-
-    const triggerCanvasSync = () => {
-      window.dispatchEvent(new Event('resize'));
-      if (window.Scene3D && typeof window.Scene3D.resize === 'function') {
-        try { window.Scene3D.resize(); } catch (_) {}
-      }
-      if (window.Map2D && typeof window.Map2D.resize === 'function') {
-        try { window.Map2D.resize(); } catch (_) {}
-      }
-    };
-    window.addEventListener('orientationchange', () => setTimeout(triggerCanvasSync, 200));
-    if (typeof ResizeObserver !== 'undefined') {
-      let roTimer = null;
-      const ro = new ResizeObserver(() => {
-        clearTimeout(roTimer);
-        roTimer = setTimeout(triggerCanvasSync, 140);
-      });
-      const target = document.querySelector('.main-pane') || document.body;
-      if (target) ro.observe(target);
-    }
   }
 
   window.addEventListener('message', (ev) => {
@@ -702,9 +543,12 @@
       const ok = applySession(s);
       if (ev.source && typeof ev.source.postMessage === 'function') {
         const ackTarget = ev.origin === 'null' ? '*' : ev.origin;
-        ev.source.postMessage({ type: 'CHP_AUTH_ACK', app: APP_CODE, ok, role: currentSession?.role_code || 'VIEWER' }, ackTarget);
+        const role = currentSession?.role_code || 'VIEWER';
+        ev.source.postMessage({ type: 'CHP_AUTH_ACK', app: APP_CODE, ok, role }, ackTarget);
         if (APP_CODE === 'BERTH_DAILY') {
-          ev.source.postMessage({ type: 'VESSEL_DAILY_AUTH_ACK', ok, role: currentSession?.role_code || 'VIEWER' }, ackTarget);
+          ev.source.postMessage({ type: 'VESSEL_DAILY_AUTH_ACK', ok, role }, ackTarget);
+        } else if (APP_CODE === 'YARD_3D') {
+          ev.source.postMessage({ type: 'YARD_AUTH_ACK', ok, role }, ackTarget);
         }
       }
     } else if (d.type === 'CHP_AUTH_LOGOUT' || d.type === 'PORTAL_LOGOUT') {
@@ -720,40 +564,43 @@
   });
 
   injectStyles();
-  setupResponsiveHelpers();
-
   let booted = false;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (raw) booted = applySession(JSON.parse(raw));
   } catch (_) {}
 
-  window.addEventListener('DOMContentLoaded', () => {
-    if (IS_IN_IFRAME) document.body?.classList.add('in-hub-iframe');
-    if (currentSession) {
-      syncToLegacyBridge(currentSession);
-      renderHeaderAccountMenu();
-    }
-  });
-
-  if (IS_IN_IFRAME) {
+  if (window.parent && window.parent !== window) {
     try {
-      window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE }, '*');
-      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.8' }, '*');
+      window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE, version: VERSION }, '*');
+      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.0' }, '*');
+      if (APP_CODE === 'YARD_3D') window.parent.postMessage({ type: 'YARD_APP_READY', version: '15.19' }, '*');
     } catch (_) {}
-    setTimeout(() => { if (!currentSession) showGate(); }, 2500);
+    setTimeout(() => { if (!currentSession) showGate(); }, 2600);
   } else if (!booted) {
     showGate();
   }
 
   window.CHPUnifiedAuth = {
+    VERSION,
     APP_CODE,
     getSession: () => currentSession,
     getCapabilities: () => getCaps(currentSession),
+    isViewer: () => isViewerSession(currentSession),
+    isAdmin: () => isAdminSession(currentSession),
     canView: () => getCaps(currentSession).can_view,
+    canViewDetail: () => getCaps(currentSession).can_view_detail,
+    canExportExcel: () => getCaps(currentSession).can_export_excel,
     canUseBot: () => getCaps(currentSession).can_use_bot,
     canEditData: () => getCaps(currentSession).can_edit_data,
-    syncHostBridge: () => (currentSession ? syncToLegacyBridge(currentSession) : false),
+    getYardBotToken: () => getYardBotToken(currentSession),
+    syncHostBridge: () => {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) applySession(JSON.parse(raw));
+        else if (currentSession) syncToLegacyBridge(currentSession);
+      } catch (_) {}
+    },
     verifyPin,
     logout: clearSession
   };
