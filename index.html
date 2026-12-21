@@ -35425,14 +35425,63 @@ if (document.readyState === 'loading') {
   async function inspectBySid(archiveIdOrSid) {
     if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) { alert('🔒 Tài khoản VIEWER không có quyền xem chi tiết chuyến tàu.'); return; }
     const body = document.getElementById('vpaModalBody');
-    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;">⏳ Đang tải báo cáo chi tiết chuyến tàu...</div>';
-    const full = await loadFullRecord(archiveIdOrSid);
-    if (full) renderDetailView(full);
-    else {
+    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;">⏳ Đang tải &amp; tổng hợp chi tiết Cẩu · Xe · 4 Ca cho chuyến tàu...</div>';
+    let full = await loadFullRecord(archiveIdOrSid);
+    if (full) {
+      if (typeof EquipTruckAnalyticsEngine !== 'undefined' && typeof EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord === 'function') {
+        try { full = await EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord(full); } catch (_) {}
+      }
+      renderDetailView(full);
+    } else {
       alert('Không tìm thấy bản chi tiết lưu trữ của ' + archiveIdOrSid);
       _activeDetailId = '';
       window.VesselAnalyticsArchiver.renderModalList();
     }
+  }
+
+  async function upgradeArchivedRecord(archiveIdOrSid) {
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) {
+      alert('🔒 Tài khoản VIEWER không có quyền nâng cấp bản lưu.');
+      return;
+    }
+    let full = (_activeDetailRec && (_activeDetailRec.archive_id === archiveIdOrSid || _activeDetailRec.session_id === archiveIdOrSid))
+      ? _activeDetailRec
+      : await loadFullRecord(archiveIdOrSid);
+    if (!full) return alert('Không tìm thấy bản ghi cần nâng cấp.');
+    if (typeof EquipTruckAnalyticsEngine !== 'undefined' && typeof EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord === 'function') {
+      full = await EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord(full);
+    }
+    const cleanRec = { ...full };
+    delete cleanRec._rebuiltFromJobsLive;
+    delete cleanRec._shiftsFromTimelineFallback;
+    cleanRec.updated_at = new Date().toISOString();
+    cleanRec.metadata = {
+      ...(cleanRec.metadata || {}),
+      shifts_4ca: cleanRec.shifts_4ca || [],
+      crane_incidents: cleanRec.crane_incidents || [],
+      manual_explanations: cleanRec.manual_explanations || {}
+    };
+    const pathTarget = cleanRec.storage_path || `_archive/${cleanRec.session_id}_performance.json`;
+    const { error } = await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+      pathTarget,
+      new Blob([JSON.stringify(cleanRec)], { type: 'application/json' }),
+      { upsert: true, contentType: 'application/json' }
+    );
+    if (error) return alert('❌ Lỗi lưu nâng cấp lên Cloud: ' + error.message);
+    if (cleanRec.session_id) {
+      await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+        `_archive/${cleanRec.session_id}_performance.json`,
+        new Blob([JSON.stringify(cleanRec)], { type: 'application/json' }),
+        { upsert: true, contentType: 'application/json' }
+      ).catch(() => {});
+    }
+    const idxEntry = makeIndexEntry(cleanRec);
+    await upsertIndexFile(ARCHIVE_INDEX_PATH, idxEntry, 5000);
+    if (cleanRec.call_year && cleanRec.call_month) {
+      await upsertIndexFile(`_archive/${cleanRec.call_year}/${cleanRec.call_month.slice(5, 7)}/_index.json`, idxEntry, 600);
+    }
+    if (typeof toast === 'function') toast(`✅ Đã lưu nâng cấp dữ liệu Cẩu/Xe/4 Ca cho tàu ${cleanRec.vessel_name} lên Kho!`, 'ok');
+    renderDetailView(cleanRec);
   }
 
   function renderArchiveRowHtml(r) {
@@ -35517,6 +35566,7 @@ if (document.readyState === 'loading') {
 
         const existingHit = (_cachedList || []).find(x =>
           x.session_id === sid && x.is_finalized && Number(x.total_moves) >= doneRows.length
+          && Number(x.shifts_count || 0) > 0 && Number(x.avg_shift_trucks || 0) > 0
         );
         if (existingHit) continue;
 
@@ -35526,8 +35576,11 @@ if (document.readyState === 'loading') {
           || ''
         ).trim().toUpperCase();
 
+        const annUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sid)}/ops_annotations.json?t=${Date.now()}`;
+        const annDocSync = await fetch(annUrl, { cache: 'no-store', headers }).then(r => r.ok ? r.json() : null).catch(() => null);
         const fakeState = {
           sessionId: sid,
+          opsAnnotations: annDocSync || undefined,
           vesselName: String(sRow.vessel_name || sid.replace(/_/g, ' ')).trim().toUpperCase(),
           voyage: voyClean,
           berth: String(sRow.berth || '').trim().toUpperCase(),
@@ -35557,6 +35610,39 @@ if (document.readyState === 'loading') {
           syncedCount++;
           syncedNames.push(`${res.record.vessel_name}${res.record.voyage ? ' (' + res.record.voyage + ')' : ''}: ${res.record.total_moves} moves`);
         }
+      }
+
+      // Nâng cấp thêm các tàu cũ trong Kho chưa có dữ liệu 4 Ca / Phân tích Cẩu-Xe (ngay cả khi session đã xóa, miễn còn _jobs.json hoặc hourly_timeline)
+      let upgradedOldCount = 0;
+      for (const oldMeta of cleanedBefore) {
+        if (!oldMeta || Number(oldMeta.shifts_count || 0) > 0) continue;
+        try {
+          let fullOld = await loadFullRecord(oldMeta.archive_id || oldMeta.session_id);
+          if (!fullOld) continue;
+          const hadEta = Boolean(fullOld.truck_wait_stats?.equip_truck_analytics?.shifts4Ca?.length);
+          if (!hadEta && typeof EquipTruckAnalyticsEngine !== 'undefined' && typeof EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord === 'function') {
+            fullOld = await EquipTruckAnalyticsEngine.ensureHydratedArchivedRecord(fullOld);
+            if (fullOld._rebuiltFromJobsLive || fullOld._shiftsFromTimelineFallback) {
+              const saveObj = { ...fullOld };
+              delete saveObj._rebuiltFromJobsLive;
+              delete saveObj._shiftsFromTimelineFallback;
+              saveObj.updated_at = new Date().toISOString();
+              saveObj.metadata = {
+                ...(saveObj.metadata || {}),
+                shifts_4ca: saveObj.shifts_4ca || [],
+                crane_incidents: saveObj.crane_incidents || [],
+                manual_explanations: saveObj.manual_explanations || {}
+              };
+              const pSave = saveObj.storage_path || `_archive/${saveObj.session_id}_performance.json`;
+              await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
+                pSave, new Blob([JSON.stringify(saveObj)], { type: 'application/json' }),
+                { upsert: true, contentType: 'application/json' }
+              ).catch(() => {});
+              await upsertIndexFile(ARCHIVE_INDEX_PATH, makeIndexEntry(saveObj), 5000);
+              upgradedOldCount++;
+            }
+          }
+        } catch (_) {}
       }
 
       // Viết lại sạch _archive/_index.json & từng _archive/{YYYY}/{MM}/_index.json (đã gộp trùng + bỏ dòng 0 moves rác)
@@ -35607,6 +35693,7 @@ if (document.readyState === 'loading') {
       const msgLines = [
         '✅ Hoàn tất đồng bộ Kho Thống kê!',
         `• Đã chốt thêm / cập nhật lên 100%: ${syncedCount} chuyến tàu${syncedNames.length ? ' (' + syncedNames.join(', ') + ')' : ''}`,
+        ...(upgradedOldCount > 0 ? [`• Đã tái tạo & nâng cấp Phân tích Cẩu/Xe/4 Ca cho: ${upgradedOldCount} tàu cũ trong Kho`] : []),
         `• Đã gộp sạch dòng trùng lặp & dòng 0 moves rác: ${removedDups} bản ghi`,
         `• Tổng số chuyến chuẩn hiện có trong Kho: ${freshAll.length} chuyến`
       ];
@@ -35623,6 +35710,7 @@ if (document.readyState === 'loading') {
     saveArchive,
     syncAllCompletedVessels,
     inspectBySid,
+    upgradeArchivedRecord,
     deleteArchiveRecord,
     editVoyageDate: editArchiveVoyageDate,
     exportFilteredSummaryExcel,
@@ -38441,6 +38529,25 @@ const EquipTruckAnalyticsEngine = (function () {
     }
     candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURIComponent(realSid)}/jobs.json?t=${Date.now()}`);
 
+    let annDocArch = (typeof OpsShiftIncidentHub !== 'undefined')
+      ? OpsShiftIncidentHub.mergeAnnotations({
+          explanations: rec?.manual_explanations || rec?.metadata?.manual_explanations || rec?.truck_wait_stats?.equip_truck_analytics?.manualExplanations || {},
+          crane_incidents: rec?.crane_incidents || rec?.metadata?.crane_incidents || rec?.truck_wait_stats?.equip_truck_analytics?.craneIncidents || []
+        }, null)
+      : null;
+    if (realSid) {
+      try {
+        const annUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(realSid)}/ops_annotations.json?t=${Date.now()}`;
+        const annRes = await fetch(annUrl, { cache: 'no-store', headers });
+        if (annRes.ok) {
+          const remoteAnn = await annRes.json();
+          if (remoteAnn && typeof remoteAnn === 'object' && typeof OpsShiftIncidentHub !== 'undefined') {
+            annDocArch = OpsShiftIncidentHub.mergeAnnotations(remoteAnn, annDocArch);
+          }
+        }
+      } catch (_) {}
+    }
+
     for (const url of candidateJobUrls) {
       try {
         const res = await fetch(url, { cache: 'no-store', headers });
@@ -38451,6 +38558,7 @@ const EquipTruckAnalyticsEngine = (function () {
           const r = compute({
             sessionId: realSid,
             liveJobs: rows,
+            opsAnnotations: annDocArch || undefined,
             berthingSide: rec?.berthing_side || 'PORT',
             _berthingSideOverride: rec?.berthing_side || 'PORT',
             _vesselNameOverride: rec?.vessel_name || realSid,
@@ -38748,10 +38856,289 @@ const EquipTruckAnalyticsEngine = (function () {
     };
   }
 
+
+  // Dựng bảng 4 Ca cố định dự phòng từ hourly_timeline / visual_snapshot.crane_hourly cho các tàu cũ (khi jobs.json không còn)
+  function buildFallbackShifts4FromArchive(rec) {
+    if (!rec || typeof OpsShiftIncidentHub === 'undefined') return [];
+    const ch = rec?.metadata?.visual_snapshot?.crane_hourly || null;
+    const timeline = Array.isArray(rec.hourly_timeline) ? rec.hourly_timeline : (Array.isArray(rec?.metadata?.visual_snapshot?.vessel_prod?.timeline) ? rec.metadata.visual_snapshot.vessel_prod.timeline : []);
+    const annExp = rec?.manual_explanations || rec?.metadata?.manual_explanations || rec?.truck_wait_stats?.equip_truck_analytics?.manualExplanations || {};
+    const byShiftExp = (annExp && typeof annExp.by_shift === 'object') ? annExp.by_shift : {};
+    const incList = OpsShiftIncidentHub.normalizeIncidents(rec?.crane_incidents || rec?.metadata?.crane_incidents || rec?.truck_wait_stats?.equip_truck_analytics?.craneIncidents || []);
+    const shMap = new Map();
+
+    const ensureSh = (dateVn, hourNum) => {
+      const hh = Math.max(0, Math.min(23, Number(hourNum) || 0));
+      const sIdx = Math.min(3, Math.floor(hh / 6));
+      const sDef = OpsShiftIncidentHub.FIXED_4_SHIFTS[sIdx];
+      const key = `${dateVn}_${sDef.code}`;
+      let sr = shMap.get(key);
+      if (!sr) {
+        const parts = String(dateVn || '').split('-');
+        const sd = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateVn;
+        sr = {
+          shiftKey: key, dateVn, shortDate: sd, shiftCode: sDef.code,
+          shiftLabel: sDef.label, shortWindow: sDef.shortWin, window: sDef.window,
+          totalMoves: 0, impMoves: 0, expMoves: 0,
+          cranesSet: new Set(), hoursActive: 0,
+          incidentCount: 0, incidentDowntimeMin: 0, stopReasons: [],
+          manualExplanation: byShiftExp[key] || ''
+        };
+        shMap.set(key, sr);
+      }
+      return sr;
+    };
+
+    const parseHourKey = (hk) => {
+      const m = String(hk || '').match(/(\d{4}-\d{2}-\d{2})[\sT](\d{1,2})/);
+      return m ? { dateVn: m[1], hh: parseInt(m[2], 10) } : null;
+    };
+
+    if (ch && Array.isArray(ch.slots) && ch.slots.length) {
+      const hm = ch.hourlyMatrix || {};
+      const ioM = ch.hourlyIoMatrix || {};
+      const cIds = Array.isArray(ch.craneIds) ? ch.craneIds : [];
+      ch.slots.forEach(sl => {
+        const pk = parseHourKey(sl.key);
+        if (!pk) return;
+        const sr = ensureSh(pk.dateVn, pk.hh);
+        let hMoves = 0;
+        cIds.forEach(cid => {
+          const v = Number(hm[sl.key]?.[cid] || 0);
+          if (v > 0) {
+            hMoves += v;
+            sr.cranesSet.add(cid);
+            const ioCell = ioM[sl.key]?.[cid];
+            if (ioCell) {
+              sr.impMoves += Number(ioCell.imp || 0);
+              sr.expMoves += Number(ioCell.exp || 0);
+            }
+          }
+        });
+        if (hMoves > 0) {
+          sr.totalMoves += hMoves;
+          sr.hoursActive += 1;
+        }
+      });
+    } else if (timeline.length) {
+      timeline.forEach(pt => {
+        const pk = parseHourKey(pt.hourKey || pt.key || pt.hour);
+        if (!pk) return;
+        const mv = Number(pt.hourlyMoves ?? pt.moves ?? 0);
+        if (mv <= 0) return;
+        const sr = ensureSh(pk.dateVn, pk.hh);
+        sr.totalMoves += mv;
+        sr.hoursActive += 1;
+        if (Array.isArray(pt.cranes)) pt.cranes.forEach(c => sr.cranesSet.add(c));
+      });
+    }
+
+    incList.forEach(inc => {
+      const endMs = inc.end_ms || (inc.start_ms + Math.max(1, inc.duration_min || 1) * 60000);
+      OpsShiftIncidentHub.splitIntervalAcross4Shifts(inc.start_ms, endMs).forEach(seg => {
+        const sr = ensureSh(seg.bucket.date_vn, seg.bucket.shift_idx * 6);
+        sr.incidentCount += 1;
+        sr.incidentDowntimeMin = Math.round((sr.incidentDowntimeMin || 0) + seg.duration_min);
+        sr.stopReasons.push(`${inc.crane_id}: ${inc.reason} (${Math.round(seg.duration_min)}p)`);
+      });
+    });
+
+    return Array.from(shMap.values())
+      .sort((a, b) => a.shiftKey.localeCompare(b.shiftKey))
+      .map(sr => {
+        const cArr = Array.from(sr.cranesSet).sort();
+        const cCnt = cArr.length || Number(rec.active_cranes_cnt || 0);
+        return {
+          shiftKey: sr.shiftKey,
+          dateVn: sr.dateVn,
+          shortDate: sr.shortDate,
+          shiftCode: sr.shiftCode,
+          shiftLabel: sr.shiftLabel,
+          shortWindow: sr.shortWindow,
+          window: sr.window,
+          totalMoves: sr.totalMoves,
+          impMoves: sr.impMoves,
+          expMoves: sr.expMoves,
+          craneCount: cCnt,
+          cranesUsed: cArr,
+          truckCount: null, // Chưa có log từng xe khi thiếu jobs.json
+          trucksPerCrane: null,
+          avgTruckCycleMin: null,
+          incidentCount: sr.incidentCount,
+          incidentDowntimeMin: sr.incidentDowntimeMin,
+          stopReasons: Array.from(new Set(sr.stopReasons)),
+          shiftGrossMph: sr.hoursActive > 0 ? round(sr.totalMoves / sr.hoursActive, 1) : 0,
+          manualExplanation: sr.manualExplanation,
+          _fromTimelineFallback: true
+        };
+      });
+  }
+
+  function buildSnapFromComputedReport(r) {
+    if (!r || !r.fleet) return null;
+    return {
+      fleet: r.fleet,
+      groupSummary: r.groupSummary,
+      hardSummary: r.hardSummary,
+      stopSummary: r.stopSummary,
+      shifts4Ca: r.shifts4Ca || [],
+      craneIncidents: r.craneIncidents || [],
+      incidentSummary: r.incidentSummary || { total_incidents: 0, ongoing_incidents: 0, total_incident_downtime_min: 0 },
+      manualExplanations: r.manualExplanations || OpsShiftIncidentHub.createEmptyAnnotations().explanations,
+      hardPositions: (r.hardPositions || []).slice(0, 500),
+      stopEvents: (r.stopEvents || []).slice(0, 300),
+      cranes: r.cranes.map(c => ({
+        craneId: c.craneId, craneGroup: c.craneGroup, craneGroupLabel: c.craneGroupLabel,
+        moves: c.moves, impMoves: c.impMoves, expMoves: c.expMoves,
+        stdMoves: c.stdMoves, hardMoves: c.hardMoves, hardImpMoves: c.hardImpMoves, hardExpMoves: c.hardExpMoves,
+        hardRowMoves: c.hardRowMoves, hardDeckMoves: c.hardDeckMoves,
+        hardActualMin: c.hardActualMin, hardAllowanceMin: c.hardAllowanceMin,
+        grossMph: c.grossMph, netMph: c.netMph, targetMph: c.targetMph, stdTargetMph: c.stdTargetMph, targetCycleMin: c.targetCycleMin, deltaMph: c.deltaMph, deltaCycleMin: c.deltaCycleMin, stdNetMph: c.stdNetMph, equivMoves: c.equivMoves, fairAdjMph: c.fairAdjMph, benchPct: c.benchPct,
+        activeHr: c.activeHr, last60mMoves: c.last60mMoves,
+        avg: c.cycleStats.avg, min: c.cycleStats.min, p25: c.cycleStats.p25, med: c.cycleStats.med,
+        p75: c.cycleStats.p75, p90: c.cycleStats.p90, p95: c.cycleStats.p95, max: c.cycleStats.max,
+        iqr: c.cycleStats.iqr, std: c.cycleStats.std, cvPct: c.cycleStats.cvPct,
+        waitPct: c.waitPct, waitMin: c.waitMin, waitEvents: c.waitEvents, waitMed: c.waitMed, waitP90: c.waitP90,
+        trucksCount: c.trucksCount, movesPerTruck: c.movesPerTruck,
+        longStops: c.longStops, downtimeMin: c.downtimeMin,
+        stopDungMang: c.stopDungMang, stopChuyenHam: c.stopChuyenHam, stopNapHam: c.stopNapHam,
+        rating: c.rating
+      })),
+      trucks: r.trucks.map(t => ({
+        truckId: t.truckId, primaryCrane: t.primaryCrane, cranesServed: t.cranesServed,
+        trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr, targetTripsPerHr: t.targetTripsPerHr, targetCycleMin: t.targetCycleMin, deltaCycleMin: t.deltaCycleMin, deltaTripsPerHr: t.deltaTripsPerHr, benchPct: t.benchPct,
+        n: t.cycleStats.n, avg: t.cycleStats.avg, min: t.cycleStats.min, p25: t.cycleStats.p25,
+        med: t.cycleStats.med, p75: t.cycleStats.p75, p90: t.cycleStats.p90, p95: t.cycleStats.p95,
+        max: t.cycleStats.max, iqr: t.cycleStats.iqr, std: t.cycleStats.std, cvPct: t.cycleStats.cvPct,
+        p90ToMed: t.p90ToMed, sla15Pct: t.sla15Pct, slow20: t.slow20, dualCnt: t.dualCnt, dualPct: t.dualPct, rating: t.rating
+      }))
+    };
+  }
+
+  // Tự động tái tạo dữ liệu chi tiết cho các tàu cũ (thiếu equip_truck_analytics hoặc thiếu 4 Ca) từ _jobs.json / jobs.json
+  async function ensureHydratedArchivedRecord(rec) {
+    if (!rec) return rec;
+    registerArchivedRecord(rec);
+    const key = rec.archive_id || rec.session_id || '';
+    const existingSnap = rec?.truck_wait_stats?.equip_truck_analytics;
+    const hasFullEta = Boolean(existingSnap && existingSnap.fleet && Array.isArray(existingSnap.cranes) && existingSnap.cranes.length);
+    const hasShifts4 = Boolean(
+      (Array.isArray(existingSnap?.shifts4Ca) && existingSnap.shifts4Ca.length) ||
+      (Array.isArray(rec.shifts_4ca) && rec.shifts_4ca.length) ||
+      (Array.isArray(rec.metadata?.shifts_4ca) && rec.metadata.shifts_4ca.length)
+    );
+    if (hasFullEta && hasShifts4) return rec;
+
+    const r = await loadArchivedReport(key);
+    if (r && r.totalCompleted > 0) {
+      const rebuiltSnap = buildSnapFromComputedReport(r);
+      if (rebuiltSnap) {
+        rec.truck_wait_stats = {
+          ...(rec.truck_wait_stats || {}),
+          equip_truck_analytics: rebuiltSnap
+        };
+        rec.shifts_4ca = rebuiltSnap.shifts4Ca || [];
+        rec.crane_incidents = rebuiltSnap.craneIncidents || [];
+        rec.manual_explanations = rebuiltSnap.manualExplanations || rec.manual_explanations;
+        rec._rebuiltFromJobsLive = true;
+        // Vá lại wait_truck_pct / wait_truck_events cho các thẻ crane_metrics cũ bị 0%
+        if (Array.isArray(rec.crane_metrics) && Array.isArray(rebuiltSnap.cranes) && rebuiltSnap.cranes.length) {
+          const cMap = new Map(rebuiltSnap.cranes.map(c => [String(c.craneId || '').toUpperCase(), c]));
+          rec.crane_metrics = rec.crane_metrics.map(m => {
+            const cid = String(m.crane_id || m.id || '').toUpperCase();
+            const c = cMap.get(cid);
+            if (!c) return m;
+            return {
+              ...m,
+              wait_truck_pct: (Number(m.wait_truck_pct) > 0) ? m.wait_truck_pct : c.waitPct,
+              wait_truck_min: (Number(m.wait_truck_min) > 0) ? m.wait_truck_min : c.waitMin,
+              wait_truck_events: (Number(m.wait_truck_events) > 0) ? m.wait_truck_events : c.waitEvents,
+              downtime_min: (Number(m.downtime_min) > 0) ? m.downtime_min : c.downtimeMin
+            };
+          });
+        }
+        registerArchivedRecord(rec);
+        return rec;
+      }
+    }
+
+    // Dự phòng cuối khi bản chụp jobs.json của tàu cũ không còn trên Storage -> dựng 4 Ca từ hourly_timeline để KHÔNG BAO GIỜ bị trống!
+    if (!hasShifts4) {
+      const fbShifts = buildFallbackShifts4FromArchive(rec);
+      if (fbShifts.length) {
+        rec.shifts_4ca = fbShifts;
+        rec._shiftsFromTimelineFallback = true;
+      }
+    }
+    return rec;
+  }
+
   function renderArchivedSection(rec) {
     registerArchivedRecord(rec);
     const rawSnap = rec?.truck_wait_stats?.equip_truck_analytics;
-    if (!rawSnap || !rawSnap.fleet) return '';
+    const sidJs = escJsStr(rec.archive_id || rec.session_id || '');
+    const isAdmArch = typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isAdmin && AdminPinGuard.isAdmin();
+
+    // TÀU CŨ CHƯA CÓ equip_truck_analytics (VD: chốt bởi Bot cũ & đã xóa jobs.json) -> VẪN HIỂN THỊ 4 CA DỰ PHÒNG + GIẢI TRÌNH ADMIN + NÚT TÁI TÍNH!
+    if (!rawSnap || !rawSnap.fleet) {
+      const fbShifts = Array.isArray(rec.shifts_4ca) && rec.shifts_4ca.length
+        ? rec.shifts_4ca
+        : (Array.isArray(rec.metadata?.shifts_4ca) && rec.metadata.shifts_4ca.length ? rec.metadata.shifts_4ca : buildFallbackShifts4FromArchive(rec));
+      const archExp = rec.manual_explanations || rec.metadata?.manual_explanations || OpsShiftIncidentHub.createEmptyAnnotations().explanations;
+      const archIncs = Array.isArray(rec.crane_incidents) ? rec.crane_incidents : (Array.isArray(rec.metadata?.crane_incidents) ? rec.metadata.crane_incidents : []);
+      return `
+        <details style="margin-top:11px;border:1.5px solid var(--amber);border-radius:9px;padding:9px 11px;background:var(--card);" open>
+          <summary style="cursor:pointer;font-size:12px;font-weight:900;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>⏱️ Phân ca 4 Ca cố định (0/6 · 6/12 · 12/18 · 18/24) &amp; Phân tích Tàu cũ (${fbShifts.length} ca · ${archIncs.length} sự cố)</span>
+            <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+              ${isAdmArch ? `<button type="button" class="sm primary" onclick="event.preventDefault();event.stopPropagation();OpsShiftIncidentHub.openAdminExplainModal('VESSEL_SUMMARY','','${escJsStr(archExp.vessel_summary || '')}','Giải trình Toàn tàu (Kho)','${sidJs}')">✏️ Giải trình Tàu</button>` : ''}
+              ${isAdmArch ? `<button type="button" class="sm" onclick="event.preventDefault();event.stopPropagation();OpsShiftIncidentHub.openAdminExplainModal('TRUCK_FLEET','','${escJsStr(archExp.truck_fleet || '')}','Giải trình Đội xe (Kho)','${sidJs}')">✏️ Giải trình Xe</button>` : ''}
+            </span>
+          </summary>
+          <div style="margin-top:7px;padding:7px 9px;border-radius:7px;background:rgba(217,119,6,0.09);border:1px dashed var(--amber);font-size:11px;color:var(--ink);">
+            ℹ️ Chuyến tàu này được chốt bằng phiên bản cũ nên bản lưu trên Cloud chưa có ảnh chụp chi tiết vòng xe (<code>jobs.json</code> gốc không còn trên Storage). Hệ thống đã tự dựng lại <b>Bảng 4 Ca (0/6 · 6/12 · 12/18 · 18/24)</b> từ dữ liệu giờ lưu trữ bên dưới.
+          </div>
+          ${(archExp.vessel_summary || archExp.truck_fleet) ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin-top:7px;">
+              ${archExp.vessel_summary ? `<div style="border:1px solid var(--cyan);border-left:3.5px solid var(--cyan);border-radius:7px;padding:6px 9px;background:rgba(2,132,199,0.06);font-size:11px;"><b>📝 Giải trình Tàu:</b> ${esc(archExp.vessel_summary)}</div>` : ''}
+              ${archExp.truck_fleet ? `<div style="border:1px solid var(--purple);border-left:3.5px solid var(--purple);border-radius:7px;padding:6px 9px;background:rgba(124,58,237,0.06);font-size:11px;"><b>🚛 Giải trình Đội xe:</b> ${esc(archExp.truck_fleet)}</div>` : ''}
+            </div>` : ''}
+          ${fbShifts.length ? `
+          <div class="table-wrap" style="max-height:240px;margin-top:8px;">
+            <table>
+              <thead><tr><th>Ngày · Ca cố định</th><th class="eta-num">Moves (N/X)</th><th class="eta-num">NS Ca</th><th>Cẩu làm</th><th class="eta-num">Xe ca</th><th>Sự cố dừng cẩu</th><th>Giải trình Ca ${isAdmArch ? '(Admin)' : ''}</th></tr></thead>
+              <tbody>
+                ${fbShifts.map(sh => {
+                  const sk = sh.shiftKey || sh.shift_key || '';
+                  const lbl = sh.shiftLabel || sh.shift_label || sk;
+                  const sd = sh.shortDate || sh.short_date || '';
+                  const tot = sh.totalMoves ?? sh.total_moves ?? 0;
+                  const imp = sh.impMoves ?? sh.imp_moves ?? 0;
+                  const exp = sh.expMoves ?? sh.exp_moves ?? 0;
+                  const crList = sh.cranesUsed || sh.cranes_used || [];
+                  const tCnt = sh.truckCount ?? sh.truck_count;
+                  const incM = sh.incidentDowntimeMin ?? sh.incident_downtime_min ?? 0;
+                  const incC = sh.incidentCount ?? sh.incident_count ?? 0;
+                  const stR = sh.stopReasons || sh.downtime_reasons || [];
+                  const mNote = (archExp.by_shift && archExp.by_shift[sk]) || sh.manualExplanation || sh.manual_explanation || '';
+                  return `<tr>
+                    <td><b>${esc(sd)} · ${esc(lbl)}</b></td>
+                    <td class="eta-num"><b>${tot}</b>${(imp || exp) ? ` (${imp}N/${exp}X)` : ''}</td>
+                    <td class="eta-num" style="font-weight:850;color:var(--cyan);">${sh.shiftGrossMph || 0} mv/h</td>
+                    <td style="font-size:10.5px;">${esc(crList.join(', ') || '—')}</td>
+                    <td class="eta-num" style="color:var(--muted);">${tCnt !== null && tCnt !== undefined ? `<b>${tCnt}</b>` : '—'}</td>
+                    <td style="font-size:10.5px;white-space:normal;">${incM > 0 ? `<span class="badge red">${incM}p (${incC})</span> ${esc(stR.join('; '))}` : '0p'}</td>
+                    <td style="font-size:10.5px;white-space:normal;">
+                      ${esc(mNote || '—')}
+                      ${isAdmArch && sk ? ` <button type="button" class="sm" style="min-height:20px;padding:0 6px;font-size:9.5px;" onclick="OpsShiftIncidentHub.openAdminExplainModal('SHIFT','${escJsStr(sk)}','${escJsStr(mNote)}','${escJsStr(sd + ' · ' + lbl)} (Kho)','${sidJs}')">✏️</button>` : ''}
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>` : '<div style="margin-top:7px;font-size:11px;color:var(--muted);">Chưa có chuỗi giờ lưu trữ để phân 4 ca cho tàu này.</div>'}
+        </details>`;
+    }
     const snap = hydrateArchivedSnapBenchmarks(rawSnap);
     const f = snap.fleet;
     const hs = snap.hardSummary || {
@@ -38768,7 +39155,6 @@ const EquipTruckAnalyticsEngine = (function () {
     };
     const trucks = Array.isArray(snap.trucks) ? snap.trucks : [];
     const cranes = Array.isArray(snap.cranes) ? snap.cranes : [];
-    const sidJs = escJsStr(rec.archive_id || rec.session_id || '');
     const waitCls = (f.craneWaitPct || 0) >= 28 ? 'k-red' : ((f.craneWaitPct || 0) >= 15 ? 'k-amber' : 'k-green');
     const truckCls = (f.truckCycle?.p90 || 0) > 22 ? 'k-red' : ((f.truckCycle?.p90 || 0) > 16 ? 'k-amber' : 'k-green');
     const slaCls = f.truckSla15Pct === null || f.truckSla15Pct === undefined ? '' : (f.truckSla15Pct >= 75 ? 'k-green' : (f.truckSla15Pct >= 55 ? 'k-amber' : 'k-red'));
@@ -38778,7 +39164,10 @@ const EquipTruckAnalyticsEngine = (function () {
       <details style="margin-top:11px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card);" open>
         <summary style="cursor:pointer;font-size:12px;font-weight:900;color:var(--navy);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span>📈 Phân tích Phân vị Cẩu bờ, Vị trí khó, Nhịp dừng &amp; Xe (${cranes.length} cẩu · ${trucks.length} xe) — <span style="font-weight:700;color:var(--cyan);">Bấm vào thẻ/số liệu để mở chi tiết &amp; Xuất Excel giải trình</span></span>
-          <button type="button" class="sm success" onclick="event.preventDefault();event.stopPropagation();EquipTruckAnalyticsEngine.exportArchivedExcel('${sidJs}')">📥 Xuất Excel 8 sheet</button>
+          <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+            ${rec._rebuiltFromJobsLive ? `<button type="button" class="sm primary" onclick="event.preventDefault();event.stopPropagation();VesselAnalyticsArchiver.upgradeArchivedRecord('${sidJs}')" title="Lưu bản phân tích Cẩu/Xe/4 Ca vừa tái tạo vào Kho Cloud để các lần sau mở tức thì">☁️ Lưu nâng cấp bản lưu cũ</button>` : ''}
+            <button type="button" class="sm success" onclick="event.preventDefault();event.stopPropagation();EquipTruckAnalyticsEngine.exportArchivedExcel('${sidJs}')">📥 Xuất Excel 8 sheet</button>
+          </span>
         </summary>
 
         <div class="eta-kpi-grid" style="margin-top:8px;">
@@ -38891,7 +39280,9 @@ const EquipTruckAnalyticsEngine = (function () {
           const isAdmArch = typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isAdmin && AdminPinGuard.isAdmin();
           const archShifts = Array.isArray(snap.shifts4Ca) && snap.shifts4Ca.length
             ? snap.shifts4Ca
-            : (Array.isArray(rec.shifts_4ca) ? rec.shifts_4ca : (Array.isArray(rec.metadata?.shifts_4ca) ? rec.metadata.shifts_4ca : []));
+            : (Array.isArray(rec.shifts_4ca) && rec.shifts_4ca.length
+                ? rec.shifts_4ca
+                : (Array.isArray(rec.metadata?.shifts_4ca) && rec.metadata.shifts_4ca.length ? rec.metadata.shifts_4ca : buildFallbackShifts4FromArchive(rec)));
           const archExp = snap.manualExplanations || rec.manual_explanations || rec.metadata?.manual_explanations || OpsShiftIncidentHub.createEmptyAnnotations().explanations;
           const archIncs = Array.isArray(snap.craneIncidents) ? snap.craneIncidents : (Array.isArray(rec.crane_incidents) ? rec.crane_incidents : (Array.isArray(rec.metadata?.crane_incidents) ? rec.metadata.crane_incidents : []));
           if (!archShifts.length && !archIncs.length && !isAdmArch) return '';
@@ -39049,6 +39440,8 @@ const EquipTruckAnalyticsEngine = (function () {
     },
     buildCompactArchiveSnapshot,
     registerArchivedRecord,
+    ensureHydratedArchivedRecord,
+    buildFallbackShifts4FromArchive,
     renderArchivedSection,
     appendArchivedSheets,
     setTab(tab) {
