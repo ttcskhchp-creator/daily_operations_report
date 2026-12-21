@@ -1,22 +1,30 @@
 /**
  * ============================================================================
- * chp-unified-auth-bridge.js (v2.2.0)
- * CẦU NỐI SSO TẬP TRUNG · ĐỒNG BỘ APP 1 · APP 2 · YARD APP 3 · CHP COMMAND HUB v19.22
+ * chp-unified-auth-bridge.js (v2.3.0)
+ * CẦU NỐI SSO TẬP TRUNG · ĐỒNG BỘ APP 1 · APP 2 · YARD APP 3 · APP NỘI BỘ · CHP COMMAND HUB
  * ============================================================================
- * Nhúng 1 dòng trước thẻ </body> trên:
+ * Nhúng 1 dòng trước thẻ </body> trên các phân hệ:
  *   - App 1 (Lịch tàu & Cầu bến):       <script src="/chp-unified-auth-bridge.js" data-app="BERTH_DAILY"></script>
- *   - App 2 (Điều độ Hàng Xuất v2.63):  <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
- *   - App 3 (Yard Monitoring v15.19):   (đã tích hợp sẵn PORTAL_AUTH_SYNC, tương thích 100%)
+ *   - App 2 (Điều độ Hàng Xuất):        <script src="/chp-unified-auth-bridge.js" data-app="VESSEL_EXPORT"></script>
+ *   - App 3 (Yard Monitoring):          <script src="/chp-unified-auth-bridge.js" data-app="YARD_3D"></script>
+ *   - Nội bộ 1 (Báo cáo CSKH 24/7):     <script src="/chp-unified-auth-bridge.js" data-app="CSKH_PORTAL"></script>
+ *   - Nội bộ 2 (Báo cáo Tháng):         <script src="/chp-unified-auth-bridge.js" data-app="MONTHLY_REPORT"></script>
  *
- * Nâng cấp v2.2.0:
- *   1. Điều khiển Bot theo phiên Hub KHÔNG CẦN NHẬP PIN: mọi tài khoản có quyền
- *      RUN_BOT (SUPER_ADMIN / OPS_ADMIN / SHIFT_DISPATCHER) đang đăng nhập Hub đều
- *      thao tác Bot trực tiếp trên Hub & App 1 / App 2 / Yard App 3 mà không bị hỏi PIN.
- *   2. Bổ sung đầy đủ hàm mà App 1 (index-v4) & App 2 gọi: isViewer(), isAdmin(),
- *      canViewDetail(), canExportExcel(), getYardBotToken(), syncHostBridge().
- *   3. Đồng bộ chuẩn chế độ Tham quan công khai (PIN 6868 -> VIEWER, khóa chi tiết & Excel)
- *      và chế độ đăng nhập lẻ bằng TK/MK Hub hoặc PIN cá nhân.
- *   4. Tự động bọc CHPAuthBridge.verifyActionPin để lệnh Bot từ App 1/2 không bị hỏi lại PIN.
+ * Nâng cấp v2.3.0 (vá 6 điểm từ v2.2.1):
+ *   1. Chặt Origin (chống giả mạo postMessage): Chặn origin === 'null' khi chạy trên HTTP/HTTPS
+ *      (chỉ cho phép khi mở file:// nội bộ); khóa targetOrigin khi phản hồi về Hub.
+ *   2. Xác thực PIN an toàn (KHÔNG dùng window.prompt lộ chữ thường):
+ *      - Đang nhúng trong iframe Hub -> ủy quyền CHP_PIN_VERIFY_REQ để dùng modal PIN ẩn của Hub.
+ *      - Mở độc lập -> bật modal nhập PIN ẩn (type="password", inputmode="numeric") tích hợp sẵn.
+ *      - Thao tác Bot của tài khoản có quyền RUN_BOT vẫn bypass PIN trực tiếp theo phiên Hub.
+ *   3. Siết chặt phân quyền VIEWER: bổ sung data-chp-can-detail / data-chp-can-export & CSS khóa
+ *      nhóm nút Xuất Excel / Chi tiết khi chế độ Tham quan PIN 6868 đang bật.
+ *   4. Hỗ trợ phân hệ Nội bộ (CSKH_PORTAL · MONTHLY_REPORT): tự nhận diện hostname, ẩn & chặn
+ *      tuyệt đối chế độ Tham quan (PIN 6868 / VIEWER).
+ *   5. Chống nháy màn hình khóa & race condition: gửi CHP_APP_READY nhiều nhịp (0/500/1400/2600ms),
+ *      nâng ngưỡng chờ iframe lên 4200ms, tự bọc lại CHPAuthBridge sau DOMContentLoaded/load,
+ *      và tự kiểm tra hết hạn phiên (exp_ms) định kỳ mỗi 60s.
+ *   6. Dọn sạch toàn bộ tham chiếu ePort cũ đã gỡ khỏi hệ thống Vessel & Bot Suite v5.29.
  * ============================================================================
  */
 (function () {
@@ -24,19 +32,29 @@
   if (window.__CHP_UNIFIED_AUTH_LOADED) return;
   window.__CHP_UNIFIED_AUTH_LOADED = true;
 
-  const VERSION     = '2.2.0';
-  const HUB_ORIGIN  = 'https://man-hinh-hien-thi-hieu-suat.vercel.app';
+  const VERSION = '2.3.0';
+  const HUB_ORIGIN = 'https://man-hinh-hien-thi-hieu-suat.vercel.app';
   const CENTRAL_URL = 'https://tncacmmosygygbplwobr.supabase.co';
   const CENTRAL_KEY = 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL';
   const SESSION_KEY = 'chp_central_auth_session_v1';
   const PUBLIC_VIEWER_PIN = '6868';
+  const INTERNAL_APPS = new Set(['CSKH_PORTAL', 'MONTHLY_REPORT']);
 
   const curScript = document.currentScript;
-  const APP_CODE = (
-    (curScript && curScript.getAttribute('data-app')) ||
-    (/vesselcalldaily/i.test(location.hostname) ? 'BERTH_DAILY' :
-      (/dailyoperationsreport/i.test(location.hostname) ? 'VESSEL_EXPORT' : 'YARD_3D'))
-  ).toUpperCase();
+  function detectAppCode() {
+    const attr = curScript && curScript.getAttribute('data-app');
+    if (attr && attr.trim()) return attr.trim().toUpperCase();
+    const h = String(location.hostname || '').toLowerCase();
+    if (/vesselcalldaily/.test(h)) return 'BERTH_DAILY';
+    if (/dailyoperationsreport/.test(h)) return 'VESSEL_EXPORT';
+    if (/cskh247/.test(h)) return 'CSKH_PORTAL';
+    if (/reportofmonth/.test(h)) return 'MONTHLY_REPORT';
+    return 'YARD_3D';
+  }
+
+  const APP_CODE = detectAppCode();
+  const IS_INTERNAL_APP = INTERNAL_APPS.has(APP_CODE);
+  const IS_IN_IFRAME = Boolean(window.parent && window.parent !== window);
 
   const ROLE_ICON = {
     SUPER_ADMIN: '👑',
@@ -48,13 +66,26 @@
 
   let currentSession = null;
   let centralSb = null;
+  let trustedHubOrigin = '';
+  const pendingHubPinReqs = new Map();
 
   function isAllowedOrigin(origin) {
-    if (!origin || origin === 'null') return true;
-    if (origin === HUB_ORIGIN || origin === location.origin) return true;
+    if (!origin || origin === 'null') {
+      // Chỉ cho phép origin 'null' khi chạy trực tiếp từ tệp cục bộ file://; chặn tuyệt đối trên HTTP/HTTPS
+      return location.protocol === 'file:';
+    }
+    if (origin === HUB_ORIGIN) return true;
+    if (location.origin && location.origin !== 'null' && origin === location.origin) return true;
     if (/^https:\/\/man-hinh-hien-thi-hieu-suat(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
     if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
     return false;
+  }
+
+  function getPostTargetOrigin(evOrigin) {
+    if (evOrigin && evOrigin !== 'null' && isAllowedOrigin(evOrigin)) return evOrigin;
+    if (trustedHubOrigin && trustedHubOrigin !== 'null') return trustedHubOrigin;
+    if (location.protocol === 'file:') return '*';
+    return HUB_ORIGIN;
   }
 
   function ensureSupabase(cb) {
@@ -93,6 +124,15 @@
   function getCaps(sess = currentSession) {
     const s = sess || {};
     const viewerLocked = isViewerSession(s);
+    if (viewerLocked && IS_INTERNAL_APP) {
+      return {
+        can_view: false,
+        can_view_detail: false,
+        can_export_excel: false,
+        can_use_bot: false,
+        can_edit_data: false
+      };
+    }
     if (s.capabilities && typeof s.capabilities === 'object') {
       return {
         can_view: Boolean(s.capabilities.can_view),
@@ -117,9 +157,9 @@
     }
     const isOps = !viewerLocked && ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
     return {
-      can_view: true,
-      can_view_detail: !viewerLocked,
-      can_export_excel: !viewerLocked,
+      can_view: Boolean(s.username),
+      can_view_detail: !viewerLocked && Boolean(s.username),
+      can_export_excel: !viewerLocked && Boolean(s.username),
       can_use_bot: isOps,
       can_edit_data: isOps
     };
@@ -142,7 +182,8 @@
     const p = String(requiredPerm || '').trim().toUpperCase();
     if (p === 'RUN_BOT') return true;
     const a = String(actionCode || '').trim().toUpperCase();
-    return /^(RUN_BOT|BOT_|START_BOT|STOP_BOT|RESTART_OM|RESTART_BOT|RESTART_BOTH|KILL_OM|UNLOCK_LOGIN_GUARD|UNLOCK_EPORT_GUARD|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|STOP_OM|START_LOGIN|RUN_EPORT|RUN_CANGVU|RUN_TIDE|RUN_CSKH|BACKFILL_CANGVU|SYNC_HISTORY|FLEET_)/.test(a);
+    const bare = a.includes(':') ? a.split(':').pop() : a;
+    return /^(RUN_BOT|BOT_|QUEUE_START|QUEUE_STOPPED|START_BOT|STOP_BOT|RESTART_OM|RESTART_BOT|RESTART_BOTH|KILL_OM|UNLOCK_LOGIN_GUARD|UPDATE_CONFIG|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|STOP_OM|START_LOGIN|RUN_CANGVU|RUN_TIDE|RUN_CSKH|RUN_CSKH_DATE|RUN_CSKH_YESTERDAY|BACKFILL_CANGVU|SYNC_HISTORY|SYNC_BERTH|RECONCILE_ARCHIVE|FLEET_)/.test(bare);
   }
 
   function injectStyles() {
@@ -156,8 +197,17 @@
       html[data-chp-can-bot="0"] button[onclick*="startRemoteBot"],
       html[data-chp-can-bot="0"] button[onclick*="stopRemoteBot"],
       html[data-chp-can-bot="0"] button[onclick*="OmRemoteProcessControl"],
-      html[data-chp-can-bot="0"] button[onclick*="botControlModal"],
-      html[data-chp-can-bot="0"] #eportCredSaveBtn {
+      html[data-chp-can-bot="0"] button[onclick*="botControlModal"] {
+        opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
+      }
+      html[data-chp-can-export="0"] [data-perm="EXPORT_EXCEL"],
+      html[data-chp-can-export="0"] [data-chp-cap="export"],
+      html[data-chp-can-export="0"] button[onclick*="exportExcel"],
+      html[data-chp-can-export="0"] button[onclick*="ExportExcel"] {
+        opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
+      }
+      html[data-chp-can-detail="0"] [data-perm="VIEW_DETAIL"],
+      html[data-chp-can-detail="0"] [data-chp-cap="detail"] {
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
       html[data-chp-can-edit="0"] [data-perm="EDIT_DATA"],
@@ -173,7 +223,6 @@
       html[data-chp-can-edit="0"] #page-edit-vessel button[onclick*="save"],
       html[data-chp-can-edit="0"] #page-draft-setup button.primary,
       html[data-chp-can-edit="0"] button[onclick*="openQuickBerthSwapModal"],
-      html[data-chp-can-edit="0"] button[onclick*="cleanAllStuckEport"],
       html[data-chp-can-edit="0"] button[onclick*="bulkDelete"],
       html[data-chp-can-edit="0"] button[onclick*="deleteCurrentVesselSession"],
       html[data-chp-can-edit="0"] button[onclick*="clearExportDataOnly"],
@@ -184,13 +233,16 @@
       html[data-chp-can-edit="0"] button[onclick*="saveOffDockAndPeakConfig"] {
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
-      #chpStandaloneGate {
+      #chpStandaloneGate,
+      #chpPinPromptModal {
         position: fixed; inset: 0; z-index: 99999;
-        background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.97) 68%);
+        background: radial-gradient(circle at 25% 20%, rgba(2,132,199,0.28), rgba(6,15,30,0.96) 68%);
         display: flex; align-items: center; justify-content: center; padding: 14px;
         font-family: Inter, system-ui, -apple-system, sans-serif; color: #e2ecf8;
       }
-      #chpStandaloneGate.hidden { display: none; }
+      #chpStandaloneGate.hidden,
+      #chpPinPromptModal.hidden { display: none; }
+      #chpPinPromptModal { z-index: 100000; background: rgba(4, 12, 24, 0.78); backdrop-filter: blur(4px); }
       .chp-gate-card {
         width: min(420px, 95vw); background: #0e1e33; border: 1.5px solid #38bdf8;
         border-radius: 16px; padding: 22px 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
@@ -208,6 +260,11 @@
       .chp-gate-btn.ghost {
         background: transparent; border: 1px dashed #38bdf8; color: #7dd3fc; font-size: 12px; padding: 8px 12px;
       }
+      .chp-gate-btn.cancel {
+        background: rgba(148,163,184,0.16); color: #cbd5e1;
+      }
+      .chp-gate-btn.cancel:hover { background: rgba(148,163,184,0.28); }
+      .chp-pin-row { display: flex; gap: 8px; margin-top: 4px; }
       #chpUnifiedBadge {
         position: fixed; right: 12px; bottom: 12px; z-index: 9998;
         display: inline-flex; align-items: center; gap: 6px;
@@ -220,12 +277,12 @@
         border-radius: 99px; padding: 2px 7px; font-size: 10px; font-weight: 800; cursor: pointer;
       }
     `;
-    document.head.appendChild(st);
+    (document.head || document.documentElement).appendChild(st);
   }
 
   function renderUnifiedBadge() {
     let el = document.getElementById('chpUnifiedBadge');
-    if (!currentSession || (window.parent && window.parent !== window)) {
+    if (!currentSession || IS_IN_IFRAME || !document.body) {
       if (el) el.remove();
       return;
     }
@@ -237,9 +294,16 @@
     const caps = getCaps(currentSession);
     const role = currentSession.role_code || 'VIEWER';
     const tags = [caps.can_use_bot ? '🤖' : '', caps.can_edit_data ? '✏️' : ''].filter(Boolean).join('') || '👁️';
-    el.innerHTML = `<span>${ROLE_ICON[role] || '👤'} ${currentSession.username} • ${role} [${tags}]</span><button type="button" id="chpUnifiedLogoutBtn">Thoát</button>`;
-    const outBtn = document.getElementById('chpUnifiedLogoutBtn');
-    if (outBtn) outBtn.onclick = () => clearSession();
+    el.innerHTML = '';
+    const sp = document.createElement('span');
+    sp.textContent = `${ROLE_ICON[role] || '👤'} ${currentSession.username} • ${role} [${tags}]`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'chpUnifiedLogoutBtn';
+    btn.textContent = 'Thoát';
+    btn.onclick = () => clearSession();
+    el.appendChild(sp);
+    el.appendChild(btn);
   }
 
   function syncToLegacyBridge(sess) {
@@ -268,7 +332,7 @@
             if (p === 'RUN_BOT') return c.can_use_bot;
             if (p === 'EXPORT_EXCEL') return c.can_export_excel;
             if (p === 'VIEW_DETAIL') return c.can_view_detail;
-            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'MANAGE_EPORT'].includes(p)) {
+            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(p)) {
               return c.can_edit_data;
             }
             return _origCan(perm);
@@ -282,7 +346,7 @@
             if (p === 'RUN_BOT') return c.can_use_bot;
             if (p === 'EXPORT_EXCEL') return c.can_export_excel;
             if (p === 'VIEW_DETAIL') return c.can_view_detail;
-            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'MANAGE_EPORT'].includes(p)) {
+            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(p)) {
               return c.can_edit_data;
             }
             return _origHas(perm);
@@ -307,10 +371,32 @@
     } catch (_) {}
   }
 
+  function setDatasetFlags(role, caps) {
+    const ds = document.documentElement.dataset;
+    ds.chpRole = role;
+    ds.chpCanView = caps.can_view ? '1' : '0';
+    ds.chpCanDetail = caps.can_view_detail ? '1' : '0';
+    ds.chpCanExport = caps.can_export_excel ? '1' : '0';
+    ds.chpCanBot = caps.can_use_bot ? '1' : '0';
+    ds.chpCanEdit = caps.can_edit_data ? '1' : '0';
+  }
+
   function applySession(sess) {
     if (!sess || !sess.username) return false;
-    if (sess.exp_ms && Number(sess.exp_ms) < Date.now()) return false;
+    if (sess.exp_ms && Number(sess.exp_ms) < Date.now()) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      return false;
+    }
     const viewer = isViewerSession(sess);
+
+    // Chặn tuyệt đối chế độ Tham quan (PIN 6868 / VIEWER) trên các phân hệ Nội bộ (CSKH_PORTAL, MONTHLY_REPORT)
+    if (viewer && IS_INTERNAL_APP) {
+      currentSession = null;
+      setDatasetFlags('VIEWER', { can_view: false, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false });
+      showGate(`⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ chế độ Tham quan (VIEWER). Vui lòng đăng nhập bằng tài khoản nhân sự chính thức.`);
+      return false;
+    }
+
     const allowedApps = Array.isArray(sess.allowed_apps) ? sess.allowed_apps : [];
     const isSuper = !viewer && (sess.role_code === 'SUPER_ADMIN' || (Array.isArray(sess.permissions) && sess.permissions.includes('*')));
     if (!viewer && !isSuper && allowedApps.length && !allowedApps.includes(APP_CODE)) {
@@ -326,10 +412,7 @@
     };
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession)); } catch (_) {}
 
-    document.documentElement.dataset.chpRole    = viewer ? 'VIEWER' : (currentSession.role_code || 'VIEWER');
-    document.documentElement.dataset.chpCanView = caps.can_view ? '1' : '0';
-    document.documentElement.dataset.chpCanBot  = caps.can_use_bot ? '1' : '0';
-    document.documentElement.dataset.chpCanEdit = caps.can_edit_data ? '1' : '0';
+    setDatasetFlags(viewer ? 'VIEWER' : (currentSession.role_code || 'VIEWER'), caps);
     if (document.body) {
       document.body.classList.toggle('role-viewer', viewer);
     }
@@ -368,22 +451,35 @@
     };
   }
 
-  function clearSession() {
+  function clearSession(reasonMsg) {
     currentSession = null;
     try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
-    document.documentElement.dataset.chpRole = 'VIEWER';
-    document.documentElement.dataset.chpCanView = '0';
-    document.documentElement.dataset.chpCanBot = '0';
-    document.documentElement.dataset.chpCanEdit = '0';
+    setDatasetFlags('VIEWER', {
+      can_view: false,
+      can_view_detail: false,
+      can_export_excel: false,
+      can_use_bot: false,
+      can_edit_data: false
+    });
     if (document.body) document.body.classList.remove('role-viewer');
     if (window.CHPAuthBridge) {
       try {
         if (typeof window.CHPAuthBridge.clearSession === 'function') window.CHPAuthBridge.clearSession();
-        if (typeof window.CHPAuthBridge.lockNow === 'function') window.CHPAuthBridge.lockNow('Đã đăng xuất phiên tập trung.');
+        if (typeof window.CHPAuthBridge.lockNow === 'function') window.CHPAuthBridge.lockNow(reasonMsg || 'Đã đăng xuất phiên tập trung.');
       } catch (_) {}
     }
     renderUnifiedBadge();
-    showGate('Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu CHP Hub (hoặc PIN 6868 để tham quan).');
+    const defaultMsg = IS_INTERNAL_APP
+      ? 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu nhân sự CHP Hub.'
+      : 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại bằng Tài khoản & Mật khẩu CHP Hub (hoặc PIN 6868 để tham quan).';
+    showGate(reasonMsg || defaultMsg);
+  }
+
+  function checkSessionExpiry() {
+    if (!currentSession) return;
+    if (currentSession.exp_ms && Number(currentSession.exp_ms) <= Date.now()) {
+      clearSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    }
   }
 
   function ensureGate() {
@@ -392,24 +488,38 @@
     g = document.createElement('div');
     g.id = 'chpStandaloneGate';
     g.className = 'hidden';
+
+    const subtitleHtml = IS_INTERNAL_APP
+      ? 'Phân hệ <b>Nội bộ Trung tâm</b> · Yêu cầu Tài khoản + Mật khẩu / PIN cá nhân Hub'
+      : 'Dùng Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản &amp; gõ <b>6868</b> để tham quan)';
+    const userPlaceholder = IS_INTERNAL_APP
+      ? 'Tài khoản nhân sự CHP Hub'
+      : 'Tài khoản Hub (trống = tham quan PIN 6868)';
+    const secretPlaceholder = IS_INTERNAL_APP
+      ? 'Mật khẩu Hub hoặc Mã PIN cá nhân'
+      : 'Mật khẩu Hub / Mã PIN cá nhân / 6868';
+    const tourBtnHtml = IS_INTERNAL_APP
+      ? ''
+      : '<button type="button" id="chpGateTourBtn" class="chp-gate-btn ghost">👁️ Vào tham quan công khai (PIN 6868)</button>';
+
     g.innerHTML = `
       <div class="chp-gate-card">
         <div style="text-align:center;margin-bottom:14px;">
           <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP CHUNG SSO</div>
           <h3 style="margin:5px 0 3px;font-size:17px;color:#fff;">Xác thực Phân quyền (${APP_CODE})</h3>
-          <div style="font-size:11.5px;color:#94a3b8;">Dùng Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản &amp; gõ <b>6868</b> để tham quan)</div>
+          <div style="font-size:11.5px;color:#94a3b8;">${subtitleHtml}</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;">
-          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="Tài khoản Hub (trống = tham quan PIN 6868)" autocomplete="username" />
-          <input id="chpGateSecret" class="chp-gate-inp" type="password" placeholder="Mật khẩu Hub / Mã PIN cá nhân / 6868" autocomplete="current-password" />
+          <input id="chpGateUser" class="chp-gate-inp" type="text" placeholder="${userPlaceholder}" autocomplete="username" />
+          <input id="chpGateSecret" class="chp-gate-inp" type="password" placeholder="${secretPlaceholder}" autocomplete="current-password" />
           <div id="chpGateMsg" style="font-size:11.5px;color:#fca5a5;min-height:16px;text-align:center;font-weight:700;"></div>
           <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập theo cấp quyền</button>
-          <button type="button" id="chpGateTourBtn" class="chp-gate-btn ghost">👁️ Vào tham quan công khai (PIN 6868)</button>
+          ${tourBtnHtml}
           <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:2px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
         </div>
       </div>
     `;
-    document.body.appendChild(g);
+    (document.body || document.documentElement).appendChild(g);
 
     const doLogin = () => {
       const u = (document.getElementById('chpGateUser').value || '').trim();
@@ -418,12 +528,18 @@
       const btn = document.getElementById('chpGateBtn');
 
       if (!u && secret === PUBLIC_VIEWER_PIN) {
+        if (IS_INTERNAL_APP) {
+          msg.textContent = `⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ mã PIN tham quan 6868.`;
+          return;
+        }
         document.getElementById('chpGateSecret').value = '';
         applySession(createPublicViewerSession());
         return;
       }
       if (!u || !secret) {
-        msg.textContent = 'Nhập Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản & nhập 6868 để tham quan).';
+        msg.textContent = IS_INTERNAL_APP
+          ? 'Vui lòng nhập đầy đủ Tài khoản nhân sự và Mật khẩu / PIN cá nhân Hub.'
+          : 'Nhập Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản & nhập 6868 để tham quan).';
         return;
       }
       btn.disabled = true; btn.textContent = '⏳ Đang xác thực...'; msg.textContent = '';
@@ -455,7 +571,8 @@
       });
     };
     document.getElementById('chpGateBtn').onclick = doLogin;
-    document.getElementById('chpGateTourBtn').onclick = () => applySession(createPublicViewerSession());
+    const tourBtn = document.getElementById('chpGateTourBtn');
+    if (tourBtn) tourBtn.onclick = () => applySession(createPublicViewerSession());
     document.getElementById('chpGateUser').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         const sEl = document.getElementById('chpGateSecret');
@@ -468,6 +585,10 @@
   }
 
   function showGate(msg) {
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', () => showGate(msg), { once: true });
+      return;
+    }
     const g = ensureGate();
     g.classList.remove('hidden');
     if (msg) {
@@ -480,7 +601,113 @@
     if (g) g.classList.add('hidden');
   }
 
-  async function verifyPin(actionCode, requiredPerm, rawPin) {
+  // Modal nhập mã PIN ẩn (****) dùng khi mở app độc lập (thay thế hoàn toàn window.prompt lộ PIN!)
+  function askMaskedPinModal(titleText, descText) {
+    return new Promise((resolve) => {
+      let modal = document.getElementById('chpPinPromptModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'chpPinPromptModal';
+        modal.className = 'hidden';
+        modal.innerHTML = `
+          <div class="chp-gate-card" style="width:min(380px,94vw);">
+            <div style="text-align:center;margin-bottom:12px;">
+              <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#38bdf8;">CHP COMMAND HUB · XÁC THỰC PIN</div>
+              <h3 id="chpPinModalTitle" style="margin:5px 0 4px;font-size:16px;color:#fff;"></h3>
+              <div id="chpPinModalDesc" style="font-size:11.5px;color:#94a3b8;line-height:1.45;"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <input id="chpPinModalInput" class="chp-gate-inp" type="password" inputmode="numeric" placeholder="Nhập mã PIN cá nhân..." autocomplete="one-time-code" style="text-align:center;letter-spacing:4px;font-size:16px;font-weight:700;" />
+              <div id="chpPinModalErr" style="font-size:11.5px;color:#fca5a5;min-height:14px;text-align:center;font-weight:700;"></div>
+              <div class="chp-pin-row">
+                <button type="button" id="chpPinModalCancel" class="chp-gate-btn cancel" style="flex:1;">Hủy</button>
+                <button type="button" id="chpPinModalOk" class="chp-gate-btn" style="flex:1.4;">🔓 Xác nhận PIN</button>
+              </div>
+            </div>
+          </div>
+        `;
+        (document.body || document.documentElement).appendChild(modal);
+      }
+
+      const titleEl = document.getElementById('chpPinModalTitle');
+      const descEl = document.getElementById('chpPinModalDesc');
+      const inpEl = document.getElementById('chpPinModalInput');
+      const errEl = document.getElementById('chpPinModalErr');
+      const okBtn = document.getElementById('chpPinModalOk');
+      const cancelBtn = document.getElementById('chpPinModalCancel');
+
+      titleEl.textContent = titleText || 'Xác thực Mã PIN cá nhân';
+      descEl.textContent = descText || '';
+      inpEl.value = '';
+      errEl.textContent = '';
+      modal.classList.remove('hidden');
+
+      let settled = false;
+      const finish = (val) => {
+        if (settled) return;
+        settled = true;
+        inpEl.value = '';
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        inpEl.onkeydown = null;
+        resolve(val);
+      };
+
+      const submit = () => {
+        const v = String(inpEl.value || '').trim();
+        if (!v) {
+          errEl.textContent = 'Vui lòng nhập mã PIN cá nhân.';
+          inpEl.focus();
+          return;
+        }
+        finish(v);
+      };
+
+      okBtn.onclick = submit;
+      cancelBtn.onclick = () => finish(null);
+      inpEl.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(null); }
+      };
+      setTimeout(() => { try { inpEl.focus(); } catch (_) {} }, 30);
+    });
+  }
+
+  function requestHubPinVerify(actionCode, requiredPerm, labelText) {
+    return new Promise((resolve) => {
+      const reqId = `pin_${APP_CODE}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const timer = setTimeout(() => {
+        if (!pendingHubPinReqs.has(reqId)) return;
+        pendingHubPinReqs.delete(reqId);
+        resolve({ ok: false, timeout: true, message: 'Quá thời gian chờ xác thực PIN từ Hub.' });
+      }, 90000);
+
+      pendingHubPinReqs.set(reqId, (res) => {
+        clearTimeout(timer);
+        pendingHubPinReqs.delete(reqId);
+        resolve(res);
+      });
+
+      try {
+        window.parent.postMessage({
+          type: 'CHP_PIN_VERIFY_REQ',
+          request_id: reqId,
+          app: APP_CODE,
+          action: `${APP_CODE}:${actionCode}`,
+          required_perm: requiredPerm || null,
+          label: labelText || actionCode
+        }, getPostTargetOrigin());
+      } catch (e) {
+        clearTimeout(timer);
+        pendingHubPinReqs.delete(reqId);
+        resolve({ ok: false, fallbackLocal: true, message: e.message });
+      }
+    });
+  }
+
+  async function verifyPin(actionCode, requiredPerm, rawPin, labelText) {
+    checkSessionExpiry();
     if (!currentSession) return { ok: false, message: 'Chưa đăng nhập.' };
     if (isViewerSession(currentSession)) {
       return { ok: false, message: '⛔ Chế độ Tham quan (VIEWER) không có quyền thực hiện thao tác này.' };
@@ -499,10 +726,36 @@
         actor: `${currentSession.username}(${currentSession.role_code})`
       };
     }
-    if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(requiredPerm) && !caps.can_edit_data) {
+    if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(String(requiredPerm || '').toUpperCase()) && !caps.can_edit_data) {
       return { ok: false, message: '⛔ Tài khoản không có quyền Can thiệp dữ liệu.' };
     }
-    const pin = rawPin || prompt(`Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác [${actionCode}]:`);
+
+    // Ưu tiên 1: Nếu đang nhúng trong iframe CHP Command Hub và chưa truyền rawPin -> dùng modal PIN ẩn tập trung của Hub
+    if (!rawPin && IS_IN_IFRAME && trustedHubOrigin) {
+      const hubRes = await requestHubPinVerify(actionCode, requiredPerm, labelText);
+      if (hubRes && !hubRes.fallbackLocal) {
+        if (hubRes.ok) {
+          return {
+            ok: true,
+            bypassPin: Boolean(hubRes.bypassPin),
+            role: currentSession.role_code,
+            actor: `${currentSession.username}(${currentSession.role_code})`,
+            message: hubRes.message || 'OK'
+          };
+        }
+        return {
+          ok: false,
+          cancelled: Boolean(hubRes.cancelled),
+          message: hubRes.message || 'Xác thực PIN không thành công.'
+        };
+      }
+    }
+
+    // Ưu tiên 2: Mở độc lập (hoặc Hub không phản hồi) -> Mở modal nhập PIN ẩn tích hợp sẵn
+    const pin = rawPin || await askMaskedPinModal(
+      `🔒 Xác thực 1 Mã PIN · ${APP_CODE}`,
+      `Nhập mã PIN cá nhân của [${currentSession.username}] cho thao tác: ${labelText || actionCode}`
+    );
     if (!pin) return { ok: false, cancelled: true, message: 'Đã hủy.' };
 
     return new Promise((resolve) => {
@@ -516,7 +769,7 @@
             p_app_code: APP_CODE,
             p_required_perm: requiredPerm || null
           });
-          if (res.error && /Could not find the function/i.test(res.error.message || '')) {
+          if (res.error && /Could not find the function|does not exist/i.test(res.error.message || '')) {
             res = await sb.rpc('auth_verify_action_pin', {
               p_username: currentSession.username,
               p_pin: String(pin).trim(),
@@ -534,23 +787,39 @@
     });
   }
 
+  function announceReadyToHub() {
+    if (!IS_IN_IFRAME) return;
+    try {
+      // Nhịp bắt tay READY không chứa dữ liệu nhạy cảm -> dùng '*' nếu chưa nhận origin chính thức (hỗ trợ cả Vercel preview & localhost)
+      const target = (trustedHubOrigin && trustedHubOrigin !== 'null') ? trustedHubOrigin : '*';
+      window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE, version: VERSION }, target);
+      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.0' }, target);
+      if (APP_CODE === 'YARD_3D') window.parent.postMessage({ type: 'YARD_APP_READY', version: '15.19' }, target);
+    } catch (_) {}
+  }
+
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object' || !isAllowedOrigin(ev.origin)) return;
+
     if (d.type === 'CHP_AUTH_SYNC' || d.type === 'PORTAL_AUTH_SYNC') {
+      if (ev.origin && ev.origin !== 'null') trustedHubOrigin = ev.origin;
       const s = d.session || d.user || null;
       if (s && d.capabilities) s.capabilities = d.capabilities;
       const ok = applySession(s);
       if (ev.source && typeof ev.source.postMessage === 'function') {
-        const ackTarget = ev.origin === 'null' ? '*' : ev.origin;
+        const ackTarget = getPostTargetOrigin(ev.origin);
         const role = currentSession?.role_code || 'VIEWER';
-        ev.source.postMessage({ type: 'CHP_AUTH_ACK', app: APP_CODE, ok, role }, ackTarget);
+        ev.source.postMessage({ type: 'CHP_AUTH_ACK', app: APP_CODE, ok, role, version: VERSION }, ackTarget);
         if (APP_CODE === 'BERTH_DAILY') {
           ev.source.postMessage({ type: 'VESSEL_DAILY_AUTH_ACK', ok, role }, ackTarget);
         } else if (APP_CODE === 'YARD_3D') {
           ev.source.postMessage({ type: 'YARD_AUTH_ACK', ok, role }, ackTarget);
         }
       }
+    } else if (d.type === 'CHP_PIN_VERIFY_RES' && d.request_id) {
+      const cb = pendingHubPinReqs.get(d.request_id);
+      if (cb) cb(d);
     } else if (d.type === 'CHP_AUTH_LOGOUT' || d.type === 'PORTAL_LOGOUT') {
       clearSession();
     }
@@ -563,6 +832,25 @@
     }
   });
 
+  // Đảm bảo bọc lại CHPAuthBridge & badge nếu script bridge chạy trước khi trang dựng xong DOM / legacy bridge
+  function resyncLateHostBridge() {
+    if (currentSession) {
+      syncToLegacyBridge(currentSession);
+      renderUnifiedBadge();
+      if (document.body) document.body.classList.toggle('role-viewer', isViewerSession(currentSession));
+    }
+  }
+  document.addEventListener('DOMContentLoaded', resyncLateHostBridge);
+  window.addEventListener('load', resyncLateHostBridge);
+  setTimeout(resyncLateHostBridge, 400);
+  setTimeout(resyncLateHostBridge, 1200);
+
+  // Kiểm tra hết hạn phiên định kỳ mỗi 60s và khi người dùng quay lại tab
+  setInterval(checkSessionExpiry, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkSessionExpiry();
+  });
+
   injectStyles();
   let booted = false;
   try {
@@ -570,13 +858,13 @@
     if (raw) booted = applySession(JSON.parse(raw));
   } catch (_) {}
 
-  if (window.parent && window.parent !== window) {
-    try {
-      window.parent.postMessage({ type: 'CHP_APP_READY', app: APP_CODE, version: VERSION }, '*');
-      if (APP_CODE === 'BERTH_DAILY') window.parent.postMessage({ type: 'VESSEL_DAILY_READY', version: '4.7.0' }, '*');
-      if (APP_CODE === 'YARD_3D') window.parent.postMessage({ type: 'YARD_APP_READY', version: '15.19' }, '*');
-    } catch (_) {}
-    setTimeout(() => { if (!currentSession) showGate(); }, 2600);
+  if (IS_IN_IFRAME) {
+    // Gửi nhiều nhịp bắt tay nhẹ để không bị nhỡ trên mạng chậm 4G/VPN
+    announceReadyToHub();
+    [500, 1400, 2600].forEach((delay) => {
+      setTimeout(() => { if (!currentSession) announceReadyToHub(); }, delay);
+    });
+    setTimeout(() => { if (!currentSession) showGate(); }, 4200);
   } else if (!booted) {
     showGate();
   }
@@ -584,6 +872,7 @@
   window.CHPUnifiedAuth = {
     VERSION,
     APP_CODE,
+    IS_INTERNAL_APP,
     getSession: () => currentSession,
     getCapabilities: () => getCaps(currentSession),
     isViewer: () => isViewerSession(currentSession),
@@ -602,6 +891,6 @@
       } catch (_) {}
     },
     verifyPin,
-    logout: clearSession
+    logout: () => clearSession()
   };
 })();
