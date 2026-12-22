@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.21.12 </title>
+<title>Điều độ Hàng Container Xuất v2.70 — Lưu trữ 3 năm Free Tier (IDB · Gzip/Warm · Hash CDN)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4280,6 +4280,7 @@ body.role-viewer .eta-clickable {
       <button class="primary" onclick="createNewVesselSession()">+ Tàu mới</button>
       <button class="ghost" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud &amp; Bot OM">🔄 Cloud</button>
       <button class="ghost" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
+      <button class="ghost" id="btnStorage3y" onclick="App2Storage3Y.openModal()" title="Sức khỏe lưu trữ 3 năm Supabase Free Tier (DB / Storage / Warm / IndexedDB)">💾 3Y</button>
     </div>
     <div class="tb-mini">
       <button class="ghost" id="btnViewModeToggle" onclick="toggleViewMode()" title="Chuyển giao diện Điện thoại/Máy tính bảng ↔ Máy tính PC">💻 PC</button>
@@ -6434,17 +6435,17 @@ const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONF
 
     const baseUrl = cfg.supabaseUrl.replace(/\/+$/, '');
     const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
-    const ts = Date.now();
+    // v2.70: Gom version theo mốc 2 phút để ăn 5 GB Cached Egress từ CDN thay vì đốt Uncached Egress
+    const ver = String(Math.floor(Date.now() / 120000));
 
     // Đường dẫn chuẩn cho Bucket PRIVATE (bỏ /public/, gửi kèm apikey + Authorization)
-    const privateUrl = `${baseUrl}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${encodedPath}?t=${ts}`;
+    const privateUrl = `${baseUrl}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${encodedPath}?v=${ver}`;
     const authHeaders = {
       apikey: cfg.supabaseKey,
-      Authorization: `Bearer ${cfg.supabaseKey}`,
-      'Cache-Control': 'no-cache'
+      Authorization: `Bearer ${cfg.supabaseKey}`
     };
 
-    let res = await fetch(privateUrl, { cache: 'no-store', headers: authHeaders });
+    let res = await fetch(privateUrl, { cache: 'default', headers: authHeaders });
     if (res.ok) {
       return await decodeJsonOrGzip(await res.arrayBuffer(), cfg);
     }
@@ -6454,8 +6455,8 @@ const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONF
     try { firstDetail = await res.text(); } catch (_) {}
 
     // Fallback sang đường dẫn /public/ nếu bucket đã bật Public
-    const publicUrl = `${baseUrl}/storage/v1/object/public/${encodeURIComponent(cfg.bucket)}/${encodedPath}?t=${ts}`;
-    res = await fetch(publicUrl, { cache: 'no-store' });
+    const publicUrl = `${baseUrl}/storage/v1/object/public/${encodeURIComponent(cfg.bucket)}/${encodedPath}?v=${ver}`;
+    res = await fetch(publicUrl, { cache: 'default' });
     if (res.ok) {
       return await decodeJsonOrGzip(await res.arrayBuffer(), cfg);
     }
@@ -9373,6 +9374,260 @@ const VesselLocalStore = {
   }
 };
 
+// ==================== v2.70: LƯU TRỮ 3 NĂM SUPABASE FREE TIER (IDB · GZIP/TUPLE V2 · WARM THÁNG · CDN HASH) ====================
+const App2Storage3Y = (() => {
+  const DB_NAME = 'tos_tanvu_3y_archive_v1';
+  const STORE = 'kv';
+  let dbPromise = null;
+  let pakoLoading = null;
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    dbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'k' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+    return dbPromise;
+  }
+
+  async function idbGet(key) {
+    try {
+      const db = await openDb();
+      if (!db) return null;
+      return await new Promise(resolve => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.v : null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (_) { return null; }
+  }
+
+  async function idbSet(key, val) {
+    try {
+      const db = await openDb();
+      if (!db) return false;
+      return await new Promise(resolve => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put({ k: key, v: val, ts: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) { return false; }
+  }
+
+  async function idbStats() {
+    try {
+      const db = await openDb();
+      if (!db) return { count: 0 };
+      return await new Promise(resolve => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).count();
+        req.onsuccess = () => resolve({ count: req.result || 0 });
+        req.onerror = () => resolve({ count: 0 });
+      });
+    } catch (_) { return { count: 0 }; }
+  }
+
+  async function idbClear() {
+    try {
+      const db = await openDb();
+      if (!db) return false;
+      return await new Promise(resolve => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) { return false; }
+  }
+
+  function ensurePako() {
+    if (window.pako) return Promise.resolve(window.pako);
+    if (pakoLoading) return pakoLoading;
+    pakoLoading = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = 'https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js';
+      el.onload = () => resolve(window.pako);
+      el.onerror = () => reject(new Error('Không tải được pako'));
+      document.head.appendChild(el);
+    });
+    return pakoLoading;
+  }
+
+  async function decodeJsonOrGzipBlob(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const isGz = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+    if (!isGz) return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    if (typeof DecompressionStream !== 'undefined') {
+      try {
+        const txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        return JSON.parse(txt);
+      } catch (_) {}
+    }
+    const pk = await ensurePako();
+    return JSON.parse(pk.ungzip(bytes, { to: 'string' }));
+  }
+
+  async function compressGzipBlob(jsonStr) {
+    if (typeof CompressionStream !== 'undefined') {
+      try {
+        const gzBuf = await new Response(
+          new Blob([jsonStr], { type: 'application/json' }).stream().pipeThrough(new CompressionStream('gzip'))
+        ).arrayBuffer();
+        return { blob: new Blob([gzBuf], { type: 'application/gzip' }), isGz: true, bytes: gzBuf.byteLength };
+      } catch (_) {}
+    }
+    try {
+      const pk = await ensurePako();
+      const gz = pk.gzip(jsonStr, { level: 6 });
+      return { blob: new Blob([gz], { type: 'application/gzip' }), isGz: true, bytes: gz.byteLength };
+    } catch (_) {
+      const b = new Blob([jsonStr], { type: 'application/json' });
+      return { blob: b, isGz: false, bytes: b.size };
+    }
+  }
+
+  function encodeTupleV2Jobs(rows) {
+    return (Array.isArray(rows) ? rows : []).map(j => [
+      j.cntr || '', j.io || '', j.job_type || '', j.status || 'C',
+      j.pos || '', j.size || j.iso || '', j.crane || '', j.truck || '', j.done_at || ''
+    ]);
+  }
+
+  function decodeTupleV2Jobs(doc) {
+    if (!doc) return [];
+    if (doc.v === 2 && Array.isArray(doc.t)) {
+      return doc.t.map(t => ({
+        cntr: t[0] || '', io: t[1] || '', job_type: t[2] || '', status: t[3] || 'C',
+        pos: t[4] || '', size: t[5] || '', crane: t[6] || '', truck: t[7] || '', done_at: t[8] || ''
+      }));
+    }
+    if (Array.isArray(doc.rows)) return doc.rows;
+    if (Array.isArray(doc)) return doc;
+    return [];
+  }
+
+  function sanitizeArchiveDbRec(rec) {
+    const out = { ...rec };
+    delete out.created_at;
+    delete out.shifts_4ca;
+    delete out.crane_incidents;
+    delete out.crane_downtime_reasons;
+    delete out.manual_explanations;
+    const rawCd = String(out.call_date || '').trim();
+    out.call_date = /^\d{4}-\d{2}-\d{2}$/.test(rawCd) ? rawCd : null;
+    return out;
+  }
+
+  function bucketVersion(ms = 120000) {
+    return String(Math.floor(Date.now() / ms));
+  }
+
+  function storageUrl(storagePath, versionTag = '') {
+    const v = versionTag || bucketVersion(120000);
+    return `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(storagePath)}?v=${encodeURIComponent(v)}`;
+  }
+
+  async function loadWarmPack(warmPath, idbKey, headers) {
+    if (!warmPath) return null;
+    const cached = await idbGet(idbKey);
+    if (cached && cached.byId) return cached;
+    try {
+      const url = storageUrl(warmPath, 'warm_v1');
+      const res = await fetch(url, { cache: 'default', headers });
+      if (!res.ok) return null;
+      const doc = await decodeJsonOrGzipBlob(await res.arrayBuffer());
+      if (doc && doc.byId) {
+        idbSet(idbKey, doc).catch(() => {});
+        return doc;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function refreshHealth() {
+    const box = document.getElementById('storage3yBody');
+    if (!box) return;
+    const idb = await idbStats();
+    try {
+      const { data, error } = await sb.rpc('app2_storage_health_3y');
+      if (error || !data) throw error || new Error('Chưa có RPC');
+      const dbLim = Number(data.free_db_limit_mb || 500);
+      const stLim = Number(data.free_storage_limit_mb || 1024);
+      const dbPct = Math.min(100, ((Number(data.db_size_mb || 0) / dbLim) * 100)).toFixed(1);
+      const stPct = Math.min(100, ((Number(data.est_storage_mb || 0) / stLim) * 100)).toFixed(1);
+      box.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div style="padding:10px;border:1px solid var(--line);border-radius:8px;">
+            <div style="font-size:11px;opacity:.75;">PostgreSQL DB (Trần ${dbLim} MB)</div>
+            <div style="font-size:18px;font-weight:700;">${data.db_size_mb} MB <span style="font-size:12px;opacity:.7;">(${dbPct}%)</span></div>
+            <div style="height:6px;background:rgba(148,163,184,.25);border-radius:4px;margin-top:6px;"><div style="height:100%;width:${dbPct}%;background:#0284c7;border-radius:4px;"></div></div>
+          </div>
+          <div style="padding:10px;border:1px solid var(--line);border-radius:8px;">
+            <div style="font-size:11px;opacity:.75;">Kho Storage ước tính (Trần ${stLim} MB)</div>
+            <div style="font-size:18px;font-weight:700;">${data.est_storage_mb} MB <span style="font-size:12px;opacity:.7;">(${stPct}%)</span></div>
+            <div style="height:6px;background:rgba(148,163,184,.25);border-radius:4px;margin-top:6px;"><div style="height:100%;width:${stPct}%;background:#10b981;border-radius:4px;"></div></div>
+          </div>
+        </div>
+        <div style="font-size:12.5px;line-height:1.75;padding:10px;border:1px solid var(--line);border-radius:8px;">
+          • Chuyến tàu lưu trữ: <b>${data.calls_total}</b> (Đã chốt: <b>${data.calls_finalized}</b> · Hot: <b>${data.calls_hot}</b> · Warm: <b>${data.calls_warm}</b>)<br>
+          • Tháng đóng gói Warm: <b>${data.months_compacted} / ${data.months_total}</b> tháng (chu kỳ giữ <b>${data.retention_days}</b> ngày)<br>
+          • Phiên live: <b>${data.active_sessions}</b> · Dòng <code>dispatch_logs</code>: <b>${data.dispatch_logs_rows}</b><br>
+          • Phạm vi ngày tàu: <b>${data.oldest_call_date || '—'}</b> → <b>${data.newest_call_date || '—'}</b><br>
+          • Đệm IndexedDB trình duyệt: <b>${idb.count}</b> mục (0 KB Egress khi mở lại)
+        </div>`;
+    } catch (e) {
+      box.innerHTML = `<div style="padding:10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;">
+        Đệm IndexedDB hiện có: <b>${idb.count}</b> mục.<br>
+        Chưa đọc được RPC <code>app2_storage_health_3y()</code> (${e?.message || 'kiểm tra đã chạy SQL v30.2 FIX'}).
+      </div>`;
+    }
+  }
+
+  async function clearIdb() {
+    await idbClear();
+    await refreshHealth();
+  }
+
+  async function runPruneNow() {
+    if (!confirm('Dọn dispatch_logs cũ hơn 60 ngày, bot_commands cũ hơn 30 ngày và dữ liệu quá 3 năm?')) return;
+    try {
+      const { data, error } = await sb.rpc('app2_prune_retention_36m', { p_keep_days: 1095, p_dispatch_keep_days: 60 });
+      if (error) throw error;
+      const prunedFiles = Array.isArray(data) ? data.flatMap(x => [x.storage_path, x.jobs_path]).filter(Boolean) : [];
+      if (prunedFiles.length) await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove([...new Set(prunedFiles)]);
+      alert(`✅ Đã dọn xong (số chuyến quá 3 năm đã xóa: ${Array.isArray(data) ? data.length : 0}).`);
+      await refreshHealth();
+    } catch (e) {
+      alert('⚠ Lỗi dọn dữ liệu: ' + (e?.message || e));
+    }
+  }
+
+  function openModal() {
+    const el = document.getElementById('modalStorage3y');
+    if (el) el.classList.add('open');
+    refreshHealth();
+  }
+
+  return {
+    idbGet, idbSet, idbStats, idbClear,
+    decodeJsonOrGzipBlob, compressGzipBlob,
+    encodeTupleV2Jobs, decodeTupleV2Jobs,
+    sanitizeArchiveDbRec, bucketVersion, storageUrl, loadWarmPack,
+    openModal, refreshHealth, clearIdb, runPruneNow
+  };
+})();
+window.App2Storage3Y = App2Storage3Y;
+
 // Bộ đệm tính toán trong RAM (Memoization theo vân tay dữ liệu)
 const PerfCache = {
   _epoch: 1,
@@ -9544,7 +9799,7 @@ const CloudRepo = {
     delete this._folderFileSigsCache[sessionId];
     const path = `${sessionId}/${fileName}`;
     const blob = new Blob([JSON.stringify(payloadObj)], { type: 'application/json' });
-    const { error } = await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(path, blob, { upsert: true, cacheControl: '0' });
+    const { error } = await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(path, blob, { upsert: true, cacheControl: '180' });
     if (error) {
       this.setStatus('⚠ Lỗi ghi Bucket', true);
       this.setSub(`${path}: ${error.message}`);
@@ -9589,20 +9844,21 @@ const CloudRepo = {
     return sigMap ? new Set(sigMap.keys()) : null;
   },
 
-  async downloadFile(sessionId, fileName, knownFilesOrMap = null) {
+  async downloadFile(sessionId, fileName, knownFilesOrMap = null, versionSig = '') {
     try {
       if (knownFilesOrMap && !knownFilesOrMap.has(fileName)) return null;
       const path = `${sessionId}/${fileName}`;
-      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(path)}?t=${Date.now()}`;
+      const vTag = versionSig ? String(versionSig) : App2Storage3Y.bucketVersion(120000);
+      const url = App2Storage3Y.storageUrl(path, vTag);
       const res = await fetch(url, {
-        cache: 'no-store',
+        cache: versionSig ? 'default' : 'no-store',
         headers: {
           apikey: APP_CONFIG.SUPABASE_KEY,
           Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`
         }
       });
       if (!res.ok) return null;
-      return await res.json();
+      return await App2Storage3Y.decodeJsonOrGzipBlob(await res.arrayBuffer());
     } catch (e) { return null; }
   },
 
@@ -10185,7 +10441,7 @@ const CloudRepo = {
         if (!opts.bypassCache && remoteSig && cachedSigs[fn] === remoteSig && cachedFiles[fn] !== undefined) {
           return;
         }
-        const data = await this.downloadFile(sessionId, fn, sigMap);
+        const data = await this.downloadFile(sessionId, fn, sigMap, remoteSig);
         if (data !== null) {
           cachedFiles[fn] = data;
           if (remoteSig) cachedSigs[fn] = remoteSig;
@@ -10259,7 +10515,7 @@ const CloudRepo = {
 
     const fetched = {};
     await Promise.all(changedFiles.map(async (fn) => {
-      const data = await this.downloadFile(sid, fn, sigMap);
+      const data = await this.downloadFile(sid, fn, sigMap, sigMap.get(fn) || '');
       if (data !== null) {
         fetched[fn] = data;
         applied[fn] = sigMap.get(fn);
@@ -17853,7 +18109,7 @@ const VesselOpsFeedPublisher = {
       await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
         `${st.sessionId}/ops_summary.json`,
         new Blob([JSON.stringify(summaryObj)], { type: 'application/json' }),
-        { upsert: true, cacheControl: '0' }
+        { upsert: true, cacheControl: '120' }
       );
 
       // 2. Merge an toàn vào feed tổng hợp _integration/vessel_ops_feed.json cho vesselcalldaily.vercel.app
@@ -17901,7 +18157,7 @@ const VesselOpsFeedPublisher = {
       await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(
         APP_CONFIG.VESSEL_OPS_FEED_PATH,
         new Blob([JSON.stringify(feedDoc)], { type: 'application/json' }),
-        { upsert: true, cacheControl: '0' }
+        { upsert: true, cacheControl: '120' }
       );
 
       // 3. Tự động lưu toàn bộ chỉ số tính toán của tàu vào Kho lưu trữ vĩnh viễn
@@ -33999,6 +34255,7 @@ if (document.readyState === 'loading') {
 }
 
 setInterval(() => {
+  if (document.hidden) return;
   if (typeof state !== 'undefined' && state.sessionId) {
     AdminMessenger.sync(false);
   }
@@ -34660,6 +34917,10 @@ if (document.readyState === 'loading') {
       trucks_per_crane: Number(rec.truck_wait_stats?.equip_truck_analytics?.fleet?.trucksPerCrane || 0),
       incident_count: Number(rec.metadata?.incident_summary?.total_incidents || (rec.crane_incidents || []).length || 0),
       incident_downtime_min: Number(rec.metadata?.incident_summary?.total_incident_downtime_min || 0),
+      storage_tier: rec.storage_tier || 'hot',
+      warm_pack_path: rec.warm_pack_path || '',
+      warm_jobs_path: rec.warm_jobs_path || '',
+      bytes_total: Number(rec.bytes_total || 0),
       is_finalized: rec.is_finalized,
       archived_at: rec.archived_at,
       updated_at: rec.updated_at
@@ -34700,24 +34961,53 @@ if (document.readyState === 'loading') {
       return { ok: true, skipped: true, record: rec };
     }
 
-    // Lớp 1: PostgreSQL vessel_performance_archives (thử schema v2 có archive_id/call_date/call_month/call_year trước; tự fallback schema cũ nếu DB chưa chạy SQL)
+    // Lớp 2C (Chuẩn 3 năm): Nén Gzip + Tuple v2 cho bản chụp jobs hoàn thành (giảm ~85% dung lượng Storage!)
+    const compactJobs = Array.isArray(stObj?.liveJobs)
+      ? stObj.liveJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C').map(j => ({
+          cntr: j.cntr || '', io: j.io || '', job_type: j.job_type || '', status: 'C',
+          pos: j.pos || '', size: j.size || j.iso || '', crane: j.crane || '', truck: j.truck || '', done_at: j.done_at || ''
+        }))
+      : [];
+    let jobsUploadPromise = Promise.resolve(true);
+    let estBytes = 0;
+    const recBlob = new Blob([JSON.stringify(rec)], { type: 'application/json' });
+    estBytes += recBlob.size;
+
+    if (compactJobs.length) {
+      const tuplePayload = {
+        v: 2, archive_id: rec.archive_id, session_id: rec.session_id,
+        vessel_name: rec.vessel_name, voyage: rec.voyage, call_date: rec.call_date,
+        t: App2Storage3Y.encodeTupleV2Jobs(compactJobs)
+      };
+      const packed = await App2Storage3Y.compressGzipBlob(JSON.stringify(tuplePayload));
+      if (packed.isGz && !rec.jobs_path.endsWith('.gz')) {
+        rec.jobs_path = `${rec.jobs_path}.gz`;
+        if (rec.metadata) rec.metadata.jobs_path = rec.jobs_path;
+      }
+      estBytes += packed.bytes || 0;
+      jobsUploadPromise = sb.storage.from(APP_CONFIG.BUCKET_NAME)
+        .upload(rec.jobs_path, packed.blob, {
+          upsert: true,
+          contentType: packed.isGz ? 'application/gzip' : 'application/json',
+          cacheControl: '86400'
+        })
+        .then(r => !r.error).catch(() => false);
+    }
+    rec.bytes_total = estBytes;
+
+    // Lớp 1: PostgreSQL vessel_performance_archives (an toàn với cột call_date kiểu DATE & không có created_at)
     if (force) clearDbArchiveSkip();
     const pDb = isDbArchiveTemporarilySkipped()
       ? Promise.resolve(false)
       : (async () => {
           try {
-            const dbRec = { ...rec };
-            delete dbRec.shifts_4ca; delete dbRec.crane_incidents; delete dbRec.manual_explanations;
+            const dbRec = App2Storage3Y.sanitizeArchiveDbRec(rec);
             let r = await sb.from('vessel_performance_archives').upsert(dbRec, { onConflict: 'archive_id' });
             if (r.error) {
-              // Fallback tương thích schema v1 (bỏ các cột mới ở top-level nhưng giữ đủ trong metadata)
               const legacyRec = { ...dbRec };
-              delete legacyRec.archive_id;
-              delete legacyRec.call_date;
-              delete legacyRec.call_month;
-              delete legacyRec.call_year;
-              delete legacyRec.storage_path;
-              delete legacyRec.jobs_path;
+              delete legacyRec.archive_id; delete legacyRec.call_date; delete legacyRec.call_month;
+              delete legacyRec.call_year; delete legacyRec.storage_path; delete legacyRec.jobs_path;
+              delete legacyRec.storage_tier; delete legacyRec.warm_pack_path; delete legacyRec.warm_jobs_path; delete legacyRec.bytes_total;
               r = await sb.from('vessel_performance_archives').upsert(legacyRec, { onConflict: 'session_id' });
             }
             if (r.error) { markDbArchiveSkipped(r.error, 12); return false; }
@@ -34729,28 +35019,17 @@ if (document.readyState === 'loading') {
           }
         })();
 
-    // Lớp 2A: File báo cáo phân cấp dài hạn _archive/{YYYY}/{MM}/{archive_id}.json
+    // Lớp 2A: File báo cáo phân cấp dài hạn _archive/{YYYY}/{MM}/{archive_id}.json (cacheControl 86400s cho CDN)
     const pPartitionFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
-      .upload(rec.storage_path, new Blob([JSON.stringify(rec)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
+      .upload(rec.storage_path, recBlob, { upsert: true, contentType: 'application/json', cacheControl: '86400' })
       .then(r => !r.error).catch(() => false);
 
-    // Lớp 2B: File tương thích ngược _archive/{session_id}_performance.json
+    // Lớp 2B: File tương thích ngược _archive/{session_id}_performance.json (Hub & Bot dùng)
     const pLegacyFile = sb.storage.from(APP_CONFIG.BUCKET_NAME)
-      .upload(`_archive/${rec.session_id}_performance.json`, new Blob([JSON.stringify(rec)], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
+      .upload(`_archive/${rec.session_id}_performance.json`, recBlob, { upsert: true, contentType: 'application/json', cacheControl: '86400' })
       .then(r => !r.error).catch(() => false);
 
-    // Lớp 2C: Chụp bản sao rút gọn jobs hoàn thành (C) của riêng chuyến này -> không bao giờ bị chuyến sau ghi đè!
-    const compactJobs = Array.isArray(stObj?.liveJobs)
-      ? stObj.liveJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C').map(j => ({
-          cntr: j.cntr || '', io: j.io || '', job_type: j.job_type || '', status: 'C',
-          pos: j.pos || '', size: j.size || j.iso || '', crane: j.crane || '', truck: j.truck || '', done_at: j.done_at || ''
-        }))
-      : [];
-    const pJobsSnap = compactJobs.length
-      ? sb.storage.from(APP_CONFIG.BUCKET_NAME)
-          .upload(rec.jobs_path, new Blob([JSON.stringify({ archive_id: rec.archive_id, session_id: rec.session_id, vessel_name: rec.vessel_name, voyage: rec.voyage, call_date: rec.call_date, rows: compactJobs })], { type: 'application/json' }), { upsert: true, contentType: 'application/json' })
-          .then(r => !r.error).catch(() => false)
-      : Promise.resolve(true);
+    const pJobsSnap = jobsUploadPromise;
 
     // Lớp 2D: Cập nhật Chỉ mục tháng _archive/{YYYY}/{MM}/_index.json & Chỉ mục tổng _archive/_index.json
     const idxEntry = makeIndexEntry(rec);
@@ -34789,9 +35068,15 @@ if (document.readyState === 'loading') {
         : (async () => {
             try {
               let r = await sb.from('vessel_performance_archives')
-                .select('archive_id,session_id,vessel_name,voyage,call_date,call_month,call_year,storage_path,jobs_path,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
+                .select('archive_id,session_id,vessel_name,voyage,call_date,call_month,call_year,storage_path,jobs_path,storage_tier,warm_pack_path,warm_jobs_path,bytes_total,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
                 .order('call_date', { ascending: false })
-                .limit(1000);
+                .limit(1500);
+              if (r.error && /storage_tier|warm_pack_path|column/i.test(String(r.error.message || ''))) {
+                r = await sb.from('vessel_performance_archives')
+                  .select('archive_id,session_id,vessel_name,voyage,call_date,call_month,call_year,storage_path,jobs_path,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
+                  .order('call_date', { ascending: false })
+                  .limit(1000);
+              }
               if (r.error) {
                 r = await sb.from('vessel_performance_archives')
                   .select('session_id,vessel_name,voyage,berth,first_move_at,last_move_at,etb_at,etd_at,import_done,import_total,export_done,export_total,total_moves,completion_pct,gross_hours,net_hours,vessel_gross_mph,vessel_net_mph,active_cranes_cnt,wait_total_mins,is_finalized,archive_reason,archived_at,updated_at,metadata')
@@ -34802,8 +35087,8 @@ if (document.readyState === 'loading') {
               return Array.isArray(r.data) ? r.data : [];
             } catch (_) { return []; }
           })(),
-      fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`, {
-        cache: 'no-store',
+      fetch(App2Storage3Y.storageUrl(ARCHIVE_INDEX_PATH, App2Storage3Y.bucketVersion(60000)), {
+        cache: 'default',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
       }).then(r => r.ok ? r.json() : []).catch(() => [])
     ]);
@@ -34819,19 +35104,41 @@ if (document.readyState === 'loading') {
     if (!targetKey) return null;
     const hitIdx = (_cachedList || []).map(normalizeArchiveMeta).find(x => x.archive_id === targetKey || x.session_id === targetKey);
     const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` };
+    const aidKey = hitIdx?.archive_id || targetKey;
 
-    // 1. Ưu tiên tải đúng file phân cấp theo Năm/Tháng _archive/{YYYY}/{MM}/{archive_id}.json
+    // 0. Ưu tiên đọc từ IndexedDB cho các chuyến đã chốt (0 KB Egress, < 10 ms)
+    if (hitIdx?.is_finalized) {
+      const cachedRec = await App2Storage3Y.idbGet(`arch_rec:${aidKey}`);
+      if (cachedRec) return normalizeArchiveMeta(cachedRec);
+    }
+
+    // 1A. Nếu chuyến đã đóng gói sang tầng Warm tháng -> đọc 1 lần trọn tháng & cache toàn tháng vào IndexedDB
+    if (hitIdx?.warm_pack_path) {
+      const pack = await App2Storage3Y.loadWarmPack(hitIdx.warm_pack_path, `warm_arch:${hitIdx.call_month || aidKey.slice(0, 7)}`, headers);
+      if (pack && pack.byId && pack.byId[aidKey]) {
+        const norm = normalizeArchiveMeta(pack.byId[aidKey]);
+        if (norm?.is_finalized) App2Storage3Y.idbSet(`arch_rec:${aidKey}`, norm).catch(() => {});
+        return norm;
+      }
+    }
+
+    // 1B. Tải file Hot phân cấp theo Năm/Tháng (_archive/{YYYY}/{MM}/{archive_id}.json / .gz) dùng CDN cache
     const candidatePaths = [];
-    if (hitIdx?.storage_path) candidatePaths.push(hitIdx.storage_path);
+    if (hitIdx?.storage_path && !hitIdx.storage_path.startsWith('_warm/')) candidatePaths.push(hitIdx.storage_path);
     const mAid = targetKey.match(/^(\d{4})-(\d{2})-\d{2}__/);
     if (mAid) candidatePaths.push(`_archive/${mAid[1]}/${mAid[2]}/${targetKey}.json`);
     candidatePaths.push(`_archive/${hitIdx?.session_id || targetKey}_performance.json`);
 
+    const vTag = hitIdx?.updated_at || App2Storage3Y.bucketVersion(300000);
     for (const p of Array.from(new Set(candidatePaths))) {
       try {
-        const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`;
-        const res = await fetch(url, { cache: 'no-store', headers });
-        if (res.ok) return normalizeArchiveMeta(await res.json());
+        const url = App2Storage3Y.storageUrl(p, vTag);
+        const res = await fetch(url, { cache: 'default', headers });
+        if (res.ok) {
+          const parsed = normalizeArchiveMeta(await App2Storage3Y.decodeJsonOrGzipBlob(await res.arrayBuffer()));
+          if (parsed?.is_finalized) App2Storage3Y.idbSet(`arch_rec:${aidKey}`, parsed).catch(() => {});
+          return parsed;
+        }
       } catch (_) {}
     }
 
@@ -34898,7 +35205,7 @@ if (document.readyState === 'loading') {
     try {
       if (!isDbArchiveTemporarilySkipped()) {
         if (oldAid !== newAid) await sb.from('vessel_performance_archives').delete().eq('archive_id', oldAid);
-        await sb.from('vessel_performance_archives').upsert(updated, { onConflict: 'archive_id' });
+        await sb.from('vessel_performance_archives').upsert(App2Storage3Y.sanitizeArchiveDbRec(updated), { onConflict: 'archive_id' });
       }
     } catch (_) {}
 
@@ -39112,24 +39419,23 @@ const EquipTruckAnalyticsEngine = (function () {
     if (_archivedReportCache.has(key)) return _archivedReportCache.get(key);
 
     const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` };
-    const candidateJobUrls = [];
-    // 1. Ưu tiên đọc bản chụp jobs riêng của đúng chuyến đó (_archive/YYYY/MM/{archive_id}_jobs.json) -> tránh lẫn với chuyến sau!
-    const jobsPath = rec?.jobs_path || rec?.metadata?.jobs_path || '';
-    if (jobsPath) {
-      candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(jobsPath)}?t=${Date.now()}`);
-    }
-    const mAid = key.match(/^(\d{4})-(\d{2})-\d{2}__/);
-    if (mAid && !jobsPath) {
-      candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_archive/${mAid[1]}/${mAid[2]}/${encodeURIComponent(key)}_jobs.json?t=${Date.now()}`);
-    }
-    // 2. Nếu chưa có bản chụp jobs riêng mới dùng state đang mở hoặc {session_id}/jobs.json
-    if (typeof state !== 'undefined' && state.sessionId === realSid && Array.isArray(state.liveJobs) && state.liveJobs.length > 0 && (!rec || !rec.is_finalized)) {
-      _archivedRawStateCache.set(key, { ...state, _isArchivedCompute: true });
-      const r = compute(state);
+    const finalizeRows = (rows, annDocArch) => {
+      const archSt = {
+        sessionId: realSid,
+        liveJobs: rows,
+        opsAnnotations: annDocArch || undefined,
+        berthingSide: rec?.berthing_side || 'PORT',
+        _berthingSideOverride: rec?.berthing_side || 'PORT',
+        _vesselNameOverride: rec?.vessel_name || realSid,
+        _berthOverride: rec?.berth || 'TV',
+        _isArchivedCompute: true
+      };
+      _archivedRawStateCache.set(key, archSt);
+      if (realSid && realSid !== key) _archivedRawStateCache.set(realSid, archSt);
+      const r = compute(archSt);
       _archivedReportCache.set(key, r);
       return r;
-    }
-    candidateJobUrls.push(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURIComponent(realSid)}/jobs.json?t=${Date.now()}`);
+    };
 
     let annDocArch = (typeof OpsShiftIncidentHub !== 'undefined')
       ? OpsShiftIncidentHub.mergeAnnotations({
@@ -39137,10 +39443,10 @@ const EquipTruckAnalyticsEngine = (function () {
           crane_incidents: rec?.crane_incidents || rec?.metadata?.crane_incidents || rec?.truck_wait_stats?.equip_truck_analytics?.craneIncidents || []
         }, null)
       : null;
-    if (realSid) {
+    if (realSid && (!rec || !rec.is_finalized)) {
       try {
-        const annUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(realSid)}/ops_annotations.json?t=${Date.now()}`;
-        const annRes = await fetch(annUrl, { cache: 'no-store', headers });
+        const annUrl = App2Storage3Y.storageUrl(`${realSid}/ops_annotations.json`, App2Storage3Y.bucketVersion(120000));
+        const annRes = await fetch(annUrl, { cache: 'default', headers });
         if (annRes.ok) {
           const remoteAnn = await annRes.json();
           if (remoteAnn && typeof remoteAnn === 'object' && typeof OpsShiftIncidentHub !== 'undefined') {
@@ -39150,28 +39456,58 @@ const EquipTruckAnalyticsEngine = (function () {
       } catch (_) {}
     }
 
-    for (const url of candidateJobUrls) {
+    // 0. Ưu tiên đọc từ IndexedDB nếu chuyến đã chốt (0 KB Egress!)
+    if (rec?.is_finalized) {
+      const cachedJobs = await App2Storage3Y.idbGet(`arch_jobs:${key}`);
+      if (Array.isArray(cachedJobs) && cachedJobs.length) return finalizeRows(cachedJobs, annDocArch);
+    }
+
+    // 1A. Nếu chuyến đã nén sang tầng Warm tháng (_warm/YYYY/YYYY-MM_jobs.json.gz)
+    const warmJobsPath = rec?.warm_jobs_path || '';
+    if (warmJobsPath) {
+      const wPack = await App2Storage3Y.loadWarmPack(warmJobsPath, `warm_jobs:${rec?.call_month || key.slice(0, 7)}`, headers);
+      if (wPack && wPack.byId && wPack.byId[key]) {
+        const wRows = App2Storage3Y.decodeTupleV2Jobs(wPack.byId[key]);
+        if (wRows.length) {
+          if (rec?.is_finalized) App2Storage3Y.idbSet(`arch_jobs:${key}`, wRows).catch(() => {});
+          return finalizeRows(wRows, annDocArch);
+        }
+      }
+    }
+
+    // 1B. Tải bản chụp jobs riêng của đúng chuyến (hỗ trợ cả .json.gz Tuple v2 mới & .json cũ)
+    const candidateJobUrls = [];
+    const jobsPath = rec?.jobs_path || rec?.metadata?.jobs_path || '';
+    const vJobs = rec?.updated_at || App2Storage3Y.bucketVersion(300000);
+    if (jobsPath && !jobsPath.startsWith('_warm/')) {
+      if (jobsPath.endsWith('.json')) {
+        candidateJobUrls.push(App2Storage3Y.storageUrl(`${jobsPath}.gz`, vJobs));
+      }
+      candidateJobUrls.push(App2Storage3Y.storageUrl(jobsPath, vJobs));
+    }
+    const mAid = key.match(/^(\d{4})-(\d{2})-\d{2}__/);
+    if (mAid && !jobsPath) {
+      candidateJobUrls.push(App2Storage3Y.storageUrl(`_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json.gz`, vJobs));
+      candidateJobUrls.push(App2Storage3Y.storageUrl(`_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json`, vJobs));
+    }
+    // 2. Nếu chưa có bản chụp jobs riêng mới dùng state đang mở hoặc {session_id}/jobs.json
+    if (typeof state !== 'undefined' && state.sessionId === realSid && Array.isArray(state.liveJobs) && state.liveJobs.length > 0 && (!rec || !rec.is_finalized)) {
+      _archivedRawStateCache.set(key, { ...state, _isArchivedCompute: true });
+      const r = compute(state);
+      _archivedReportCache.set(key, r);
+      return r;
+    }
+    candidateJobUrls.push(App2Storage3Y.storageUrl(`${realSid}/jobs.json`, App2Storage3Y.bucketVersion(120000)));
+
+    for (const url of Array.from(new Set(candidateJobUrls))) {
       try {
-        const res = await fetch(url, { cache: 'no-store', headers });
+        const res = await fetch(url, { cache: 'default', headers });
         if (!res.ok) continue;
-        const jobs = await res.json();
-        const rows = Array.isArray(jobs?.rows) ? jobs.rows : (Array.isArray(jobs) ? jobs : []);
+        const jobs = await App2Storage3Y.decodeJsonOrGzipBlob(await res.arrayBuffer());
+        const rows = App2Storage3Y.decodeTupleV2Jobs(jobs);
         if (rows.length) {
-          const archSt = {
-            sessionId: realSid,
-            liveJobs: rows,
-            opsAnnotations: annDocArch || undefined,
-            berthingSide: rec?.berthing_side || 'PORT',
-            _berthingSideOverride: rec?.berthing_side || 'PORT',
-            _vesselNameOverride: rec?.vessel_name || realSid,
-            _berthOverride: rec?.berth || 'TV',
-            _isArchivedCompute: true
-          };
-          _archivedRawStateCache.set(key, archSt);
-          if (realSid && realSid !== key) _archivedRawStateCache.set(realSid, archSt);
-          const r = compute(archSt);
-          _archivedReportCache.set(key, r);
-          return r;
+          if (rec?.is_finalized) App2Storage3Y.idbSet(`arch_jobs:${key}`, rows).catch(() => {});
+          return finalizeRows(rows, annDocArch);
         }
       } catch (_) {}
     }
@@ -40190,5 +40526,20 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 })();
 </script>
 <script src="/chp-unified-auth-bridge.js?v=2.3.0" data-app="VESSEL_EXPORT"></script>
+<!-- MODAL: SỨC KHỎE LƯU TRỮ 3 NĂM SUPABASE FREE TIER (v2.70) -->
+<div class="modal-shade" id="modalStorage3y" onclick="if(event.target===this) closeModal('modalStorage3y')">
+  <div class="modal-card" style="width:min(580px, 100%);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;gap:8px;">
+      <h3 style="margin:0;">💾 Sức khỏe Lưu trữ 3 năm (Supabase Free Tier)</h3>
+      <button class="ghost" onclick="closeModal('modalStorage3y')">✕</button>
+    </div>
+    <div id="storage3yBody" style="margin-bottom:12px;">Đang kiểm tra…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button class="ghost" onclick="App2Storage3Y.clearIdb()">🧹 Xóa đệm IDB</button>
+      <button class="ghost" onclick="App2Storage3Y.runPruneNow()">🧹 Dọn DB &gt;60n</button>
+      <button class="primary" onclick="App2Storage3Y.refreshHealth()">🔄 Làm mới</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
