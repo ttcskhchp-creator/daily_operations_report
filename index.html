@@ -224,7 +224,7 @@ input, select {
   box-shadow: 0 -4px 16px rgba(0,0,0,0.14);
   z-index: 60;
   padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
 }
 .mobile-bottom-nav button {
@@ -4207,6 +4207,168 @@ body.role-viewer .eta-clickable {
 .a2-sh-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
 .a2-sh-tbl th,.a2-sh-tbl td{padding:6px 8px;border-bottom:1px solid var(--line,#e2e8f0);text-align:left}
 .a2-sh-tbl th{font-size:10.5px;text-transform:uppercase;color:var(--muted,#64748b);background:var(--bg,#f1f5f9)}
+
+/* ==================== v12.36: THẺ MASTER · FILE ASC/EDI (KÉO THẢ HIỆN TRƯỜNG) ==================== */
+.nav-tab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px;
+  border-radius: 99px; font-size: 10px; font-weight: 900;
+  background: rgba(245, 158, 11, 0.22); color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+:root[data-theme="dark"] .nav-tab-badge { color: #fbbf24; }
+.nav-tab-badge.all-ok {
+  background: rgba(16, 185, 129, 0.2); color: #047857; border-color: rgba(16, 185, 129, 0.45);
+}
+:root[data-theme="dark"] .nav-tab-badge.all-ok { color: #34d399; }
+
+.me-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line);
+}
+.me-filter-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.me-pill {
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  padding: 5px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 800;
+  cursor: pointer; transition: all .15s ease;
+}
+.me-pill:hover { border-color: var(--cyan); }
+.me-pill.active { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+
+.me-toast {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+  font-size: 12px; font-weight: 750;
+  background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #047857;
+}
+:root[data-theme="dark"] .me-toast { color: #6ee7b7; }
+.me-toast.show { display: flex; }
+.me-toast.err {
+  background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.48); color: #b91c1c;
+}
+:root[data-theme="dark"] .me-toast.err { color: #fca5a5; }
+.me-toast.warn {
+  background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.48); color: #b45309;
+}
+:root[data-theme="dark"] .me-toast.warn { color: #fcd34d; }
+
+.me-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 600px) {
+  .me-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+}
+
+.me-card {
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 11px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  transition: border-color .16s ease, box-shadow .16s ease, transform .14s ease;
+}
+.me-card.is-current {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 22%, transparent);
+}
+.me-card.has-edi { border-top: 4px solid #10b981; }
+.me-card.no-edi  { border-top: 4px solid #f59e0b; }
+
+.me-card-hd {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+}
+.me-vname {
+  font-size: 13.5px; font-weight: 900; color: var(--ink);
+  line-height: 1.25; word-break: break-word;
+}
+.me-berth-tag {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  padding: 2px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 900;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  background: rgba(2, 132, 199, 0.14); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.38);
+}
+:root[data-theme="dark"] .me-berth-tag { color: #38bdf8; }
+.me-submeta {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: 10.5px; color: var(--muted); font-family: var(--mono, ui-monospace, Consolas, monospace);
+}
+.me-chip-cur {
+  background: rgba(2, 132, 199, 0.16); color: #0369a1;
+  padding: 1px 6px; border-radius: 99px; font-weight: 850; font-size: 9.8px;
+}
+:root[data-theme="dark"] .me-chip-cur { color: #7dd3fc; }
+.me-chip-st {
+  padding: 1px 6px; border-radius: 99px; font-weight: 800; font-size: 9.8px;
+}
+.me-chip-st.working  { background: rgba(16, 185, 129, 0.15); color: #047857; }
+.me-chip-st.upcoming { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+:root[data-theme="dark"] .me-chip-st.working  { color: #34d399; }
+:root[data-theme="dark"] .me-chip-st.upcoming { color: #fbbf24; }
+
+/* Ô VUÔNG KÉO THẢ TRỰC TIẾP (.ASC / .EDI / .XLSX) */
+.me-dropzone {
+  position: relative;
+  aspect-ratio: 1 / 0.86;
+  min-height: 158px;
+  border: 2.5px dashed rgba(245, 158, 11, 0.65);
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.08), rgba(2, 132, 199, 0.04));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 12px 10px; gap: 6px;
+  cursor: pointer; user-select: none;
+  transition: all .16s ease;
+}
+.me-card.has-edi .me-dropzone {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.10), rgba(2, 132, 199, 0.03));
+}
+.me-dropzone:hover {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 10%, var(--bg));
+  transform: translateY(-1px);
+}
+.me-dropzone.is-dragover {
+  border-style: solid; border-color: #0284c7;
+  background: rgba(2, 132, 199, 0.18) !important;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.24);
+  transform: scale(1.015);
+}
+.me-dropzone.is-uploading {
+  opacity: 0.78; pointer-events: none; border-style: solid; border-color: var(--cyan);
+}
+.me-dz-vessel-badge {
+  font-size: 11px; font-weight: 900; letter-spacing: .2px;
+  padding: 2px 8px; border-radius: 99px;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.me-dz-ico { font-size: 30px; line-height: 1; }
+.me-dz-main { font-size: 12px; font-weight: 850; color: var(--ink); line-height: 1.3; }
+.me-dz-sub { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.me-dz-stat {
+  font-size: 11px; font-weight: 850; padding: 3px 8px; border-radius: 8px;
+  background: rgba(16, 185, 129, 0.16); color: #047857;
+}
+:root[data-theme="dark"] .me-dz-stat { color: #34d399; }
+
+.me-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.me-pick-btn {
+  flex: 1; min-height: 29px !important; padding: 4px 9px !important;
+  font-size: 11.2px !important; font-weight: 800; border-radius: 8px;
+  background: #0284c7; border: 1px solid #0284c7; color: #fff;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.me-pick-btn:hover { background: #0369a1; }
+.me-open-btn {
+  min-height: 29px !important; padding: 4px 8px !important;
+  font-size: 11px !important; font-weight: 750; border-radius: 8px;
+}
+.me-file-hidden { display: none !important; }
+
 </style>
 </head>
 <body>
@@ -4309,6 +4471,7 @@ body.role-viewer .eta-clickable {
 <nav class="nav-tabs-desktop">
   <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')">📊 Tiến độ &amp; Điều hành</button>
   <button data-tab="tab-details" onclick="switchTab('tab-details')">🔍 Chi tiết (Cont · Cẩu · Bãi · Hầm)</button>
+  <button data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')">📂 Master · File ASC/EDI<span id="navMasterEdiBadge" class="nav-tab-badge" style="display:none;">0</span></button>
   <button data-tab="tab-setup" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
   <button type="button" id="btnNavVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu</button>
 </nav>
@@ -5423,6 +5586,31 @@ body.role-viewer .eta-clickable {
     </div>
   </div>
 
+  <div id="tab-master-edi" class="tab-pane">
+    <div class="me-toolbar">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div style="font-size:14.5px;font-weight:900;color:var(--ink);">📂 Master · Nạp nhanh File .ASC / .EDI cho Hiện trường</div>
+        <div style="font-size:11.5px;color:var(--muted);">Kéo thả thẳng file <b>.ASC ($604)</b>, <b>.EDI (BAPLIE)</b> hoặc <b>Chỉ dẫn xếp (.XLSX)</b> vào ô vuông của từng tàu — hoặc bấm nút nhỏ <b>Chọn file</b> ngay dưới ô (không cần trỏ đường dẫn hay mở khóa Bước 1).</div>
+      </div>
+      <div class="me-filter-group">
+        <button type="button" id="meFilterWorkingBtn" class="me-pill active" onclick="MasterEdiHub.setScope('working')">🚢 Đang làm hàng (<span id="meWorkingCnt">0</span>)</button>
+        <button type="button" id="meFilterAllBtn" class="me-pill" onclick="MasterEdiHub.setScope('all')">⚓ Cả tàu sắp cập 24h (<span id="meAllCnt">0</span>)</button>
+        <button type="button" class="sm primary" onclick="MasterEdiHub.refresh(true)">🔄 Quét lại tàu tại cầu</button>
+      </div>
+    </div>
+
+    <div id="masterEdiToast" class="me-toast">
+      <span id="masterEdiToastMsg">—</span>
+      <button type="button" class="sm ghost" style="padding:2px 7px;" onclick="document.getElementById('masterEdiToast').classList.remove('show')">✕</button>
+    </div>
+
+    <div id="masterEdiGrid" class="me-grid">
+      <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px;">
+        ⏳ Đang quét danh sách các tàu đang làm hàng tại Cảng Tân Vũ...
+      </div>
+    </div>
+  </div>
+
 </div>
 
 
@@ -5529,6 +5717,7 @@ body.role-viewer .eta-clickable {
 <nav class="mobile-bottom-nav">
   <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')"><span class="m-ico">📊</span><span>Tiến độ</span></button>
   <button data-tab="tab-details" onclick="switchTab('tab-details')"><span class="m-ico">🔍</span><span>Chi tiết</span></button>
+  <button data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')"><span class="m-ico">📂</span><span>ASC/EDI</span></button>
   <button data-tab="tab-setup" onclick="switchTab('tab-setup')"><span class="m-ico">⚙️</span><span>Cài đặt</span></button>
   <button type="button" id="btnMobileVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()"><span class="m-ico">📚</span><span>Thống kê</span></button>
 </nav>
@@ -17097,6 +17286,7 @@ const TanVuLiveFeed = {
 
     // Cập nhật lại nhãn cầu bến trên dropdown chọn tàu (ăn theo mọi thay đổi cầu bến trên vesselcalldaily)
     this.syncAllDropdownBerthLabels();
+    if (window.MasterEdiHub) MasterEdiHub.refresh(false).catch(() => {});
 
     // Áp cầu bến & ETB/ETD mới nhất vào tàu đang mở; nếu cầu bến đổi (kể cả đã cập hay chuẩn bị cập) -> tự đồng bộ thiết bị & hầm!
     if (state.sessionId && !opts.skipApplyCurrent) {
@@ -19495,6 +19685,7 @@ function switchTab(tabId, subKey = null, opts = {}) {
   if (targetTab === 'tab-details' && targetSub) switchDetailSub(targetSub, Boolean(opts.skipSave));
   if (targetTab === 'tab-setup' && targetSub) switchSetupSub(targetSub, Boolean(opts.skipSave));
   if (targetTab === 'tab-setup' && window.App2Storage3Y) App2Storage3Y.refreshHealth();
+  if (targetTab === 'tab-master-edi' && window.MasterEdiHub) MasterEdiHub.refresh(false);
   if (typeof LazyRenderManager !== 'undefined') LazyRenderManager.flushTab(targetTab);
   if (targetTab === 'tab-details' && typeof resizeAndRenderHold3D === 'function') {
     requestAnimationFrame(() => resizeAndRenderHold3D('inline'));
@@ -19758,11 +19949,8 @@ function hasVesselEdiOrAscData() {
 }
 
 function jumpToMandatoryEdiUpload() {
-  switchTab('tab-upload');
-  const cardEdi = document.getElementById('card-edi');
-  if (cardEdi) {
-    cardEdi.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  switchTab('tab-master-edi');
+  if (window.MasterEdiHub) MasterEdiHub.refresh(true);
 }
 
 const EdiAscReminderEngine = {
@@ -33135,6 +33323,649 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 20000);
 });
+
+// =========================================================================
+// [v12.36] MASTER ASC/EDI DROPZONE HUB — NẠP NHANH SƠ ĐỒ TÀU HIỆN TRƯỜNG
+// =========================================================================
+const MasterEdiHub = {
+  scope: 'working', // 'working' (chỉ tàu đang làm hàng tại cầu) | 'all' (kèm sắp cập 24h)
+  cards: [],
+  ediStatusCache: {}, // sid -> { hasEdi, posCount, instCount, fileName, updatedAt }
+  _toastTimer: null,
+  _loadingStatus: false,
+
+  showToast(msg, type = 'ok') {
+    const el = document.getElementById('masterEdiToast');
+    const txt = document.getElementById('masterEdiToastMsg');
+    if (!el || !txt) return;
+    txt.innerHTML = msg;
+    el.className = 'me-toast show' + (type === 'err' ? ' err' : (type === 'warn' ? ' warn' : ''));
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { el.classList.remove('show'); }, 8000);
+  },
+
+  setScope(sc) {
+    this.scope = (sc === 'all') ? 'all' : 'working';
+    const b1 = document.getElementById('meFilterWorkingBtn');
+    const b2 = document.getElementById('meFilterAllBtn');
+    if (b1) b1.classList.toggle('active', this.scope === 'working');
+    if (b2) b2.classList.toggle('active', this.scope === 'all');
+    this.render();
+  },
+
+  _isWorkingLiveVessel(v, nowMs) {
+    if (!v) return false;
+    const st = String(v.status || '').toUpperCase();
+    if (st === 'DEPARTED' || v.is_departed) return false;
+    if (v.on_berth_now === true || st === 'WORKING' || st === 'CARGO_DONE') return true;
+    const t1 = v.etb ? Date.parse(v.etb) : 0;
+    const t2 = v.etd ? Date.parse(v.etd) : 0;
+    if (t1 > 0 && t1 <= nowMs && (!t2 || nowMs < t2)) return true;
+    return false;
+  },
+
+  _isUpcoming24hVessel(v, nowMs) {
+    if (!v) return false;
+    const st = String(v.status || '').toUpperCase();
+    if (st === 'DEPARTED' || v.is_departed) return false;
+    const t1 = v.etb ? Date.parse(v.etb) : 0;
+    return (t1 > nowMs && t1 <= nowMs + 24 * 3600000) || st === 'UPCOMING';
+  },
+
+  collectVessels() {
+    const nowMs = Date.now();
+    const byCore = new Map();
+
+    const makeId = (rawName) => String(rawName || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const berthRank = (b) => {
+      const m = String(b || '').toUpperCase().match(/B([1-9])/);
+      return m ? parseInt(m[1], 10) : 99;
+    };
+
+    // 1. Lấy tất cả các tàu từ lịch trực tuyến Tân Vũ (đang ở cầu & sắp cập 24h)
+    const liveArr = Array.isArray(state.tanVuLiveVessels) ? state.tanVuLiveVessels : [];
+    liveArr.forEach(lv => {
+      const vName = String(lv.vessel || lv.vessel_name || '').trim().toUpperCase();
+      const core = typeof normVesselCoreName === 'function' ? normVesselCoreName(vName) : vName.replace(/[^A-Z0-9]/g, '');
+      if (!core) return;
+      const isWorking = this._isWorkingLiveVessel(lv, nowMs);
+      const isUp24 = !isWorking && this._isUpcoming24hVessel(lv, nowMs);
+      if (!isWorking && !isUp24) return;
+
+      const berth = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.normalizeBerth)
+        ? TanVuLiveFeed.normalizeBerth(lv.berth || '')
+        : String(lv.berth || '').trim().toUpperCase();
+      byCore.set(core, {
+        key: core,
+        sid: '',
+        vesselName: vName,
+        berth: berth || 'CHƯA XẾP CẦU',
+        voyage: String(lv.voyage || '').trim().toUpperCase(),
+        isWorking,
+        isUpcoming: isUp24,
+        pct: null,
+        loa: Number(lv.loa) || 172,
+        beam: Number(lv.beam) || 27.6,
+        etb: lv.etb || '',
+        etd: lv.etd || '',
+        liveRec: lv,
+        hasSession: false
+      });
+    });
+
+    // 2. Gắn session_id & bổ sung các phiên đang làm hàng trong vessel_sessions (chưa chốt 100%, chưa rời cầu)
+    const sessMap = state.vesselSessionMetaMap || {};
+    const cmdMap = state.botCommandStatsMap || {};
+    const liveByCore = new Map(liveArr.map(lv => [
+      typeof normVesselCoreName === 'function' ? normVesselCoreName(lv.vessel || lv.vessel_name || '') : String(lv.vessel || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      lv
+    ]));
+
+    Object.entries(sessMap).forEach(([sid, sRow]) => {
+      if (!sid || !sRow) return;
+      const stSum = sRow.stats_summary || {};
+      if (stSum.vesselDepartedManual) return;
+      const dispName = typeof resolveDisplayVesselName === 'function'
+        ? resolveDisplayVesselName(sid, sRow.vessel_name)
+        : String(sRow.vessel_name || sid).trim().toUpperCase();
+      const core = typeof normVesselCoreName === 'function' ? normVesselCoreName(dispName) : dispName.replace(/[^A-Z0-9]/g, '');
+      if (!core) return;
+
+      const cmdRec = cmdMap[sid] || null;
+      const pct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? cmdRec.last_stats.pct : null;
+      const botDone = (String(cmdRec?.status || '').toUpperCase() === 'COMPLETED_100' && pct === 100);
+      const liveMatch = liveByCore.get(core) || null;
+      const liveDeparted = Boolean(liveMatch && (String(liveMatch.status || '').toUpperCase() === 'DEPARTED' || liveMatch.is_departed));
+      const etdMs = stSum.etdAt ? Date.parse(stSum.etdAt) : 0;
+      const passedEtd = Boolean(etdMs > 0 && nowMs > etdMs + 2 * 3600000);
+
+      const sessBerth = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.normalizeBerth)
+        ? TanVuLiveFeed.normalizeBerth(sRow.berth || '')
+        : String(sRow.berth || '').trim().toUpperCase();
+
+      if (byCore.has(core)) {
+        const rec = byCore.get(core);
+        // Ưu tiên gắn phiên đang mở hoặc phiên mới nhất
+        if (!rec.sid || sid === state.sessionId) {
+          rec.sid = sid;
+          rec.hasSession = true;
+          if (pct !== null) rec.pct = pct;
+          if (!rec.voyage && sRow.voyage) rec.voyage = String(sRow.voyage).trim().toUpperCase();
+          if (stSum.berthManualOverride && sessBerth) rec.berth = sessBerth;
+          else if ((!rec.berth || rec.berth === 'CHƯA XẾP CẦU') && sessBerth) rec.berth = sessBerth;
+        }
+      } else if (!botDone && !liveDeparted && !passedEtd) {
+        // Tàu đang khai thác trên App 2 (hoặc tàu đang chọn hiện tại)
+        const updMs = sRow.updated_at ? Date.parse(sRow.updated_at) : 0;
+        const isFreshSess = (sid === state.sessionId) || (updMs > 0 && (nowMs - updMs) <= 48 * 3600000) || (String(cmdRec?.status || '').toUpperCase() === 'RUNNING');
+        if (isFreshSess) {
+          byCore.set(core, {
+            key: core,
+            sid,
+            vesselName: dispName,
+            berth: sessBerth || 'TÂN VŨ',
+            voyage: String(sRow.voyage || '').trim().toUpperCase(),
+            isWorking: true,
+            isUpcoming: false,
+            pct,
+            loa: Number(sRow.length_m) || 172,
+            beam: Number(sRow.beam_m) || 27.6,
+            etb: stSum.scheduledEtb || '',
+            etd: stSum.etdAt || '',
+            liveRec: liveMatch,
+            hasSession: true
+          });
+        }
+      }
+    });
+
+    // Bảo đảm tàu đang chọn trên dropdown luôn có trong danh sách
+    if (state.sessionId) {
+      const curName = (document.getElementById('cfgVesselName')?.value || (typeof parseVesselNameFromSessionId === 'function' ? parseVesselNameFromSessionId(state.sessionId).name : state.sessionId)).trim().toUpperCase();
+      const curCore = typeof normVesselCoreName === 'function' ? normVesselCoreName(curName) : curName.replace(/[^A-Z0-9]/g, '');
+      if (curCore && !byCore.has(curCore)) {
+        const curBerth = (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || 'TÂN VŨ';
+        byCore.set(curCore, {
+          key: curCore,
+          sid: state.sessionId,
+          vesselName: curName,
+          berth: curBerth,
+          voyage: String(state.voyage || '').trim().toUpperCase(),
+          isWorking: true,
+          isUpcoming: false,
+          pct: null,
+          loa: parseFloat(document.getElementById('cfgLength')?.value) || 172,
+          beam: parseFloat(document.getElementById('cfgBeam')?.value) || 27.6,
+          etb: state.scheduledEtb || '',
+          etd: state.etdAt || '',
+          liveRec: null,
+          hasSession: true
+        });
+      }
+    }
+
+    const all = Array.from(byCore.values()).map(item => {
+      if (!item.sid) item.sid = makeId(item.vesselName);
+      item.isCurrent = Boolean(state.sessionId && item.sid === state.sessionId);
+      // Đồng bộ trạng thái EDI từ state nếu là tàu đang mở
+      if (item.isCurrent) {
+        const pCnt = Array.isArray(state.preStowagePlan) ? state.preStowagePlan.length : 0;
+        const iCnt = state.stowageInstructions ? Object.keys(state.stowageInstructions).length : 0;
+        if (pCnt > 0 || iCnt > 0) {
+          this.ediStatusCache[item.sid] = {
+            hasEdi: true, posCount: pCnt, instCount: iCnt,
+            fileName: this.ediStatusCache[item.sid]?.fileName || 'edi_stowage.json',
+            updatedAt: this.ediStatusCache[item.sid]?.updatedAt || ''
+          };
+        }
+      }
+      return item;
+    });
+
+    all.sort((a, b) => {
+      if (a.isWorking !== b.isWorking) return a.isWorking ? -1 : 1;
+      const br = berthRank(a.berth) - berthRank(b.berth);
+      if (br !== 0) return br;
+      return a.vesselName.localeCompare(b.vesselName);
+    });
+    return all;
+  },
+
+  async checkCloudEdiStatuses(items, force = false) {
+    if (this._loadingStatus && !force) return;
+    this._loadingStatus = true;
+    try {
+      await Promise.all((items || []).map(async (it) => {
+        if (!it.sid) return;
+        if (it.isCurrent) {
+          const pCnt = Array.isArray(state.preStowagePlan) ? state.preStowagePlan.length : 0;
+          const iCnt = state.stowageInstructions ? Object.keys(state.stowageInstructions).length : 0;
+          if (pCnt > 0 || iCnt > 0) {
+            this.ediStatusCache[it.sid] = {
+              hasEdi: true, posCount: pCnt, instCount: iCnt,
+              fileName: this.ediStatusCache[it.sid]?.fileName || 'Đã nạp',
+              updatedAt: this.ediStatusCache[it.sid]?.updatedAt || ''
+            };
+            return;
+          }
+        }
+        if (!force && this.ediStatusCache[it.sid] && this.ediStatusCache[it.sid]._checked) return;
+        try {
+          const sigMap = await CloudRepo.listSessionFileSignatures(it.sid, force);
+          if (sigMap && sigMap.has('edi_stowage.json')) {
+            const doc = await CloudRepo.downloadFile(it.sid, 'edi_stowage.json', sigMap);
+            const pCnt = Array.isArray(doc?.preStowage) ? doc.preStowage.length : 0;
+            const iCnt = (doc?.instructions && typeof doc.instructions === 'object') ? Object.keys(doc.instructions).length : 0;
+            this.ediStatusCache[it.sid] = {
+              _checked: true,
+              hasEdi: (pCnt > 0 || iCnt > 0),
+              posCount: pCnt,
+              instCount: iCnt,
+              fileName: doc?.file_name || 'edi_stowage.json',
+              updatedAt: doc?.updated_at || ''
+            };
+          } else {
+            this.ediStatusCache[it.sid] = { _checked: true, hasEdi: false, posCount: 0, instCount: 0, fileName: '', updatedAt: '' };
+          }
+        } catch (_) {}
+      }));
+    } finally {
+      this._loadingStatus = false;
+    }
+  },
+
+  updateNavBadge() {
+    const badge = document.getElementById('navMasterEdiBadge');
+    if (!badge) return;
+    const workingCards = this.cards.filter(c => c.isWorking);
+    if (!workingCards.length) {
+      badge.style.display = 'none';
+      return;
+    }
+    const missing = workingCards.filter(c => !this.ediStatusCache[c.sid]?.hasEdi).length;
+    badge.style.display = 'inline-flex';
+    if (missing > 0) {
+      badge.className = 'nav-tab-badge';
+      badge.textContent = `${missing}`;
+      badge.title = `Còn ${missing}/${workingCards.length} tàu đang làm hàng chưa có file ASC/EDI`;
+    } else {
+      badge.className = 'nav-tab-badge all-ok';
+      badge.textContent = `✓${workingCards.length}`;
+      badge.title = `Đủ file ASC/EDI cho cả ${workingCards.length} tàu đang làm hàng`;
+    }
+  },
+
+  async refresh(force = false) {
+    if (force && typeof TanVuLiveFeed !== 'undefined' && typeof TanVuLiveFeed.fetchAndSync === 'function') {
+      try { await TanVuLiveFeed.fetchAndSync({ skipApplyCurrent: true }); } catch (_) {}
+    }
+    this.cards = this.collectVessels();
+    this.render();
+    await this.checkCloudEdiStatuses(this.cards, force);
+    this.render();
+    this.updateNavBadge();
+  },
+
+  render() {
+    const grid = document.getElementById('masterEdiGrid');
+    if (!grid) return;
+
+    const workingList = this.cards.filter(c => c.isWorking);
+    const allList = this.cards;
+    const wEl = document.getElementById('meWorkingCnt');
+    const aEl = document.getElementById('meAllCnt');
+    if (wEl) wEl.textContent = String(workingList.length);
+    if (aEl) aEl.textContent = String(allList.length);
+
+    const visible = (this.scope === 'all') ? allList : workingList;
+    if (!visible.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px 16px;color:var(--muted);background:var(--card);border:1.5px dashed var(--line);border-radius:12px;">
+        <div style="font-size:28px;margin-bottom:6px;">⚓</div>
+        <b>Hiện chưa ghi nhận tàu nào đang làm hàng tại cầu Tân Vũ.</b>
+        <div style="font-size:11.5px;margin-top:4px;">Bấm <b>⚓ Cả tàu sắp cập 24h</b> để nạp trước sơ đồ cho tàu chuẩn bị cập, hoặc bấm <b>🔄 Quét lại tàu tại cầu</b>.</div>
+      </div>`;
+      this.updateNavBadge();
+      return;
+    }
+
+    const escMe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    grid.innerHTML = visible.map((c, idx) => {
+      const st = this.ediStatusCache[c.sid] || { hasEdi: false, posCount: 0, instCount: 0 };
+      const hasEdi = Boolean(st.hasEdi);
+      const cardCls = `me-card ${hasEdi ? 'has-edi' : 'no-edi'}${c.isCurrent ? ' is-current' : ''}`;
+      const stPill = c.isWorking
+        ? `<span class="me-chip-st working">● Đang làm hàng${c.pct !== null ? ' ' + c.pct + '%' : ''}</span>`
+        : `<span class="me-chip-st upcoming">⏳ Sắp cập</span>`;
+      const curTag = c.isCurrent ? '<span class="me-chip-cur">Đang mở</span>' : '';
+      const voyTag = c.voyage ? `<span>Chuyến ${escMe(c.voyage)}</span>` : '';
+      const dzBody = hasEdi
+        ? `<div class="me-dz-vessel-badge">🚢 ${escMe(c.vesselName)} · ${escMe(c.berth)}</div>
+           <div class="me-dz-ico">✅</div>
+           <div class="me-dz-stat">${st.posCount} vị trí${st.instCount ? ' · ' + st.instCount + ' chỉ dẫn' : ''}</div>
+           <div class="me-dz-sub">Ném file <b>.ASC / .EDI / .XLSX</b> mới vào ô để cập nhật đè ngay</div>`
+        : `<div class="me-dz-vessel-badge">🚢 ${escMe(c.vesselName)} · ${escMe(c.berth)}</div>
+           <div class="me-dz-ico">📥</div>
+           <div class="me-dz-main">Ném file .ASC / .EDI vào đây</div>
+           <div class="me-dz-sub">Hỗ trợ kéo thả nhanh .ASC ($604), .EDI (BAPLIE), .XLSX chỉ dẫn</div>`;
+
+      return `<div class="${cardCls}" data-me-sid="${escMe(c.sid)}">
+        <div class="me-card-hd">
+          <div style="min-width:0;flex:1;">
+            <div class="me-vname">${escMe(c.vesselName)}</div>
+            <div class="me-submeta">${stPill}${curTag}${voyTag}</div>
+          </div>
+          <span class="me-berth-tag" title="Cầu bến tàu đang đứng">${escMe(c.berth)}</span>
+        </div>
+
+        <div class="me-dropzone" id="meDz_${idx}"
+             onclick="MasterEdiHub.triggerPick('${escMe(c.key)}')"
+             ondragenter="MasterEdiHub.onDragOver(event, this)"
+             ondragover="MasterEdiHub.onDragOver(event, this)"
+             ondragleave="MasterEdiHub.onDragLeave(event, this)"
+             ondrop="MasterEdiHub.onDrop(event, this, '${escMe(c.key)}')"
+             title="Kéo thả file .ASC / .EDI / .XLSX vào ô này để nạp ngay cho tàu ${escMe(c.vesselName)} (${escMe(c.berth)})">
+          ${dzBody}
+        </div>
+
+        <input type="file" id="meFile_${escMe(c.key)}" class="me-file-hidden" multiple
+               accept=".asc,.edi,.bap,.txt,.xlsx,.xls"
+               onchange="MasterEdiHub.onFileInput(event, '${escMe(c.key)}')" />
+
+        <div class="me-card-foot">
+          <button type="button" class="me-pick-btn" onclick="MasterEdiHub.triggerPick('${escMe(c.key)}')">📂 Chọn file</button>
+          <button type="button" class="me-open-btn ghost" onclick="MasterEdiHub.openVessel('${escMe(c.key)}')" title="Chuyển màn hình sang theo dõi tàu ${escMe(c.vesselName)}">↗ Mở tàu</button>
+        </div>
+      </div>`;
+    }).join('');
+    this.updateNavBadge();
+  },
+
+  triggerPick(cardKey) {
+    if (document.documentElement.getAttribute('data-chp-role') === 'VIEWER') {
+      this.showToast('🔒 Tài khoản VIEWER chỉ xem, không có quyền nạp file ASC/EDI.', 'err');
+      return;
+    }
+    const inp = document.getElementById(`meFile_${cardKey}`);
+    if (inp) { inp.value = ''; inp.click(); }
+  },
+
+  onDragOver(ev, el) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (el) el.classList.add('is-dragover');
+  },
+
+  onDragLeave(ev, el) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (el) el.classList.remove('is-dragover');
+  },
+
+  onDrop(ev, el, cardKey) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (el) el.classList.remove('is-dragover');
+    const files = Array.from(ev.dataTransfer?.files || []);
+    if (!files.length) return;
+    this.processFilesForCard(cardKey, files, el);
+  },
+
+  onFileInput(ev, cardKey) {
+    const files = Array.from(ev.target?.files || []);
+    ev.target.value = '';
+    if (!files.length) return;
+    const cardEl = document.querySelector(`.me-card[data-me-sid] #meFile_${CSS.escape(cardKey)}`)?.closest('.me-card')?.querySelector('.me-dropzone');
+    this.processFilesForCard(cardKey, files, cardEl);
+  },
+
+  async ensureSessionForCard(card) {
+    if (!card) throw new Error('Không tìm thấy thông tin tàu');
+    const sid = card.sid;
+    if (state.vesselSessionMetaMap && state.vesselSessionMetaMap[sid]) return sid;
+
+    // Tự khởi tạo bản ghi vessel_sessions cho tàu đang đứng cầu nhưng chưa có phiên trên App 2
+    const loa = Math.min(240, Math.max(60, Number(card.loa) || 172));
+    const beam = Math.min(32.3, Math.max(12, Number(card.beam) || 27.6));
+    const berth = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.normalizeBerth)
+      ? TanVuLiveFeed.normalizeBerth(card.berth || '')
+      : String(card.berth || 'B1').trim().toUpperCase();
+    const holdConfig = HoldLayoutEngine.autoBuild([], loa, 0);
+    const tmpCranes = (state.cranes || []).map(c => ({ ...c, holds: [...(c.holds || [])] }));
+    const tmpState = { holdConfig, cranes: tmpCranes, berthingSide: 'PORT', finalLoading: [], liveJobs: [] };
+    try { CraneRailOrder.autoDistributeHolds(tmpState); } catch (_) {}
+
+    const metaPayload = {
+      session_id: sid,
+      vessel_name: card.vesselName,
+      voyage: card.voyage || '',
+      berth,
+      length_m: loa,
+      beam_m: beam,
+      deck_tier_min: 80,
+      crane_config: tmpState.cranes,
+      hold_config: holdConfig,
+      stats_summary: {
+        isCustomHoldConfig: false,
+        berthingSide: 'PORT',
+        bridgeLayout: 'STERN_ALL_FWD',
+        hold_max_tier: 12,
+        vesselAttitude: { heel: 'EVEN', trim: 'EVEN' },
+        offDockCatalog: state.offDockCatalog,
+        peakHours: state.peakHours,
+        etdAt: card.etd || '',
+        etdSource: 'CANGVU',
+        etdManualOverride: false,
+        berthManualOverride: false,
+        berthSource: 'CANGVU',
+        vesselDepartedManual: false,
+        etdMaxRateQc: state.etdMaxRateQc || 27,
+        etdMaxRateTk: state.etdMaxRateTk || 26,
+        autoCreatedBySchedule: true,
+        autoCreatedAt: new Date().toISOString(),
+        scheduledEtb: card.etb || ''
+      },
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await sb.from('vessel_sessions').upsert(metaPayload, { onConflict: 'session_id' });
+    if (error) throw error;
+    await CloudRepo.unmarkVesselDeleted(sid).catch(() => {});
+    state.vesselSessionMetaMap = state.vesselSessionMetaMap || {};
+    state.vesselSessionMetaMap[sid] = metaPayload;
+    card.hasSession = true;
+
+    const sel = document.getElementById('vesselSelect');
+    if (sel && !Array.from(sel.options).some(o => o.value === sid)) {
+      const opt = document.createElement('option');
+      opt.value = sid;
+      opt.textContent = typeof formatVesselDropdownLabel === 'function'
+        ? formatVesselDropdownLabel({ sid, vesselName: card.vesselName, sessRow: metaPayload, berth, explicitVoyage: card.voyage })
+        : `${card.vesselName} - ${berth}`;
+      sel.appendChild(opt);
+    }
+    return sid;
+  },
+
+  _findMatchingCardByDetectedName(detectedName, excludeKey) {
+    if (!detectedName) return null;
+    const normDet = String(detectedName).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (normDet.length < 4) return null;
+    return this.cards.find(c => {
+      if (c.key === excludeKey) return false;
+      const nc = c.key;
+      const tok = c.vesselName.split(/\s+/)[0].replace(/[^A-Z0-9]/g, '');
+      return (nc.length >= 4 && (normDet.includes(nc) || nc.includes(normDet.slice(0, 5))))
+        || (tok.length >= 4 && normDet.includes(tok));
+    }) || null;
+  },
+
+  async processFilesForCard(cardKey, files, dropEl) {
+    if (document.documentElement.getAttribute('data-chp-role') === 'VIEWER') {
+      this.showToast('🔒 Tài khoản VIEWER không có quyền nạp file.', 'err');
+      return;
+    }
+    let card = this.cards.find(c => c.key === cardKey);
+    if (!card) return;
+    if (dropEl) dropEl.classList.add('is-uploading');
+
+    try {
+      let parsedPreStowage = null;
+      let parsedInstructions = {};
+      let detectedName = '';
+      const loadedNames = [];
+
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+          const instObj = DataAdapters.normalizeStowageInstructions(rows);
+          if (instObj && Object.keys(instObj).length) {
+            Object.assign(parsedInstructions, instObj);
+            loadedNames.push(file.name);
+          }
+        } else {
+          const text = await file.text();
+          const res = (text.includes('UNH+') && text.includes('BAPLIE'))
+            ? DataAdapters.parseBaplieEdi(text)
+            : DataAdapters.parse604Asc(text);
+          if (res?.detectedVessel && !detectedName) detectedName = res.detectedVessel;
+          if (Array.isArray(res?.items) && res.items.length) {
+            parsedPreStowage = res.items;
+            loadedNames.push(file.name);
+          }
+        }
+      }
+
+      if (!parsedPreStowage && !Object.keys(parsedInstructions).length) {
+        this.showToast(`⚠️ Không đọc được vị trí container .ASC/.EDI hoặc chỉ dẫn .XLSX hợp lệ nào từ ${files.map(f => f.name).join(', ')}.`, 'err');
+        return;
+      }
+
+      // Kiểm tra chống thả nhầm ô giữa các tàu đang làm hàng
+      if (detectedName) {
+        const normDet = detectedName.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const normCur = card.key;
+        const firstTok = card.vesselName.split(/\s+/)[0].replace(/[^A-Z0-9]/g, '');
+        const isMatchCur = normDet.includes(normCur) || normCur.includes(normDet.slice(0, 4)) || (firstTok.length >= 4 && normDet.includes(firstTok));
+        if (!isMatchCur) {
+          const otherHit = this._findMatchingCardByDetectedName(detectedName, card.key);
+          if (otherHit) {
+            const redirectOk = confirm(
+              `🔎 PHÁT HIỆN TÊN TÀU TRONG FILE:
+` +
+              `• File ghi tàu: ${detectedName}
+` +
+              `• Ô vừa thả: ${card.vesselName} (${card.berth})
+` +
+              `• Tàu khớp trên cầu: ${otherHit.vesselName} (${otherHit.berth})
+
+` +
+              `Bấm [OK] để tự động chuyển nạp đúng vào ô ${otherHit.vesselName} (${otherHit.berth})!
+` +
+              `Bấm [Cancel] để hủy thao tác.`
+            );
+            if (!redirectOk) return;
+            card = otherHit;
+          } else {
+            const forceOk = confirm(
+              `⚠️ CẢNH BÁO LỆCH TÊN TÀU TRONG FILE:
+` +
+              `• File ghi tàu: ${detectedName}
+` +
+              `• Ô đang thả: ${card.vesselName} (${card.berth})
+
+` +
+              `Bạn có chắc chắn muốn nạp file này cho tàu ${card.vesselName}?`
+            );
+            if (!forceOk) return;
+          }
+        }
+      }
+
+      const targetSid = await this.ensureSessionForCard(card);
+      const isCurrent = Boolean(state.sessionId && targetSid === state.sessionId);
+
+      // Tải dữ liệu edi_stowage.json hiện có để gộp (tránh mất chỉ dẫn .xlsx khi nạp .asc hoặc ngược lại)
+      let mergedInstructions = {};
+      let mergedPreStowage = [];
+      if (isCurrent) {
+        mergedInstructions = { ...(state.stowageInstructions || {}) };
+        mergedPreStowage = Array.isArray(state.preStowagePlan) ? [...state.preStowagePlan] : [];
+      } else {
+        const oldDoc = await CloudRepo.downloadFile(targetSid, 'edi_stowage.json').catch(() => null);
+        if (oldDoc && typeof oldDoc === 'object') {
+          mergedInstructions = { ...(oldDoc.instructions || {}) };
+          mergedPreStowage = Array.isArray(oldDoc.preStowage) ? [...oldDoc.preStowage] : [];
+        }
+      }
+
+      if (parsedPreStowage) mergedPreStowage = parsedPreStowage;
+      if (Object.keys(parsedInstructions).length) Object.assign(mergedInstructions, parsedInstructions);
+
+      const payload = {
+        instructions: mergedInstructions,
+        preStowage: mergedPreStowage,
+        file_name: loadedNames.join(', '),
+        detected_vessel: detectedName || card.vesselName,
+        updated_at: new Date().toISOString()
+      };
+
+      await CloudRepo.uploadFile(targetSid, 'edi_stowage.json', payload);
+
+      this.ediStatusCache[targetSid] = {
+        _checked: true,
+        hasEdi: (mergedPreStowage.length > 0 || Object.keys(mergedInstructions).length > 0),
+        posCount: mergedPreStowage.length,
+        instCount: Object.keys(mergedInstructions).length,
+        fileName: payload.file_name,
+        updatedAt: payload.updated_at
+      };
+
+      if (isCurrent) {
+        state.preStowagePlan = mergedPreStowage;
+        state.stowageInstructions = mergedInstructions;
+        HoldLayoutEngine.syncHoldsForState(state, parseFloat(document.getElementById('cfgLength')?.value) || card.loa || 172, false);
+        setCardStatus('edi', `✓ ${mergedPreStowage.length} vị trí${Object.keys(mergedInstructions).length ? ' + ' + Object.keys(mergedInstructions).length + ' chỉ dẫn' : ''} (${detectedName || loadedNames[0] || 'Master'})`, true);
+        await CloudRepo.saveSessionMeta().catch(() => {});
+        if (typeof EdiAscReminderEngine !== 'undefined') EdiAscReminderEngine.onEdiLoaded();
+        if (typeof renderAll === 'function') renderAll();
+      }
+
+      this.render();
+      this.showToast(
+        `✅ Đã nạp thành công cho <b>${card.vesselName} (${card.berth})</b>: <b>${mergedPreStowage.length} vị trí</b>${Object.keys(mergedInstructions).length ? ` · <b>${Object.keys(mergedInstructions).length} chỉ dẫn</b>` : ''} (${loadedNames.join(', ')})!`,
+        'ok'
+      );
+    } catch (err) {
+      this.showToast(`❌ Lỗi nạp file cho ${card.vesselName}: ${err?.message || err}`, 'err');
+    } finally {
+      if (dropEl) dropEl.classList.remove('is-uploading');
+    }
+  },
+
+  async openVessel(cardKey) {
+    const card = this.cards.find(c => c.key === cardKey);
+    if (!card) return;
+    try {
+      const sid = await this.ensureSessionForCard(card);
+      const sel = document.getElementById('vesselSelect');
+      if (sel) sel.value = sid;
+      if (typeof onSelectVesselSession === 'function') await onSelectVesselSession(sid);
+      switchTab('tab-dispatch');
+    } catch (e) {
+      this.showToast(`❌ Không mở được tàu ${card.vesselName}: ${e?.message || e}`, 'err');
+    }
+  }
+};
+window.MasterEdiHub = MasterEdiHub;
+
+// Tự đồng bộ huy hiệu & lưới Master ASC/EDI sau khi tải danh sách tàu và lịch cầu bến
+setTimeout(() => {
+  if (window.MasterEdiHub) MasterEdiHub.refresh(false).catch(() => {});
+}, 2800);
+
 </script>
 <script>
 (function(){
