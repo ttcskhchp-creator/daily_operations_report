@@ -1171,7 +1171,7 @@ pre.schema-box {
 :root[data-view="mobile"] .brand-sub { display: none; }
 :root[data-view="mobile"] .advisory-ticker-bar { top: 0; position: relative; }
 
-:root[data-view="pc"] .ops-cockpit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root[data-view="pc"] .ops-cockpit:not(.ops-cockpit-2col) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 @media (max-width: 1180px) {
   .ops-cockpit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4578,12 +4578,21 @@ body.role-viewer .eta-clickable {
             <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-alert" onclick="togglePanelCollapse('ckCard-alert', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
           </div>
         </div>
-        <div class="cockpit-list" id="ckAlertList"></div>
-        <div class="ck-sub-divider">
-          <span>🎯 Tổng quát từng Hầm đang cần (Bấm vào Hầm để xem cont &amp; Gọi xe)</span>
-          <button type="button" class="sm" style="min-height:22px;padding:1px 7px;font-size:10.5px;" onclick="openBayDemandSummaryModal()">📋 Theo Bay</button>
+        <div class="ck-alert-split">
+          <div class="ck-alert-col ck-alert-col-issues">
+            <div class="ck-col-subhead ck-issues-subhead">
+              <span>🔔 Cảnh báo cần xử lý ngay</span>
+            </div>
+            <div class="cockpit-list" id="ckAlertList"></div>
+          </div>
+          <div class="ck-alert-col ck-alert-col-needs">
+            <div class="ck-sub-divider ck-col-subhead">
+              <span>🎯 Tổng quát từng Hầm đang cần (Bấm Hầm xem &amp; Gọi xe)</span>
+              <button type="button" class="sm" style="min-height:22px;padding:1px 7px;font-size:10.5px;flex-shrink:0;" onclick="openBayDemandSummaryModal()">📋 Theo Bay</button>
+            </div>
+            <div class="cockpit-list" id="ckNeedList"></div>
+          </div>
         </div>
-        <div class="cockpit-list" id="ckNeedList"></div>
       </div>
 
       <!-- THẺ CHÍNH 2: GỘP TỔNG HỢP SỐ LƯỢNG THEO KHU VỰC + CÒN BAO NHIÊU MỖI LOẠI -->
@@ -4596,12 +4605,14 @@ body.role-viewer .eta-clickable {
             <button type="button" class="panel-collapse-btn" data-collapse-target="ckCard-area" onclick="togglePanelCollapse('ckCard-area', this)" title="Thu lại / Mở xem">▲ Thu lại</button>
           </div>
         </div>
-        <div style="font-size:10.5px;font-weight:850;color:var(--muted);margin-bottom:4px;">1. Theo Khu vực (Tân Vũ · Bãi ngoài · Block)</div>
-        <div class="cockpit-chips" id="ckAreaChips"></div>
-        <div class="ck-sub-divider">
-          <span>2. Còn bao nhiêu mỗi Loại (Nhập · Xuất · Cảng POD · Đặc biệt)</span>
+        <div class="ck-area-body">
+          <div class="ck-area-sec-lbl">1. Theo Khu vực (Tân Vũ · Bãi ngoài · Block)</div>
+          <div class="cockpit-chips" id="ckAreaChips"></div>
+          <div class="ck-sub-divider">
+            <span>2. Còn bao nhiêu mỗi Loại (Nhập · Xuất · Cảng POD · Đặc biệt)</span>
+          </div>
+          <div class="cockpit-chips" id="ckRemainChips"></div>
         </div>
-        <div class="cockpit-chips" id="ckRemainChips"></div>
       </div>
     </div>
 
@@ -42523,6 +42534,178 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   setTimeout(refreshApp2KpiAlerts, 900);
 })();
 </script>
+
+
+<style id="v1249-app2-pc-cockpit-harmony-css">
+/* Tối ưu toàn bộ khung dọc Cockpit ở chế độ Máy tính (PC) — phủ hết 100% chiều ngang, gọn chiều cao, cân đối 3 phân vùng */
+.ops-cockpit.ops-cockpit-2col,
+:root[data-view="pc"] .ops-cockpit.ops-cockpit-2col {
+  display: grid !important;
+  grid-template-columns: minmax(0, 2.28fr) minmax(310px, 1fr) !important;
+  gap: 11px !important;
+  align-items: stretch;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.ops-cockpit.ops-cockpit-2col .cockpit-card {
+  padding: 9px 11px;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ops-cockpit.ops-cockpit-2col .cockpit-title {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.ops-cockpit.ops-cockpit-2col .cockpit-title > span:first-child {
+  flex: 1 1 190px;
+  min-width: 0;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+/* Chia đôi ngang bên trong thẻ Cần xử lý & Nhu cầu Hầm trên PC để triệt tiêu tình trạng dài lê thê */
+.ck-alert-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.ck-alert-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ck-alert-col-needs {
+  border-left: 1px dashed var(--line);
+  padding-left: 12px;
+}
+.ck-col-subhead {
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+  border-top: 0 !important;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--muted);
+}
+
+/* Giữ chiều cao 2 cột gọn gàng, hài hòa với thẻ Khu vực bên phải (có cuộn mượt khi nhiều hầm) */
+:root:not([data-view="mobile"]) #ckNeedList {
+  max-height: 288px;
+  overflow-y: auto;
+  padding-right: 3px;
+  gap: 5px;
+}
+:root:not([data-view="mobile"]) #ckAlertList {
+  gap: 5px;
+}
+:root:not([data-view="mobile"]) .hold-need-summary-row {
+  padding: 6px 8px;
+  gap: 7px;
+}
+:root:not([data-view="mobile"]) .hold-need-summary-row .hns-title {
+  font-size: 11.6px;
+  line-height: 1.28;
+}
+:root:not([data-view="mobile"]) .hold-need-summary-row .hns-meta {
+  font-size: 10.6px;
+  line-height: 1.3;
+}
+:root:not([data-view="mobile"]) .cockpit-card .cockpit-row {
+  padding: 6px 8px;
+  font-size: 11.4px;
+  line-height: 1.35;
+}
+
+.ck-area-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ck-area-sec-lbl {
+  font-size: 10.8px;
+  font-weight: 850;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.ck-area-body .cockpit-chips {
+  gap: 5px;
+}
+.ck-area-body .ck-sub-divider {
+  margin: 4px 0 2px;
+  padding-top: 7px;
+}
+
+/* Thu gọn dứt điểm toàn bộ nội dung khi bấm ▲ Thu lại */
+.cockpit-card.is-collapsed .ck-alert-split,
+.cockpit-card.is-collapsed .ck-area-body,
+.cockpit-card.is-collapsed .ck-sub-divider {
+  display: none !important;
+}
+.cockpit-card.is-collapsed .cockpit-title {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Căn đều 5 thẻ KPI đầu trang trên PC */
+:root:not([data-view="mobile"]) .kpi-strip .kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Responsive mượt mà cho màn hình laptop trung bình & tablet/mobile */
+@media (max-width: 1240px) {
+  .ops-cockpit.ops-cockpit-2col,
+  :root[data-view="pc"] .ops-cockpit.ops-cockpit-2col {
+    grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr) !important;
+  }
+  .ck-alert-split {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ck-alert-col-needs {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px dashed var(--line);
+    padding-top: 7px;
+  }
+  .ck-issues-subhead { display: none; }
+}
+@media (max-width: 900px) {
+  .ops-cockpit.ops-cockpit-2col,
+  :root[data-view="pc"] .ops-cockpit.ops-cockpit-2col {
+    grid-template-columns: 1fr !important;
+  }
+}
+:root[data-view="mobile"] .ops-cockpit.ops-cockpit-2col {
+  grid-template-columns: 1fr !important;
+  gap: 9px !important;
+}
+:root[data-view="mobile"] .ck-alert-split {
+  grid-template-columns: 1fr !important;
+  gap: 8px;
+}
+:root[data-view="mobile"] .ck-alert-col-needs {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+  border-top: 1px dashed var(--line);
+  padding-top: 7px;
+}
+:root[data-view="mobile"] .ck-issues-subhead { display: none; }
+</style>
 
 </body>
 </html>
