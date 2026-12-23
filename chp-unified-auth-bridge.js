@@ -32,7 +32,7 @@
   if (window.__CHP_UNIFIED_AUTH_LOADED) return;
   window.__CHP_UNIFIED_AUTH_LOADED = true;
 
-  const VERSION = '2.3.0';
+  const VERSION = '2.4.0';
   const HUB_ORIGIN = 'https://man-hinh-hien-thi-hieu-suat.vercel.app';
   const CENTRAL_URL = 'https://tncacmmosygygbplwobr.supabase.co';
   const CENTRAL_KEY = 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL';
@@ -130,38 +130,50 @@
         can_view_detail: false,
         can_export_excel: false,
         can_use_bot: false,
-        can_edit_data: false
+        can_edit_data: false,
+        can_delete_data: false,
+        can_app3_settings: false
       };
     }
-    if (s.capabilities && typeof s.capabilities === 'object') {
-      return {
-        can_view: Boolean(s.capabilities.can_view),
-        can_view_detail: !viewerLocked && (s.capabilities.can_view_detail !== false),
-        can_export_excel: !viewerLocked && (s.capabilities.can_export_excel !== false),
-        can_use_bot: !viewerLocked && Boolean(s.capabilities.can_use_bot),
-        can_edit_data: !viewerLocked && Boolean(s.capabilities.can_edit_data)
-      };
-    }
-    const perms = Array.isArray(s.permissions) ? s.permissions : [];
+    const perms = Array.isArray(s.permissions) ? s.permissions : (Array.isArray(s.effective_perms) ? s.effective_perms : []);
     const role = String(s.role_code || s.role || 'VIEWER').toUpperCase();
     const all = !viewerLocked && (perms.includes('*') || role === 'SUPER_ADMIN');
+    const isOpsAdminUp = !viewerLocked && (all || ['OPS_ADMIN', 'ADMIN', 'MANAGER'].includes(role));
+    if (s.capabilities && typeof s.capabilities === 'object') {
+      const c = s.capabilities;
+      const canEdit = !viewerLocked && Boolean(c.can_edit_data);
+      const canDel = !viewerLocked && (c.can_delete_data !== undefined ? Boolean(c.can_delete_data) : (all || (perms.length ? (perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')) : isOpsAdminUp)));
+      const canSet = !viewerLocked && (c.can_app3_settings !== undefined ? Boolean(c.can_app3_settings) : (isOpsAdminUp || perms.includes('APP3_SETTINGS')));
+      return {
+        can_view: Boolean(c.can_view),
+        can_view_detail: !viewerLocked && (c.can_view_detail !== false),
+        can_export_excel: !viewerLocked && (c.can_export_excel !== false),
+        can_use_bot: !viewerLocked && Boolean(c.can_use_bot),
+        can_edit_data: canEdit,
+        can_delete_data: canDel,
+        can_app3_settings: canSet
+      };
+    }
     if (perms.length) {
       return {
         can_view: all || perms.includes('VIEW_OPS'),
         can_view_detail: !viewerLocked,
         can_export_excel: !viewerLocked && (all || perms.includes('EXPORT_EXCEL')),
         can_use_bot: !viewerLocked && (all || perms.includes('RUN_BOT')),
-        can_edit_data: !viewerLocked && (all || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') ||
-          perms.includes('EDIT_BERTH') || perms.includes('EDIT_BENCHMARKS') || perms.includes('DELETE_SESSION'))
+        can_edit_data: !viewerLocked && (all || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BERTH') || perms.includes('EDIT_BENCHMARKS')),
+        can_delete_data: !viewerLocked && (all || perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')),
+        can_app3_settings: !viewerLocked && (all || isOpsAdminUp || perms.includes('APP3_SETTINGS'))
       };
     }
-    const isOps = !viewerLocked && ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
+    const canBotDef = !viewerLocked && ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
     return {
       can_view: Boolean(s.username),
       can_view_detail: !viewerLocked && Boolean(s.username),
       can_export_excel: !viewerLocked && Boolean(s.username),
-      can_use_bot: isOps,
-      can_edit_data: isOps
+      can_use_bot: canBotDef,
+      can_edit_data: isOpsAdminUp,
+      can_delete_data: isOpsAdminUp,
+      can_app3_settings: isOpsAdminUp
     };
   }
 
@@ -231,6 +243,15 @@
       html[data-chp-can-edit="0"] button[onclick*="saveCraneConfigWithPin"],
       html[data-chp-can-edit="0"] button[onclick*="saveHoldConfigToCloud"],
       html[data-chp-can-edit="0"] button[onclick*="saveOffDockAndPeakConfig"] {
+        opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
+      }
+      html[data-chp-can-delete="0"] [data-perm="DELETE_DATA"],
+      html[data-chp-can-delete="0"] [data-perm="DELETE_SESSION"],
+      html[data-chp-can-delete="0"] [data-perm="DELETE_ARCHIVE"],
+      html[data-chp-can-delete="0"] button[onclick*="bulkDelete"],
+      html[data-chp-can-delete="0"] button[onclick*="deleteCurrentVesselSession"],
+      html[data-chp-can-delete="0"] button[onclick*="clearExportDataOnly"],
+      html[data-chp-can-delete="0"] button[onclick*="deleteArchive"] {
         opacity: 0.35 !important; pointer-events: none !important; filter: grayscale(0.8);
       }
       #chpStandaloneGate,
@@ -332,9 +353,9 @@
             if (p === 'RUN_BOT') return c.can_use_bot;
             if (p === 'EXPORT_EXCEL') return c.can_export_excel;
             if (p === 'VIEW_DETAIL') return c.can_view_detail;
-            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(p)) {
-              return c.can_edit_data;
-            }
+            if (['DELETE_DATA', 'DELETE_SESSION', 'DELETE_ARCHIVE'].includes(p)) return c.can_delete_data;
+            if (p === 'APP3_SETTINGS') return c.can_app3_settings;
+            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS'].includes(p)) return c.can_edit_data;
             return _origCan(perm);
           };
         }
@@ -346,9 +367,9 @@
             if (p === 'RUN_BOT') return c.can_use_bot;
             if (p === 'EXPORT_EXCEL') return c.can_export_excel;
             if (p === 'VIEW_DETAIL') return c.can_view_detail;
-            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'DELETE_SESSION'].includes(p)) {
-              return c.can_edit_data;
-            }
+            if (['DELETE_DATA', 'DELETE_SESSION', 'DELETE_ARCHIVE'].includes(p)) return c.can_delete_data;
+            if (p === 'APP3_SETTINGS') return c.can_app3_settings;
+            if (['EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS'].includes(p)) return c.can_edit_data;
             return _origHas(perm);
           };
         }
@@ -379,6 +400,8 @@
     ds.chpCanExport = caps.can_export_excel ? '1' : '0';
     ds.chpCanBot = caps.can_use_bot ? '1' : '0';
     ds.chpCanEdit = caps.can_edit_data ? '1' : '0';
+    ds.chpCanDelete = caps.can_delete_data ? '1' : '0';
+    ds.chpCanSetting = caps.can_app3_settings ? '1' : '0';
   }
 
   function applySession(sess) {
