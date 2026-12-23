@@ -34583,6 +34583,9 @@ if (document.readyState === 'loading') {
       call_month: useDateFromFm ? useDateFromFm.call_month : win.call_month,
       call_year: useDateFromFm ? useDateFromFm.call_year : win.call_year,
       wait_truck_pct: win.wait_truck_pct || lose.wait_truck_pct || win.metadata?.wait_truck_pct || lose.metadata?.wait_truck_pct || 0,
+      atb_at: win.atb_at || lose.atb_at || win.metadata?.atb_at || lose.metadata?.atb_at || null,
+      readiness_wait_min: (win.readiness_wait_min != null ? win.readiness_wait_min : (lose.readiness_wait_min ?? win.metadata?.readiness_wait_min ?? lose.metadata?.readiness_wait_min ?? null)),
+      readiness_wait_hr: (win.readiness_wait_hr != null ? win.readiness_wait_hr : (lose.readiness_wait_hr ?? win.metadata?.readiness_wait_hr ?? lose.metadata?.readiness_wait_hr ?? null)),
       hard_moves: win.hard_moves || lose.hard_moves || 0,
       nhuong_qc_stops: win.nhuong_qc_stops || lose.nhuong_qc_stops || 0
     };
@@ -34780,6 +34783,21 @@ if (document.readyState === 'loading') {
     const etdIso = toIsoOrNull(summaryObj?.etd || stObj.etdAt || stObj._matchedLiveVessel?.etdIso);
     const firstMoveIso = toIsoOrNull(vp?.firstMoveIso || vpSum?.first_move_at || full?.cranes?.first_move_at);
     const lastMoveIso = toIsoOrNull(vp?.lastMoveIso || vpSum?.last_move_at || full?.cranes?.last_move_at);
+    const atbIso = toIsoOrNull(full?.berth_readiness?.atb_at || full?.berth_plan_ref?.atb || summaryObj?.berth_plan_ref?.atb || stObj.berthPlanRef?.atb_iso || stObj.berthReadiness?.atb_at);
+    const readinessInfo = (() => {
+      const aMs = atbIso ? Date.parse(atbIso) : 0;
+      const fMs = firstMoveIso ? Date.parse(firstMoveIso) : 0;
+      if (aMs > 0 && fMs > 0) {
+        const diffM = (fMs - aMs) / 60000;
+        if (diffM >= -15 && diffM <= 72 * 60) {
+          const wMin = Number(Math.max(0, diffM).toFixed(1));
+          return { has_data: true, status: 'OK', source: 'PLTOS_BERTH_PLANNING', berth: String(berth || ''), atb_at: atbIso, first_move_at: firstMoveIso, wait_min: wMin, wait_hr: Number((wMin / 60).toFixed(2)) };
+        }
+      }
+      if (full?.berth_readiness?.has_data) return full.berth_readiness;
+      if (stObj.berthReadiness?.has_data) return stObj.berthReadiness;
+      return { has_data: false, status: atbIso ? 'PENDING_MOVE' : 'PENDING_BP', source: 'PLTOS_BERTH_PLANNING', berth: String(berth || ''), atb_at: atbIso || '', first_move_at: firstMoveIso || '', wait_min: null, wait_hr: null };
+    })();
 
     // Ngày tàu chuẩn theo giờ VN: ưu tiên Mở máng (first_move_at) -> ETB -> Hiện tại
     const dateParts = getVnDateParts(firstMoveIso || etbIso || Date.now());
@@ -34847,6 +34865,10 @@ if (document.readyState === 'loading') {
       berthing_side: String(stObj.berthingSide || 'PORT'),
       etb_at: etbIso,
       etd_at: etdIso,
+      atb_at: readinessInfo.atb_at || atbIso || null,
+      readiness_wait_min: readinessInfo.has_data ? readinessInfo.wait_min : null,
+      readiness_wait_hr: readinessInfo.has_data ? readinessInfo.wait_hr : null,
+      berth_readiness: readinessInfo,
       first_move_at: firstMoveIso,
       last_move_at: lastMoveIso,
       import_total: toSafeInt(impTotal),
@@ -34880,6 +34902,10 @@ if (document.readyState === 'loading') {
         beam: toSafeNum(isHeadless ? (stObj.beam_m || 27.6) : document.getElementById('cfgBeam')?.value, 9999, 2),
         total_holds: toSafeInt((stObj.holdConfig || []).length),
         wait_truck_pct: toSafeNum(fleetWait.waitTruckPct, 100, 1),
+        berth_readiness: readinessInfo,
+        atb_at: readinessInfo.atb_at || atbIso || null,
+        readiness_wait_min: readinessInfo.has_data ? readinessInfo.wait_min : null,
+        readiness_wait_hr: readinessInfo.has_data ? readinessInfo.wait_hr : null,
         hard_moves: toSafeInt(compactEta?.fleet?.hardMoves || compactEta?.hardSummary?.total || 0),
         nhuong_qc_stops: toSafeInt(compactEta?.fleet?.nhuongQcStops || compactEta?.stopSummary?.nhuongQcCnt || 0),
         imbalance_moves: toSafeInt(imbalanceMoves),
@@ -34915,6 +34941,9 @@ if (document.readyState === 'loading') {
       last_move_at: rec.last_move_at || null,
       etb_at: rec.etb_at || null,
       etd_at: rec.etd_at || null,
+      atb_at: rec.atb_at || rec.metadata?.atb_at || null,
+      readiness_wait_min: rec.readiness_wait_min ?? rec.metadata?.readiness_wait_min ?? null,
+      readiness_wait_hr: rec.readiness_wait_hr ?? rec.metadata?.readiness_wait_hr ?? null,
       import_done: rec.import_done,
       import_total: rec.import_total,
       export_done: rec.export_done,
@@ -35635,7 +35664,17 @@ if (document.readyState === 'loading') {
             <strong style="font-size:12.5px;color:var(--navy);">🚢 Năng suất Tàu Xuyên suốt &amp; Chốt chuyến (${escHtml(rec.vessel_name)} · ${escHtml(rec.voyage || '—')} · ${fmtVnDate(rec.call_date)})</strong>
           </div>
           <span style="font-size:10.5px;color:var(--muted);font-weight:700;">
-            Mở máng: <b>${fmtShortClock(vp.firstMoveMs || rec.first_move_at)}</b> ➔ Chốt: <b>${fmtShortClock(vp.lastMoveMs || rec.last_move_at)}</b> (<b>${fmtHm(vp.elapsedGrossHr)}</b>)
+            ${(() => {
+              const atbVal = rec.atb_at || rec.berth_readiness?.atb_at || rec.metadata?.atb_at || rec.metadata?.berth_plan_ref?.atb || '';
+              const wMin = rec.readiness_wait_min ?? rec.berth_readiness?.wait_min ?? rec.metadata?.readiness_wait_min ?? null;
+              if (wMin != null && Number.isFinite(Number(wMin))) {
+                const wm = Number(wMin);
+                const col = wm >= 90 ? 'var(--red)' : (wm >= 45 ? 'var(--amber)' : 'var(--green)');
+                const lbl = wm >= 60 ? `${Math.floor(wm/60)}h ${Math.round(wm%60)}p (${(wm/60).toFixed(2)}h)` : `${wm.toFixed(1)}p`;
+                return `ATB (BP): <b>${fmtShortClock(atbVal)}</b> · Chờ sẵn sàng: <b style="color:${col};">${lbl}</b> · `;
+              }
+              return atbVal ? `ATB (BP): <b>${fmtShortClock(atbVal)}</b> · ` : '';
+            })()}Mở máng: <b>${fmtShortClock(vp.firstMoveMs || rec.first_move_at)}</b> ➔ Chốt: <b>${fmtShortClock(vp.lastMoveMs || rec.last_move_at)}</b> (<b>${fmtHm(vp.elapsedGrossHr)}</b>)
           </span>
         </div>
 
@@ -35695,7 +35734,10 @@ if (document.readyState === 'loading') {
       'Ngày tàu': fmtVnDate(rec.call_date),
       'Tháng': rec.call_month,
       'Cầu bến': rec.berth,
+      'ATB thực tế (Berth Planning)': rec.atb_at || rec.berth_readiness?.atb_at || rec.metadata?.atb_at || '',
       'Mở máng': rec.first_move_at || '',
+      'Chờ sẵn sàng ATB→Cont1 (phút)': (rec.readiness_wait_min ?? rec.berth_readiness?.wait_min ?? rec.metadata?.readiness_wait_min ?? ''),
+      'Chờ sẵn sàng ATB→Cont1 (giờ)': (rec.readiness_wait_hr ?? rec.berth_readiness?.wait_hr ?? rec.metadata?.readiness_wait_hr ?? ''),
       'Chốt': rec.last_move_at || '',
       'Nhập': `${rec.import_done}/${rec.import_total}`,
       'Xuất': `${rec.export_done}/${rec.export_total}`,
@@ -36048,6 +36090,15 @@ if (document.readyState === 'loading') {
       <td><b>${r.total_moves}</b> (${r.completion_pct}%)</td>
       <td><b>${r.vessel_gross_mph}</b> / <span style="color:var(--cyan);font-weight:800;">${r.vessel_net_mph} mv/h</span></td>
       <td>${wPct !== '' && Number(wPct) > 0 ? `<b>${wPct}%</b> (${r.wait_total_mins || 0}p)` : `${r.wait_total_mins || 0}p`}</td>
+      <td>${(() => {
+        const wmRaw = r.readiness_wait_min ?? r.metadata?.readiness_wait_min ?? null;
+        const atbRaw = r.atb_at || r.metadata?.atb_at || '';
+        if (wmRaw == null || !Number.isFinite(Number(wmRaw))) return '<span style="color:var(--muted);">—</span>';
+        const wm = Number(wmRaw);
+        const col = wm >= 90 ? 'var(--red)' : (wm >= 45 ? 'var(--amber)' : 'var(--green)');
+        const txt = wm >= 60 ? `${Math.floor(wm/60)}h ${Math.round(wm%60)}p` : `${wm.toFixed(0)}p`;
+        return `<b style="color:${col};">${txt}</b>${atbRaw ? `<div style="font-size:10px;color:var(--muted);">ATB ${fmtShortClock(atbRaw)}</div>` : ''}`;
+      })()}</td>
       <td style="display:flex;gap:4px;flex-wrap:wrap;">
         <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.inspectBySid('${safeAid}')">🔍 Chi tiết</button>
         <button type="button" class="sm" onclick="VesselAnalyticsArchiver.exportBySid('${safeAid}')">⬇️ Excel</button>
@@ -36337,7 +36388,7 @@ if (document.readyState === 'loading') {
               </summary>
               <div class="table-wrap" style="border:0;border-radius:0;">
                 <table>
-                  <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Thao tác</th></tr></thead>
+                  <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Chờ sẵn sàng</th><th>Thao tác</th></tr></thead>
                   <tbody>${items.map(renderArchiveRowHtml).join('')}</tbody>
                 </table>
               </div>
@@ -36347,7 +36398,7 @@ if (document.readyState === 'loading') {
         tableContentHtml = `
           <div class="table-wrap" style="max-height:58vh;">
             <table>
-              <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Thao tác</th></tr></thead>
+              <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Chờ sẵn sàng</th><th>Thao tác</th></tr></thead>
               <tbody>${rows.map(renderArchiveRowHtml).join('')}</tbody>
             </table>
           </div>`;
@@ -36358,7 +36409,17 @@ if (document.readyState === 'loading') {
           <div class="vp-kpi"><small>Số chuyến tàu trong kỳ</small><strong>${rows.length} chuyến</strong><div class="vp-sub">${uniqVessels} con tàu · ${uniqMonths} tháng · Chốt: ${finCnt}</div></div>
           <div class="vp-kpi final-card"><small>Tổng Moves đã lưu</small><strong>${totMv.toLocaleString('vi-VN')}</strong><div class="vp-sub">Tách riêng từng chuyến, không bị ghi đè</div></div>
           <div class="vp-kpi net-card"><small>NS Thực làm TB (Gia quyền)</small><strong>${avgNet} mv/h</strong><div class="vp-sub">Tính trên ${rows.length} chuyến đang lọc</div></div>
-          <div class="vp-kpi pace-card"><small>Lưu trữ dài hạn</small><strong>Theo Năm / Tháng</strong><div class="vp-sub">_archive/YYYY/MM/ + bản chụp jobs riêng</div></div>
+          <div class="vp-kpi pace-card"><small>⏱️ Sẵn sàng làm hàng TB (ATB→Cont 1)</small><strong>${(() => {
+            const vals = rows.map(x => x.readiness_wait_min ?? x.metadata?.readiness_wait_min).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+            if (!vals.length) return 'Chưa có ATB';
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            return avg >= 60 ? `${(avg / 60).toFixed(2)} giờ` : `${avg.toFixed(1)} phút`;
+          })()}</strong><div class="vp-sub">${(() => {
+            const vals = rows.map(x => x.readiness_wait_min ?? x.metadata?.readiness_wait_min).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+            if (!vals.length) return 'Tự động tính khi Berth Planning có ATB thực tế';
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            return `${vals.length}/${rows.length} chuyến có ATB · TB ${avg.toFixed(1)}p (Min ${Math.min(...vals).toFixed(0)}p · Max ${Math.max(...vals).toFixed(0)}p)`;
+          })()}</div></div>
         </div>
         ${tableContentHtml}`;
     },
