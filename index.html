@@ -18776,8 +18776,10 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
 
 function formatVesselDropdownLabel(opts = {}) {
   const { name, voyage, shortDate } = resolveVesselDropdownMeta(opts);
+  const commRaw = normalizeDropdownVoyage(opts.sessRow?.stats_summary?.scheduleVoyage || opts.sessRow?.commercial_voyage || opts.liveRec?.commercial_voyage || (opts.liveRec?.voyage && !/^\d{1,5}$/.test(String(opts.liveRec.voyage).trim()) ? opts.liveRec.voyage : '') || '');
   const metaParts = [];
   if (voyage) metaParts.push(voyage);
+  if (commRaw && commRaw !== voyage) metaParts.push(commRaw);
   if (shortDate) metaParts.push(shortDate);
   const metaTag = metaParts.length ? ` (${metaParts.join(' · ')})` : '';
   const berth = TanVuLiveFeed.normalizeBerth(opts.berth || '');
@@ -35434,8 +35436,24 @@ if (document.readyState === 'loading') {
     const jobsPath = item.jobs_path || item.metadata?.jobs_path || `_archive/${yStr}/${mStr}/${aid}_jobs.json`;
 
     const atbLift = item.atb_at || item.berth_readiness?.atb_at || item.metadata?.atb_at || item.metadata?.berth_readiness?.atb_at || item.metadata?.berth_plan_ref?.atb || null;
+    const etbLift = item.etb_at || item.etb || item.berth_readiness?.etb_at || item.metadata?.etb_at || item.metadata?.etb || null;
+    let rdSrcLift = String(item.readiness_source || item.berth_readiness?.source || item.metadata?.readiness_source || '').trim().toUpperCase();
     const waitMinRaw = item.readiness_wait_min ?? item.berth_readiness?.wait_min ?? item.metadata?.readiness_wait_min ?? item.metadata?.berth_readiness?.wait_min ?? item.metadata?.berth_plan_ref?.readiness_wait_min ?? null;
-    const waitMinLift = (waitMinRaw != null && Number.isFinite(Number(waitMinRaw))) ? Number(waitMinRaw) : null;
+    let waitMinLift = (waitMinRaw != null && Number.isFinite(Number(waitMinRaw))) ? Number(waitMinRaw) : null;
+    if (waitMinLift != null) {
+      if (!rdSrcLift || rdSrcLift === 'PLTOS_BERTH_PLANNING') rdSrcLift = atbLift ? 'ATB' : (etbLift ? 'ETB_FALLBACK' : 'ATB');
+    } else {
+      const fmMs = Date.parse(item.first_move_at || '') || 0;
+      const aMs = atbLift ? (Date.parse(atbLift) || 0) : 0;
+      const eMs = etbLift ? (Date.parse(etbLift) || 0) : 0;
+      if (aMs > 0 && fmMs > 0 && ((fmMs - aMs) / 60000) >= -60 && ((fmMs - aMs) / 60000) <= 72 * 60) {
+        waitMinLift = Number(Math.max(0, (fmMs - aMs) / 60000).toFixed(1)); rdSrcLift = 'ATB';
+      } else if (eMs > 0 && fmMs > 0 && ((fmMs - eMs) / 60000) >= -60 && ((fmMs - eMs) / 60000) <= 72 * 60) {
+        waitMinLift = Number(Math.max(0, (fmMs - eMs) / 60000).toFixed(1)); rdSrcLift = 'ETB_FALLBACK';
+      } else {
+        rdSrcLift = 'MISSING';
+      }
+    }
     const waitHrLift = (item.readiness_wait_hr != null && Number.isFinite(Number(item.readiness_wait_hr)))
       ? Number(item.readiness_wait_hr)
       : (waitMinLift != null ? Number((waitMinLift / 60).toFixed(2)) : null);
@@ -35449,6 +35467,8 @@ if (document.readyState === 'loading') {
       commercial_voyage: item.commercial_voyage || item.metadata?.commercial_voyage || '',
       voyage: (/^\d{3,5}$/.test(String(item.om_voyage_seq || item.metadata?.om_voyage_seq || '').trim()) ? String(item.om_voyage_seq || item.metadata?.om_voyage_seq).trim() : voy),
       atb_at: atbLift,
+      etb_at: etbLift,
+      readiness_source: rdSrcLift,
       readiness_wait_min: waitMinLift,
       readiness_wait_hr: waitHrLift,
       call_date: dp.call_date,
@@ -36626,14 +36646,19 @@ if (document.readyState === 'loading') {
           <span style="font-size:10.5px;color:var(--muted);font-weight:700;">
             ${(() => {
               const atbVal = rec.atb_at || rec.berth_readiness?.atb_at || rec.metadata?.atb_at || rec.metadata?.berth_plan_ref?.atb || '';
+              const etbVal = rec.etb_at || rec.etb || rec.berth_readiness?.etb_at || rec.metadata?.etb_at || '';
+              const rdSrc = String(rec.readiness_source || rec.berth_readiness?.source || '').toUpperCase();
               const wMin = rec.readiness_wait_min ?? rec.berth_readiness?.wait_min ?? rec.metadata?.readiness_wait_min ?? null;
               if (wMin != null && Number.isFinite(Number(wMin))) {
                 const wm = Number(wMin);
+                const isProv = rdSrc === 'ETB_FALLBACK' || (!atbVal && Boolean(etbVal));
                 const col = wm >= 90 ? 'var(--red)' : (wm >= 45 ? 'var(--amber)' : 'var(--green)');
                 const lbl = wm >= 60 ? `${Math.floor(wm/60)}h ${Math.round(wm%60)}p (${(wm/60).toFixed(2)}h)` : `${wm.toFixed(1)}p`;
-                return `ATB (BP): <b>${fmtShortClock(atbVal)}</b> · Chờ sẵn sàng: <b style="color:${col};">${lbl}</b> · `;
+                return isProv
+                  ? `ETB (tạm): <b>${fmtShortClock(etbVal)}</b> · Chờ sẵn sàng: <b style="color:${col};">${lbl}</b> <small style="color:var(--amber);">(tạm)</small> · `
+                  : `ATB (BP): <b>${fmtShortClock(atbVal)}</b> · Chờ sẵn sàng: <b style="color:${col};">${lbl}</b> · `;
               }
-              return atbVal ? `ATB (BP): <b>${fmtShortClock(atbVal)}</b> · ` : '';
+              return `Chờ sẵn sàng: <b style="color:var(--muted);">Chưa có (cào không thấy ATB/ETB)</b> · `;
             })()}Mở máng: <b>${fmtShortClock(vp.firstMoveMs || rec.first_move_at)}</b> ➔ Chốt: <b>${fmtShortClock(vp.lastMoveMs || rec.last_move_at)}</b> (<b>${fmtHm(vp.elapsedGrossHr)}</b>)
           </span>
         </div>
@@ -37055,11 +37080,18 @@ if (document.readyState === 'loading') {
       <td>${(() => {
         const wmRaw = r.readiness_wait_min ?? r.metadata?.readiness_wait_min ?? null;
         const atbRaw = r.atb_at || r.metadata?.atb_at || '';
-        if (wmRaw == null || !Number.isFinite(Number(wmRaw))) return '<span style="color:var(--muted);">—</span>';
+        const etbRaw = r.etb_at || r.etb || r.metadata?.etb_at || '';
+        const rdSrc = String(r.readiness_source || r.metadata?.readiness_source || '').toUpperCase();
+        if (wmRaw == null || !Number.isFinite(Number(wmRaw))) {
+          return '<span style="color:var(--muted);font-weight:700;font-size:10.5px;">Chưa có</span><div style="font-size:9.5px;color:var(--muted);">Cào không thấy ATB/ETB</div>';
+        }
         const wm = Number(wmRaw);
+        const isProv = rdSrc === 'ETB_FALLBACK' || (!atbRaw && Boolean(etbRaw));
         const col = wm >= 90 ? 'var(--red)' : (wm >= 45 ? 'var(--amber)' : 'var(--green)');
         const txt = wm >= 60 ? `${Math.floor(wm/60)}h ${Math.round(wm%60)}p` : `${wm.toFixed(0)}p`;
-        return `<b style="color:${col};">${txt}</b>${atbRaw ? `<div style="font-size:10px;color:var(--muted);">ATB ${fmtShortClock(atbRaw)}</div>` : ''}`;
+        return isProv
+          ? `<b style="color:${col};">${txt}</b><div style="font-size:10px;color:var(--amber);">ETB ${fmtShortClock(etbRaw)} (tạm)</div>`
+          : `<b style="color:${col};">${txt}</b>${atbRaw ? `<div style="font-size:10px;color:var(--muted);">ATB ${fmtShortClock(atbRaw)}</div>` : ''}`;
       })()}</td>
       <td style="display:flex;gap:4px;flex-wrap:wrap;">
         <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.inspectBySid('${safeAid}')">🔍 Chi tiết</button>
@@ -37517,9 +37549,10 @@ if (document.readyState === 'loading') {
         for (let i = 0; i < idxArr.length; i++) {
           const ar = idxArr[i];
           if (!ar || !ar.first_move_at) continue;
-          const hasAtbWait = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)));
+          const hasAtbWait = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)) && ar.readiness_source !== 'ETB_FALLBACK');
           const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
-          if (hasAtbWait && !voyNeedsNorm) continue;
+          const commNeedsFill = !String(ar.commercial_voyage || '').trim();
+          if (hasAtbWait && !voyNeedsNorm && !commNeedsFill) continue;
           const bp = matchBp(ar);
           if (!bp) continue;
           const aMs = bp.atb_iso ? (Date.parse(bp.atb_iso) || 0) : 0;
@@ -37536,10 +37569,12 @@ if (document.readyState === 'loading') {
             }
           }
           const seqNormBp = normSeq4(bp.vessel_seq || ar.om_voyage_seq);
-          const commVoyBp = String(bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
+          const commVoyBp = String(bp.commercial_voyage || bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
+          const nextCommBp = (commVoyBp && commVoyBp !== (seqNormBp || ar.voyage)) ? commVoyBp : (ar.commercial_voyage || '');
           const changedAtb = Boolean(!hasAtbWait && finalAtb && wMin != null);
           const changedVoy = Boolean(seqNormBp && String(ar.voyage || '').trim() !== seqNormBp);
-          if (!changedAtb && !changedVoy) continue;
+          const changedComm = Boolean(nextCommBp && nextCommBp !== String(ar.commercial_voyage || '').trim().toUpperCase());
+          if (!changedAtb && !changedVoy && !changedComm) continue;
           idxArr[i] = {
             ...ar,
             voyage: seqNormBp || ar.voyage || '',
