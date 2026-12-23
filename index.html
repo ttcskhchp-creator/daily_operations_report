@@ -4190,6 +4190,23 @@ body.role-viewer .eta-clickable {
   pointer-events: none !important;
 }
 
+
+.a2-sh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+@media(max-width:960px){.a2-sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.a2-sh-grid{grid-template-columns:1fr}}
+.a2-sh-card{background:var(--bg,#f8fafc);border:1px solid var(--line,#cbd5e1);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.a2-sh-lbl{font-size:10.5px;font-weight:800;color:var(--muted,#475569);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.a2-sh-val{font-size:17px;font-weight:900;font-family:var(--mono,ui-monospace,Consolas,monospace);color:var(--ink,#0f172a)}
+.a2-sh-sub{font-size:10.5px;color:var(--muted,#64748b);line-height:1.35}
+.a2-sh-bar{height:7px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden}
+.a2-sh-fill{height:100%;border-radius:99px;transition:width .25s ease}
+.a2-sh-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:10.5px;font-weight:800}
+.a2-sh-ok{background:rgba(16,185,129,.15);color:#047857;border:1px solid rgba(16,185,129,.4)}
+.a2-sh-warn{background:rgba(245,158,11,.16);color:#b45309;border:1px solid rgba(245,158,11,.45)}
+.a2-sh-crit{background:rgba(239,68,68,.15);color:#b91c1c;border:1px solid rgba(239,68,68,.45)}
+.a2-sh-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
+.a2-sh-tbl th,.a2-sh-tbl td{padding:6px 8px;border-bottom:1px solid var(--line,#e2e8f0);text-align:left}
+.a2-sh-tbl th{font-size:10.5px;text-transform:uppercase;color:var(--muted,#64748b);background:var(--bg,#f1f5f9)}
 </style>
 </head>
 <body>
@@ -5382,19 +5399,26 @@ body.role-viewer .eta-clickable {
     </div>
 
     <div class="setup-sub-sec" data-setup-sec="storage3y">
-      <div class="panel" id="panelStorage3ySetting">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px;">
-          <div>
-            <div style="font-weight:900;font-size:13.5px;color:var(--cyan);">💾 Sức khỏe Lưu trữ 3 năm (Supabase Free Tier)</div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Giám sát dung lượng PostgreSQL / Storage · Gói tháng Warm 36 tháng · Bộ đệm IndexedDB</div>
+      <div class="panel" id="panelStorage3ySetting" style="padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:900;font-size:14px;">🗄️ Kho Lưu trữ Dài hạn (3 năm) &amp; Sức khỏe Bộ nhớ Lưu trữ (App 2)</div>
+            <span id="a2ShOverallBadge" class="a2-sh-badge a2-sh-ok">⏳ Đang kiểm tra...</span>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="ghost sm" onclick="App2Storage3Y.clearIdb()">🧹 Xóa đệm IDB</button>
-            <button class="ghost sm" onclick="App2Storage3Y.runPruneNow()">🧹 Dọn DB &gt;60n</button>
-            <button class="primary sm" onclick="App2Storage3Y.refreshHealth()">🔄 Làm mới</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span id="a2ShCheckedAt" style="font-size:11px;color:var(--muted);">—</span>
+            <button type="button" class="primary sm" onclick="App2Storage3Y.refreshHealth()">🔄 Đo lại sức khỏe</button>
+            <button type="button" class="sm" data-perm="EDIT_DATA" style="background:#0f766e;border-color:#0f766e;color:#fff;" onclick="App2Storage3Y.runPruneNow()">🧹 Dọn DB &gt;60 ngày</button>
+            <button type="button" class="sm" style="background:#475569;border-color:#475569;color:#fff;" onclick="App2Storage3Y.clearIdb()">🧼 Xóa cache trình duyệt</button>
           </div>
         </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Phân tầng lưu trữ <b>Hot (≤90 ngày) → Warm (&gt;90 ngày · Storage <code>tos-vessel-plans/_warm/YYYY/</code> nén Gzip + Rollup tháng + Backup nội bộ)</b> tối ưu cho Supabase Free Tier (500 MB DB · 1 GB Storage).</div>
         <div id="storage3yBody">Đang kiểm tra sức khỏe lưu trữ 3 năm…</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="primary sm" style="flex:1;min-width:150px;" onclick="App2Storage3Y.exportBrowserBackup()">🗄️ Sao lưu JSON về máy</button>
+          <button type="button" class="sm" data-perm="EDIT_DATA" style="flex:1;min-width:150px;" onclick="App2Storage3Y.runPruneNow()">✂️ Dọn dữ liệu quá hạn 3 năm</button>
+          <button type="button" class="sm" style="flex:1;min-width:150px;" onclick="App2Storage3Y.clearIdb()">🧹 Làm sạch đệm IndexedDB</button>
+        </div>
       </div>
     </div>
   </div>
@@ -9579,41 +9603,125 @@ const App2Storage3Y = (() => {
     return null;
   }
 
+  function fmtBytesA2(b) {
+    const n = Number(b) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+  function barColA2(pct) { return pct >= 85 ? '#dc2626' : (pct >= 70 ? '#d97706' : '#10b981'); }
+
+  async function exportBrowserBackup() {
+    try {
+      const out = { app: 'APP2_DAILY_OPS_REPORT', exported_at: new Date().toISOString(), tables: {} };
+      for (const tbl of ['vessel_performance_archives', 'vessel_monthly_rollup', 'vessel_sessions']) {
+        try {
+          const r = await sb.from(tbl).select('*').limit(5000);
+          if (!r.error && Array.isArray(r.data)) out.tables[tbl] = r.data;
+        } catch (_) {}
+      }
+      const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `APP2_CHP_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+    } catch (e) {
+      alert('⚠️ Lỗi tải bản sao lưu App 2: ' + (e?.message || e));
+    }
+  }
+
   async function refreshHealth() {
     const box = document.getElementById('storage3yBody');
+    const badge = document.getElementById('a2ShOverallBadge');
+    const chkEl = document.getElementById('a2ShCheckedAt');
     if (!box) return;
     const idb = await idbStats();
+    let localBytes = 0;
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); localBytes += ((k || '').length + (localStorage.getItem(k) || '').length) * 2; } } catch (_) {}
+    let idbUsage = 0, idbQuota = 0;
+    try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); idbUsage = est.usage || 0; idbQuota = est.quota || 0; } } catch (_) {}
+
+    let bk = null;
+    try {
+      const rb = await fetch(storageUrl('_backup_status.json') + '?t=' + Date.now(), { cache: 'no-store' });
+      if (rb.ok) bk = await rb.json();
+    } catch (_) {}
+
     try {
       const { data, error } = await sb.rpc('app2_storage_health_3y');
-      if (error || !data) throw error || new Error('Chưa có RPC');
-      const dbLim = Number(data.free_db_limit_mb || 500);
-      const stLim = Number(data.free_storage_limit_mb || 1024);
-      const dbPct = Math.min(100, ((Number(data.db_size_mb || 0) / dbLim) * 100)).toFixed(1);
-      const stPct = Math.min(100, ((Number(data.est_storage_mb || 0) / stLim) * 100)).toFixed(1);
+      if (error || !data) throw error || new Error('Chưa có RPC app2_storage_health_3y()');
+      const dbLimMb = Number(data.free_db_limit_mb || 500);
+      const stLimMb = Number(data.free_storage_limit_mb || 1024);
+      const dbMb = Number(data.db_size_mb || 0);
+      const stMb = Number(data.est_storage_mb || 0);
+      const dbPct = Math.min(100, (dbMb / dbLimMb) * 100);
+      const stPct = Math.min(100, (stMb / stLimMb) * 100);
+      const maxPct = Math.max(dbPct, stPct);
+      const stKey = maxPct >= 85 ? 'CRIT' : (maxPct >= 70 ? 'WARN' : 'OK');
+
+      if (badge) {
+        badge.className = 'a2-sh-badge ' + (stKey === 'CRIT' ? 'a2-sh-crit' : (stKey === 'WARN' ? 'a2-sh-warn' : 'a2-sh-ok'));
+        badge.textContent = stKey === 'CRIT' ? '🔴 Cảnh báo đầy bộ nhớ (≥85%)' : (stKey === 'WARN' ? '🟡 Cần lưu ý dung lượng (70–84%)' : '🟢 Khỏe mạnh · Sẵn sàng 3 năm');
+      }
+      if (chkEl) chkEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })} (Đo trực tiếp Postgres + Storage)`;
+
+      const idbPct = (idbQuota && idbUsage) ? Math.min(100, (idbUsage / idbQuota) * 100) : 0;
+      const bkBanner = bk && bk.backup_at
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;margin:8px 0;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.35);font-size:11.5px;">
+            <span>💾 <b>Backup tự động hàng ngày (Bot 1 → CHP_APP2_Backup):</b> ${new Date(bk.backup_at).toLocaleString('vi-VN', { hour12: false })} · Máy <b>${bk.host || 'Bot PC'}</b> · Gzip: <b>${fmtBytesA2(bk.total_gz_bytes || bk.db_gz_bytes || 0)}</b></span>
+            <span class="a2-sh-badge a2-sh-ok">✅ An toàn</span>
+          </div>`
+        : `<div style="padding:7px 10px;border-radius:8px;margin:8px 0;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);font-size:11.5px;">
+            💾 <b>Backup tự động (Bot 1 → CHP_APP2_Backup):</b> Chưa ghi nhận lượt chạy mới lên Cloud — Chạy <code>node om-bot.js --backup-now</code> (hoặc mục [19] trên CHP-BOT-MANAGER.bat) để sao lưu cục bộ, hoặc bấm <b>🗄️ Sao lưu JSON về máy</b> bên dưới.
+          </div>`;
+
       box.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-          <div style="padding:10px;border:1px solid var(--line);border-radius:8px;">
-            <div style="font-size:11px;opacity:.75;">PostgreSQL DB (Trần ${dbLim} MB)</div>
-            <div style="font-size:18px;font-weight:700;">${data.db_size_mb} MB <span style="font-size:12px;opacity:.7;">(${dbPct}%)</span></div>
-            <div style="height:6px;background:rgba(148,163,184,.25);border-radius:4px;margin-top:6px;"><div style="height:100%;width:${dbPct}%;background:#0284c7;border-radius:4px;"></div></div>
+        <div class="a2-sh-grid">
+          <div class="a2-sh-card">
+            <div class="a2-sh-lbl"><span>☁️ Storage Bucket</span><span>${stPct.toFixed(2)}%</span></div>
+            <div class="a2-sh-val">${stMb.toFixed(2)} MB <span style="font-size:11px;font-weight:600;color:var(--muted);">/ 1.00 GB</span></div>
+            <div class="a2-sh-bar"><div class="a2-sh-fill" style="width:${Math.max(2, stPct)}%;background:${barColA2(stPct)};"></div></div>
+            <div class="a2-sh-sub">Bucket <code>${APP_CONFIG.BUCKET_NAME}</code> · ${data.calls_total || 0} chuyến tàu (${data.calls_finalized || 0} đã chốt)</div>
           </div>
-          <div style="padding:10px;border:1px solid var(--line);border-radius:8px;">
-            <div style="font-size:11px;opacity:.75;">Kho Storage ước tính (Trần ${stLim} MB)</div>
-            <div style="font-size:18px;font-weight:700;">${data.est_storage_mb} MB <span style="font-size:12px;opacity:.7;">(${stPct}%)</span></div>
-            <div style="height:6px;background:rgba(148,163,184,.25);border-radius:4px;margin-top:6px;"><div style="height:100%;width:${stPct}%;background:#10b981;border-radius:4px;"></div></div>
+          <div class="a2-sh-card">
+            <div class="a2-sh-lbl"><span>🛢️ Database Postgres</span><span>${dbPct.toFixed(2)}%</span></div>
+            <div class="a2-sh-val">${dbMb.toFixed(2)} MB <span style="font-size:11px;font-weight:600;color:var(--muted);">/ ${dbLimMb} MB</span></div>
+            <div class="a2-sh-bar"><div class="a2-sh-fill" style="width:${Math.max(2, dbPct)}%;background:${barColA2(dbPct)};"></div></div>
+            <div class="a2-sh-sub">Đo trực tiếp pg_database_size() · Giữ nóng ≤90 ngày · Giữ 3 năm (${data.retention_days || 1095}n)</div>
+          </div>
+          <div class="a2-sh-card">
+            <div class="a2-sh-lbl"><span>📦 Phân tầng Hot / Warm</span><span>${data.months_total || 0} tháng</span></div>
+            <div class="a2-sh-val">${data.calls_hot || 0} Hot · ${data.calls_warm || 0} Warm</div>
+            <div class="a2-sh-bar"><div class="a2-sh-fill" style="width:${Math.min(100, Math.round(((data.months_total || 0) / 36) * 100))}%;background:#0284c7;"></div></div>
+            <div class="a2-sh-sub">Đóng gói Warm: <b>${data.months_compacted || 0}/${data.months_total || 0}</b> tháng (${data.oldest_call_date || '—'} → ${data.newest_call_date || '—'})</div>
+          </div>
+          <div class="a2-sh-card">
+            <div class="a2-sh-lbl"><span>💻 Bộ nhớ Trình duyệt</span><span>${idbPct.toFixed(1)}%</span></div>
+            <div class="a2-sh-val">${fmtBytesA2(idbUsage + localBytes)}</div>
+            <div class="a2-sh-bar"><div class="a2-sh-fill" style="width:${Math.max(2, idbPct)}%;background:#7c3aed;"></div></div>
+            <div class="a2-sh-sub">localStorage: <b>${fmtBytesA2(localBytes)}</b> · Cache/IDB: <b>${fmtBytesA2(idbUsage)}</b> (${idb.count} mục · 0 KB Egress)</div>
           </div>
         </div>
-        <div style="font-size:12.5px;line-height:1.75;padding:10px;border:1px solid var(--line);border-radius:8px;">
-          • Chuyến tàu lưu trữ: <b>${data.calls_total}</b> (Đã chốt: <b>${data.calls_finalized}</b> · Hot: <b>${data.calls_hot}</b> · Warm: <b>${data.calls_warm}</b>)<br>
-          • Tháng đóng gói Warm: <b>${data.months_compacted} / ${data.months_total}</b> tháng (chu kỳ giữ <b>${data.retention_days}</b> ngày)<br>
-          • Phiên live: <b>${data.active_sessions}</b> · Dòng <code>dispatch_logs</code>: <b>${data.dispatch_logs_rows}</b><br>
-          • Phạm vi ngày tàu: <b>${data.oldest_call_date || '—'}</b> → <b>${data.newest_call_date || '—'}</b><br>
-          • Đệm IndexedDB trình duyệt: <b>${idb.count}</b> mục (0 KB Egress khi mở lại)
-        </div>`;
+        ${bkBanner}
+        <details style="font-size:11.5px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--cyan);">📊 Xem chi tiết số bản ghi từng bảng Database App 2</summary>
+          <table class="a2-sh-tbl">
+            <thead><tr><th>Bảng CSDL App 2 (Supabase Chính)</th><th style="text-align:right;">Số bản ghi</th><th style="text-align:right;">Ghi chú lưu trữ</th></tr></thead>
+            <tbody>
+              <tr><td><b>vessel_performance_archives</b> (Kho hiệu suất tàu)</td><td style="text-align:right;font-family:var(--mono);font-weight:700;">${Number(data.calls_total || 0).toLocaleString('vi-VN')} chuyến</td><td style="text-align:right;">${data.calls_hot || 0} Hot · ${data.calls_warm || 0} Warm</td></tr>
+              <tr><td><b>vessel_monthly_rollup</b> (Bảng chốt tháng 3 năm)</td><td style="text-align:right;font-family:var(--mono);font-weight:700;">${Number(data.months_total || 0).toLocaleString('vi-VN')} tháng</td><td style="text-align:right;">${data.months_compacted || 0} tháng nén Gzip</td></tr>
+              <tr><td><b>vessel_sessions</b> (Phiên tàu đang khai thác)</td><td style="text-align:right;font-family:var(--mono);font-weight:700;">${Number(data.active_sessions || 0).toLocaleString('vi-VN')} phiên</td><td style="text-align:right;">Live real-time</td></tr>
+              <tr><td><b>dispatch_logs</b> (Nhật ký điều độ / lệnh bãi xe)</td><td style="text-align:right;font-family:var(--mono);font-weight:700;">${Number(data.dispatch_logs_rows || 0).toLocaleString('vi-VN')} dòng</td><td style="text-align:right;">Tự dọn &gt;60 ngày</td></tr>
+            </tbody>
+          </table>
+        </details>`;
     } catch (e) {
-      box.innerHTML = `<div style="padding:10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;">
-        Đệm IndexedDB hiện có: <b>${idb.count}</b> mục.<br>
-        Chưa đọc được RPC <code>app2_storage_health_3y()</code> (${e?.message || 'kiểm tra đã chạy SQL v30.2 FIX'}).
+      if (badge) { badge.className = 'a2-sh-badge a2-sh-warn'; badge.textContent = '⚠️ Chưa có RPC 3 năm'; }
+      box.innerHTML = `<div style="padding:10px;border:1px solid var(--line);border-radius:8px;font-size:12px;">
+        Đệm IndexedDB trình duyệt hiện có: <b>${idb.count}</b> mục (${fmtBytesA2(idbUsage + localBytes)}).<br>
+        Chưa đọc được RPC <code>app2_storage_health_3y()</code> (${e?.message || 'hãy chạy SQL 03_UPGRADE_APP2_STORAGE_3YEAR_FREE_TIER_v30_3_FINAL.sql trên Supabase Chính'}).
       </div>`;
     }
   }
@@ -9646,7 +9754,7 @@ const App2Storage3Y = (() => {
     idbGet, idbSet, idbStats, idbClear,
     decodeJsonOrGzipBlob, compressGzipBlob,
     encodeTupleV2Jobs, decodeTupleV2Jobs,
-    sanitizeArchiveDbRec, bucketVersion, storageUrl, loadWarmPack,
+    exportBrowserBackup, sanitizeArchiveDbRec, bucketVersion, storageUrl, loadWarmPack,
     openModal, refreshHealth, clearIdb, runPruneNow
   };
 })();
