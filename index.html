@@ -4461,6 +4461,7 @@ body.role-viewer .eta-clickable {
       <button class="ghost" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
     </div>
     <div class="tb-mini">
+      <button class="ghost mob-autohide-toggle" id="btnMobChromePin" onclick="if(window.MobileAutoChrome) MobileAutoChrome.toggleAutoHide()" title="Bật / Tắt tự ẩn Header &amp; Thanh Tab sát mép trên điện thoại">⇅ Ẩn</button>
       <button class="ghost" id="btnViewModeToggle" onclick="toggleViewMode()" title="Chuyển giao diện Điện thoại/Máy tính bảng ↔ Máy tính PC">💻 PC</button>
       <button class="ghost" id="btnAdminPinHeader" onclick="openAdminPinModal('quản lý mã PIN', true)" title="Xác thực / Đổi PIN / Quên PIN">🔒 PIN</button>
       <button class="ghost" onclick="toggleTheme()" title="Sáng / Tối">🌓</button>
@@ -41837,6 +41838,493 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 })();
 </script>
 <script src="/chp-unified-auth-bridge.js?v=2.3.0" data-app="VESSEL_EXPORT"></script>
+
+
+<style id="v1243-mobile-autohide-chrome">
+/* ==================== v12.43: AUTO-ẨN HEADER & THANH TAB DƯỚI (MASTER ASC/EDI) SÁT MÉP TRÊN ĐIỆN THOẠI ==================== */
+.mob-autohide-toggle { display: none !important; }
+.mob-edge-zone { display: none; }
+
+:root[data-view="mobile"] .mob-autohide-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+:root[data-view="mobile"] .mob-autohide-toggle.is-auto {
+  background: rgba(2, 132, 199, 0.14) !important;
+  border-color: var(--cyan) !important;
+  color: var(--cyan) !important;
+}
+
+/* Sửa dứt điểm lỗi rớt 2 hàng ở thanh Tab dưới trên điện thoại (luôn 1 hàng gọn cho 4–5 nút) */
+:root[data-view="mobile"] .mobile-bottom-nav {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3px !important;
+  padding: 4px 5px calc(4px + env(safe-area-inset-bottom)) !important;
+  z-index: 95 !important;
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(0.22, 0.85, 0.3, 1), opacity 0.18s ease !important;
+}
+:root[data-view="mobile"] .mobile-bottom-nav button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 4px 2px !important;
+  font-size: 10px !important;
+  gap: 2px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-view="mobile"] .mobile-bottom-nav button .m-ico {
+  font-size: 16px !important;
+  line-height: 1.05;
+}
+:root[data-view="mobile"] .mobile-bottom-nav button span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Chế độ Auto-ẩn sát mép trên điện thoại */
+:root[data-view="mobile"].mob-autohide-on body {
+  padding-top: 20px !important;
+  padding-bottom: 24px !important;
+}
+:root[data-view="mobile"].mob-autohide-on .app-head {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 95 !important;
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(0.22, 0.85, 0.3, 1), box-shadow 0.2s ease !important;
+  box-shadow: 0 8px 26px rgba(11, 58, 120, 0.22) !important;
+}
+:root[data-view="mobile"].mob-autohide-on body.mob-hdr-hidden .app-head {
+  transform: translate3d(0, -106%, 0) !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+}
+:root[data-view="mobile"].mob-autohide-on body.mob-nav-hidden .mobile-bottom-nav {
+  transform: translate3d(0, 112%, 0) !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+}
+
+/* Nút nổi Chỉ đạo ↔ Xe tự tránh thanh Tab dưới (không đè lên ASC/EDI hay Cài đặt) */
+:root[data-view="mobile"] .admin-msg-fab:not(.has-custom-pos) {
+  bottom: 62px !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+}
+:root[data-view="mobile"].mob-autohide-on body.mob-nav-hidden .admin-msg-fab:not(.has-custom-pos) {
+  bottom: 24px !important;
+}
+
+/* 2 vùng cảm ứng & tay nắm siêu mảnh sát mép trên / mép dưới */
+:root[data-view="mobile"].mob-autohide-on .mob-edge-zone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 92;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+:root[data-view="mobile"].mob-autohide-on #mobEdgeTopZone {
+  top: 0;
+  height: 24px;
+  align-items: flex-start;
+  transform: translateY(-6px);
+}
+:root[data-view="mobile"].mob-autohide-on #mobEdgeBotZone {
+  bottom: 0;
+  height: 26px;
+  padding-bottom: env(safe-area-inset-bottom);
+  align-items: flex-end;
+  transform: translateY(6px);
+}
+:root[data-view="mobile"].mob-autohide-on body.mob-hdr-hidden #mobEdgeTopZone {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+:root[data-view="mobile"].mob-autohide-on body.mob-nav-hidden #mobEdgeBotZone {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.mob-edge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 78vw;
+  height: 19px;
+  padding: 0 12px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.15px;
+  color: #fff;
+  background: rgba(11, 58, 120, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-theme="dark"] .mob-edge-pill {
+  background: rgba(14, 34, 60, 0.90);
+  border-color: rgba(56, 189, 248, 0.62);
+}
+#mobEdgeTopZone .mob-edge-pill {
+  border-top: 0;
+  border-radius: 0 0 11px 11px;
+}
+#mobEdgeBotZone .mob-edge-pill {
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+}
+.mob-edge-pill .ep-bar {
+  width: 20px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.72);
+  flex-shrink: 0;
+}
+.mob-edge-pill .ep-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Thu gọn thanh tiêu đề Master ASC/EDI trên điện thoại để hiển thị rộng 2 ô kéo-thả tàu */
+:root[data-view="mobile"] #tab-master-edi .me-toolbar {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  margin-bottom: 9px !important;
+}
+:root[data-view="mobile"] #tab-master-edi .me-toolbar > div:first-child > div:nth-child(2) {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 10.5px !important;
+}
+:root[data-view="mobile"] #tab-master-edi .me-toolbar.me-desc-open > div:first-child > div:nth-child(2) {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+:root[data-view="mobile"] #tab-master-edi .me-pill {
+  padding: 4px 9px !important;
+  font-size: 11px !important;
+}
+</style>
+
+<!-- Vùng cảm ứng sát mép trên & mép dưới (Điện thoại) -->
+<div id="mobEdgeTopZone" class="mob-edge-zone" aria-label="Hiện thanh Header">
+  <div class="mob-edge-pill" id="mobEdgeTopPill" title="Chạm hoặc vuốt từ mép trên xuống để mở Header">
+    <span class="ep-bar"></span>
+    <span class="ep-txt" id="mobEdgeTopTxt">⌄ Header</span>
+  </div>
+</div>
+<div id="mobEdgeBotZone" class="mob-edge-zone" aria-label="Hiện thanh Menu Tab">
+  <div class="mob-edge-pill" id="mobEdgeBotPill" title="Chạm hoặc vuốt từ mép dưới lên để mở Thanh Tab (Tiến độ · Chi tiết · Master ASC/EDI)">
+    <span class="ep-bar"></span>
+    <span class="ep-txt" id="mobEdgeBotTxt">⌃ Menu Tab</span>
+  </div>
+</div>
+
+<script id="v1243-mobile-autohide-script">
+(function initMobileAutoChromeV1243() {
+  const STORE_KEY = 'app2_mob_autohide_v1';
+  const IDLE_HIDE_MS = 3400;
+  const TAB_LABELS = {
+    'tab-dispatch': '📊 Tiến độ',
+    'tab-details': '🔍 Chi tiết',
+    'tab-master-edi': '📂 Master ASC/EDI',
+    'tab-setup': '⚙️ Cài đặt'
+  };
+
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved === '0') enabled = false;
+  } catch (_) {}
+
+  let hdrTimer = null;
+  let navTimer = null;
+  let lastScrollY = window.scrollY || 0;
+  let touchStartY = 0;
+  let touchStartX = 0;
+  let touchStartedNearTop = false;
+  let touchStartedNearBot = false;
+  let touchInHdr = false;
+  let touchInNav = false;
+
+  const isMobView = () => document.documentElement.dataset.view === 'mobile' || window.innerWidth <= 768;
+  const getHead = () => document.getElementById('appHead');
+  const getNav = () => document.querySelector('.mobile-bottom-nav');
+
+  function syncLabels() {
+    const topTxt = document.getElementById('mobEdgeTopTxt');
+    const botTxt = document.getElementById('mobEdgeBotTxt');
+    if (topTxt) {
+      const sel = document.getElementById('vesselSelect');
+      let vLbl = '';
+      if (sel && sel.selectedIndex >= 0 && sel.options[sel.selectedIndex]) {
+        vLbl = String(sel.options[sel.selectedIndex].text || '').trim();
+        if (vLbl.startsWith('--')) vLbl = '';
+      }
+      const shortV = vLbl ? vLbl.replace(/\s*-\s*B\d+.*$/i, '').slice(0, 26) : 'Header';
+      topTxt.textContent = `⌄ ${shortV}`;
+    }
+    if (botTxt) {
+      const actBtn = document.querySelector('.mobile-bottom-nav button.active');
+      const tabId = actBtn ? (actBtn.dataset.tab || '') : '';
+      const lbl = TAB_LABELS[tabId] || (actBtn ? actBtn.textContent.trim() : 'Menu Tab');
+      botTxt.textContent = `⌃ ${lbl}`;
+    }
+    const pinBtn = document.getElementById('btnMobChromePin');
+    if (pinBtn) {
+      pinBtn.classList.toggle('is-auto', enabled);
+      pinBtn.textContent = enabled ? '⇅ Tự ẩn' : '📌 Ghim';
+      pinBtn.title = enabled
+        ? 'Đang bật Tự ẩn Header & Tab sát mép (bấm để Ghim cố định)'
+        : 'Đang Ghim cố định Header & Tab (bấm để bật Tự ẩn sát mép)';
+    }
+  }
+
+  function hasActiveHeaderInput() {
+    const head = getHead();
+    const ae = document.activeElement;
+    return Boolean(head && ae && head.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName));
+  }
+
+  function hideHeader(force = false) {
+    if (!enabled || !isMobView()) return;
+    if (!force && hasActiveHeaderInput()) { scheduleHideHeader(2500); return; }
+    document.body.classList.add('mob-hdr-hidden');
+    syncLabels();
+  }
+
+  function hideNav() {
+    if (!enabled || !isMobView()) return;
+    document.body.classList.add('mob-nav-hidden');
+    syncLabels();
+  }
+
+  function scheduleHideHeader(ms = IDLE_HIDE_MS) {
+    clearTimeout(hdrTimer);
+    if (!enabled || !isMobView()) return;
+    hdrTimer = setTimeout(() => hideHeader(false), ms);
+  }
+
+  function scheduleHideNav(ms = IDLE_HIDE_MS) {
+    clearTimeout(navTimer);
+    if (!enabled || !isMobView()) return;
+    navTimer = setTimeout(() => hideNav(), ms);
+  }
+
+  function showHeader(autoHideMs = IDLE_HIDE_MS) {
+    clearTimeout(hdrTimer);
+    document.body.classList.remove('mob-hdr-hidden');
+    if (enabled && isMobView() && autoHideMs > 0) scheduleHideHeader(autoHideMs);
+  }
+
+  function showNav(autoHideMs = IDLE_HIDE_MS) {
+    clearTimeout(navTimer);
+    document.body.classList.remove('mob-nav-hidden');
+    if (enabled && isMobView() && autoHideMs > 0) scheduleHideNav(autoHideMs);
+  }
+
+  function applyMode(initialHide = false) {
+    const active = enabled && isMobView();
+    document.documentElement.classList.toggle('mob-autohide-on', active);
+    clearTimeout(hdrTimer);
+    clearTimeout(navTimer);
+    if (!active) {
+      document.body.classList.remove('mob-hdr-hidden', 'mob-nav-hidden');
+    } else if (initialHide) {
+      document.body.classList.add('mob-hdr-hidden', 'mob-nav-hidden');
+    } else {
+      scheduleHideHeader(2200);
+      scheduleHideNav(2200);
+    }
+    syncLabels();
+  }
+
+  function toggleAutoHide() {
+    enabled = !enabled;
+    try { localStorage.setItem(STORE_KEY, enabled ? '1' : '0'); } catch (_) {}
+    applyMode(false);
+    if (enabled) {
+      // Thu gọn ngay sau 1.1s để người dùng thấy hiệu ứng rõ ràng
+      scheduleHideHeader(1100);
+      scheduleHideNav(1100);
+    }
+  }
+
+  // Gắn sự kiện cho 2 vùng mép trên & mép dưới
+  const topZone = document.getElementById('mobEdgeTopZone');
+  const botZone = document.getElementById('mobEdgeBotZone');
+  if (topZone) {
+    topZone.addEventListener('click', (e) => { e.stopPropagation(); showHeader(4200); });
+    topZone.addEventListener('mouseenter', () => { if (enabled && isMobView()) showHeader(4200); });
+  }
+  if (botZone) {
+    botZone.addEventListener('click', (e) => { e.stopPropagation(); showNav(4200); });
+    botZone.addEventListener('mouseenter', () => { if (enabled && isMobView()) showNav(4200); });
+  }
+
+  // Giữ mở khi đang thao tác trong Header hoặc Thanh Tab dưới
+  const headEl = getHead();
+  const navEl = getNav();
+  if (headEl) {
+    headEl.addEventListener('pointerdown', () => { if (enabled && isMobView()) showHeader(5000); }, { passive: true });
+    headEl.addEventListener('focusin', () => { if (enabled && isMobView()) { clearTimeout(hdrTimer); document.body.classList.remove('mob-hdr-hidden'); } });
+    headEl.addEventListener('focusout', () => { if (enabled && isMobView()) scheduleHideHeader(2200); });
+    headEl.addEventListener('change', () => { syncLabels(); if (enabled && isMobView()) scheduleHideHeader(1400); });
+  }
+  if (navEl) {
+    navEl.addEventListener('pointerdown', () => { if (enabled && isMobView()) showNav(4200); }, { passive: true });
+    navEl.addEventListener('click', () => {
+      setTimeout(() => {
+        syncLabels();
+        if (enabled && isMobView()) scheduleHideNav(850);
+      }, 60);
+    });
+  }
+
+  // Chạm ra vùng nội dung chính thì thu gọn ngay Header & Tab nếu đang mở
+  document.addEventListener('pointerdown', (e) => {
+    if (!enabled || !isMobView()) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#appHead, #mobEdgeTopZone, .mobile-bottom-nav, #mobEdgeBotZone')) return;
+    if (!document.body.classList.contains('mob-hdr-hidden')) scheduleHideHeader(320);
+    if (!document.body.classList.contains('mob-nav-hidden')) scheduleHideNav(320);
+  }, { passive: true });
+
+  // Cử chỉ vuốt mép trên (xuống để mở / lên trên Header để đóng) & mép dưới (lên để mở / xuống trên Tab để đóng)
+  document.addEventListener('touchstart', (e) => {
+    if (!enabled || !isMobView() || !e.touches || !e.touches.length) return;
+    const t = e.touches[0];
+    touchStartY = t.clientY;
+    touchStartX = t.clientX;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 700;
+    touchStartedNearTop = touchStartY <= 38;
+    touchStartedNearBot = touchStartY >= (vh - 42);
+    touchInHdr = Boolean(e.target && e.target.closest && e.target.closest('#appHead'));
+    touchInNav = Boolean(e.target && e.target.closest && e.target.closest('.mobile-bottom-nav'));
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!enabled || !isMobView() || !e.touches || !e.touches.length) return;
+    const t = e.touches[0];
+    const dy = t.clientY - touchStartY;
+    const dx = Math.abs(t.clientX - touchStartX);
+    if (dx > Math.abs(dy) + 18) return;
+    if (touchStartedNearTop && dy > 22) {
+      showHeader(4200);
+      touchStartedNearTop = false;
+    } else if (touchInHdr && dy < -26) {
+      hideHeader(true);
+      touchInHdr = false;
+    }
+    if (touchStartedNearBot && dy < -22) {
+      showNav(4200);
+      touchStartedNearBot = false;
+    } else if (touchInNav && dy > 22) {
+      hideNav();
+      touchInNav = false;
+    }
+  }, { passive: true });
+
+  // Hỗ trợ di chuột sát mép trên / mép dưới (máy tính bảng có chuột hoặc chế độ Mobile trên PC)
+  document.addEventListener('mousemove', (e) => {
+    if (!enabled || !isMobView()) return;
+    const vh = window.innerHeight || 700;
+    if (e.clientY <= 16) showHeader(4200);
+    else if (e.clientY >= vh - 16) showNav(4200);
+  }, { passive: true });
+
+  // Khi cuộn xuống thì tự thu gọn ngay Header & Thanh Tab
+  window.addEventListener('scroll', () => {
+    if (!enabled || !isMobView()) return;
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    const delta = y - lastScrollY;
+    lastScrollY = y;
+    if (delta > 14 && y > 24) {
+      hideHeader(false);
+      hideNav();
+    }
+  }, { passive: true });
+
+  // Cho phép bấm tiêu đề Master trên mobile để mở rộng / thu gọn mô tả
+  const meToolbar = document.querySelector('#tab-master-edi .me-toolbar');
+  if (meToolbar) {
+    meToolbar.addEventListener('click', (e) => {
+      if (!isMobView()) return;
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      meToolbar.classList.toggle('me-desc-open');
+    });
+  }
+
+  // Theo dõi đổi chế độ Mobile <-> PC (data-view) & đổi kích thước màn hình
+  new MutationObserver(() => applyMode(false)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
+  window.addEventListener('resize', () => applyMode(false));
+
+  // Đồng bộ nhãn tay nắm khi switchTab được gọi
+  if (typeof window.switchTab === 'function') {
+    const _origSw = window.switchTab;
+    window.switchTab = function (...args) {
+      const res = _origSw.apply(this, args);
+      syncLabels();
+      if (enabled && isMobView()) scheduleHideNav(900);
+      return res;
+    };
+  }
+
+  // Đánh dấu nếu người dùng tự kéo thả nút Chỉ đạo ↔ Xe để không ghi đè vị trí
+  const fabEl = document.getElementById('adminMsgFab');
+  if (fabEl) {
+    fabEl.addEventListener('pointerup', () => {
+      if (fabEl.style.left || fabEl.style.top) fabEl.classList.add('has-custom-pos');
+    }, { passive: true });
+  }
+
+  window.MobileAutoChrome = {
+    toggleAutoHide,
+    showHeader,
+    hideHeader,
+    showNav,
+    hideNav,
+    syncLabels,
+    isEnabled: () => enabled
+  };
+
+  // Khởi tạo: trên điện thoại tự thu gọn sau 1.8 giây mở trang (vẫn kịp nhìn tên tàu & trạng thái)
+  setTimeout(() => {
+    applyMode(false);
+    if (enabled && isMobView()) {
+      scheduleHideHeader(1800);
+      scheduleHideNav(1800);
+    }
+  }, 350);
+  setInterval(syncLabels, 4000);
+})();
+</script>
 
 </body>
 </html>
