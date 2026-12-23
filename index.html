@@ -4480,28 +4480,28 @@ body.role-viewer .eta-clickable {
 
 <!-- THANH KPI LIVE -->
 <div class="kpi-strip">
-  <div class="kpi-card">
-    <small>Tiến độ Thực tế (Bot OM)</small>
+  <div class="kpi-card app2-kpi-click" id="kpiCardEport" onclick="window.App2KpiHelper&&App2KpiHelper.openDetail('EPORT')" title="Bấm mở phân tích chi tiết Tiến độ Cẩu bờ &amp; Xe đầu kéo">
+    <small>Tiến độ Thực tế (Bot OM) ↗</small>
     <strong id="kpiEportProgress" style="color:var(--cyan)">Đang đồng bộ...</strong>
     <div class="kpi-sub" id="kpiEportSub">Nhập · Xuất · Job tàu</div>
   </div>
-  <div class="kpi-card" style="cursor:pointer;" onclick="expandAndScrollTo('vesselAttitudeBar')" title="Bấm để báo trạng thái Nghiêng / Chúi tàu">
-    <small>Cân bằng Tàu (Nghiêng / Chúi)</small>
+  <div class="kpi-card app2-kpi-click" id="kpiCardAttitude" onclick="window.App2KpiHelper&&App2KpiHelper.openDetail('ATTITUDE')" title="Bấm xem chi tiết Cân bằng tàu / Nghiêng / Chúi">
+    <small>Cân bằng Tàu (Nghiêng / Chúi) ↗</small>
     <strong id="kpiAttitudeLive" style="color:var(--green)">⚖️ Cân bằng tốt</strong>
     <div class="kpi-sub" id="kpiAttitudeSub">Mạn cân · Mũi/Lái cân</div>
   </div>
-  <div class="kpi-card">
-    <small>Thủy Triều Hòn Dáu</small>
+  <div class="kpi-card app2-kpi-click" id="kpiCardTide" onclick="window.App2KpiHelper&&App2KpiHelper.openDetail('TIDE')" title="Bấm xem chi tiết Thủy triều Hòn Dáu &amp; Cảnh báo triều kiệt">
+    <small>Thủy Triều Hòn Dáu ↗</small>
     <strong id="kpiTideLive" style="color:var(--cyan)">Đỉnh 3.8m · Ròng 0.4m</strong>
     <div class="kpi-sub" id="kpiTideWindow">Cửa sổ rời cầu: Tốt</div>
   </div>
-  <div class="kpi-card">
-    <small>Tồn Nhập & Xuất (Còn lại)</small>
+  <div class="kpi-card app2-kpi-click" id="kpiCardPool" onclick="window.App2KpiHelper&&App2KpiHelper.openDetail('POOL')" title="Bấm xem chi tiết Tồn Nhập / Xuất / Bãi ngoài / Chưa job">
+    <small>Tồn Nhập & Xuất (Còn lại) ↗</small>
     <strong id="kpiExportPool">Nhập còn 0 · Xuất còn 0</strong>
     <div class="kpi-sub" id="kpiOffDockSummary" style="color:var(--amber)">Bãi ngoài: 0 · TV: 0</div>
   </div>
-  <div class="kpi-card">
-    <small>Cloud Supabase & Bot OM</small>
+  <div class="kpi-card app2-kpi-click" id="kpiCardCloud" onclick="window.App2KpiHelper&&App2KpiHelper.openDetail('CLOUD')" title="Bấm xem trạng thái Cloud Supabase &amp; Điều khiển Bot OM">
+    <small>Cloud Supabase & Bot OM ↗</small>
     <strong id="kpiCloudStatus" style="color:var(--green)">● Sẵn sàng</strong>
     <div class="kpi-sub" id="kpiLastSync">Bucket: tos-vessel-plans</div>
   </div>
@@ -42323,6 +42323,204 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     }
   }, 350);
   setInterval(syncLabels, 4000);
+})();
+</script>
+
+
+<style id="v1247-app2-kpi-reason-css">
+.kpi-card.app2-kpi-click {
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.kpi-card.app2-kpi-click:hover {
+  transform: translateY(-1px);
+  border-color: var(--cyan);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.16);
+}
+.kpi-card.app2-sev-warn {
+  border-color: rgba(245, 158, 11, 0.78) !important;
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.14), var(--bg)) !important;
+}
+.kpi-card.app2-sev-red {
+  border-color: rgba(239, 68, 68, 0.82) !important;
+  background: linear-gradient(155deg, rgba(239, 68, 68, 0.16), var(--bg)) !important;
+}
+.app2-kpi-reason {
+  display: flex; align-items: center; gap: 4px; margin-top: 3px;
+  font-size: 10px; font-weight: 800; line-height: 1.25;
+  padding: 2px 6px; border-radius: 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.20); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.45); }
+.app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.18); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
+[data-theme="dark"] .app2-kpi-reason.warn { color: #fde68a; }
+[data-theme="dark"] .app2-kpi-reason.red  { color: #fca5a5; }
+#app2KpiDetailModal {
+  position: fixed; inset: 0; z-index: 9850; background: rgba(2, 6, 23, 0.68);
+  display: none; align-items: center; justify-content: center; padding: 14px;
+}
+#app2KpiDetailModal.open { display: flex; }
+#app2KpiDetailBox {
+  background: var(--card, #fff); color: var(--ink, #0f172a);
+  border: 1px solid var(--line, #cbd5e1); border-radius: 13px;
+  width: min(740px, 96vw); max-height: 85vh; display: flex; flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); overflow: hidden;
+}
+</style>
+<script id="v1247-app2-kpi-reason-js">
+(function () {
+  function setSev(cardId, sev, reasonTxt) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+    card.classList.remove('app2-sev-warn', 'app2-sev-red');
+    if (sev === 'red') card.classList.add('app2-sev-red');
+    else if (sev === 'warn') card.classList.add('app2-sev-warn');
+    let rEl = card.querySelector('.app2-kpi-reason');
+    if ((sev === 'red' || sev === 'warn') && reasonTxt) {
+      if (!rEl) {
+        rEl = document.createElement('div');
+        rEl.className = 'app2-kpi-reason';
+        card.appendChild(rEl);
+      }
+      rEl.className = 'app2-kpi-reason ' + sev;
+      rEl.style.display = 'flex';
+      rEl.innerHTML = '<span>' + (sev === 'red' ? '🚨' : '⚠') + '</span><span style="overflow:hidden;text-overflow:ellipsis;">' + String(reasonTxt).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span>';
+      rEl.title = reasonTxt + ' — Bấm thẻ để xem chi tiết';
+    } else if (rEl) {
+      rEl.style.display = 'none';
+      rEl.textContent = '';
+    }
+  }
+
+  function refreshApp2KpiAlerts() {
+    // 1. Tiến độ Thực tế (Bot OM) — cảnh báo khi lệch Tentative hoặc lỗi đồng bộ
+    const epSub = document.getElementById('kpiEportSub')?.textContent || '';
+    const epMain = document.getElementById('kpiEportProgress')?.textContent || '';
+    if (/lỗi|error|mất kết nối/i.test(epMain)) {
+      setSev('kpiCardEport', 'red', 'Mất đồng bộ Bot OM');
+    } else if (/thiếu|lệch|dư|ngoài Tent/i.test(epSub)) {
+      setSev('kpiCardEport', 'warn', 'Có sai lệch đối chiếu Tentative / Job');
+    } else {
+      setSev('kpiCardEport', 'ok', '');
+    }
+
+    // 2. Cân bằng Tàu (Nghiêng / Chúi)
+    const attMain = document.getElementById('kpiAttitudeLive');
+    const attTxt = attMain?.textContent || '';
+    if (attTxt.includes('🚨') || /cảnh báo|nguy hiểm|lệch nặng/i.test(attTxt)) {
+      setSev('kpiCardAttitude', 'red', attTxt.replace(/^🚨\s*/, ''));
+    } else if (attTxt.includes('⚠') || /nghiêng|chênh/i.test(attTxt)) {
+      setSev('kpiCardAttitude', 'warn', attTxt.replace(/^[⚠ℹ️]\s*/, ''));
+    } else {
+      setSev('kpiCardAttitude', 'ok', '');
+    }
+
+    // 3. Thủy Triều Hòn Dáu (đồng bộ ngưỡng Hub <=0.6m Đỏ / <=1.0m Vàng hoặc cảnh báo triều kiệt)
+    const tWin = document.getElementById('kpiTideWindow')?.textContent || '';
+    const tLive = document.getElementById('kpiTideLive')?.textContent || '';
+    const lowM = tLive.match(/Ròng\s*(-?\d+(?:[.,]\d+)?)m/i);
+    const lowV = lowM ? parseFloat(lowM[1].replace(',', '.')) : NaN;
+    const ta = window._latestLowTideAlert;
+    if ((ta && ta.level === 'URGENT_PRE_ALERT') || (Number.isFinite(lowV) && lowV <= 0.6)) {
+      setSev('kpiCardTide', 'red', Number.isFinite(lowV) && lowV <= 0.6 ? ('Nước ròng ' + lowV.toFixed(2) + 'm ≤ 0.6m (Đỏ)') : (tWin || 'Cảnh báo triều kiệt gấp'));
+    } else if ((ta && ta.level === 'UPCOMING_IN_WINDOW') || (Number.isFinite(lowV) && lowV <= 1.0)) {
+      setSev('kpiCardTide', 'warn', Number.isFinite(lowV) && lowV <= 1.0 ? ('Nước ròng ' + lowV.toFixed(2) + 'm ≤ 1.0m (Vàng)') : (tWin || 'Lưu ý triều kiệt sắp tới'));
+    } else {
+      setSev('kpiCardTide', 'ok', '');
+    }
+
+    // 4. Tồn Nhập & Xuất (Còn lại) — cảnh báo khi có nhiều cont bãi ngoài hoặc cont chưa job
+    const odTxt = document.getElementById('kpiOffDockSummary')?.textContent || '';
+    const mOff = odTxt.match(/Bãi ngoài:\s*(\d+)/i);
+    const mNoJ = odTxt.match(/(\d+)\s*chưa job/i);
+    const offCnt = mOff ? parseInt(mOff[1], 10) : 0;
+    const noJobCnt = mNoJ ? parseInt(mNoJ[1], 10) : 0;
+    if (offCnt >= 50 || noJobCnt >= 30) {
+      const parts = [];
+      if (offCnt >= 50) parts.push('Bãi ngoài còn ' + offCnt + 'c');
+      if (noJobCnt >= 30) parts.push(noJobCnt + 'c chưa job');
+      setSev('kpiCardPool', 'red', parts.join(' · '));
+    } else if (offCnt > 0 || noJobCnt > 0) {
+      const parts = [];
+      if (offCnt > 0) parts.push('Bãi ngoài: ' + offCnt + 'c');
+      if (noJobCnt > 0) parts.push(noJobCnt + 'c chưa job');
+      setSev('kpiCardPool', 'warn', parts.join(' · '));
+    } else {
+      setSev('kpiCardPool', 'ok', '');
+    }
+
+    // 5. Cloud Supabase & Bot OM
+    const clEl = document.getElementById('kpiCloudStatus');
+    const clTxt = clEl?.textContent || '';
+    const isRedCol = clEl && /red|#ef4444|#dc2626/i.test(String(clEl.style.color || ''));
+    if (isRedCol || /lỗi|ngắt|offline|error|thất bại/i.test(clTxt)) {
+      setSev('kpiCardCloud', 'red', clTxt);
+    } else if (/chờ|cảnh báo|chậm|warn/i.test(clTxt)) {
+      setSev('kpiCardCloud', 'warn', clTxt);
+    } else {
+      setSev('kpiCardCloud', 'ok', '');
+    }
+  }
+
+  function ensureModal() {
+    let m = document.getElementById('app2KpiDetailModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'app2KpiDetailModal';
+    m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
+    m.innerHTML = '<div id="app2KpiDetailBox"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#cbd5e1);"><b id="app2KpiDetailTitle" style="font-size:14px;">Chi tiết KPI</b><button type="button" class="sm ghost" onclick="document.getElementById('app2KpiDetailModal').classList.remove('open')">✕ Đóng</button></div><div id="app2KpiDetailBody" style="padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5;"></div></div>';
+    document.body.appendChild(m);
+    return m;
+  }
+
+  function openDetail(kind) {
+    if (kind === 'EPORT') {
+      if (typeof expandAndScrollTo === 'function' && document.getElementById('panel-equip-truck-analytics')) {
+        expandAndScrollTo('panel-equip-truck-analytics');
+        return;
+      }
+    } else if (kind === 'ATTITUDE') {
+      if (typeof expandAndScrollTo === 'function') {
+        expandAndScrollTo(document.getElementById('vesselAttitudeBar') ? 'vesselAttitudeBar' : 'vesselStabilityPanel');
+        return;
+      }
+    } else if (kind === 'POOL') {
+      if (typeof openExceptionModal === 'function') {
+        openExceptionModal('TENT_COMPARE');
+        return;
+      }
+    } else if (kind === 'CLOUD') {
+      if (typeof openModal === 'function' && document.getElementById('botControlModal')) {
+        openModal('botControlModal');
+        return;
+      }
+    }
+    const m = ensureModal();
+    const titleEl = document.getElementById('app2KpiDetailTitle');
+    const bodyEl = document.getElementById('app2KpiDetailBody');
+    if (kind === 'TIDE') {
+      titleEl.textContent = '🌊 Chi tiết Thủy Triều Hòn Dáu & Cửa sổ làm hàng';
+      const bannerHtml = document.getElementById('lowTideAlertBanner')?.innerHTML || '';
+      bodyEl.innerHTML =
+        '<div style="padding:9px 11px;border-radius:8px;border:1px solid var(--line,#cbd5e1);margin-bottom:8px;">' +
+        '<div><b>Mực triều hôm nay:</b> ' + (document.getElementById('kpiTideLive')?.textContent || '—') + '</div>' +
+        '<div><b>Đánh giá cửa sổ:</b> ' + (document.getElementById('kpiTideWindow')?.textContent || '—') + '</div>' +
+        '</div>' +
+        (bannerHtml ? '<div style="padding:8px 10px;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);">' + bannerHtml + '</div>' : '<div style="color:var(--muted,#64748b);">Hiện chưa có cảnh báo triều kiệt trong khung giờ khai thác.</div>');
+      m.classList.add('open');
+      return;
+    }
+    titleEl.textContent = '📊 Chi tiết chỉ số điều hành';
+    bodyEl.innerHTML =
+      '<div><b>Tiến độ:</b> ' + (document.getElementById('kpiEportProgress')?.textContent || '—') + ' (' + (document.getElementById('kpiEportSub')?.textContent || '') + ')</div>' +
+      '<div><b>Tồn Nhập/Xuất:</b> ' + (document.getElementById('kpiExportPool')?.textContent || '—') + ' · ' + (document.getElementById('kpiOffDockSummary')?.textContent || '') + '</div>' +
+      '<div><b>Cloud &amp; Bot OM:</b> ' + (document.getElementById('kpiCloudStatus')?.textContent || '—') + ' (' + (document.getElementById('kpiLastSync')?.textContent || '') + ')</div>';
+    m.classList.add('open');
+  }
+
+  window.App2KpiHelper = { refreshApp2KpiAlerts, openDetail, setSev };
+  setInterval(refreshApp2KpiAlerts, 2500);
+  setTimeout(refreshApp2KpiAlerts, 900);
 })();
 </script>
 
