@@ -9533,13 +9533,21 @@ const App2Storage3Y = (() => {
     return [];
   }
 
-  function sanitizeArchiveDbRec(rec) {
+  function sanitizeArchiveDbRec(rec, includeReadinessCols = false) {
     const out = { ...rec };
     delete out.created_at;
     delete out.shifts_4ca;
     delete out.crane_incidents;
     delete out.crane_downtime_reasons;
     delete out.manual_explanations;
+    delete out.berth_readiness;
+    delete out.om_voyage_seq;
+    if (!includeReadinessCols) {
+      delete out.atb_at;
+      delete out.readiness_wait_min;
+      delete out.readiness_wait_hr;
+      delete out.vessel_code;
+    }
     const rawCd = String(out.call_date || '').trim();
     out.call_date = /^\d{4}-\d{2}-\d{2}$/.test(rawCd) ? rawCd : null;
     return out;
@@ -34486,12 +34494,23 @@ if (document.readyState === 'loading') {
     const storagePath = item.storage_path || item.metadata?.storage_path || `_archive/${yStr}/${mStr}/${aid}.json`;
     const jobsPath = item.jobs_path || item.metadata?.jobs_path || `_archive/${yStr}/${mStr}/${aid}_jobs.json`;
 
+    const atbLift = item.atb_at || item.berth_readiness?.atb_at || item.metadata?.atb_at || item.metadata?.berth_readiness?.atb_at || item.metadata?.berth_plan_ref?.atb || null;
+    const waitMinRaw = item.readiness_wait_min ?? item.berth_readiness?.wait_min ?? item.metadata?.readiness_wait_min ?? item.metadata?.berth_readiness?.wait_min ?? item.metadata?.berth_plan_ref?.readiness_wait_min ?? null;
+    const waitMinLift = (waitMinRaw != null && Number.isFinite(Number(waitMinRaw))) ? Number(waitMinRaw) : null;
+    const waitHrLift = (item.readiness_wait_hr != null && Number.isFinite(Number(item.readiness_wait_hr)))
+      ? Number(item.readiness_wait_hr)
+      : (waitMinLift != null ? Number((waitMinLift / 60).toFixed(2)) : null);
     return {
       ...item,
       archive_id: aid,
       session_id: rawSid || aid,
       vessel_name: vName,
+      vessel_code: item.vessel_code || item.metadata?.vessel_code || '',
+      om_voyage_seq: item.om_voyage_seq || item.metadata?.om_voyage_seq || '',
       voyage: voy,
+      atb_at: atbLift,
+      readiness_wait_min: waitMinLift,
+      readiness_wait_hr: waitHrLift,
       call_date: dp.call_date,
       call_month: dp.call_month,
       call_year: Number(dp.call_year),
@@ -35105,7 +35124,8 @@ if (document.readyState === 'loading') {
         const prev = merged.get(item.archive_id);
         const curTs = Date.parse(item.updated_at || item.archived_at || '') || 0;
         const prevTs = prev ? (Date.parse(prev.updated_at || prev.archived_at || '') || 0) : -1;
-        if (!prev || curTs >= prevTs) merged.set(item.archive_id, item);
+        if (!prev) merged.set(item.archive_id, item);
+        else merged.set(item.archive_id, curTs >= prevTs ? pickBetterArchive(item, prev) : pickBetterArchive(prev, item));
       });
     };
 
@@ -35941,6 +35961,7 @@ if (document.readyState === 'loading') {
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;">📚 Kho Thống kê Dài hạn theo Tàu · Chuyến · Ngày · Tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="sm" id="btnVpaBackfillBp" style="background:#0f766e;border-color:#0f766e;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.backfillReadinessFromBPMonth()" title="Đối chiếu 1 lần toàn bộ chuyến trong Kho với bảng tháng Berth Planning (tanvu_berth_plan.json) để điền ATB & giờ chờ sẵn sàng">⏳ Bù ATB tháng (BP)</button>
           <button type="button" class="sm" id="btnVpaSyncAll100" style="background:#0891b2;border-color:#0891b2;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.syncAllCompletedVessels()" title="Tự động quét toàn bộ tàu đã đạt Bot 100% (chốt) đưa vào Kho & gộp sạch các dòng bị nhân đôi">🔄 Gom tàu 100% &amp; Dọn trùng</button>
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
           <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportFilteredSummaryExcel()">📥 Excel tổng hợp kỳ lọc</button>
@@ -36422,6 +36443,215 @@ if (document.readyState === 'loading') {
           })()}</div></div>
         </div>
         ${tableContentHtml}`;
+    },
+    async backfillReadinessFromBPMonth(silent = false) {
+      if (!silent && typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) {
+        alert('🔒 Tài khoản VIEWER không có quyền ghi bổ sung dữ liệu Kho.');
+        return { updated: 0 };
+      }
+      const btn = document.getElementById('btnVpaBackfillBp');
+      const origTxt = btn ? btn.textContent : '';
+      if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Đang đối chiếu BP...'; }
+      try {
+        const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
+        const fetchSto = (p) => fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers })
+          .then(r => r.ok ? r.json() : null).catch(() => null);
+
+        const [bpDoc, schedCfg, cmdRes, rawIdx] = await Promise.all([
+          fetchSto('_integration/tanvu_berth_plan.json'),
+          fetchSto('_bot_control/auto_schedule_cfg.json'),
+          sb.from('bot_commands').select('session_id, vessel_code, vessel_year, vessel_seq').order('updated_at', { ascending: false }).limit(300),
+          fetchSto(ARCHIVE_INDEX_PATH)
+        ]);
+
+        const bpRows = Array.isArray(bpDoc?.rows) ? bpDoc.rows : [];
+        if (!bpRows.length) {
+          if (!silent) alert('Chưa có dữ liệu bảng tháng từ Berth Planning (_integration/tanvu_berth_plan.json). Hãy gõ lệnh "bp" trên Bot 1 trước!');
+          return { updated: 0 };
+        }
+        const idxArr = Array.isArray(rawIdx) ? rawIdx.map(normalizeArchiveMeta) : [];
+        if (!idxArr.length) return { updated: 0 };
+
+        const normCore = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+        const codeMap = new Map();
+        const rawCodeMap = (schedCfg && typeof schedCfg.vessel_code_map === 'object') ? schedCfg.vessel_code_map : {};
+        Object.entries(rawCodeMap).forEach(([k, v]) => {
+          const ck = normCore(k), cv = String(v || '').trim().toUpperCase();
+          if (ck && cv) codeMap.set(ck, cv);
+        });
+        const cmdBySid = new Map();
+        (Array.isArray(cmdRes?.data) ? cmdRes.data : []).forEach(c => {
+          if (!c || !c.session_id) return;
+          cmdBySid.set(c.session_id, c);
+          if (c.vessel_code && !String(c.vessel_code).startsWith('AUTO_MATCH:')) {
+            const ck = normCore(c.session_id);
+            if (ck && !codeMap.has(ck)) codeMap.set(ck, String(c.vessel_code).trim().toUpperCase());
+          }
+        });
+        bpRows.forEach(r => {
+          if (r && r.vessel_name && r.vessel_code) {
+            const ck = normCore(r.vessel_name);
+            if (ck && !codeMap.has(ck)) codeMap.set(ck, String(r.vessel_code).trim().toUpperCase());
+          }
+        });
+
+        const extractToks = (v) => Array.from(new Set(String(v || '').toUpperCase().split(/[\/,;|\s]+/).map(t => t.trim()).filter(t => t.length >= 2 && t !== '0' && t !== '???')));
+        const normSeq4 = (s) => {
+          const t = String(s || '').trim().toUpperCase();
+          if (!/^\d{1,5}$/.test(t)) return '';
+          return t.length <= 3 ? t.padStart(4, '0') : t;
+        };
+
+        const matchBp = (ar) => {
+          const cmd = cmdBySid.get(ar.session_id);
+          const vCore = normCore(ar.vessel_name);
+          const vCode = String(ar.vessel_code || cmd?.vessel_code || codeMap.get(vCore) || '').trim().toUpperCase();
+          const yr = String(ar.call_year || cmd?.vessel_year || (ar.call_date ? ar.call_date.slice(0, 4) : '')).trim();
+          const fmMs = ar.first_move_at ? (Date.parse(ar.first_move_at) || 0) : 0;
+          const seqTarget = normSeq4(ar.om_voyage_seq || cmd?.vessel_seq || (/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : ''));
+          const seqStrip = seqTarget ? seqTarget.replace(/^0+/, '') : '';
+          const voyToks = extractToks(ar.voyage);
+
+          const cands = bpRows.filter(r => {
+            if (!r || !r.atb_iso) return false;
+            if (yr && r.vessel_year && String(r.vessel_year) !== yr) return false;
+            if (vCode && r.vessel_code === vCode) return true;
+            if (vCore && r.vessel_name && normCore(r.vessel_name) === vCore) return true;
+            return false;
+          });
+          if (!cands.length) return null;
+
+          // Tầng 1: Khớp đích danh Số chuyến nội bộ (0012, 0017, 0103...)
+          if (seqTarget) {
+            const hit1 = cands.filter(r => {
+              const rs = normSeq4(r.vessel_seq);
+              if (!rs) return false;
+              if (rs !== seqTarget && (!seqStrip || rs.replace(/^0+/, '') !== seqStrip)) return false;
+              const aMs = Date.parse(r.atb_iso) || 0;
+              return !fmMs || !aMs || Math.abs(fmMs - aMs) <= 14 * 86400000;
+            });
+            if (hit1.length) {
+              hit1.sort((a, b) => Math.abs((Date.parse(a.atb_iso) || 0) - fmMs) - Math.abs((Date.parse(b.atb_iso) || 0) - fmMs));
+              return hit1[0];
+            }
+          }
+          // Tầng 2: Khớp chuyến thương mại (119N/119S...) trong ±5 ngày
+          if (voyToks.length) {
+            const hit2 = cands.filter(r => {
+              const rToks = extractToks([r.in_voy, r.out_voy, r.user_voy, r.voyage, r.vessel_seq].filter(Boolean).join('/'));
+              if (!voyToks.some(t => rToks.includes(t))) return false;
+              const aMs = Date.parse(r.atb_iso) || 0;
+              return !fmMs || !aMs || Math.abs(fmMs - aMs) <= 5 * 86400000;
+            });
+            if (hit2.length) {
+              hit2.sort((a, b) => Math.abs((Date.parse(a.atb_iso) || 0) - fmMs) - Math.abs((Date.parse(b.atb_iso) || 0) - fmMs));
+              return hit2[0];
+            }
+          }
+          // Tầng 3: Khớp ATB nằm trước first_move_at từ -15p .. 30h
+          if (fmMs > 0) {
+            const hit3 = cands.filter(r => {
+              const aMs = Date.parse(r.atb_iso) || 0;
+              if (!aMs) return false;
+              const dm = (fmMs - aMs) / 60000;
+              return dm >= -15 && dm <= 30 * 60;
+            });
+            if (hit3.length === 1) return hit3[0];
+          }
+          return null;
+        };
+
+        let updated = 0;
+        const nowIso = new Date().toISOString();
+        const touchedMonths = new Set();
+        const detailPatches = [];
+
+        for (let i = 0; i < idxArr.length; i++) {
+          const ar = idxArr[i];
+          if (!ar || !ar.first_move_at) continue;
+          if (ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min))) continue;
+          const bp = matchBp(ar);
+          if (!bp || !bp.atb_iso) continue;
+          const aMs = Date.parse(bp.atb_iso) || 0;
+          const fMs = Date.parse(ar.first_move_at) || 0;
+          if (!aMs || !fMs) continue;
+          const diffMin = (fMs - aMs) / 60000;
+          if (diffMin < -15 || diffMin > 72 * 60) continue;
+          const wMin = Number(Math.max(0, diffMin).toFixed(1));
+          const wHr = Number((wMin / 60).toFixed(2));
+          idxArr[i] = {
+            ...ar,
+            vessel_code: bp.vessel_code || ar.vessel_code || '',
+            om_voyage_seq: bp.vessel_seq || ar.om_voyage_seq || '',
+            berth: bp.berth || ar.berth || '',
+            atb_at: bp.atb_iso,
+            readiness_wait_min: wMin,
+            readiness_wait_hr: wHr,
+            updated_at: nowIso
+          };
+          updated++;
+          if (ar.call_month && /^\d{4}-\d{2}$/.test(ar.call_month)) touchedMonths.add(ar.call_month);
+          detailPatches.push({ entry: idxArr[i], bp });
+        }
+
+        if (updated > 0) {
+          const cleanMaster = dedupeArchiveList(idxArr);
+          const upJson = (p, obj) => sb.storage.from(APP_CONFIG.BUCKET_NAME).upload(p, new Blob([JSON.stringify(obj)], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '180' });
+          await upJson(ARCHIVE_INDEX_PATH, cleanMaster.slice(0, 5000));
+          for (const ym of touchedMonths) {
+            const moPath = `_archive/${ym.slice(0, 4)}/${ym.slice(5, 7)}/_index.json`;
+            const moList = cleanMaster.filter(x => x.call_month === ym);
+            if (moList.length) await upJson(moPath, moList.slice(0, 600));
+          }
+          // Cập nhật thêm file chi tiết & xóa cache IndexedDB để xem chi tiết hiển thị ngay ATB mới
+          for (let k = 0; k < detailPatches.length; k += 4) {
+            await Promise.all(detailPatches.slice(k, k + 4).map(async ({ entry, bp }) => {
+              try {
+                if (entry.storage_path) {
+                  const det = await fetchSto(entry.storage_path);
+                  if (det && typeof det === 'object') {
+                    const rdObj = { has_data: true, status: 'OK', source: 'PLTOS_BERTH_PLANNING', berth: entry.berth, atb_at: entry.atb_at, first_move_at: entry.first_move_at, wait_min: entry.readiness_wait_min, wait_hr: entry.readiness_wait_hr };
+                    det.berth = entry.berth;
+                    det.atb_at = entry.atb_at;
+                    det.readiness_wait_min = entry.readiness_wait_min;
+                    det.readiness_wait_hr = entry.readiness_wait_hr;
+                    det.berth_readiness = rdObj;
+                    det.metadata = {
+                      ...(det.metadata && typeof det.metadata === 'object' ? det.metadata : {}),
+                      vessel_code: entry.vessel_code,
+                      om_voyage_seq: entry.om_voyage_seq,
+                      atb_at: entry.atb_at,
+                      readiness_wait_min: entry.readiness_wait_min,
+                      readiness_wait_hr: entry.readiness_wait_hr,
+                      berth_readiness: rdObj,
+                      berth_plan_ref: { source: 'PLTOS_BERTH_PLANNING', berth_raw: bp.berth_raw || '', from_meter: Number(bp.from_meter) || 0, atb: bp.atb_iso, atw: bp.atw_iso || '', atd: bp.atd_iso || '', readiness_wait_min: entry.readiness_wait_min, readiness_wait_hr: entry.readiness_wait_hr }
+                    };
+                    det.updated_at = nowIso;
+                    await upJson(entry.storage_path, det);
+                    if (typeof App2Storage3Y !== 'undefined' && App2Storage3Y.idbSet) {
+                      App2Storage3Y.idbSet(`arch_rec:${entry.archive_id}`, det).catch(() => {});
+                    }
+                  }
+                }
+              } catch (_) {}
+            }));
+          }
+          _cachedList = cleanMaster;
+          populateFilterDropdowns();
+          this.renderModalList();
+        }
+        if (!silent) {
+          alert(updated > 0
+            ? `✅ Đã đối chiếu 1 lần với bảng tháng Berth Planning (${bpRows.length} chuyến) và điền bù ATB + Chờ sẵn sàng cho ${updated} chuyến tàu trong Kho!`
+            : `ℹ️ Đã đối chiếu với ${bpRows.length} chuyến trên Berth Planning — không có chuyến thiếu ATB nào khớp thêm (hoặc các chuyến cũ thuộc tháng khác / chưa có mã tàu trong danh mục).`);
+        }
+        return { updated, bpCount: bpRows.length };
+      } catch (e) {
+        if (!silent) alert('Lỗi đối chiếu ATB từ Berth Planning: ' + e.message);
+        return { updated: 0, error: e.message };
+      } finally {
+        if (btn && !silent) { btn.disabled = false; btn.textContent = origTxt || '⏳ Bù ATB tháng (BP)'; }
+      }
     },
     async exportBySid(archiveIdOrSid) {
       const full = await loadFullRecord(archiveIdOrSid);
