@@ -34507,7 +34507,8 @@ if (document.readyState === 'loading') {
       vessel_name: vName,
       vessel_code: item.vessel_code || item.metadata?.vessel_code || '',
       om_voyage_seq: item.om_voyage_seq || item.metadata?.om_voyage_seq || '',
-      voyage: voy,
+      commercial_voyage: item.commercial_voyage || item.metadata?.commercial_voyage || '',
+      voyage: (/^\d{3,5}$/.test(String(item.om_voyage_seq || item.metadata?.om_voyage_seq || '').trim()) ? String(item.om_voyage_seq || item.metadata?.om_voyage_seq).trim() : voy),
       atb_at: atbLift,
       readiness_wait_min: waitMinLift,
       readiness_wait_hr: waitHrLift,
@@ -36092,8 +36093,9 @@ if (document.readyState === 'loading') {
   function renderArchiveRowHtml(r) {
     const safeAid = escJs(r.archive_id);
     const wPct = r.wait_truck_pct ?? r.metadata?.wait_truck_pct ?? '';
+    const commV = (r.commercial_voyage && r.commercial_voyage !== r.voyage) ? ` <span style="font-size:10px;color:var(--muted);font-weight:600;" title="Số chuyến thương mại hãng tàu">(${escHtml(r.commercial_voyage)})</span>` : '';
     const voyBadge = r.voyage
-      ? `<span class="badge" style="background:rgba(124,58,237,0.14);color:var(--purple);font-weight:900;">${escHtml(r.voyage)}</span>`
+      ? `<span class="badge" style="background:rgba(124,58,237,0.14);color:var(--purple);font-weight:900;" title="Số chuyến nội bộ PL-TOS">${escHtml(r.voyage)}</span>${commV}`
       : `<span class="badge" style="opacity:0.65;">Chưa gắn chuyến</span>`;
     return `<tr>
       <td>
@@ -36457,9 +36459,10 @@ if (document.readyState === 'loading') {
         const fetchSto = (p) => fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers })
           .then(r => r.ok ? r.json() : null).catch(() => null);
 
-        const [bpDoc, schedCfg, cmdRes, rawIdx] = await Promise.all([
+        const [bpDoc, schedCfg, opsFeedDoc, cmdRes, rawIdx] = await Promise.all([
           fetchSto('_integration/tanvu_berth_plan.json'),
           fetchSto('_bot_control/auto_schedule_cfg.json'),
+          fetchSto('_integration/vessel_ops_feed.json'),
           sb.from('bot_commands').select('session_id, vessel_code, vessel_year, vessel_seq').order('updated_at', { ascending: false }).limit(300),
           fetchSto(ARCHIVE_INDEX_PATH)
         ]);
@@ -36487,6 +36490,12 @@ if (document.readyState === 'loading') {
             const ck = normCore(c.session_id);
             if (ck && !codeMap.has(ck)) codeMap.set(ck, String(c.vessel_code).trim().toUpperCase());
           }
+        });
+        (Array.isArray(opsFeedDoc?.vessels) ? opsFeedDoc.vessels : []).forEach(fv => {
+          if (!fv) return;
+          const vc = String(fv.vessel_code || '').trim().toUpperCase();
+          const ck = normCore(fv.vessel_name || fv.session_id);
+          if (ck && vc && !vc.startsWith('AUTO_MATCH:')) codeMap.set(ck, vc);
         });
         bpRows.forEach(r => {
           if (r && r.vessel_name && r.vessel_code) {
@@ -36569,22 +36578,37 @@ if (document.readyState === 'loading') {
         for (let i = 0; i < idxArr.length; i++) {
           const ar = idxArr[i];
           if (!ar || !ar.first_move_at) continue;
-          if (ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min))) continue;
+          const hasAtbWait = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)));
+          const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
+          if (hasAtbWait && !voyNeedsNorm) continue;
           const bp = matchBp(ar);
-          if (!bp || !bp.atb_iso) continue;
-          const aMs = Date.parse(bp.atb_iso) || 0;
+          if (!bp) continue;
+          const aMs = bp.atb_iso ? (Date.parse(bp.atb_iso) || 0) : 0;
           const fMs = Date.parse(ar.first_move_at) || 0;
-          if (!aMs || !fMs) continue;
-          const diffMin = (fMs - aMs) / 60000;
-          if (diffMin < -15 || diffMin > 72 * 60) continue;
-          const wMin = Number(Math.max(0, diffMin).toFixed(1));
-          const wHr = Number((wMin / 60).toFixed(2));
+          let wMin = hasAtbWait ? Number(ar.readiness_wait_min) : null;
+          let wHr = hasAtbWait ? Number(ar.readiness_wait_hr ?? (wMin / 60).toFixed(2)) : null;
+          let finalAtb = hasAtbWait ? ar.atb_at : null;
+          if (!hasAtbWait && aMs > 0 && fMs > 0) {
+            const diffMin = (fMs - aMs) / 60000;
+            if (diffMin >= -60 && diffMin <= 72 * 60) {
+              wMin = Number(Math.max(0, diffMin).toFixed(1));
+              wHr = Number((wMin / 60).toFixed(2));
+              finalAtb = bp.atb_iso;
+            }
+          }
+          const seqNormBp = normSeq4(bp.vessel_seq || ar.om_voyage_seq);
+          const commVoyBp = String(bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
+          const changedAtb = Boolean(!hasAtbWait && finalAtb && wMin != null);
+          const changedVoy = Boolean(seqNormBp && String(ar.voyage || '').trim() !== seqNormBp);
+          if (!changedAtb && !changedVoy) continue;
           idxArr[i] = {
             ...ar,
+            voyage: seqNormBp || ar.voyage || '',
+            commercial_voyage: (commVoyBp && commVoyBp !== (seqNormBp || ar.voyage)) ? commVoyBp : (ar.commercial_voyage || ''),
             vessel_code: bp.vessel_code || ar.vessel_code || '',
-            om_voyage_seq: bp.vessel_seq || ar.om_voyage_seq || '',
+            om_voyage_seq: seqNormBp || ar.om_voyage_seq || '',
             berth: bp.berth || ar.berth || '',
-            atb_at: bp.atb_iso,
+            atb_at: finalAtb,
             readiness_wait_min: wMin,
             readiness_wait_hr: wHr,
             updated_at: nowIso
@@ -36611,6 +36635,8 @@ if (document.readyState === 'loading') {
                   const det = await fetchSto(entry.storage_path);
                   if (det && typeof det === 'object') {
                     const rdObj = { has_data: true, status: 'OK', source: 'PLTOS_BERTH_PLANNING', berth: entry.berth, atb_at: entry.atb_at, first_move_at: entry.first_move_at, wait_min: entry.readiness_wait_min, wait_hr: entry.readiness_wait_hr };
+                    det.voyage = entry.voyage || det.voyage || '';
+                    det.commercial_voyage = entry.commercial_voyage || det.commercial_voyage || '';
                     det.berth = entry.berth;
                     det.atb_at = entry.atb_at;
                     det.readiness_wait_min = entry.readiness_wait_min;
@@ -36618,6 +36644,8 @@ if (document.readyState === 'loading') {
                     det.berth_readiness = rdObj;
                     det.metadata = {
                       ...(det.metadata && typeof det.metadata === 'object' ? det.metadata : {}),
+                      voyage: entry.voyage || det.voyage || '',
+                      commercial_voyage: entry.commercial_voyage || '',
                       vessel_code: entry.vessel_code,
                       om_voyage_seq: entry.om_voyage_seq,
                       atb_at: entry.atb_at,
