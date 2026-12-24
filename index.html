@@ -4457,23 +4457,45 @@ body.role-viewer .eta-clickable {
     </div>
     <div class="topbar-btn-group">
       <button class="primary" onclick="createNewVesselSession()">+ Tàu mới</button>
-      <button class="ghost" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud &amp; Bot OM">🔄 Cloud</button>
-      <button class="ghost" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
+      <button class="ghost chp-adv-only" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud &amp; Bot OM">🔄 Cloud</button>
+      <button class="ghost chp-adv-only" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
     </div>
     <div class="tb-mini">
-      <button class="ghost mob-autohide-toggle" id="btnMobChromePin" onclick="if(window.MobileAutoChrome) MobileAutoChrome.toggleAutoHide()" title="Bật / Tắt tự ẩn Header &amp; Thanh Tab sát mép trên điện thoại">⇅ Ẩn</button>
-      <button class="ghost" id="btnViewModeToggle" onclick="toggleViewMode()" title="Chuyển giao diện Điện thoại/Máy tính bảng ↔ Máy tính PC">💻 PC</button>
-      <button class="ghost" id="btnAdminPinHeader" onclick="openAdminPinModal('quản lý mã PIN', true)" title="Xác thực / Đổi PIN / Quên PIN">🔒 PIN</button>
+      <div class="chp-mode-pill" id="app2UxModeToggle" title="Chế độ Cơ bản (gọn cho người mới/lãnh đạo) ↔ Nâng cao (đầy đủ điều độ)">
+        <button type="button" class="chp-mode-btn" data-mode="basic" onclick="ChpApp2Ux.setMode('basic')">✨ Cơ bản</button>
+        <button type="button" class="chp-mode-btn" data-mode="advanced" onclick="ChpApp2Ux.setMode('advanced')">⚙️ Nâng cao</button>
+      </div>
+      <div class="chp-more-wrap">
+        <button type="button" class="chp-more-btn" id="btnApp2TopMore" title="Các thao tác phụ &amp; quản trị">⋯</button>
+        <div class="chp-more-menu" id="menuApp2TopMore">
+          <div class="chp-more-sec">Đồng bộ &amp; Bot</div>
+          <button type="button" class="chp-more-item" onclick="syncAllCloudData()">🔄 Đồng bộ dữ liệu Cloud</button>
+          <button type="button" class="chp-more-item" onclick="openBotControlModal()">🤖 Điều khiển Bot OM</button>
+          <button type="button" class="chp-more-item" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning</button>
+          <div class="chp-more-div"></div>
+          <div class="chp-more-sec">Điều hành &amp; Nạp liệu</div>
+          <button type="button" class="chp-more-item" onclick="switchTab('tab-master-edi')">📂 Sơ đồ hầm tàu (Master ASC/EDI)</button>
+          <button type="button" class="chp-more-item" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
+          <button type="button" class="chp-more-item" onclick="toggleViewMode()">💻 Chuyển chế độ PC / Mobile</button>
+          <button type="button" class="chp-more-item" onclick="openAdminPinModal('quản lý mã PIN', true)">🔒 Quản lý mã PIN</button>
+          <div class="chp-more-div"></div>
+          <button type="button" class="chp-more-item danger" onclick="deleteCurrentVesselSession()">🗑️ Xóa tàu đang chọn</button>
+        </div>
+      </div>
+      <button type="button" class="chp-tour-btn" id="btnApp2StartTour" onclick="ChpApp2Ux.startTour(true)" title="Xem hướng dẫn nhanh">❓</button>
+      <button class="ghost mob-autohide-toggle chp-adv-only" id="btnMobChromePin" onclick="if(window.MobileAutoChrome) MobileAutoChrome.toggleAutoHide()" title="Bật / Tắt tự ẩn Header &amp; Thanh Tab sát mép trên điện thoại">⇅ Ẩn</button>
+      <button class="ghost chp-adv-only" id="btnViewModeToggle" onclick="toggleViewMode()" title="Chuyển giao diện Điện thoại/Máy tính bảng ↔ Máy tính PC">💻 PC</button>
+      <button class="ghost chp-adv-only" id="btnAdminPinHeader" onclick="openAdminPinModal('quản lý mã PIN', true)" title="Xác thực / Đổi PIN / Quên PIN">🔒 PIN</button>
       <button class="ghost" onclick="toggleTheme()" title="Sáng / Tối">🌓</button>
-      <button class="ghost tb-del" onclick="deleteCurrentVesselSession()" title="Xóa tàu đang chọn (xóa tàu thừa/tạo nhầm, yêu cầu mã PIN)">🗑️</button>
+      <button class="ghost tb-del chp-adv-only" onclick="deleteCurrentVesselSession()" title="Xóa tàu đang chọn (xóa tàu thừa/tạo nhầm, yêu cầu mã PIN)">🗑️</button>
     </div>
   </div>
 </header>
 <nav class="nav-tabs-desktop">
   <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')">📊 Tiến độ &amp; Điều hành</button>
   <button data-tab="tab-details" onclick="switchTab('tab-details')">🔍 Chi tiết (Cont · Cẩu · Bãi · Hầm)</button>
-  <button data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')">📂 Master · File ASC/EDI<span id="navMasterEdiBadge" class="nav-tab-badge" style="display:none;">0</span></button>
-  <button data-tab="tab-setup" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
+  <button class="chp-adv-only" data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')">📂 Master · File ASC/EDI<span id="navMasterEdiBadge" class="nav-tab-badge" style="display:none;">0</span></button>
+  <button class="chp-adv-only" data-tab="tab-setup" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
   <button type="button" id="btnNavVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu</button>
 </nav>
 </div>
@@ -4536,16 +4558,34 @@ body.role-viewer .eta-clickable {
         <div class="zone-intro-title">📊 Tiến độ &amp; Điều hành nhanh <button type="button" class="help-q-btn" onclick="openHelpPopup('overview')" title="Hướng dẫn &amp; Cơ chế">?</button></div>
         <div class="zone-intro-sub">Bất ổn · Nhu cầu Hầm · Khu vực &amp; Mô phỏng tàu</div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="sm primary chp-adv-only" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi</button>
+        <button class="sm chp-adv-only" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
+        <button class="sm chp-adv-only" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
+        <button class="sm chp-adv-only" id="btnOpenYardBridgeTop" onclick="openYardBridgeModal('overview')" style="border-color:var(--green);color:var(--green);font-weight:900;" title="Tình trạng Bãi realtime, Sóng gọi hàng ít đảo chuyển &amp; Gợi ý chỗ Nhập tàu">🏗️ Bãi &amp; Đảo chuyển <span class="badge green" id="yardBridgeTopBadge" style="margin-left:2px;">...</span></button>
+        <button class="sm chp-adv-only" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Nghiêng</button>
         <button class="sm" id="btnFoldAllDispatch" onclick="toggleFoldAllCardsInTab('tab-dispatch', this)" title="Thu gọn hoặc mở lại nhanh các thẻ">▲ Thu gọn</button>
-        <button class="sm" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
-        <button class="sm primary" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi</button>
-        <button class="sm" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
-        <button class="sm" id="btnOpenYardBridgeTop" onclick="openYardBridgeModal('overview')" style="border-color:var(--green);color:var(--green);font-weight:900;" title="Tình trạng Bãi realtime, Sóng gọi hàng ít đảo chuyển &amp; Gợi ý chỗ Nhập tàu">🏗️ Bãi &amp; Đảo chuyển <span class="badge green" id="yardBridgeTopBadge" style="margin-left:2px;">...</span></button>
-        <button class="sm" onclick="openAttitudeQuickModal()" title="Cập nhật nhanh trạng thái Nghiêng mạn / Mũi - Lái">⚖️ Nghiêng</button>
+        <div class="chp-more-wrap">
+          <button type="button" class="chp-more-btn" id="btnApp2DispMore" title="Các công cụ điều độ tàu">⋯ Điều độ</button>
+          <div class="chp-more-menu" id="menuApp2DispMore">
+            <div class="chp-more-sec">Tác nghiệp điều độ</div>
+            <button type="button" class="chp-more-item" onclick="switchTab('tab-details', 'callable')">🎯 Lọc &amp; Gọi hàng xuất</button>
+            <button type="button" class="chp-more-item" onclick="openCalledContainersPopup('ALL')">📞 Danh sách container đã gọi xe</button>
+            <button type="button" class="chp-more-item" onclick="toggleAdminMessenger(true)">💬 Nhắn tin Lái xe / Lái giàn</button>
+            <button type="button" class="chp-more-item" onclick="openYardBridgeModal('overview')">🏗️ Tình trạng Bãi &amp; Đảo chuyển</button>
+            <button type="button" class="chp-more-item" onclick="openAttitudeQuickModal()">⚖️ Cập nhật Nghiêng mạn / Mũi-Lái</button>
+          </div>
+        </div>
       </div>
     </div>
 
+    <div class="chp-plain-summary" id="app2PlainSummaryBar">
+      <div class="chp-ps-left">
+        <span class="chp-ps-pill" id="app2PlainPill">🟢 Đang theo dõi</span>
+        <div class="chp-ps-txt" id="app2PlainTxt">Chọn chuyến tàu ở góc trên để xem tiến độ làm hàng dễ hiểu.</div>
+      </div>
+      <button type="button" class="sm" style="font-size:11px;min-height:24px;padding:2px 8px;" onclick="ChpApp2Ux.toggleMode()" id="app2PlainModeHint">⚙️ Chuyển Nâng cao</button>
+    </div>
     <div class="edi-required-banner collapsible-card" id="globalEdiRequiredBanner">
       <div style="flex:1;min-width:220px;">
         <div style="font-weight:900;font-size:12.5px;color:var(--amber);">💡 KHUYẾN NGHỊ KHI LÀM HÀNG XUẤT: TÀU CHƯA CÓ SƠ ĐỒ .ASC ($604) / .EDI (BAPLIE)</div>
@@ -6156,6 +6196,7 @@ body.role-viewer .eta-clickable {
         <button type="button" class="warning sm" onclick="OmRemoteProcessControl.send('RESTART_OM')">🔄 Khởi động lại OM</button>
         <button type="button" class="primary sm" onclick="OmRemoteProcessControl.send('RESTART_BOT')">🔁 Khởi động lại Bot</button>
         <button type="button" class="sm" style="background:var(--navy);color:#fff;border-color:var(--navy);" onclick="OmRemoteProcessControl.send('RESTART_BOTH')">⚡ Khởi động lại OM + Bot</button>
+        <button type="button" class="sm" style="grid-column:1/-1;background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning (Cầu bến + ATB/ATD + Bù Kho)</button>
       </div>
     </div>
   </div>
@@ -8333,7 +8374,7 @@ const AdminPinGuard = {
           if (msg.action === 'REFRESH_STATUS' && typeof refreshBotCommandStatus === 'function') {
             await refreshBotCommandStatus(false);
             ev.source?.postMessage?.({ type: 'CHP_BOT_CMD_RES', request_id: msg.request_id, ok: true, session_id: state?.sessionId || '', queue: window._activeBotQueue || [] }, '*');
-          } else if (['KILL_OM', 'RESTART_OM', 'RESTART_BOT', 'RESTART_BOTH'].includes(msg.action) && typeof OmRemoteProcessControl !== 'undefined') {
+          } else if (['KILL_OM', 'RESTART_OM', 'RESTART_BOT', 'RESTART_BOTH', 'SYNC_BERTH_PLANNING', 'SYNC_BERTH_NOW'].includes(msg.action) && typeof OmRemoteProcessControl !== 'undefined') {
             await OmRemoteProcessControl.send(msg.action, true);
             ev.source?.postMessage?.({ type: 'CHP_BOT_CMD_RES', request_id: msg.request_id, ok: true, action: msg.action }, '*');
           }
@@ -30181,7 +30222,7 @@ const OmRemoteProcessControl = {
 
     const payload = {
       action,
-      force_task_manager: action !== 'RESTART_BOT',
+      force_task_manager: !['RESTART_BOT', 'SYNC_BERTH_PLANNING', 'SYNC_BERTH_NOW'].includes(action),
       request_id: `web_${action.toLowerCase()}_${Date.now()}`,
       requested_at: new Date().toISOString(),
       requested_by: (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.getActorTag) ? AdminPinGuard.getActorTag() : 'WEB_HTML',
@@ -36938,6 +36979,7 @@ if (document.readyState === 'loading') {
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;">📚 Kho Thống kê Dài hạn theo Tàu · Chuyến · Ngày · Tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="sm" id="btnVpaScrapeBpNow" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:850;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')" title="Gọi ngay Bot 1 mở Berth Planning.exe cào bảng tháng mới nhất (không ảnh hưởng lịch auto 120p)">⚓ Cào BP mới</button>
           <button type="button" class="sm" id="btnVpaBackfillBp" style="background:#0f766e;border-color:#0f766e;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.backfillReadinessFromBPMonth()" title="Đối chiếu 1 lần toàn bộ chuyến trong Kho với bảng tháng Berth Planning (tanvu_berth_plan.json) để điền ATB & giờ chờ sẵn sàng">⏳ Bù ATB tháng (BP)</button>
           <button type="button" class="sm" id="btnVpaSyncAll100" style="background:#0891b2;border-color:#0891b2;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.syncAllCompletedVessels()" title="Tự động quét toàn bộ tàu đã đạt Bot 100% (chốt) đưa vào Kho & gộp sạch các dòng bị nhân đôi">🔄 Gom tàu 100% &amp; Dọn trùng</button>
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
@@ -37452,7 +37494,7 @@ if (document.readyState === 'loading') {
 
         const bpRows = Array.isArray(bpDoc?.rows) ? bpDoc.rows : [];
         if (!bpRows.length) {
-          if (!silent) alert('Chưa có dữ liệu bảng tháng từ Berth Planning (_integration/tanvu_berth_plan.json). Hãy gõ lệnh "bp" trên Bot 1 trước!');
+          if (!silent) alert('Chưa có dữ liệu bảng tháng từ Berth Planning (_integration/tanvu_berth_plan.json). Hãy bấm nút "⚓ Cào BP mới" ngay bên cạnh (hoặc phím [21] trên Bot Manager) trước!');
           return { updated: 0 };
         }
         const idxArr = Array.isArray(rawIdx) ? rawIdx.map(normalizeArchiveMeta) : [];
@@ -42479,7 +42521,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     m = document.createElement('div');
     m.id = 'app2KpiDetailModal';
     m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
-    m.innerHTML = '<div id="app2KpiDetailBox"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#cbd5e1);"><b id="app2KpiDetailTitle" style="font-size:14px;">Chi tiết KPI</b><button type="button" class="sm ghost" onclick="document.getElementById('app2KpiDetailModal').classList.remove('open')">✕ Đóng</button></div><div id="app2KpiDetailBody" style="padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5;"></div></div>';
+    m.innerHTML = '<div id="app2KpiDetailBox"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#cbd5e1);"><b id="app2KpiDetailTitle" style="font-size:14px;">Chi tiết KPI</b><button type="button" class="sm ghost" onclick="document.getElementById(\'app2KpiDetailModal\').classList.remove(\'open\')">✕ Đóng</button></div><div id="app2KpiDetailBody" style="padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5;"></div></div>';
     document.body.appendChild(m);
     return m;
   }
@@ -42706,6 +42748,345 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 }
 :root[data-view="mobile"] .ck-issues-subhead { display: none; }
 </style>
+
+
+<style id="chpUxV1250Css">
+/* ===== CHP UX v12.50: CHẾ ĐỘ CƠ BẢN / NÂNG CAO + MENU ⋯ + TÓM TẮT TIẾNG VIỆT + TOUR HƯỚNG DẪN ===== */
+.chp-mode-pill{display:inline-flex;align-items:center;border:1px solid rgba(148,163,184,0.38);border-radius:999px;padding:2px;background:rgba(15,23,42,0.08);gap:2px;vertical-align:middle;flex-shrink:0;}
+[data-theme="dark"] .chp-mode-pill, body.dark .chp-mode-pill{background:rgba(255,255,255,0.08);border-color:rgba(148,163,184,0.32);}
+.chp-mode-btn{border:none!important;background:transparent!important;color:inherit!important;font-size:11px!important;font-weight:700!important;padding:3px 9px!important;min-height:24px!important;border-radius:999px!important;cursor:pointer;line-height:1.1!important;white-space:nowrap;transition:all .16s ease;opacity:.75;}
+.chp-mode-btn:hover{opacity:1;}
+.chp-mode-btn.active{background:#0284c7!important;color:#fff!important;opacity:1;box-shadow:0 1px 4px rgba(2,132,199,0.35);}
+.chp-mode-btn.active[data-mode="basic"]{background:#0d9488!important;box-shadow:0 1px 4px rgba(13,148,136,0.35);}
+.chp-tour-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(2,132,199,0.45)!important;background:rgba(2,132,199,0.10)!important;color:#0284c7!important;font-size:11px!important;font-weight:700!important;padding:3px 9px!important;min-height:26px!important;border-radius:8px!important;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+[data-theme="dark"] .chp-tour-btn, body.dark .chp-tour-btn{color:#38bdf8!important;border-color:rgba(56,189,248,0.4)!important;background:rgba(56,189,248,0.12)!important;}
+.chp-tour-btn:hover{filter:brightness(1.08);}
+
+/* Overflow ⋯ Menu */
+.chp-more-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0;}
+.chp-more-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;border:1px solid rgba(148,163,184,0.45)!important;background:rgba(148,163,184,0.12)!important;color:inherit!important;font-size:12px!important;font-weight:800!important;padding:3px 9px!important;min-height:26px!important;border-radius:8px!important;cursor:pointer;white-space:nowrap;}
+.chp-more-btn:hover{border-color:#0284c7!important;}
+.chp-more-menu{position:fixed;min-width:235px;max-width:290px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:11px;box-shadow:0 14px 36px rgba(15,23,42,0.22);padding:6px;z-index:99990;display:none;flex-direction:column;gap:2px;}
+[data-theme="dark"] .chp-more-menu, body.dark .chp-more-menu{background:#0f172a;color:#e2e8f0;border-color:#334155;box-shadow:0 14px 36px rgba(0,0,0,0.55);}
+.chp-more-menu.open{display:flex;}
+.chp-more-sec{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#64748b;padding:5px 8px 3px;margin-top:2px;}
+.chp-more-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none!important;background:transparent!important;color:inherit!important;font-size:12px!important;font-weight:600!important;padding:7px 9px!important;border-radius:7px!important;cursor:pointer;min-height:30px!important;}
+.chp-more-item:hover{background:rgba(2,132,199,0.12)!important;color:#0284c7!important;}
+[data-theme="dark"] .chp-more-item:hover, body.dark .chp-more-item:hover{color:#38bdf8!important;}
+.chp-more-item.danger:hover{background:rgba(239,68,68,0.14)!important;color:#ef4444!important;}
+.chp-more-div{height:1px;background:rgba(148,163,184,0.25);margin:4px 4px;}
+
+/* Plain-Vietnamese Executive Summary Strip */
+.chp-plain-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 13px;border-radius:10px;margin:0 0 10px 0;border:1px solid rgba(13,148,136,0.32);background:linear-gradient(90deg,rgba(13,148,136,0.10),rgba(2,132,199,0.06));font-size:12.5px;line-height:1.45;}
+.chp-plain-summary.warn{border-color:rgba(245,158,11,0.45);background:linear-gradient(90deg,rgba(245,158,11,0.12),rgba(245,158,11,0.04));}
+.chp-plain-summary.crit{border-color:rgba(239,68,68,0.45);background:linear-gradient(90deg,rgba(239,68,68,0.13),rgba(239,68,68,0.04));}
+.chp-ps-left{display:flex;align-items:center;gap:9px;flex:1;min-width:240px;}
+.chp-ps-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#0d9488;color:#fff;white-space:nowrap;flex-shrink:0;}
+.chp-plain-summary.warn .chp-ps-pill{background:#d97706;}
+.chp-plain-summary.crit .chp-ps-pill{background:#dc2626;}
+.chp-ps-txt{font-size:12.5px;color:inherit;}
+.chp-ps-txt b{font-weight:800;}
+
+/* Interactive First-Time Tour Spotlight */
+.chp-tour-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.62);z-index:100000;display:none;}
+.chp-tour-backdrop.open{display:block;}
+.chp-tour-ring{position:fixed;z-index:100001;border:2.5px solid #38bdf8;border-radius:11px;box-shadow:0 0 0 9999px rgba(2,6,23,0.58), 0 0 20px rgba(56,189,248,0.55);pointer-events:none;transition:all .22s ease;display:none;}
+.chp-tour-card{position:fixed;z-index:100002;width:min(380px,92vw);background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 20px 50px rgba(2,6,23,0.45);padding:15px 16px;display:none;font-family:inherit;}
+[data-theme="dark"] .chp-tour-card, body.dark .chp-tour-card{background:#0f172a;color:#f1f5f9;border-color:#334155;}
+.chp-tour-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;}
+.chp-tour-step{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#0284c7;color:#fff;}
+.chp-tour-title{font-size:14.5px;font-weight:800;margin:0 0 6px 0;line-height:1.3;}
+.chp-tour-body{font-size:12.5px;line-height:1.5;opacity:.92;margin:0 0 12px 0;}
+.chp-tour-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid rgba(148,163,184,0.25);padding-top:10px;}
+.chp-tour-acts{display:flex;align-items:center;gap:6px;margin-left:auto;}
+.chp-tour-acts button{border:1px solid rgba(148,163,184,0.4);background:transparent;color:inherit;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;}
+.chp-tour-acts button.primary{background:#0284c7;border-color:#0284c7;color:#fff;}
+.chp-tour-acts button.success{background:#0d9488;border-color:#0d9488;color:#fff;}
+
+/* App 3 Sidebar Task Accordion */
+.chp-sb-grp{margin-bottom:4px;}
+.chp-sb-grp-hdr{display:flex;align-items:center;justify-content:space-between;width:100%;border:none;background:rgba(148,163,184,0.10);color:inherit;font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;cursor:pointer;text-align:left;gap:6px;letter-spacing:.2px;transition:background .15s;}
+.chp-sb-grp-hdr:hover{background:rgba(2,132,199,0.14);}
+.chp-sb-grp-hdr .chp-sb-chev{font-size:10px;opacity:.7;transition:transform .18s;}
+.chp-sb-grp.collapsed .chp-sb-chev{transform:rotate(-90deg);}
+.chp-sb-grp.collapsed .chp-sb-grp-body{display:none!important;}
+.chp-sb-grp-body{padding:3px 0 3px 4px;display:flex;flex-direction:column;gap:2px;}
+</style>
+
+<style id="chpApp2ModeCss">
+body.chp-mode-basic .chp-adv-only{display:none!important;}
+body.chp-mode-basic #globalEdiRequiredBanner{display:none!important;}
+body.chp-mode-basic #kpiCardCloud{display:none!important;}
+body.chp-mode-basic .help-q-btn{display:none!important;}
+</style>
+<script id="chpApp2UxV1250">
+(function(){
+  const MODE_KEY = 'chp_ui_mode_v1250';
+  
+  // ---- Guided First-Time Tour Engine (Spotlight + Tooltip) ----
+  function createGuidedTour(storageKey, steps, isBlockedFn) {
+    let idx = 0, active = false;
+    let ringEl = null, cardEl = null, bgEl = null;
+
+    function ensureDom() {
+      if (cardEl) return;
+      bgEl = document.createElement('div');
+      bgEl.className = 'chp-tour-backdrop';
+      bgEl.onclick = () => close(true);
+
+      ringEl = document.createElement('div');
+      ringEl.className = 'chp-tour-ring';
+
+      cardEl = document.createElement('div');
+      cardEl.className = 'chp-tour-card';
+      cardEl.innerHTML =
+        '<div class="chp-tour-head">' +
+          '<span class="chp-tour-step" id="chpTourStepLbl">Bước 1/1</span>' +
+          '<button type="button" id="chpTourCloseX" style="border:none;background:transparent;color:inherit;font-size:16px;cursor:pointer;padding:0 4px;" title="Đóng hướng dẫn">✕</button>' +
+        '</div>' +
+        '<div class="chp-tour-title" id="chpTourTitle"></div>' +
+        '<div class="chp-tour-body" id="chpTourBody"></div>' +
+        '<div class="chp-tour-foot">' +
+          '<label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;opacity:.8;"><input type="checkbox" id="chpTourDontShow" checked /> Không tự mở lại</label>' +
+          '<div class="chp-tour-acts">' +
+            '<button type="button" id="chpTourSkip">Bỏ qua</button>' +
+            '<button type="button" id="chpTourPrev">← Trước</button>' +
+            '<button type="button" class="primary" id="chpTourNext">Tiếp →</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bgEl);
+      document.body.appendChild(ringEl);
+      document.body.appendChild(cardEl);
+
+      cardEl.querySelector('#chpTourCloseX').onclick = () => close(true);
+      cardEl.querySelector('#chpTourSkip').onclick = () => close(true);
+      cardEl.querySelector('#chpTourPrev').onclick = () => { if (idx > 0) { idx--; render(); } };
+      cardEl.querySelector('#chpTourNext').onclick = () => {
+        if (idx < steps.length - 1) { idx++; render(); }
+        else close(true);
+      };
+      window.addEventListener('resize', () => { if (active) render(); });
+      document.addEventListener('keydown', (e) => { if (active && e.key === 'Escape') close(true); });
+    }
+
+    function close(savePref) {
+      active = false;
+      if (savePref) {
+        const chk = cardEl && cardEl.querySelector('#chpTourDontShow');
+        if (!chk || chk.checked) {
+          try { localStorage.setItem(storageKey, '1'); } catch (_) {}
+        }
+      }
+      if (bgEl) bgEl.classList.remove('open');
+      if (ringEl) ringEl.style.display = 'none';
+      if (cardEl) cardEl.style.display = 'none';
+    }
+
+    function resolveTarget(st) {
+      if (!st || !st.selector) return null;
+      const sels = Array.isArray(st.selector) ? st.selector : [st.selector];
+      for (const s of sels) {
+        try {
+          const el = document.querySelector(s);
+          if (el) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 4 && r.height > 4 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden') {
+              return el;
+            }
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function render() {
+      if (!active || !steps.length) return;
+      ensureDom();
+      const st = steps[idx];
+      if (typeof st.onBefore === 'function') { try { st.onBefore(); } catch (_) {} }
+      const target = resolveTarget(st);
+
+      cardEl.querySelector('#chpTourStepLbl').textContent = 'Bước ' + (idx + 1) + ' / ' + steps.length;
+      cardEl.querySelector('#chpTourTitle').textContent = st.title || '';
+      cardEl.querySelector('#chpTourBody').innerHTML = st.body || '';
+      const prevBtn = cardEl.querySelector('#chpTourPrev');
+      const nextBtn = cardEl.querySelector('#chpTourNext');
+      prevBtn.style.display = idx === 0 ? 'none' : '';
+      nextBtn.textContent = idx === steps.length - 1 ? '✓ Hoàn tất' : 'Tiếp →';
+      nextBtn.className = idx === steps.length - 1 ? 'success' : 'primary';
+
+      cardEl.style.display = 'block';
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const cw = Math.min(380, vw * 0.92);
+      const ch = cardEl.offsetHeight || 180;
+
+      if (target) {
+        try { target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (_) {}
+        const r = target.getBoundingClientRect();
+        bgEl.classList.remove('open');
+        ringEl.style.display = 'block';
+        ringEl.style.left = Math.max(4, r.left - 5) + 'px';
+        ringEl.style.top = Math.max(4, r.top - 5) + 'px';
+        ringEl.style.width = Math.min(vw - 8, r.width + 10) + 'px';
+        ringEl.style.height = Math.min(vh - 8, r.height + 10) + 'px';
+
+        let top = r.bottom + 14;
+        if (top + ch > vh - 12) top = r.top - ch - 14;
+        if (top < 12) top = Math.max(12, Math.min(vh - ch - 12, (vh - ch) / 2));
+        let left = r.left + (r.width / 2) - (cw / 2);
+        left = Math.max(12, Math.min(vw - cw - 12, left));
+        cardEl.style.left = left + 'px';
+        cardEl.style.top = top + 'px';
+      } else {
+        ringEl.style.display = 'none';
+        bgEl.classList.add('open');
+        cardEl.style.left = Math.max(12, (vw - cw) / 2) + 'px';
+        cardEl.style.top = Math.max(20, (vh - ch) / 2) + 'px';
+      }
+    }
+
+    function start(force) {
+      if (!force) {
+        try { if (localStorage.getItem(storageKey) === '1') return; } catch (_) {}
+        if (typeof isBlockedFn === 'function' && isBlockedFn()) return;
+      }
+      idx = 0;
+      active = true;
+      render();
+    }
+
+    function scheduleAutoStart() {
+      try { if (localStorage.getItem(storageKey) === '1') return; } catch (_) {}
+      let tries = 0;
+      const tm = setInterval(() => {
+        tries++;
+        if (tries > 40) { clearInterval(tm); return; }
+        if (typeof isBlockedFn === 'function' && isBlockedFn()) return;
+        clearInterval(tm);
+        start(false);
+      }, 1500);
+    }
+
+    return { start, close, scheduleAutoStart };
+  }
+
+  function bindMoreMenu(btnId, menuId) {
+    const btn = document.getElementById(btnId);
+    const menu = document.getElementById(menuId);
+    if (!btn || !menu) return;
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    function closeM() { menu.classList.remove('open'); }
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !menu.classList.contains('open');
+      document.querySelectorAll('.chp-more-menu.open').forEach(m => m.classList.remove('open'));
+      if (!willOpen) return;
+      menu.classList.add('open');
+      const r = btn.getBoundingClientRect();
+      const mw = menu.offsetWidth || 240;
+      const mh = menu.offsetHeight || 220;
+      let left = r.right - mw;
+      if (left < 8) left = Math.min(window.innerWidth - mw - 8, r.left);
+      let top = r.bottom + 6;
+      if (top + mh > window.innerHeight - 10) top = Math.max(8, r.top - mh - 6);
+      menu.style.left = Math.max(8, left) + 'px';
+      menu.style.top = Math.max(8, top) + 'px';
+    });
+    menu.addEventListener('click', () => setTimeout(closeM, 40));
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && e.target !== btn) closeM();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeM(); });
+  }
+
+  let currentMode = 'basic';
+  try {
+    const sv = localStorage.getItem(MODE_KEY);
+    if (sv === 'basic' || sv === 'advanced') currentMode = sv;
+  } catch (_) {}
+
+  function updateApp2Summary() {
+    const bar = document.getElementById('app2PlainSummaryBar');
+    const pill = document.getElementById('app2PlainPill');
+    const txt = document.getElementById('app2PlainTxt');
+    if (!bar || !pill || !txt) return;
+    const sel = document.getElementById('vesselSelect');
+    const vLabel = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : 'Chưa chọn tàu';
+    const prog = (document.getElementById('kpiEportProgress')?.textContent || 'Đang đồng bộ...').trim();
+    const pool = (document.getElementById('kpiExportPool')?.textContent || '').trim();
+    const att = (document.getElementById('kpiAttitudeLive')?.textContent || '').trim();
+    const isWarn = /lệch|cảnh báo|chậm|quá tải/i.test(att + ' ' + prog);
+    bar.classList.toggle('warn', isWarn);
+    pill.textContent = isWarn ? '🟡 Cần lưu ý' : '🟢 Đang làm hàng';
+    txt.innerHTML = '<b>Tàu đang xem:</b> ' + vLabel.replace(/</g,'&lt;') + ' · Tiến độ: <b>' + prog.replace(/</g,'&lt;') + '</b>' + (pool ? ' · ' + pool.replace(/</g,'&lt;') : '') + '.';
+  }
+
+  const tour = createGuidedTour('chp_tour_done_app2_v1250', [
+    {
+      selector: '.vessel-select-box',
+      title: '1. Chọn chuyến tàu cần theo dõi',
+      body: 'Chọn nhanh tàu đang làm hàng tại đây. Hệ thống tự động cập nhật tiến độ cẩu bờ và container xuất nhập mỗi 5 phút.'
+    },
+    {
+      selector: '.kpi-strip',
+      title: '2. 4 Chỉ số chính — Bấm để xem chi tiết',
+      body: 'Thanh chỉ số hiển thị nhanh <b>Tiến độ tàu</b>, <b>Cân bằng tàu</b>, <b>Thủy triều</b> và <b>Tồn Nhập/Xuất</b>. Bấm trực tiếp vào từng ô để xem bảng chi tiết.'
+    },
+    {
+      selector: '#app2UxModeToggle',
+      title: '3. Chuyển chế độ Cơ bản ↔ Nâng cao',
+      body: 'Chế độ <b>✨ Cơ bản</b> ẩn bớt các nút kỹ thuật (ASC/EDI, Bot OM, Cloud) giúp màn hình thoáng dễ nhìn. Khi cần điều độ chuyên sâu, gạt sang <b>⚙️ Nâng cao</b>.'
+    },
+    {
+      selector: '#btnApp2TopMore',
+      title: '4. Menu ⋯ gom toàn bộ thao tác phụ',
+      body: 'Các lệnh như Đồng bộ Cloud, Điều khiển Bot OM, <b>⚓ Gọi ngay cào Berth Planning</b> hay Nạp sơ đồ hầm đều được gom gọn trong nút <b>⋯</b>.'
+    }
+  ], () => {
+    const g = document.getElementById('appPinGateOverlay');
+    return Boolean(g && getComputedStyle(g).display !== 'none' && g.offsetParent !== null);
+  });
+
+  window.ChpApp2Ux = {
+    setMode(mode, persist = true) {
+      currentMode = (mode === 'advanced') ? 'advanced' : 'basic';
+      const isBasic = currentMode === 'basic';
+      document.body.classList.toggle('chp-mode-basic', isBasic);
+      document.querySelectorAll('#app2UxModeToggle .chp-mode-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mode') === currentMode);
+      });
+      const hint = document.getElementById('app2PlainModeHint');
+      if (hint) hint.textContent = isBasic ? '⚙️ Chuyển Nâng cao' : '✨ Thu gọn Cơ bản';
+      if (persist) {
+        try { localStorage.setItem(MODE_KEY, currentMode); } catch (_) {}
+        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE', mode: currentMode }, '*'); } catch (_) {}
+      }
+    },
+    toggleMode() { this.setMode(currentMode === 'basic' ? 'advanced' : 'basic'); },
+    startTour(force = true) { tour.start(force); }
+  };
+
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (d && d.type === 'CHP_UI_MODE' && (d.mode === 'basic' || d.mode === 'advanced')) {
+      window.ChpApp2Ux.setMode(d.mode, false);
+    }
+  });
+
+  function initApp2Ux() {
+    bindMoreMenu('btnApp2TopMore', 'menuApp2TopMore');
+    bindMoreMenu('btnApp2DispMore', 'menuApp2DispMore');
+    window.ChpApp2Ux.setMode(currentMode, false);
+    updateApp2Summary();
+    setInterval(updateApp2Summary, 6000);
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE_REQ' }, '*'); } catch (_) {}
+    if (window.self === window.top) tour.scheduleAutoStart();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp2Ux);
+  else initApp2Ux();
+})();
+</script>
 
 </body>
 </html>
