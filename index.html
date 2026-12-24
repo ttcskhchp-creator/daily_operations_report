@@ -4471,7 +4471,8 @@ body.role-viewer .eta-clickable {
           <div class="chp-more-sec">Đồng bộ &amp; Bot</div>
           <button type="button" class="chp-more-item" onclick="syncAllCloudData()">🔄 Đồng bộ dữ liệu Cloud</button>
           <button type="button" class="chp-more-item" onclick="openBotControlModal()">🤖 Điều khiển Bot OM</button>
-          <button type="button" class="chp-more-item" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning</button>
+          <button type="button" class="chp-more-item" onclick="PastVesselBackfillUI.open()">🕒 Quét bù tàu quá khứ (Lịch App 1)</button>
+          <button type="button" class="chp-more-item" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning (Bù ATB/ATD/ETD)</button>
           <div class="chp-more-div"></div>
           <div class="chp-more-sec">Điều hành &amp; Nạp liệu</div>
           <button type="button" class="chp-more-item" onclick="switchTab('tab-master-edi')">📂 Sơ đồ hầm tàu (Master ASC/EDI)</button>
@@ -6155,6 +6156,8 @@ body.role-viewer .eta-clickable {
           <option value="EXCEL">EXCEL: Công việc tàu (+ Tentative/Final nếu đã căn chỉnh)</option>
           <option value="EXCEL_EXPORT_ONLY">CHỈ XUẤT TÀU: Tentative Loading List + Final Loading List</option>
           <option value="CLIPBOARD">CLIPBOARD NHANH: Chỉ Công việc tàu (Ctrl+Shift+End → Ctrl+C)</option>
+          <option value="BACKFILL_CLIPBOARD">QUÉT BÙ 1 LƯỢT (CLIPBOARD): Chỉ Công việc tàu → Chốt Kho &amp; Dừng</option>
+          <option value="BACKFILL_EXCEL">QUÉT BÙ 1 LƯỢT (EXCEL): Chỉ Công việc tàu → Chốt Kho &amp; Dừng</option>
         </select>
       </div>
       <div class="form-field" style="margin:0;">
@@ -6196,7 +6199,110 @@ body.role-viewer .eta-clickable {
         <button type="button" class="warning sm" onclick="OmRemoteProcessControl.send('RESTART_OM')">🔄 Khởi động lại OM</button>
         <button type="button" class="primary sm" onclick="OmRemoteProcessControl.send('RESTART_BOT')">🔁 Khởi động lại Bot</button>
         <button type="button" class="sm" style="background:var(--navy);color:#fff;border-color:var(--navy);" onclick="OmRemoteProcessControl.send('RESTART_BOTH')">⚡ Khởi động lại OM + Bot</button>
-        <button type="button" class="sm" style="grid-column:1/-1;background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning (Cầu bến + ATB/ATD + Bù Kho)</button>
+        <button type="button" class="sm" style="grid-column:1/-1;background:#7c3aed;color:#fff;border-color:#7c3aed;font-weight:800;" onclick="closeModal('botControlModal'); PastVesselBackfillUI.open()">🕒 Quét bù tàu quá khứ theo Lịch App 1 (Chỉ lấy Công việc tàu cho nhanh)</button>
+        <button type="button" class="sm" style="grid-column:1/-1;background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning (Cầu bến + ETB/ETD/ATB/ATD + Bù Kho)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL 4C: QUÉT BÙ TÀU QUÁ KHỨ THEO LỊCH CẦU BẾN APP 1 (CHỈ LẤY CÔNG VIỆC TÀU CHO NHANH + BÙ ATB/ATD/ETD TỪ BERTH PLANNING) -->
+<div class="modal-shade" id="pastBackfillModal" onclick="if(event.target===this) PastVesselBackfillUI.close()">
+  <div class="modal-card" style="width:min(1120px,97vw);max-height:92vh;display:flex;flex-direction:column;gap:9px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--line);padding-bottom:8px;gap:8px;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0;font-size:15px;">🕒 Quét bù Tàu quá khứ theo Lịch cầu bến App 1 (Tân Vũ B1–B5)</h3>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">Chỉ cần đủ <b>Tên tàu + Số chuyến</b> · Quét nhanh 1 lượt <b>Công việc tàu (CLIPBOARD / EXCEL)</b> → Chốt Kho · Sau đó kéo <b>Berth Planning</b> để tự bù đủ <code>ETB · ETD · ATB · ATD</code>.</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="sm" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:800;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')" title="Gọi Bot 1 mở Berth Planning cào bảng tháng mới nhất để bổ sung ETD/ATB/ATD">⚓ Cào BP mới</button>
+        <button type="button" class="sm" style="background:#0f766e;border-color:#0f766e;color:#fff;font-weight:800;" onclick="VesselAnalyticsArchiver.backfillReadinessFromBPMonth()" title="Đối chiếu Kho với Berth Planning để điền ngày giờ còn thiếu ETD, ATB, ATD">⏳ Bù ATB/ATD/ETD</button>
+        <button type="button" class="sm" onclick="PastVesselBackfillUI.close()">✕ Đóng</button>
+      </div>
+    </div>
+
+    <!-- Thanh chọn khoảng ngày từ App 1 + chế độ quét nhanh -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:11.5px;">
+      <span style="font-weight:800;color:var(--muted);">📅 Kỳ Lịch App 1:</span>
+      <button type="button" class="sm" onclick="PastVesselBackfillUI.setPreset(7)">7 ngày</button>
+      <button type="button" class="sm primary" onclick="PastVesselBackfillUI.setPreset(30)">1 tháng</button>
+      <button type="button" class="sm" onclick="PastVesselBackfillUI.setPreset(90)">3 tháng</button>
+      <button type="button" class="sm" onclick="PastVesselBackfillUI.setPreset(180)">6 tháng</button>
+      <input type="date" id="pbfFromDate" style="min-height:28px;font-size:11.5px;padding:2px 6px;">
+      <span>→</span>
+      <input type="date" id="pbfToDate" style="min-height:28px;font-size:11.5px;padding:2px 6px;">
+      <button type="button" class="sm primary" id="btnPbfReload" onclick="PastVesselBackfillUI.loadSchedule()">🔄 Tải lịch App 1</button>
+      <select id="pbfFilterSel" onchange="PastVesselBackfillUI.renderTable()" style="min-height:28px;font-size:11.5px;font-weight:700;">
+        <option value="MISSING" selected>🔴 Chỉ hiện tàu còn thiếu trong Kho</option>
+        <option value="ALL">📋 Tất cả tàu trong kỳ lọc</option>
+        <option value="ARCHIVED">🟢 Đã có trong Kho (Quét lại)</option>
+      </select>
+      <input type="search" id="pbfSearchInp" placeholder="🔎 Tìm tên tàu / chuyến / cầu..." oninput="PastVesselBackfillUI.renderTable()" style="min-height:28px;font-size:11.5px;width:185px;margin-left:auto;">
+    </div>
+
+    <!-- Thêm nhanh bằng tay: Chỉ cần nhập Tên tàu + Số chuyến -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;padding:7px 9px;background:color-mix(in srgb, var(--cyan) 7%, var(--bg));border:1px dashed var(--cyan);border-radius:8px;font-size:11.5px;">
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1.4;min-width:150px;">
+        <label style="font-size:10px;font-weight:800;color:var(--muted);">Tên tàu (*)</label>
+        <input id="pbfManualName" placeholder="VD: KUO LUNG" style="min-height:28px;font-size:11.5px;text-transform:uppercase;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;flex:0.9;min-width:110px;">
+        <label style="font-size:10px;font-weight:800;color:var(--muted);">Số chuyến (*)</label>
+        <input id="pbfManualVoy" placeholder="VD: 0017 hoặc 2612S" style="min-height:28px;font-size:11.5px;text-transform:uppercase;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;width:95px;">
+        <label style="font-size:10px;font-weight:800;color:var(--muted);">Mã OM (Tự tra)</label>
+        <input id="pbfManualCode" placeholder="Tự khớp" style="min-height:28px;font-size:11.5px;text-transform:uppercase;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;width:72px;">
+        <label style="font-size:10px;font-weight:800;color:var(--muted);">Năm</label>
+        <input id="pbfManualYear" value="2026" style="min-height:28px;font-size:11.5px;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;width:72px;">
+        <label style="font-size:10px;font-weight:800;color:var(--muted);">Cầu</label>
+        <select id="pbfManualBerth" style="min-height:28px;font-size:11.5px;">
+          <option value="">Tự khớp</option><option value="B1">B1</option><option value="B2">B2</option><option value="B3">B3</option><option value="B4">B4</option><option value="B5">B5</option>
+        </select>
+      </div>
+      <button type="button" class="sm success" onclick="PastVesselBackfillUI.addManualRow()" style="min-height:28px;font-weight:850;">➕ Thêm vào danh sách</button>
+    </div>
+
+    <!-- Bảng danh sách tàu quá khứ -->
+    <div style="flex:1;min-height:220px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;">
+      <table class="data-table" style="width:100%;border-collapse:collapse;font-size:11.5px;">
+        <thead>
+          <tr style="position:sticky;top:0;z-index:2;background:var(--bg-soft, var(--bg));">
+            <th style="width:32px;text-align:center;"><input type="checkbox" id="pbfChkAll" onchange="PastVesselBackfillUI.toggleAllVisible(this.checked)"></th>
+            <th>Ngày cập</th>
+            <th>Tên tàu (Sửa nếu cần)</th>
+            <th>Số chuyến (*)</th>
+            <th>Mã tàu OM (Tự tra / Nhập)</th>
+            <th>Năm</th>
+            <th>Cầu</th>
+            <th>Mốc giờ App 1 / BP</th>
+            <th>Trạng thái Kho</th>
+          </tr>
+        </thead>
+        <tbody id="pbfTableBody">
+          <tr><td colspan="9" style="text-align:center;padding:22px;color:var(--muted);">Bấm "🔄 Tải lịch App 1" để đối chiếu các chuyến tàu quá khứ còn thiếu...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Thanh hành động & chế độ quét nhanh -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;">
+        <label style="font-weight:800;color:var(--muted);">⚡ Chế độ Quét bù nhanh:</label>
+        <select id="pbfModeSel" style="min-height:30px;font-size:11.5px;font-weight:800;">
+          <option value="BACKFILL_CLIPBOARD" selected>⚡ CLIPBOARD nhanh — Chỉ lấy Công việc tàu (1 lượt → Chốt Kho)</option>
+          <option value="BACKFILL_EXCEL">📊 EXCEL — Chỉ lấy Công việc tàu (1 lượt → Chốt Kho)</option>
+        </select>
+        <span id="pbfStatusMsg" style="font-size:11.5px;font-weight:700;color:var(--cyan);">Sẵn sàng</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="sm" onclick="PastVesselBackfillUI.selectAllMissing()">☑ Chọn hết tàu thiếu</button>
+        <button type="button" class="sm success" id="btnPbfDispatch" onclick="PastVesselBackfillUI.dispatchSelected()" style="font-weight:900;min-height:32px;padding:4px 14px;">🚀 Đưa vào hàng đợi Quét bù Bot 1 (<span id="pbfSelCnt">0</span>)</button>
       </div>
     </div>
   </div>
@@ -36980,7 +37086,8 @@ if (document.readyState === 'loading') {
         <h3 style="margin:0;">📚 Kho Thống kê Dài hạn theo Tàu · Chuyến · Ngày · Tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="sm" id="btnVpaScrapeBpNow" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:850;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')" title="Gọi ngay Bot 1 mở Berth Planning.exe cào bảng tháng mới nhất (không ảnh hưởng lịch auto 120p)">⚓ Cào BP mới</button>
-          <button type="button" class="sm" id="btnVpaBackfillBp" style="background:#0f766e;border-color:#0f766e;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.backfillReadinessFromBPMonth()" title="Đối chiếu 1 lần toàn bộ chuyến trong Kho với bảng tháng Berth Planning (tanvu_berth_plan.json) để điền ATB & giờ chờ sẵn sàng">⏳ Bù ATB tháng (BP)</button>
+          <button type="button" class="sm" id="btnVpaPastBackfill" style="background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:850;" onclick="PastVesselBackfillUI.open()" title="Chọn các tàu quá khứ còn thiếu theo Lịch cầu bến App 1 (chỉ cần Tên tàu + Số chuyến) để Bot 1 quét bù nhanh Công việc tàu">🕒 Quét bù tàu cũ</button>
+          <button type="button" class="sm" id="btnVpaBackfillBp" style="background:#0f766e;border-color:#0f766e;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.backfillReadinessFromBPMonth()" title="Đối chiếu toàn bộ chuyến trong Kho với bảng Berth Planning (tanvu_berth_plan.json) để điền đủ ETB, ETD, ATB, ATD &amp; giờ chờ sẵn sàng">⏳ Bù ATB/ATD/ETD (BP)</button>
           <button type="button" class="sm" id="btnVpaSyncAll100" style="background:#0891b2;border-color:#0891b2;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.syncAllCompletedVessels()" title="Tự động quét toàn bộ tàu đã đạt Bot 100% (chốt) đưa vào Kho & gộp sạch các dòng bị nhân đôi">🔄 Gom tàu 100% &amp; Dọn trùng</button>
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
           <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportFilteredSummaryExcel()">📥 Excel tổng hợp kỳ lọc</button>
@@ -37547,7 +37654,7 @@ if (document.readyState === 'loading') {
           const voyToks = extractToks(ar.voyage);
 
           const cands = bpRows.filter(r => {
-            if (!r || !r.atb_iso) return false;
+            if (!r || (!r.atb_iso && !r.etb_iso && !r.atd_iso && !r.etd_iso)) return false;
             if (yr && r.vessel_year && String(r.vessel_year) !== yr) return false;
             if (vCode && r.vessel_code === vCode) return true;
             if (vCore && r.vessel_name && normCore(r.vessel_name) === vCore) return true;
@@ -37602,18 +37709,19 @@ if (document.readyState === 'loading') {
 
         for (let i = 0; i < idxArr.length; i++) {
           const ar = idxArr[i];
-          if (!ar || !ar.first_move_at) continue;
+          if (!ar || !ar.vessel_name) continue;
           const hasAtbWait = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)) && ar.readiness_source !== 'ETB_FALLBACK');
+          const missingTimes = !ar.atb_at || !ar.atd_at || !ar.etd_at || !ar.etb_at;
           const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
           const commNeedsFill = !String(ar.commercial_voyage || '').trim();
-          if (hasAtbWait && !voyNeedsNorm && !commNeedsFill) continue;
+          if (hasAtbWait && !missingTimes && !voyNeedsNorm && !commNeedsFill) continue;
           const bp = matchBp(ar);
           if (!bp) continue;
           const aMs = bp.atb_iso ? (Date.parse(bp.atb_iso) || 0) : 0;
-          const fMs = Date.parse(ar.first_move_at) || 0;
+          const fMs = ar.first_move_at ? (Date.parse(ar.first_move_at) || 0) : 0;
           let wMin = hasAtbWait ? Number(ar.readiness_wait_min) : null;
           let wHr = hasAtbWait ? Number(ar.readiness_wait_hr ?? (wMin / 60).toFixed(2)) : null;
-          let finalAtb = hasAtbWait ? ar.atb_at : null;
+          let finalAtb = hasAtbWait ? ar.atb_at : (ar.atb_at || bp.atb_iso || null);
           if (!hasAtbWait && aMs > 0 && fMs > 0) {
             const diffMin = (fMs - aMs) / 60000;
             if (diffMin >= -60 && diffMin <= 72 * 60) {
@@ -37622,13 +37730,17 @@ if (document.readyState === 'loading') {
               finalAtb = bp.atb_iso;
             }
           }
+          const finalEtb = ar.etb_at || bp.etb_iso || null;
+          const finalEtd = ar.etd_at || bp.etd_iso || null;
+          const finalAtd = ar.atd_at || bp.atd_iso || null;
           const seqNormBp = normSeq4(bp.vessel_seq || ar.om_voyage_seq);
           const commVoyBp = String(bp.commercial_voyage || bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
           const nextCommBp = (commVoyBp && commVoyBp !== (seqNormBp || ar.voyage)) ? commVoyBp : (ar.commercial_voyage || '');
-          const changedAtb = Boolean(!hasAtbWait && finalAtb && wMin != null);
+          const changedAtb = Boolean((!hasAtbWait && finalAtb && wMin != null) || (!ar.atb_at && finalAtb));
+          const changedTimes = Boolean((!ar.etb_at && finalEtb) || (!ar.etd_at && finalEtd) || (!ar.atd_at && finalAtd));
           const changedVoy = Boolean(seqNormBp && String(ar.voyage || '').trim() !== seqNormBp);
           const changedComm = Boolean(nextCommBp && nextCommBp !== String(ar.commercial_voyage || '').trim().toUpperCase());
-          if (!changedAtb && !changedVoy && !changedComm) continue;
+          if (!changedAtb && !changedTimes && !changedVoy && !changedComm) continue;
           idxArr[i] = {
             ...ar,
             voyage: seqNormBp || ar.voyage || '',
@@ -37636,7 +37748,10 @@ if (document.readyState === 'loading') {
             vessel_code: bp.vessel_code || ar.vessel_code || '',
             om_voyage_seq: seqNormBp || ar.om_voyage_seq || '',
             berth: bp.berth || ar.berth || '',
+            etb_at: finalEtb,
+            etd_at: finalEtd,
             atb_at: finalAtb,
+            atd_at: finalAtd,
             readiness_wait_min: wMin,
             readiness_wait_hr: wHr,
             updated_at: nowIso
@@ -37666,7 +37781,10 @@ if (document.readyState === 'loading') {
                     det.voyage = entry.voyage || det.voyage || '';
                     det.commercial_voyage = entry.commercial_voyage || det.commercial_voyage || '';
                     det.berth = entry.berth;
+                    if (entry.etb_at) det.etb_at = entry.etb_at;
+                    if (entry.etd_at) det.etd_at = entry.etd_at;
                     det.atb_at = entry.atb_at;
+                    if (entry.atd_at) det.atd_at = entry.atd_at;
                     det.readiness_wait_min = entry.readiness_wait_min;
                     det.readiness_wait_hr = entry.readiness_wait_hr;
                     det.berth_readiness = rdObj;
@@ -37680,7 +37798,7 @@ if (document.readyState === 'loading') {
                       readiness_wait_min: entry.readiness_wait_min,
                       readiness_wait_hr: entry.readiness_wait_hr,
                       berth_readiness: rdObj,
-                      berth_plan_ref: { source: 'PLTOS_BERTH_PLANNING', berth_raw: bp.berth_raw || '', from_meter: Number(bp.from_meter) || 0, atb: bp.atb_iso, atw: bp.atw_iso || '', atd: bp.atd_iso || '', readiness_wait_min: entry.readiness_wait_min, readiness_wait_hr: entry.readiness_wait_hr }
+                      berth_plan_ref: { source: 'PLTOS_BERTH_PLANNING', berth_raw: bp.berth_raw || '', from_meter: Number(bp.from_meter) || 0, etb: bp.etb_iso || '', etd: bp.etd_iso || '', atb: bp.atb_iso || '', atw: bp.atw_iso || '', atd: bp.atd_iso || '', readiness_wait_min: entry.readiness_wait_min, readiness_wait_hr: entry.readiness_wait_hr }
                     };
                     det.updated_at = nowIso;
                     await upJson(entry.storage_path, det);
@@ -43085,6 +43203,478 @@ body.chp-mode-basic .help-q-btn{display:none!important;}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp2Ux);
   else initApp2Ux();
+})();
+</script>
+
+
+<script id="pastVesselBackfillScript_v1259">
+window.PastVesselBackfillUI = (() => {
+  let _rows = [];
+  let _codeMap = new Map();
+  let _bpRows = [];
+  let _archiveList = [];
+
+  const normCore = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+  const normBerth = (raw) => {
+    const s = String(raw || '').trim().toUpperCase();
+    const m = s.match(/(?:CT|TV|B|CAU|CẦU)?\s*0*([1-5])\b/);
+    return m ? 'B' + m[1] : '';
+  };
+  const normSeq4 = (s) => {
+    const t = String(s || '').trim().toUpperCase();
+    if (!/^\d{1,5}$/.test(t)) return '';
+    return t.length <= 3 ? t.padStart(4, '0') : t;
+  };
+  const slugify = (s, maxLen = 28) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, maxLen) || 'VESSEL';
+  const todayIsoVn = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const shiftDaysIso = (iso, delta) => {
+    const d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.toISOString().slice(0, 10);
+  };
+  const parseDateToIso = (raw) => {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+    if (m) {
+      const y = m[3].length === 2 ? '20' + m[3] : m[3];
+      return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    }
+    const ms = Date.parse(s);
+    return Number.isFinite(ms) ? new Date(ms + 7 * 3600000).toISOString().slice(0, 10) : '';
+  };
+  const fmtShortDt = (iso) => {
+    if (!iso) return '—';
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return String(iso).slice(0, 16);
+    const d = new Date(ms + 7 * 3600000);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function setStatus(msg, color = 'var(--cyan)') {
+    const el = document.getElementById('pbfStatusMsg');
+    if (el) { el.textContent = msg; el.style.color = color; }
+  }
+
+  function resolveCodeAndBp(vName, voyStr, dateIso) {
+    const core = normCore(vName);
+    let code = _codeMap.get(core) || '';
+    const yr = (dateIso || todayIsoVn()).slice(0, 4);
+    const voyClean = String(voyStr || '').trim().toUpperCase();
+    const voySeq4 = normSeq4(voyClean);
+    const voyToks = Array.from(new Set(voyClean.split(/[\/,;|\s]+/).map(x => x.trim()).filter(x => x.length >= 2)));
+    const targetMs = dateIso ? Date.parse(dateIso + 'T12:00:00+07:00') : 0;
+
+    let bestBp = null;
+    if (_bpRows.length && (code || core)) {
+      const cands = _bpRows.filter(r => {
+        if (!r) return false;
+        if (code && r.vessel_code === code) return true;
+        if (core && r.vessel_name && normCore(r.vessel_name) === core) return true;
+        return false;
+      });
+      if (cands.length) {
+        bestBp = cands.find(r => voySeq4 && normSeq4(r.vessel_seq) === voySeq4)
+          || cands.find(r => voyToks.length && voyToks.some(t => [r.in_voy, r.out_voy, r.user_voy, r.voyage, r.vessel_seq].map(x => String(x || '').toUpperCase()).includes(t)))
+          || (targetMs ? cands.slice().sort((a, b) => Math.abs((Date.parse(a.atb_iso || a.etb_iso || '') || 0) - targetMs) - Math.abs((Date.parse(b.atb_iso || b.etb_iso || '') || 0) - targetMs)).find(r => Math.abs((Date.parse(r.atb_iso || r.etb_iso || '') || 0) - targetMs) <= 4 * 86400000) : null)
+          || null;
+        if (bestBp && !code && bestBp.vessel_code) code = String(bestBp.vessel_code).trim().toUpperCase();
+      }
+    }
+    return {
+      code,
+      bp: bestBp,
+      omSeq: bestBp ? (normSeq4(bestBp.vessel_seq) || voySeq4 || voyClean) : (voySeq4 || voyClean),
+      year: (bestBp && bestBp.vessel_year) ? String(bestBp.vessel_year) : yr
+    };
+  }
+
+  function isAlreadyArchived(vName, voyStr, dateIso) {
+    const core = normCore(vName);
+    if (!core) return null;
+    const voyClean = String(voyStr || '').trim().toUpperCase();
+    const voySeq4 = normSeq4(voyClean);
+    const tMs = dateIso ? Date.parse(dateIso + 'T12:00:00+07:00') : 0;
+    return _archiveList.find(a => {
+      if (!a || normCore(a.vessel_name) !== core) return false;
+      const aSeq = normSeq4(a.om_voyage_seq || a.voyage);
+      if (voySeq4 && aSeq && voySeq4 === aSeq) return true;
+      const aVoys = [a.voyage, a.commercial_voyage, a.om_voyage_seq].map(x => String(x || '').toUpperCase());
+      if (voyClean && aVoys.some(v => v && (v === voyClean || v.includes(voyClean) || voyClean.includes(v)))) {
+        const aMs = a.call_date ? Date.parse(a.call_date + 'T12:00:00+07:00') : 0;
+        if (!tMs || !aMs || Math.abs(tMs - aMs) <= 10 * 86400000) return true;
+      }
+      const aMs = a.call_date ? Date.parse(a.call_date + 'T12:00:00+07:00') : 0;
+      if (tMs && aMs && Math.abs(tMs - aMs) <= 3 * 86400000) return true;
+      return false;
+    }) || null;
+  }
+
+  async function open() {
+    const modal = document.getElementById('pastBackfillModal');
+    if (!modal) return;
+    modal.classList.add('open');
+    const toEl = document.getElementById('pbfToDate');
+    const fromEl = document.getElementById('pbfFromDate');
+    const today = todayIsoVn();
+    if (toEl && !toEl.value) toEl.value = today;
+    if (fromEl && !fromEl.value) fromEl.value = shiftDaysIso(today, -30);
+    await loadSchedule();
+  }
+
+  function close() {
+    document.getElementById('pastBackfillModal')?.classList.remove('open');
+  }
+
+  function setPreset(days) {
+    const today = todayIsoVn();
+    const toEl = document.getElementById('pbfToDate');
+    const fromEl = document.getElementById('pbfFromDate');
+    if (toEl) toEl.value = today;
+    if (fromEl) fromEl.value = shiftDaysIso(today, -Math.max(1, Number(days) || 30));
+    loadSchedule();
+  }
+
+  async function loadSchedule() {
+    const fromIso = document.getElementById('pbfFromDate')?.value || shiftDaysIso(todayIsoVn(), -30);
+    const toIso = document.getElementById('pbfToDate')?.value || todayIsoVn();
+    const btn = document.getElementById('btnPbfReload');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang tải...'; }
+    setStatus('Đang kéo lịch tàu cầu bến App 1, Berth Planning & Kho lưu trữ...', 'var(--cyan)');
+    try {
+      const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
+      const fetchSto = (p) => fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers })
+        .then(r => r.ok ? r.json() : null).catch(() => null);
+      const fetchPub = (u) => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+
+      const [berthsApi, cangvuDoc, bpDoc, schedCfg, rawIdx, cmdRes] = await Promise.all([
+        fetchPub(`${APP_CONFIG.VESSEL_DAILY_BERTHS_API}?terminal=TAN%20VU&from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}&include_departed=1&t=${Date.now()}`),
+        fetchPub(`${APP_CONFIG.VESSEL_DAILY_CANGVU_API}?t=${Date.now()}`),
+        fetchSto('_integration/tanvu_berth_plan.json'),
+        fetchSto('_bot_control/auto_schedule_cfg.json'),
+        fetchSto('_archive/_index.json'),
+        sb.from('bot_commands').select('session_id, vessel_code, vessel_year, vessel_seq, status').order('updated_at', { ascending: false }).limit(400)
+      ]);
+
+      _bpRows = Array.isArray(bpDoc?.rows) ? bpDoc.rows : [];
+      _archiveList = Array.isArray(rawIdx) ? rawIdx : [];
+      _codeMap = new Map();
+
+      const rawMap = (schedCfg && typeof schedCfg.vessel_code_map === 'object') ? schedCfg.vessel_code_map : {};
+      Object.entries(rawMap).forEach(([k, v]) => {
+        const ck = normCore(k), cv = String(v || '').trim().toUpperCase();
+        if (ck && cv && !cv.startsWith('AUTO_MATCH:')) _codeMap.set(ck, cv);
+      });
+      (Array.isArray(cmdRes?.data) ? cmdRes.data : []).forEach(c => {
+        if (!c || !c.vessel_code || String(c.vessel_code).startsWith('AUTO_MATCH:')) return;
+        const parsed = (typeof parseVesselNameFromSessionId === 'function') ? parseVesselNameFromSessionId(c.session_id) : { name: c.session_id };
+        const ck = normCore(parsed.name || c.session_id);
+        if (ck && !_codeMap.has(ck)) _codeMap.set(ck, String(c.vessel_code).trim().toUpperCase());
+      });
+      _bpRows.forEach(r => {
+        if (r && r.vessel_name && r.vessel_code) {
+          const ck = normCore(r.vessel_name);
+          if (ck && !_codeMap.has(ck)) _codeMap.set(ck, String(r.vessel_code).trim().toUpperCase());
+        }
+      });
+
+      // Extract Tan Vu calls from App 1 /api/berths + fallback cangvu_calls.json
+      const rawCalls = [];
+      const pushCall = (r, berthHint = '') => {
+        if (!r || typeof r !== 'object') return;
+        const term = String(r.terminal || r.port || r.cang || '').toUpperCase();
+        const bCode = normBerth(r.berth || r.berth_code || r.berth_no || r.ct_berth || berthHint || '');
+        if (term && !/T[ÂA]N\s*V[ŨU]|TANVU|TV/.test(term) && !bCode) return;
+        const vName = String(r.vessel || r.vessel_name || r.ship_name || r.name || '').trim().toUpperCase();
+        if (!vName) return;
+        if (typeof getVesselNonContainerInfo === 'function' && getVesselNonContainerInfo(vName).isNonContainer) return;
+        const vIn = String(r.voyage_in || r.in_voy || r.imp_voy || '').trim().toUpperCase();
+        const vOut = String(r.voyage_out || r.out_voy || r.exp_voy || '').trim().toUpperCase();
+        const voy = String(r.voyage || r.voy || r.chuyen || r.voy_no || (vIn && vOut && vIn !== vOut ? `${vIn}/${vOut}` : (vOut || vIn)) || '').trim().toUpperCase();
+        const etb = r.atb || r.etb || r.eta || r.arrival || '';
+        const etd = r.atd || r.etd || r.departure || '';
+        const callDate = parseDateToIso(etb || r.call_date || etd);
+        if (!callDate || callDate < fromIso || callDate > toIso) return;
+        rawCalls.push({ vessel_name: vName, voyage: voy, berth: bCode, call_date: callDate, etb, etd, atb: r.atb || '', atd: r.atd || '', source: 'APP1' });
+      };
+
+      if (berthsApi && typeof berthsApi === 'object') {
+        const byB = berthsApi.tan_vu_by_berth || berthsApi.by_berth;
+        if (byB && typeof byB === 'object') {
+          Object.entries(byB).forEach(([bk, arr]) => { if (Array.isArray(arr)) arr.forEach(x => pushCall(x, bk)); });
+        }
+        ['vessels', 'calls', 'items', 'berths', 'data', 'history', 'departed'].forEach(k => {
+          if (Array.isArray(berthsApi[k])) berthsApi[k].forEach(x => pushCall(x, ''));
+        });
+      }
+      const cvList = Array.isArray(cangvuDoc) ? cangvuDoc : (Array.isArray(cangvuDoc?.calls) ? cangvuDoc.calls : (Array.isArray(cangvuDoc?.vessels) ? cangvuDoc.vessels : []));
+      cvList.forEach(x => pushCall(x, ''));
+
+      // Also include departed/on-berth calls from tanvu_berth_plan.json inside date range
+      _bpRows.forEach(r => {
+        if (!r || !r.vessel_code) return;
+        const dIso = parseDateToIso(r.atb_iso || r.etb_iso || r.atd_iso);
+        if (!dIso || dIso < fromIso || dIso > toIso) return;
+        const vName = String(r.vessel_name || r.vessel_code).trim().toUpperCase();
+        const voy = String(r.vessel_seq || r.commercial_voyage || r.voyage || '').trim().toUpperCase();
+        rawCalls.push({
+          vessel_name: vName, voyage: voy, berth: normBerth(r.berth || r.berth_raw),
+          call_date: dIso, etb: r.etb_iso || '', etd: r.etd_iso || '', atb: r.atb_iso || '', atd: r.atd_iso || '',
+          vessel_code: r.vessel_code, vessel_year: r.vessel_year, source: 'BP'
+        });
+      });
+
+      // Deduplicate by vessel core + call_date (±1d) or voyage
+      const dedup = [];
+      const seen = new Set();
+      rawCalls.sort((a, b) => (a.source === 'APP1' ? 0 : 1) - (b.source === 'APP1' ? 0 : 1) || b.call_date.localeCompare(a.call_date));
+      for (const c of rawCalls) {
+        const key = `${normCore(c.vessel_name)}|${c.call_date.slice(0, 7)}|${normSeq4(c.voyage) || c.voyage || c.call_date}`;
+        if (seen.has(key)) continue;
+        // Also collapse same vessel within 2 days
+        const dupNear = dedup.find(x => normCore(x.vessel_name) === normCore(c.vessel_name) && Math.abs(Date.parse(x.call_date + 'T00:00:00Z') - Date.parse(c.call_date + 'T00:00:00Z')) <= 2 * 86400000);
+        if (dupNear) {
+          if (!dupNear.voyage && c.voyage) dupNear.voyage = c.voyage;
+          if (!dupNear.berth && c.berth) dupNear.berth = c.berth;
+          if (!dupNear.atb && c.atb) dupNear.atb = c.atb;
+          if (!dupNear.atd && c.atd) dupNear.atd = c.atd;
+          if (!dupNear.etd && c.etd) dupNear.etd = c.etd;
+          continue;
+        }
+        seen.add(key);
+        const res = resolveCodeAndBp(c.vessel_name, c.voyage, c.call_date);
+        const arch = isAlreadyArchived(c.vessel_name, res.omSeq || c.voyage, c.call_date);
+        dedup.push({
+          uid: `pbf_${dedup.length}_${Date.now()}`,
+          selected: !arch,
+          call_date: c.call_date,
+          vessel_name: c.vessel_name,
+          voyage: c.voyage || res.omSeq || '',
+          vessel_code: c.vessel_code || res.code || '',
+          vessel_year: c.vessel_year || res.year || c.call_date.slice(0, 4),
+          berth: c.berth || (res.bp ? normBerth(res.bp.berth || res.bp.berth_raw) : ''),
+          etb: c.etb || res.bp?.etb_iso || '',
+          etd: c.etd || res.bp?.etd_iso || '',
+          atb: c.atb || res.bp?.atb_iso || '',
+          atd: c.atd || res.bp?.atd_iso || '',
+          archived: Boolean(arch),
+          archiveMoves: arch ? Number(arch.total_moves || 0) : 0,
+          source: c.source
+        });
+      }
+
+      // Preserve any manual rows already added
+      const manualKeep = _rows.filter(r => r.source === 'MANUAL');
+      _rows = [...manualKeep, ...dedup.sort((a, b) => b.call_date.localeCompare(a.call_date))];
+      const missCnt = _rows.filter(r => !r.archived).length;
+      setStatus(`Đã tải ${_rows.length} chuyến (${missCnt} chuyến còn thiếu trong Kho · ${_bpRows.length} dòng BP).`, 'var(--green)');
+      renderTable();
+    } catch (e) {
+      setStatus(`⚠️ Lỗi tải lịch App 1: ${e.message}`, 'var(--red)');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Tải lịch App 1'; }
+    }
+  }
+
+  function addManualRow() {
+    const nameEl = document.getElementById('pbfManualName');
+    const voyEl = document.getElementById('pbfManualVoy');
+    const codeEl = document.getElementById('pbfManualCode');
+    const yrEl = document.getElementById('pbfManualYear');
+    const berthEl = document.getElementById('pbfManualBerth');
+    const vName = String(nameEl?.value || '').trim().toUpperCase();
+    const voy = String(voyEl?.value || '').trim().toUpperCase();
+    if (!vName || !voy) {
+      alert('Vui lòng nhập đủ Tên tàu và Số chuyến!');
+      (!vName ? nameEl : voyEl)?.focus();
+      return;
+    }
+    const res = resolveCodeAndBp(vName, voy, todayIsoVn());
+    const vCode = String(codeEl?.value || '').trim().toUpperCase() || res.code || '';
+    const vYear = String(yrEl?.value || '').trim() || res.year || todayIsoVn().slice(0, 4);
+    const berth = String(berthEl?.value || '').trim() || (res.bp ? normBerth(res.bp.berth || res.bp.berth_raw) : '');
+    _rows.unshift({
+      uid: `pbf_m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      selected: true,
+      call_date: todayIsoVn(),
+      vessel_name: vName,
+      voyage: voy,
+      vessel_code: vCode,
+      vessel_year: vYear,
+      berth,
+      etb: res.bp?.etb_iso || '',
+      etd: res.bp?.etd_iso || '',
+      atb: res.bp?.atb_iso || '',
+      atd: res.bp?.atd_iso || '',
+      archived: false,
+      archiveMoves: 0,
+      source: 'MANUAL'
+    });
+    if (nameEl) nameEl.value = '';
+    if (voyEl) voyEl.value = '';
+    if (codeEl) codeEl.value = '';
+    setStatus(`➕ Đã thêm tàu ${vName} (${voy})${vCode ? ' · Mã OM: ' + vCode : ' · Bot sẽ tự tra Mã OM'}.`, 'var(--green)');
+    renderTable();
+  }
+
+  function getVisibleRows() {
+    const flt = document.getElementById('pbfFilterSel')?.value || 'MISSING';
+    const q = String(document.getElementById('pbfSearchInp')?.value || '').trim().toUpperCase();
+    return _rows.filter(r => {
+      if (flt === 'MISSING' && r.archived) return false;
+      if (flt === 'ARCHIVED' && !r.archived) return false;
+      if (q && !`${r.vessel_name} ${r.voyage} ${r.vessel_code} ${r.berth} ${r.call_date}`.toUpperCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function updateField(uid, field, val) {
+    const r = _rows.find(x => x.uid === uid);
+    if (!r) return;
+    r[field] = (field === 'selected') ? Boolean(val) : String(val || '').trim().toUpperCase();
+    updateSelCount();
+  }
+
+  function updateSelCount() {
+    const n = _rows.filter(r => r.selected).length;
+    const el = document.getElementById('pbfSelCnt');
+    if (el) el.textContent = String(n);
+  }
+
+  function toggleAllVisible(checked) {
+    getVisibleRows().forEach(r => { r.selected = Boolean(checked); });
+    renderTable();
+  }
+
+  function selectAllMissing() {
+    _rows.forEach(r => { r.selected = !r.archived; });
+    renderTable();
+  }
+
+  function renderTable() {
+    const tb = document.getElementById('pbfTableBody');
+    if (!tb) return;
+    const vis = getVisibleRows();
+    updateSelCount();
+    if (!vis.length) {
+      tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--muted);">🎉 Không có chuyến tàu nào khớp bộ lọc (bạn có thể đổi bộ lọc hoặc dùng ô ➕ Thêm nhanh bằng tay ở trên).</td></tr>';
+      return;
+    }
+    tb.innerHTML = vis.map(r => {
+      const timeTags = [
+        r.atb ? `<span style="color:var(--green);font-weight:700;">ATB ${fmtShortDt(r.atb)}</span>` : (r.etb ? `ETB ${fmtShortDt(r.etb)}` : ''),
+        r.atd ? `<span style="color:var(--cyan);font-weight:700;">ATD ${fmtShortDt(r.atd)}</span>` : (r.etd ? `ETD ${fmtShortDt(r.etd)}` : '<span style="color:var(--amber);">Thiếu ETD/ATD (BP sẽ bù)</span>')
+      ].filter(Boolean).join(' · ');
+      const stBadge = r.archived
+        ? `<span class="badge ok">🟢 Đã có (${r.archiveMoves} mv)</span>`
+        : `<span class="badge" style="background:rgba(239,68,68,.15);color:var(--red);border-color:rgba(239,68,68,.4);">🔴 Còn thiếu</span>`;
+      return `<tr>
+        <td style="text-align:center;"><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="PastVesselBackfillUI.updateField('${r.uid}','selected',this.checked)"></td>
+        <td style="font-family:var(--mono);white-space:nowrap;">${esc(r.call_date)}</td>
+        <td><input value="${esc(r.vessel_name)}" onchange="PastVesselBackfillUI.updateField('${r.uid}','vessel_name',this.value)" style="min-height:25px;font-size:11.5px;font-weight:800;width:155px;padding:2px 6px;"></td>
+        <td><input value="${esc(r.voyage)}" placeholder="Nhập chuyến" onchange="PastVesselBackfillUI.updateField('${r.uid}','voyage',this.value)" style="min-height:25px;font-size:11.5px;font-weight:800;width:96px;padding:2px 6px;border-color:${r.voyage ? 'var(--line)' : 'var(--red)'};"></td>
+        <td><input value="${esc(r.vessel_code)}" placeholder="Tự tra" onchange="PastVesselBackfillUI.updateField('${r.uid}','vessel_code',this.value)" style="min-height:25px;font-size:11.5px;font-family:var(--mono);width:76px;padding:2px 6px;"></td>
+        <td><input value="${esc(r.vessel_year)}" onchange="PastVesselBackfillUI.updateField('${r.uid}','vessel_year',this.value)" style="min-height:25px;font-size:11.5px;font-family:var(--mono);width:54px;padding:2px 5px;"></td>
+        <td style="font-weight:800;">${esc(r.berth || '—')}</td>
+        <td style="font-size:10.5px;white-space:nowrap;">${timeTags || '—'}</td>
+        <td>${stBadge}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function dispatchSelected() {
+    const picked = _rows.filter(r => r.selected);
+    if (!picked.length) { alert('Hãy tích chọn ít nhất 1 tàu để quét bù!'); return; }
+    const invalid = picked.filter(r => !String(r.vessel_name || '').trim() || !String(r.voyage || '').trim());
+    if (invalid.length) {
+      alert(`Có ${invalid.length} tàu chưa nhập đủ Tên tàu hoặc Số chuyến! Vui lòng điền đủ trước khi gửi Bot.`);
+      return;
+    }
+    if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.requireFreshPin) {
+      if (!(await AdminPinGuard.requireFreshPin(`xếp ${picked.length} tàu quá khứ vào hàng đợi Quét bù Bot 1`, 'RUN_BOT'))) return;
+    }
+
+    const mode = document.getElementById('pbfModeSel')?.value || 'BACKFILL_CLIPBOARD';
+    const exePath = document.getElementById('botExePath')?.value?.trim() || 'F:\\PLTOS\\PLTOS_TVP_QR\\PLTOS_TVP\\Operation Management.exe';
+    const tosUser = document.getElementById('botTosUser')?.value?.trim() || (localStorage.getItem('tos_bot_last_user') || '') || null;
+    const btn = document.getElementById('btnPbfDispatch');
+    if (btn) btn.disabled = true;
+    setStatus(`⏳ Đang xếp ${picked.length} tàu vào hàng đợi Quét bù (${mode})...`, 'var(--cyan)');
+
+    let okCnt = 0;
+    const missingCodeList = [];
+    const nowIso = new Date().toISOString();
+    try {
+      for (const r of picked) {
+        const vName = String(r.vessel_name).trim().toUpperCase();
+        const voy = String(r.voyage).trim().toUpperCase();
+        const sid = `${slugify(vName, 24)}_${slugify(voy, 12)}`;
+        const seqClean = normSeq4(voy) || voy;
+        const vCode = String(r.vessel_code || '').trim().toUpperCase() || null;
+        if (!vCode) missingCodeList.push(`${vName} (${voy})`);
+
+        // 1. Tạo/cập nhật vessel_sessions giữ sẵn mốc thời gian App 1 / BP (ETB, ETD, ATB, ATD)
+        await sb.from('vessel_sessions').upsert({
+          session_id: sid,
+          vessel_name: vName,
+          voyage: voy,
+          berth: r.berth || '',
+          stats_summary: {
+            scheduledEtb: r.etb || r.atb || '',
+            etdAt: r.etd || r.atd || '',
+            atbAt: r.atb || '',
+            atdAt: r.atd || '',
+            scheduleVoyage: voy,
+            omVoyageSeq: normSeq4(voy) || '',
+            backfillSource: 'APP1_PAST_BACKFILL'
+          },
+          updated_at: nowIso
+        }, { onConflict: 'session_id' });
+
+        // 2. Xếp lệnh START chế độ Quét bù 1 lượt (chỉ Công việc tàu CLIPBOARD/EXCEL)
+        const { error } = await sb.from('bot_commands').upsert({
+          session_id: sid,
+          status: 'START',
+          tos_user: tosUser,
+          tos_pass: null,
+          vessel_code: vCode,
+          vessel_year: String(r.vessel_year || r.call_date?.slice(0, 4) || todayIsoVn().slice(0, 4)),
+          vessel_seq: seqClean,
+          exe_path: exePath,
+          extract_mode: mode,
+          interval_minutes: 5,
+          last_message: `🕒 [QUÉT BÙ 1 LƯỢT · ${mode}] Xếp hàng đợi lúc ${new Date().toLocaleTimeString('vi-VN')} (Chỉ lấy Công việc tàu → Chốt Kho).`,
+          updated_at: nowIso
+        }, { onConflict: 'session_id' });
+        if (error) throw error;
+        if (vCode && typeof AutoScheduleBotEngine !== 'undefined' && AutoScheduleBotEngine.learnVesselCode) {
+          AutoScheduleBotEngine.learnVesselCode(vName, vCode).catch(() => {});
+        }
+        okCnt++;
+      }
+      const warnExtra = missingCodeList.length
+        ? `
+
+ℹ️ Lưu ý: ${missingCodeList.length} tàu chưa có sẵn Mã tàu OM (${missingCodeList.slice(0, 5).join(', ')}). Bot 1 sẽ tự tra lại trong Kho Mã tàu & Berth Planning; nếu là tàu mới tinh chưa từng cập, hãy cào BP hoặc điền Mã OM trên dòng rồi gửi lại.`
+        : '';
+      setStatus(`✅ Đã xếp ${okCnt}/${picked.length} tàu vào hàng đợi Quét bù Bot 1 (${mode})!`, 'var(--green)');
+      alert(`✅ Đã đưa ${okCnt} tàu quá khứ vào hàng đợi Quét bù nhanh (${mode})!
+
+• Bot 1 sẽ chỉ lấy Công việc tàu (1 lượt), tự chốt vào Kho Lịch sử rồi chuyển tàu tiếp theo.
+• Sau khi quét xong, bấm "⚓ Cào BP mới" → "⏳ Bù ATB/ATD/ETD" để bổ sung đủ các mốc ngày giờ còn thiếu.${warnExtra}`);
+      if (typeof refreshBotCommandStatus === 'function') refreshBotCommandStatus(false);
+    } catch (e) {
+      setStatus(`⚠️ Lỗi gửi hàng đợi Quét bù: ${e.message}`, 'var(--red)');
+      alert(`⚠️ Lỗi gửi lệnh Quét bù: ${e.message}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  return { open, close, setPreset, loadSchedule, addManualRow, renderTable, updateField, toggleAllVisible, selectAllMissing, dispatchSelected };
 })();
 </script>
 
