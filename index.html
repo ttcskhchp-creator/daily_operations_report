@@ -10615,8 +10615,8 @@ const CloudRepo = {
 
   async listAllVessels() {
     const [dbRes, cmdRes, liveFeedRes, deletedSet] = await Promise.allSettled([
-      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(50),
-      sb.from('bot_commands').select('session_id, status, vessel_seq, vessel_year, last_stats, last_sync_at, updated_at').order('updated_at', { ascending: false }).limit(80),
+      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(150),
+      sb.from('bot_commands').select('session_id, status, vessel_seq, vessel_year, last_stats, last_sync_at, updated_at').order('updated_at', { ascending: false }).limit(180),
       TanVuLiveFeed.refresh(),
       this.getDeletedVessels()
     ]);
@@ -18997,7 +18997,36 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
     || '';
 
   const shortDate = formatShortVnDateForDropdown(dateCandidate);
-  return { name, voyage, shortDate };
+  let arrivalTs = 0;
+  const parseTsSafe = (v) => {
+    if (!v) return 0;
+    if (v instanceof Date) return isNaN(v.getTime()) ? 0 : v.getTime();
+    const dt = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.parseDateTime) ? TanVuLiveFeed.parseDateTime(v) : new Date(v);
+    return (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+  };
+  const arrivalCandidates = [
+    explicitDate,
+    sessRow?.stats_summary?.atbAt,
+    sessRow?.stats_summary?.actualAtb,
+    sessRow?.stats_summary?.atb_iso,
+    (isCurrent ? state.scheduledEtb : ''),
+    sessRow?.stats_summary?.scheduledEtb,
+    sessRow?.stats_summary?.etbAt,
+    sessRow?.stats_summary?.etb_iso,
+    firstJobDate,
+    (nearLive ? (liveRec?.atb || liveRec?.etb) : ''),
+    sessRow?.stats_summary?.firstMoveAt,
+    sessRow?.stats_summary?.autoCreatedAt,
+    sessRow?.stats_summary?.etdAt,
+    cmdRec?.last_sync_at,
+    sessRow?.updated_at,
+    cmdRec?.updated_at
+  ];
+  for (let i = 0; i < arrivalCandidates.length; i++) {
+    const ts = parseTsSafe(arrivalCandidates[i]);
+    if (ts > 0) { arrivalTs = ts; break; }
+  }
+  return { name, voyage, shortDate, arrivalTs };
 }
 
 function formatVesselDropdownLabel(opts = {}) {
@@ -24165,7 +24194,8 @@ async function syncAllCloudData(opts = {}) {
       return { liveRec, liveBerth, cmdRec, pct };
     };
 
-    // Hiển thị các tàu đã khởi tạo trên Supabase (vessel_sessions) kèm Số chuyến & Ngày để phân biệt rõ các chuyến khác nhau
+    // Gom & sắp xếp danh sách tàu chọn theo NGÀY CẬP MỚI NHẤT -> CŨ NHẤT (cuối danh sách)
+    const preparedVesselItems = [];
     sessions.forEach(s => {
       const sid = String(s.session_id || '').trim();
       if (!sid || addedIds.has(sid) || isDeletedId(sid, s.updated_at)) return;
@@ -24184,19 +24214,30 @@ async function syncAllCloudData(opts = {}) {
       const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
       const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
       const effBerth = isManualB ? dbBerth : (liveBerth || dbBerth);
+      const updTs = s.updated_at ? (Date.parse(s.updated_at) || 0) : 0;
 
-      const opt = document.createElement('option');
-      opt.value = sid;
-      opt.textContent = formatVesselDropdownLabel({
+      preparedVesselItems.push({
         sid,
-        vesselName: dispName,
-        sessRow: s,
-        cmdRec,
-        liveRec,
-        berth: effBerth,
-        pct,
-        isCurrent: false
+        arrivalTs: metaInfo.arrivalTs || updTs || 0,
+        updTs,
+        label: formatVesselDropdownLabel({
+          sid,
+          vesselName: dispName,
+          sessRow: s,
+          cmdRec,
+          liveRec,
+          berth: effBerth,
+          pct,
+          isCurrent: false
+        })
       });
+    });
+
+    preparedVesselItems.sort((a, b) => (b.arrivalTs - a.arrivalTs) || (b.updTs - a.updTs) || a.label.localeCompare(b.label));
+    preparedVesselItems.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.sid;
+      opt.textContent = item.label;
       sel.appendChild(opt);
     });
 
@@ -24281,8 +24322,16 @@ function updateEportBanner(sessionId, poolArg = null) {
 }
 
 async function onSelectVesselSession(val) {
-  updateEportBanner(val);
-  await CloudRepo.loadSessionFromCloud(val);
+  const cleanVal = String(val || '').trim();
+  const sel = document.getElementById('vesselSelect');
+  if (sel && cleanVal && sel.value !== cleanVal) sel.value = cleanVal;
+  updateEportBanner(cleanVal);
+  await CloudRepo.loadSessionFromCloud(cleanVal, { bypassCache: false });
+  if (typeof updateEportBanner === 'function') updateEportBanner(cleanVal);
+  if (window.App2BasicCockpit && typeof App2BasicCockpit.render === 'function') App2BasicCockpit.render();
+  if (window.App2HatchClosePicker && document.getElementById('hatchClosePickerModal')?.classList.contains('open')) {
+    App2HatchClosePicker.render();
+  }
   ScreenStateManager.save(true);
   await refreshBotCommandStatus(false);
 }
@@ -33757,6 +33806,9 @@ const MasterEdiHub = {
 
     all.sort((a, b) => {
       if (a.isWorking !== b.isWorking) return a.isWorking ? -1 : 1;
+      const ta = Date.parse(a.atb || a.etb || a.updatedAt || '') || 0;
+      const tb = Date.parse(b.atb || b.etb || b.updatedAt || '') || 0;
+      if (tb !== ta) return tb - ta;
       const br = berthRank(a.berth) - berthRank(b.berth);
       if (br !== 0) return br;
       return a.vesselName.localeCompare(b.vesselName);
@@ -35801,6 +35853,37 @@ if (document.readyState === 'loading') {
     };
   }
 
+  function getArchiveArrivalSortTs(r) {
+    if (!r) return 0;
+    const parseTs = (v) => {
+      if (!v) return 0;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(v).trim())) return Date.parse(String(v).trim() + 'T00:00:00+07:00') || 0;
+      const t = Date.parse(String(v));
+      return Number.isFinite(t) ? t : 0;
+    };
+    const cands = [
+      r.metadata?.atb_iso, r.metadata?.atb_at, r.metadata?.actualAtb,
+      r.etb_at, r.metadata?.etb_iso, r.metadata?.scheduledEtb,
+      r.first_move_at, r.call_date, r.archived_at, r.updated_at
+    ];
+    for (let i = 0; i < cands.length; i++) {
+      const ts = parseTs(cands[i]);
+      if (ts > 0) return ts;
+    }
+    return 0;
+  }
+
+  function sortArchiveByArrivalDesc(arr) {
+    return (Array.isArray(arr) ? arr : []).sort((a, b) => {
+      const ta = getArchiveArrivalSortTs(a);
+      const tb = getArchiveArrivalSortTs(b);
+      if (tb !== ta) return tb - ta;
+      const cd = String(b.call_date || '').localeCompare(String(a.call_date || ''));
+      if (cd !== 0) return cd;
+      return String(a.vessel_name || '').localeCompare(String(b.vessel_name || ''));
+    });
+  }
+
   function dedupeArchiveList(rawList) {
     const out = [];
     for (const raw of (Array.isArray(rawList) ? rawList : [])) {
@@ -35810,10 +35893,7 @@ if (document.readyState === 'loading') {
       if (hitIdx < 0) out.push(item);
       else out[hitIdx] = pickBetterArchive(out[hitIdx], item);
     }
-    return out.sort((a, b) =>
-      String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
-      (Date.parse(b.first_move_at || b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || a.updated_at || '') || 0)
-    );
+    return sortArchiveByArrivalDesc(out);
   }
 
   async function ensureIndexWarmed(force = false) {
@@ -37006,7 +37086,7 @@ if (document.readyState === 'loading') {
     const fromD = (document.getElementById('vpaFromDate')?.value || '').trim();
     const toD = (document.getElementById('vpaToDate')?.value || '').trim();
 
-    return (_cachedList || []).map(normalizeArchiveMeta).filter(r => {
+    return sortArchiveByArrivalDesc((_cachedList || []).map(normalizeArchiveMeta).filter(r => {
       if (yearF !== 'ALL' && String(r.call_year) !== yearF) return false;
       if (monthF !== 'ALL' && String(r.call_month) !== monthF) return false;
       if (vesselF !== 'ALL' && r.vessel_name !== vesselF) return false;
@@ -37016,7 +37096,7 @@ if (document.readyState === 'loading') {
       if (toD && r.call_date > toD) return false;
       if (!q) return true;
       return `${r.vessel_name} ${r.voyage} ${r.call_date} ${fmtVnDate(r.call_date)} ${r.berth} ${r.archive_id} ${r.session_id}`.toUpperCase().includes(q);
-    });
+    }));
   }
 
   function exportFilteredSummaryExcel() {
@@ -37598,9 +37678,14 @@ if (document.readyState === 'loading') {
           if (!grpMap.has(gk)) grpMap.set(gk, []);
           grpMap.get(gk).push(r);
         });
-        const keys = Array.from(grpMap.keys()).sort((a, b) => groupMode === 'MONTH' ? b.localeCompare(a) : a.localeCompare(b));
+        const keys = Array.from(grpMap.keys()).sort((a, b) => {
+          if (groupMode === 'MONTH') return b.localeCompare(a);
+          const maxA = Math.max(...(grpMap.get(a) || []).map(getArchiveArrivalSortTs), 0);
+          const maxB = Math.max(...(grpMap.get(b) || []).map(getArchiveArrivalSortTs), 0);
+          return (maxB - maxA) || a.localeCompare(b);
+        });
         tableContentHtml = keys.map(gk => {
-          const items = grpMap.get(gk);
+          const items = sortArchiveByArrivalDesc(grpMap.get(gk).slice());
           const gMoves = items.reduce((s, x) => s + (Number(x.total_moves) || 0), 0);
           const gNetHr = items.reduce((s, x) => s + (Number(x.net_hours) || 0), 0);
           const gNetMph = gNetHr > 0 ? (gMoves / gNetHr).toFixed(1) : '—';
