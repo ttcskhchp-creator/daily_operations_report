@@ -4456,9 +4456,9 @@ body.role-viewer .eta-clickable {
       </select>
     </div>
     <div class="topbar-btn-group">
-      <button class="primary" onclick="createNewVesselSession()">+ Tàu mới</button>
-      <button class="ghost chp-adv-only" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud &amp; Bot OM">🔄 Cloud</button>
-      <button class="ghost chp-adv-only" id="btnAutoPoll" onclick="openBotControlModal()" title="Điều khiển Bot OM tự động đăng nhập PL-TOS &amp; reload F5 mỗi 5 phút">🤖 Bot OM</button>
+      <button class="primary" id="btnTopHatchClosePicker" onclick="App2HatchClosePicker.open()" title="Chọn Hầm / Bay để lấy nhanh danh sách container xuất đóng nắp hầm">🔒 Cont đóng hầm</button>
+      <button class="primary chp-adv-only" onclick="createNewVesselSession()">+ Tàu mới</button>
+      <button class="ghost chp-adv-only" onclick="syncAllCloudData()" title="Đồng bộ dữ liệu thực tế từ Supabase Cloud">🔄 Cloud</button>
     </div>
     <div class="tb-mini">
       <div class="chp-mode-pill" id="app2UxModeToggle" title="Chế độ Cơ bản (gọn cho người mới/lãnh đạo) ↔ Nâng cao (đầy đủ điều độ)">
@@ -4468,19 +4468,21 @@ body.role-viewer .eta-clickable {
       <div class="chp-more-wrap">
         <button type="button" class="chp-more-btn" id="btnApp2TopMore" title="Các thao tác phụ &amp; quản trị">⋯</button>
         <div class="chp-more-menu" id="menuApp2TopMore">
-          <div class="chp-more-sec">Đồng bộ &amp; Bot</div>
+          <div class="chp-more-sec">Tác vụ nhanh</div>
           <button type="button" class="chp-more-item" onclick="syncAllCloudData()">🔄 Đồng bộ dữ liệu Cloud</button>
-          <button type="button" class="chp-more-item" onclick="openBotControlModal()">🤖 Điều khiển Bot OM</button>
-          <button type="button" class="chp-more-item" onclick="PastVesselBackfillUI.open()">🕒 Quét bù tàu quá khứ (Lịch App 1)</button>
-          <button type="button" class="chp-more-item" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')">⚓ Gọi ngay cào Berth Planning (Bù ATB/ATD/ETD)</button>
-          <div class="chp-more-div"></div>
-          <div class="chp-more-sec">Điều hành &amp; Nạp liệu</div>
-          <button type="button" class="chp-more-item" onclick="switchTab('tab-master-edi')">📂 Sơ đồ hầm tàu (Master ASC/EDI)</button>
-          <button type="button" class="chp-more-item" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
+          <button type="button" class="chp-more-item" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu (Kho)</button>
+          <button type="button" class="chp-more-item" onclick="openAttitudeQuickModal()">⚖️ Báo Nghiêng mạn / Mũi-Lái</button>
+          <button type="button" class="chp-more-item" onclick="switchTab('tab-setup')">⚙️ Cài đặt tàu</button>
+          <button type="button" class="chp-more-item" onclick="App2HatchClosePicker.open()">🔒 Lấy Cont đóng nắp hầm (Hầm / Bay)</button>
+          <div class="chp-more-div chp-adv-only"></div>
+          <div class="chp-more-sec chp-adv-only">Quản trị &amp; Nâng cao</div>
+          <button type="button" class="chp-more-item chp-adv-only" onclick="createNewVesselSession()">➕ Tạo chuyến tàu mới</button>
+          <button type="button" class="chp-more-item chp-adv-only" onclick="switchTab('tab-master-edi')">📂 Sơ đồ hầm tàu (Master ASC/EDI)</button>
           <button type="button" class="chp-more-item" onclick="toggleViewMode()">💻 Chuyển chế độ PC / Mobile</button>
-          <button type="button" class="chp-more-item" onclick="openAdminPinModal('quản lý mã PIN', true)">🔒 Quản lý mã PIN</button>
-          <div class="chp-more-div"></div>
-          <button type="button" class="chp-more-item danger" onclick="deleteCurrentVesselSession()">🗑️ Xóa tàu đang chọn</button>
+          <button type="button" class="chp-more-item chp-adv-only" onclick="openAdminPinModal('quản lý mã PIN', true)">🔒 Quản lý mã PIN</button>
+          <button type="button" class="chp-more-item" onclick="ChpApp2Ux.startTour(true)">❓ Xem hướng dẫn nhanh</button>
+          <div class="chp-more-div chp-adv-only"></div>
+          <button type="button" class="chp-more-item danger chp-adv-only" onclick="deleteCurrentVesselSession()">🗑️ Xóa tàu đang chọn</button>
         </div>
       </div>
       <button type="button" class="chp-tour-btn" id="btnApp2StartTour" onclick="ChpApp2Ux.startTour(true)" title="Xem hướng dẫn nhanh">❓</button>
@@ -4493,11 +4495,11 @@ body.role-viewer .eta-clickable {
   </div>
 </header>
 <nav class="nav-tabs-desktop">
-  <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')">📊 Tiến độ &amp; Điều hành</button>
-  <button data-tab="tab-details" onclick="switchTab('tab-details')">🔍 Chi tiết (Cont · Cẩu · Bãi · Hầm)</button>
+  <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')">📊 Tổng quan &amp; Đóng hầm</button>
+  <button data-tab="tab-details" onclick="switchTab('tab-details')">🔍 Chi tiết &amp; 3D</button>
   <button class="chp-adv-only" data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')">📂 Master · File ASC/EDI<span id="navMasterEdiBadge" class="nav-tab-badge" style="display:none;">0</span></button>
-  <button class="chp-adv-only" data-tab="tab-setup" onclick="switchTab('tab-setup')">⚙️ Cài đặt &amp; Nạp dữ liệu</button>
-  <button type="button" id="btnNavVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu</button>
+  <button data-tab="tab-setup" onclick="switchTab('tab-setup')">⚙️ Cài đặt</button>
+  <button type="button" class="chp-adv-only" id="btnNavVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu</button>
 </nav>
 </div>
 
@@ -4554,12 +4556,75 @@ body.role-viewer .eta-clickable {
 
   <!-- ==================== KHU VỰC 1: KIỂM SOÁT TIẾN ĐỘ & ĐIỀU HÀNH NHANH ==================== -->
   <div id="tab-dispatch" class="tab-pane active">
+    <!-- ==================== GIAO DIỆN CƠ BẢN CHO CHỈ ĐẠO CA (v12.60) ==================== -->
+    <div class="a2-basic-cockpit" id="app2BasicCockpit">
+      <div class="a2b-card a2b-pace-card" id="a2bPaceCard">
+        <div class="a2b-card-head">
+          <div>
+            <div class="a2b-kicker">⏱️ TIẾN ĐỘ TÀU &amp; DỰ BÁO KỊP GIỜ RỜI CẦU (ETD)</div>
+            <h3 class="a2b-vessel-title" id="a2bVesselTitle">Đang tải thông tin tàu...</h3>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="a2b-verdict" id="a2bEtdVerdict">⏳ Đang tính...</span>
+            <button type="button" class="sm" onclick="syncAllCloudData()" title="Làm mới số liệu mới nhất">🔄 Làm mới</button>
+          </div>
+        </div>
+        <div class="a2b-prog-wrap">
+          <div class="a2b-prog-bar"><i id="a2bProgFill" style="width:0%;"></i></div>
+          <div class="a2b-prog-meta">
+            <span id="a2bProgLeftTxt"><b>0%</b> (0 / 0 cont)</span>
+            <span id="a2bProgRightTxt">Nhập: — · Xuất: —</span>
+          </div>
+        </div>
+        <div class="a2b-metrics-4">
+          <div class="a2b-metric">
+            <small>⚡ Tốc độ thực tế / Yêu cầu</small>
+            <strong id="a2bRateVal">— mv/h</strong>
+            <span id="a2bRateSub">Cần đạt: — mv/h</span>
+          </div>
+          <div class="a2b-metric">
+            <small>🕒 Dự kiến xong (ETC) vs ETD</small>
+            <strong id="a2bEtcVal">—</strong>
+            <span id="a2bEtdSub">ETD rời cầu: —</span>
+          </div>
+          <div class="a2b-metric">
+            <small>📦 Tồn bãi (Tân Vũ / Ngoài)</small>
+            <strong id="a2bPoolVal">—</strong>
+            <span id="a2bPoolSub">TV: — · Bãi ngoài: —</span>
+          </div>
+          <div class="a2b-metric">
+            <small>⚖️ Cân bằng &amp; Thủy triều</small>
+            <strong id="a2bAttTideVal">—</strong>
+            <span id="a2bAttTideSub">Chạm để báo Nghiêng/Chúi</span>
+          </div>
+        </div>
+        <div class="a2b-bottleneck-bar" id="a2bBottleneckBar" style="display:none;"></div>
+      </div>
+
+      <div class="a2b-card a2b-hatch-card" id="a2bHatchCard">
+        <div class="a2b-card-head">
+          <div>
+            <div class="a2b-kicker">🔒 LẤY HÀNG ĐÓNG NẮP HẦM Ở ĐÂU?</div>
+            <h3 class="a2b-section-title">Vị trí bãi các Container còn lại Dưới hầm (ưu tiên Bãi Tân Vũ lấy nhanh)</h3>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge green" id="a2bHatchBadge">Đang quét...</span>
+            <button type="button" class="sm primary" onclick="App2HatchClosePicker.open()">🔒 Chọn Hầm / Bay đóng nắp hầm</button>
+            <button type="button" class="sm" onclick="App2BasicCockpit.openHatchCargo('ALL', '')">📦 DS Lọc &amp; Gọi</button>
+          </div>
+        </div>
+        <div class="a2b-hatch-grid" id="a2bHatchGrid">
+          <div style="padding:14px;color:var(--muted);font-size:12px;">Đang tổng hợp danh sách hàng dưới hầm theo từng Block bãi...</div>
+        </div>
+      </div>
+    </div>
     <div class="zone-intro">
       <div>
         <div class="zone-intro-title">📊 Tiến độ &amp; Điều hành nhanh <button type="button" class="help-q-btn" onclick="openHelpPopup('overview')" title="Hướng dẫn &amp; Cơ chế">?</button></div>
         <div class="zone-intro-sub">Bất ổn · Nhu cầu Hầm · Khu vực &amp; Mô phỏng tàu</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="sm primary" onclick="App2HatchClosePicker.open()" title="Chọn Hầm / Bay lấy danh sách container xuất đóng nắp hầm">🔒 Cont đóng hầm (Hầm/Bay)</button>
         <button class="sm primary chp-adv-only" onclick="switchTab('tab-details', 'callable')" title="Bắn lọc &amp; Thiết lập chiến thuật gọi hàng">🎯 Lọc &amp; Gọi</button>
         <button class="sm chp-adv-only" id="btnOpenCalledListDispatch" onclick="openCalledContainersPopup('ALL')" title="Xem danh sách container đã gọi xe">📞 Đã gọi (<span id="calledCountBadgeDispatch">0</span>)</button>
         <button class="sm chp-adv-only" id="btnOpenAdminMessengerTop" onclick="toggleAdminMessenger(true)" style="border-color:var(--cyan);color:var(--cyan);font-weight:900;" title="Nhắn tin giao tiếp trực tiếp với Lái xe &amp; Lái giàn">💬 Nhắn Xe <span class="badge red" id="adminMsgTopBadge" style="display:none;margin-left:2px;">0</span></button>
@@ -5192,18 +5257,18 @@ body.role-viewer .eta-clickable {
     </div>
 
     <div class="swipe-hint">↔ Vuốt ngang để xem thêm nhóm · bấm để chuyển</div>
-    <div class="sub-pill-bar" id="setupSubPillBar">
-      <button class="sub-pill active" data-sub="ALL" onclick="switchSetupSub('ALL')">✨ Tất cả Cài đặt</button>
-      <button class="sub-pill" data-sub="upload" onclick="switchSetupSub('upload')">📂 Nạp File & Bot OM</button>
-      <button class="sub-pill" data-sub="standards" onclick="switchSetupSub('standards')">📏 Định mức Năng suất</button>
-      <button class="sub-pill" data-sub="cranes" onclick="switchSetupSub('cranes')">🏗️ Cẩu, Ray & Sự cố</button>
-      <button class="sub-pill" data-sub="vessel" onclick="switchSetupSub('vessel')">📐 Thông số Tàu & Bãi ngoài</button>
+    <div class="sub-pill-bar chp-adv-only" id="setupSubPillBar">
+      <button class="sub-pill active" data-sub="upload" onclick="switchSetupSub('upload')">🤖 Bot OM &amp; Nạp File</button>
+      <button class="sub-pill" data-sub="vessel" onclick="switchSetupSub('vessel')">📐 Thông số Tàu &amp; Bãi</button>
+      <button class="sub-pill" data-sub="cranes" onclick="switchSetupSub('cranes')">🏗️ Thiết bị Cẩu</button>
+      <button class="sub-pill" data-sub="standards" onclick="switchSetupSub('standards')">📏 Định mức</button>
       <button class="sub-pill" data-sub="storage3y" onclick="switchSetupSub('storage3y')">💾 Lưu trữ 3Y</button>
+      <button class="sub-pill" data-sub="ALL" onclick="switchSetupSub('ALL')">📋 Xem hết</button>
     </div>
 
     <div class="setup-sub-sec" data-setup-sec="upload">
       
-    <!-- THẺ BOT OM -->
+    <!-- THẺ BOT OM (Gom toàn bộ tác vụ gọi Bot vào Setting) -->
     <div class="panel bot-card" id="botCard" data-state="idle">
       <div class="bot-hero">
         <div class="bot-avatar">🤖<span class="bot-pulse"></span></div>
@@ -5220,6 +5285,8 @@ body.role-viewer .eta-clickable {
         <div id="botLiveSummaryText">Chưa khởi động Bot cho tàu này. Bấm <b>"Nhập TK/MK &amp; Khởi động Bot"</b> để máy Windows tự mở PL-TOS, đăng nhập, bấm F5 và đẩy dữ liệu lên Cloud mỗi 5 phút.</div>
         <div class="bot-actions">
           <button class="primary" onclick="openBotControlModal()">🚀 Nhập TK/MK &amp; Khởi động Bot</button>
+          <button onclick="PastVesselBackfillUI.open()" title="Quét bù dữ liệu các tàu quá khứ theo lịch App 1">🕒 Quét bù tàu quá khứ (App 1)</button>
+          <button onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')" title="Gọi Bot 1 mở Berth Planning cào bảng tháng mới nhất (ATB/ATD/ETD)">⚓ Gọi cào Berth Planning</button>
           <button onclick="openBotLiveLogModal()" title="Xem trực tiếp từng thao tác Bot đang làm & số dòng copy realtime">📺 Nhật ký Realtime</button>
           <button onclick="refreshBotCommandStatus(true)">🔄 Kiểm tra Bot</button>
           <button class="danger" id="btnQuickStopBot" style="display:none;" onclick="stopRemoteBot()">🛑 Dừng Bot</button>
@@ -5264,7 +5331,7 @@ body.role-viewer .eta-clickable {
             </div>
           </div>
 
-          <div class="upload-card" id="card-reserved">
+          <div class="upload-card" id="card-reserved" data-adv-upload="1">
             <div>
               <span class="badge">Ô 2 · Mốc % Xuất chuẩn (Có thể chạy Bot OM)</span>
               <h4 style="margin:6px 0 4px;">2. Tentative Loading List (Dự kiến xuất · Chạy Bot)</h4>
@@ -5278,7 +5345,7 @@ body.role-viewer .eta-clickable {
             </div>
           </div>
 
-          <div class="upload-card" id="card-final">
+          <div class="upload-card" id="card-final" data-adv-upload="1">
             <div>
               <span class="badge amber">Ô 3 · Vị trí bãi &amp; Bãi ngoài (Có thể chạy Bot OM)</span>
               <h4 style="margin:6px 0 4px;">3. Final Loading List (Có Vị trí bãi · Chạy Bot)</h4>
@@ -5292,7 +5359,7 @@ body.role-viewer .eta-clickable {
             </div>
           </div>
 
-          <div class="upload-card" id="card-jobs">
+          <div class="upload-card" id="card-jobs" data-adv-upload="1">
             <div>
               <span class="badge red">Ô 4 · Tiến độ Live (Có thể chạy Bot OM)</span>
               <h4 style="margin:6px 0 4px;">4. Thay đổi công việc tàu - Job List (Chạy Bot được)</h4>
@@ -5306,7 +5373,7 @@ body.role-viewer .eta-clickable {
             </div>
           </div>
 
-          <div class="upload-card" id="card-sbp">
+          <div class="upload-card" id="card-sbp" data-adv-upload="1">
             <div>
               <span class="badge green">Ô 5 · Hàng nhập (Tùy chọn đầu ca)</span>
               <h4 style="margin:6px 0 4px;">5. Sơ đồ hầm hàng nhập (SBP)</h4>
@@ -5320,7 +5387,7 @@ body.role-viewer .eta-clickable {
             </div>
           </div>
 
-          <div class="upload-card optional" id="card-yardpos" style="border-color:var(--green);">
+          <div class="upload-card optional" id="card-yardpos" data-adv-upload="1" style="border-color:var(--green);">
             <div>
               <span class="badge green">Ô 6 · Cập nhật đảo chuyển bãi</span>
               <h4 style="margin:6px 0 4px;">6. Vị trí Bãi thực tế (Đảo chuyển)</h4>
@@ -5342,7 +5409,7 @@ body.role-viewer .eta-clickable {
 
     </div>
 
-    <div class="setup-sub-sec" data-setup-sec="standards">
+    <div class="setup-sub-sec chp-adv-only" data-setup-sec="standards">
       <div class="panel" id="panel-setup-benchmarks">
         <div class="panel-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -5535,17 +5602,17 @@ body.role-viewer .eta-clickable {
                 <option value="B5">Cầu B5 (TV5 - Hạ lưu)</option>
               </datalist>
             </div>
-            <div><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
-            <div><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
-            <div><label>Tier đầu tiên trên Boong<br><input id="cfgDeckTier" type="number" value="80" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
-            <div><label>Tier cao nhất dưới Hầm<br><input id="cfgHoldMaxTier" type="number" value="12" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
+            <div class="chp-adv-only"><label>Chiều dài LOA ≤ 240m (m)<br><input id="cfgLength" type="number" min="60" max="240" value="172" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
+            <div class="chp-adv-only"><label>Chiều rộng B ≤ 32.3m (m)<br><input id="cfgBeam" type="number" step="0.1" min="12" max="32.3" value="27.6" style="width:100%" oninput="debounceAction('cfgDims', onLengthBeamChange, 220)"></label></div>
+            <div class="chp-adv-only"><label>Tier đầu tiên trên Boong<br><input id="cfgDeckTier" type="number" value="80" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
+            <div class="chp-adv-only"><label>Tier cao nhất dưới Hầm<br><input id="cfgHoldMaxTier" type="number" value="12" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Hướng cập mạn tàu<br>
               <select id="cfgBerthSide" style="width:100%" onchange="onBerthingSideChanged(this.value)">
                 <option value="PORT">⬅️ Mạn Trái (Port · Mũi hướng Thượng lưu)</option>
                 <option value="STARBOARD">➡️ Mạn Phải (Starboard · Mũi ra Cửa biển)</option>
               </select>
             </label></div>
-            <div><label>Vị trí Buồng lái (Cabin)<br>
+            <div class="chp-adv-only"><label>Vị trí Buồng lái (Cabin)<br>
               <select id="cfgBridgeLayout" style="width:100%" onchange="onBridgeLayoutChanged(this.value)">
                 <option value="STERN_ALL_FWD">🏢 Buồng lái sau cùng phía lái (Tất cả hầm trước cabin)</option>
                 <option value="STERN_1_AFT_BAY">🏢 Buồng lái phía lái (Có 1 hầm/bay sau cabin)</option>
@@ -5553,14 +5620,14 @@ body.role-viewer .eta-clickable {
               </select>
             </label></div>
             <div><label>Giờ rời tàu dự kiến (ETD)<br><input id="cfgEtdAt" type="datetime-local" style="width:100%" onchange="onEtdDateTimeChange(this.value)"></label></div>
-            <div><label>Trần NS tối đa 1 QC / 1 TK (mv/h)<br>
+            <div class="chp-adv-only"><label>Trần NS tối đa 1 QC / 1 TK (mv/h)<br>
               <div style="display:flex;gap:5px;">
                 <input id="cfgMaxRateQc" type="number" min="20" max="35" value="27" title="Trần QC tối đa (25–27 mv/h)" style="width:50%" onchange="onEtdCapConfigChange()">
                 <input id="cfgMaxRateTk" type="number" min="18" max="32" value="26" title="Trần TK tối đa (25–27 mv/h)" style="width:50%" onchange="onEtdCapConfigChange()">
               </div>
             </label></div>
           </div>
-          <div class="grid-form" style="margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);">
+          <div class="grid-form chp-adv-only" style="margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);">
             <div><label>Mớn Mũi hiện tại (m)<br><input id="cfgDraftF" type="number" step="0.05" value="7.8" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Mớn Lái hiện tại (m)<br><input id="cfgDraftA" type="number" step="0.05" value="8.2" style="width:100%" onchange="saveCraneAndVesselConfigPersist();renderAll()"></label></div>
             <div><label>Mớn tối đa / Độ sâu cầu (m)<br>
@@ -5573,7 +5640,7 @@ body.role-viewer .eta-clickable {
           <div style="margin-top:8px;font-size:11px;color:var(--muted);">
             Giới hạn Tân Vũ: LOA ≤ 240m · B ≤ 32.3m · Triều kiệt &lt; 0.5m <button type="button" class="help-q-btn" onclick="openHelpPopup('vessel_specs')" title="Chi tiết quy tắc cân bằng, mớn nước &amp; triều kiệt">?</button>
           </div>
-          <details id="panel-setup-offdock" style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
+          <details id="panel-setup-offdock" class="chp-adv-only" style="margin-top:11px;padding-top:10px;border-top:1.5px dashed var(--line);">
             <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-weight:900;font-size:12px;color:var(--cyan);">
               <span>🚛 Danh mục Bãi ngoài (km · số xe) &amp; Khung giờ Cao điểm (Bấm mở)</span>
               <span style="display:inline-flex;gap:6px;align-items:center;">
@@ -5614,7 +5681,7 @@ body.role-viewer .eta-clickable {
 
     </div>
 
-    <div class="setup-sub-sec" data-setup-sec="storage3y">
+    <div class="setup-sub-sec chp-adv-only" data-setup-sec="storage3y">
       <div class="panel" id="panelStorage3ySetting" style="padding:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -5768,11 +5835,11 @@ body.role-viewer .eta-clickable {
 
 <!-- MOBILE BOTTOM NAV (3 KHU VỰC RÕ RÀNG, DỄ BẤM 1 TAY) -->
 <nav class="mobile-bottom-nav">
-  <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')"><span class="m-ico">📊</span><span>Tiến độ</span></button>
+  <button class="active" data-tab="tab-dispatch" onclick="switchTab('tab-dispatch')"><span class="m-ico">📊</span><span>Tổng quan</span></button>
   <button data-tab="tab-details" onclick="switchTab('tab-details')"><span class="m-ico">🔍</span><span>Chi tiết</span></button>
-  <button data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')"><span class="m-ico">📂</span><span>ASC/EDI</span></button>
+  <button class="chp-adv-only" data-tab="tab-master-edi" onclick="switchTab('tab-master-edi')"><span class="m-ico">📂</span><span>ASC/EDI</span></button>
   <button data-tab="tab-setup" onclick="switchTab('tab-setup')"><span class="m-ico">⚙️</span><span>Cài đặt</span></button>
-  <button type="button" id="btnMobileVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()"><span class="m-ico">📚</span><span>Thống kê</span></button>
+  <button type="button" class="chp-adv-only" id="btnMobileVesselStats" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()"><span class="m-ico">📚</span><span>Thống kê</span></button>
 </nav>
 
 <!-- MODAL HƯỚNG DẪN SỬ DỤNG & CƠ CHẾ HOẠT ĐỘNG (?) -->
@@ -28789,6 +28856,7 @@ function renderAll() {
     renderBayDemandSummaryModal();
   }
   if (typeof scheduleButtonMarqueeScan === 'function') scheduleButtonMarqueeScan();
+  if (window.App2BasicCockpit && typeof App2BasicCockpit.render === 'function') App2BasicCockpit.render();
 }
 
 setInterval(async () => {
@@ -28885,6 +28953,10 @@ document.addEventListener('visibilitychange', () => {
 let botStatusTimer = null;
 
 async function openBotControlModal() {
+  if (window.ChpApp2Ux && ChpApp2Ux.isBasic && ChpApp2Ux.isBasic()) {
+    if (!confirm('🤖 Điều khiển Bot OM chỉ khả dụng ở chế độ Nâng cao.\n\nBạn muốn chuyển sang chế độ Nâng cao để mở bảng điều khiển Bot OM?')) return;
+    ChpApp2Ux.setMode('advanced', true);
+  }
   if (!(await AdminPinGuard.requireAuth('mở bảng điều khiển Bot OM', 'RUN_BOT'))) return;
   document.getElementById('botModalSessionId').textContent = state.sessionId;
   document.getElementById('botModalActionMsg').textContent = '';
@@ -42661,8 +42733,9 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
         return;
       }
     } else if (kind === 'CLOUD') {
-      if (typeof openModal === 'function' && document.getElementById('botControlModal')) {
-        openModal('botControlModal');
+      if (typeof switchTab === 'function') {
+        switchTab('tab-setup', 'upload');
+        setTimeout(() => { const bc = document.getElementById('botCard'); if (bc) bc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
         return;
       }
     }
@@ -42932,10 +43005,104 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 </style>
 
 <style id="chpApp2ModeCss">
-body.chp-mode-basic .chp-adv-only{display:none!important;}
-body.chp-mode-basic #globalEdiRequiredBanner{display:none!important;}
-body.chp-mode-basic #kpiCardCloud{display:none!important;}
-body.chp-mode-basic .help-q-btn{display:none!important;}
+/* ==================== APP 2 v12.60: CƠ BẢN GỌN THÂN THIỆN · NÂNG CAO TINH GỌN · BOT CHỈ Ở NÂNG CAO ==================== */
+.a2-basic-cockpit { display: none; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+body.chp-mode-basic .a2-basic-cockpit { display: flex; }
+
+body.chp-mode-basic .chp-adv-only { display: none !important; }
+body.chp-mode-basic .kpi-strip { display: none !important; }
+body.chp-mode-basic .advisory-ticker-bar { display: none !important; }
+body.chp-mode-basic #tab-dispatch > .zone-intro { display: none !important; }
+body.chp-mode-basic #app2PlainSummaryBar { display: none !important; }
+body.chp-mode-basic #globalEdiRequiredBanner { display: none !important; }
+body.chp-mode-basic #mobileOpsCockpit { display: none !important; }
+body.chp-mode-basic #adminMsgFab { display: none !important; }
+body.chp-mode-basic .help-q-btn { display: none !important; }
+body.chp-mode-basic #btnApp2StartTour { display: none !important; }
+body.chp-mode-basic .mobile-bottom-nav { grid-template-columns: repeat(3, 1fr) !important; }
+body.chp-mode-basic #shipRailEtdBar .etd-quick-btns,
+body.chp-mode-basic #lblIncludeNoJobRail,
+body.chp-mode-basic #panel-ship-rail .panel-head button:not(.panel-collapse-btn) { display: none !important; }
+body.chp-mode-basic #tab-setup .setup-welcome-card { display: none !important; }
+body.chp-mode-basic #tab-setup .swipe-hint { display: none !important; }
+body.chp-mode-basic #tab-setup [data-adv-upload="1"] { display: none !important; }
+body.chp-mode-basic #tab-setup #panel-setup-upload .panel-head button.danger { display: none !important; }
+body.chp-mode-basic #tab-setup #panel-setup-vessel .panel-head button.primary,
+body.chp-mode-basic #tab-setup #panel-setup-vessel .panel-head button.danger { display: none !important; }
+body.chp-mode-basic #tab-setup #customCraneInput,
+body.chp-mode-basic #tab-setup #panel-setup-cranes .panel-head button.primary { display: none !important; }
+body.chp-mode-basic #tab-setup .setup-sub-sec[data-setup-sec="vessel"],
+body.chp-mode-basic #tab-setup .setup-sub-sec[data-setup-sec="cranes"],
+body.chp-mode-basic #tab-setup .setup-sub-sec[data-setup-sec="upload"] { display: block !important; }
+body:not(.chp-mode-basic) #tab-setup .setup-welcome-card { padding: 8px 12px; margin-bottom: 8px; }
+body:not(.chp-mode-basic) #app2PlainSummaryBar { display: none !important; }
+
+.a2b-card {
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 15px; box-shadow: 0 4px 16px rgba(11, 58, 120, 0.07);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.a2b-pace-card { border-top: 4px solid var(--cyan); }
+.a2b-pace-card.sev-ok   { border-top-color: #10b981; }
+.a2b-pace-card.sev-warn { border-top-color: #f59e0b; }
+.a2b-pace-card.sev-red  { border-top-color: #ef4444; }
+.a2b-hatch-card { border-top: 4px solid #0284c7; }
+.a2b-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.a2b-kicker { font-size: 10px; font-weight: 900; letter-spacing: 0.5px; color: var(--cyan); text-transform: uppercase; }
+.a2b-vessel-title { margin: 2px 0 0; font-size: 16px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.a2b-section-title { margin: 2px 0 0; font-size: 13.5px; font-weight: 850; color: var(--ink); line-height: 1.3; }
+.a2b-verdict {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 900;
+  background: rgba(2, 132, 199, 0.14); color: var(--cyan); border: 1.5px solid rgba(2, 132, 199, 0.35);
+}
+.a2b-verdict.ok   { background: rgba(16, 185, 129, 0.16); color: #059669; border-color: rgba(16, 185, 129, 0.45); }
+.a2b-verdict.warn { background: rgba(245, 158, 11, 0.18); color: #b45309; border-color: rgba(245, 158, 11, 0.5); }
+.a2b-verdict.red  { background: rgba(239, 68, 68, 0.16); color: #dc2626; border-color: rgba(239, 68, 68, 0.52); }
+:root[data-theme="dark"] .a2b-verdict.ok   { color: #34d399; }
+:root[data-theme="dark"] .a2b-verdict.warn { color: #fbbf24; }
+:root[data-theme="dark"] .a2b-verdict.red  { color: #fca5a5; }
+.a2b-prog-wrap { display: flex; flex-direction: column; gap: 4px; }
+.a2b-prog-bar { height: 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.a2b-prog-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #10b981); transition: width .35s ease; }
+.a2b-prog-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.a2b-prog-meta b { color: var(--ink); }
+.a2b-metrics-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+@media (max-width: 960px) { .a2b-metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .a2b-metrics-4 { grid-template-columns: 1fr; } }
+.a2b-metric {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.a2b-metric.clickable { cursor: pointer; transition: border-color .15s ease; }
+.a2b-metric.clickable:hover { border-color: var(--cyan); }
+.a2b-metric small { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.a2b-metric strong { font-size: 15px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.a2b-metric span { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.a2b-bottleneck-bar {
+  padding: 8px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; line-height: 1.45;
+  background: rgba(245, 158, 11, 0.11); border: 1px solid rgba(245, 158, 11, 0.42); color: var(--ink);
+}
+.a2b-bottleneck-bar.is-red { background: rgba(239, 68, 68, 0.11); border-color: rgba(239, 68, 68, 0.45); }
+.a2b-hatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 10px; }
+.a2b-hatch-item {
+  background: var(--bg); border: 1.5px solid var(--line); border-left: 4px solid #0284c7;
+  border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+}
+.a2b-hatch-item.has-offdock { border-left-color: #f59e0b; }
+.a2b-hatch-item.is-urgent   { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.04); }
+.a2b-hatch-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.a2b-hatch-title { font-size: 13.5px; font-weight: 900; color: var(--ink); }
+.a2b-yard-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11.5px; }
+.a2b-blk-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 850; cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.12); color: #047857; transition: filter .14s;
+}
+.a2b-blk-pill:hover { filter: brightness(0.93); }
+:root[data-theme="dark"] .a2b-blk-pill { color: #34d399; }
+.a2b-blk-pill.offdock { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.15); color: #b45309; }
+:root[data-theme="dark"] .a2b-blk-pill.offdock { color: #fbbf24; }
 </style>
 <script id="chpApp2UxV1250">
 (function(){
@@ -43167,8 +43334,10 @@ body.chp-mode-basic .help-q-btn{display:none!important;}
   });
 
   window.ChpApp2Ux = {
+    getMode() { return currentMode; },
+    isBasic() { return currentMode === 'basic'; },
     setMode(mode, persist = true) {
-      currentMode = (mode === 'advanced') ? 'advanced' : 'basic';
+      currentMode = (mode === 'advanced' || mode === 'adv') ? 'advanced' : 'basic';
       const isBasic = currentMode === 'basic';
       document.body.classList.toggle('chp-mode-basic', isBasic);
       document.querySelectorAll('#app2UxModeToggle .chp-mode-btn').forEach(b => {
@@ -43176,9 +43345,21 @@ body.chp-mode-basic .help-q-btn{display:none!important;}
       });
       const hint = document.getElementById('app2PlainModeHint');
       if (hint) hint.textContent = isBasic ? '⚙️ Chuyển Nâng cao' : '✨ Thu gọn Cơ bản';
+      if (isBasic) {
+        const activeTab = document.querySelector('.tab-pane.active');
+        if (activeTab && activeTab.id === 'tab-master-edi' && typeof switchTab === 'function') {
+          switchTab('tab-dispatch');
+        }
+      } else if (typeof switchSetupSub === 'function') {
+        const curActPill = document.querySelector('#setupSubPillBar .sub-pill.active');
+        if (!curActPill || curActPill.dataset.sub === 'ALL') switchSetupSub('upload', true);
+      }
+      if (window.App2BasicCockpit && typeof App2BasicCockpit.render === 'function') {
+        App2BasicCockpit.render();
+      }
       if (persist) {
         try { localStorage.setItem(MODE_KEY, currentMode); } catch (_) {}
-        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE', mode: currentMode }, '*'); } catch (_) {}
+        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE', mode: currentMode, ui: isBasic ? 'basic' : 'adv' }, '*'); } catch (_) {}
       }
     },
     toggleMode() { this.setMode(currentMode === 'basic' ? 'advanced' : 'basic'); },
@@ -43187,8 +43368,9 @@ body.chp-mode-basic .help-q-btn{display:none!important;}
 
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
-    if (d && d.type === 'CHP_UI_MODE' && (d.mode === 'basic' || d.mode === 'advanced')) {
-      window.ChpApp2Ux.setMode(d.mode, false);
+    if (d && d.type === 'CHP_UI_MODE') {
+      const m = (d.ui === 'adv' || d.mode === 'adv' || d.mode === 'advanced') ? 'advanced' : 'basic';
+      window.ChpApp2Ux.setMode(m, false);
     }
   });
 
@@ -43314,6 +43496,10 @@ window.PastVesselBackfillUI = (() => {
   }
 
   async function open() {
+    if (window.ChpApp2Ux && ChpApp2Ux.isBasic && ChpApp2Ux.isBasic()) {
+      if (!confirm('🕒 Quét bù tàu cũ bằng Bot 1 chỉ khả dụng ở chế độ Nâng cao.\n\nChuyển sang chế độ Nâng cao ngay?')) return;
+      ChpApp2Ux.setMode('advanced', true);
+    }
     const modal = document.getElementById('pastBackfillModal');
     if (!modal) return;
     modal.classList.add('open');
@@ -43675,6 +43861,787 @@ window.PastVesselBackfillUI = (() => {
   }
 
   return { open, close, setPreset, loadSchedule, addManualRow, renderTable, updateField, toggleAllVisible, selectAllMissing, dispatchSelected };
+})();
+</script>
+
+
+<script id="app2BasicCockpitScript_v1260">
+window.App2BasicCockpit = (() => {
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fmtClockShort(isoOrMs) {
+    if (!isoOrMs) return '—';
+    const ms = typeof isoOrMs === 'number' ? isoOrMs : Date.parse(isoOrMs);
+    if (!Number.isFinite(ms)) return '—';
+    const d = new Date(ms + 7 * 3600000);
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} (${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)})`;
+  }
+
+  function openHatchCargo(craneId, blockOrYard = '') {
+    if (typeof switchTab === 'function') switchTab('tab-details', 'callable');
+    setTimeout(() => {
+      const zEl = document.getElementById('filterCallableZone');
+      if (zEl) zEl.value = 'CLOSE_HATCH';
+      const cEl = document.getElementById('filterCallableCrane');
+      if (cEl) {
+        if (craneId && craneId !== 'ALL' && Array.from(cEl.options).some(o => o.value === craneId)) cEl.value = craneId;
+        else cEl.value = 'ALL';
+      }
+      const bEl = document.getElementById('filterCallableBlock');
+      const yEl = document.getElementById('filterCallableYard');
+      const sEl = document.getElementById('filterCallableSearch');
+      if (sEl) sEl.value = '';
+      if (blockOrYard && blockOrYard.startsWith('OFF:')) {
+        if (yEl) yEl.value = 'OFF_DOCK';
+        if (bEl) bEl.value = 'ALL';
+        if (sEl) sEl.value = blockOrYard.slice(4);
+      } else if (blockOrYard) {
+        if (yEl) yEl.value = 'TV';
+        if (bEl && Array.from(bEl.options).some(o => o.value === blockOrYard)) bEl.value = blockOrYard;
+        else if (sEl) sEl.value = blockOrYard;
+      } else {
+        if (yEl) yEl.value = 'ALL';
+        if (bEl) bEl.value = 'ALL';
+      }
+      if (typeof renderCallableFilteredTable === 'function') renderCallableFilteredTable();
+      const target = document.getElementById('panel-callable-cargo');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+  }
+
+  function render() {
+    const root = document.getElementById('app2BasicCockpit');
+    if (!root || typeof state === 'undefined') return;
+    if (!document.body.classList.contains('chp-mode-basic')) return;
+
+    const cfg = (typeof getLiveVesselCfg === 'function') ? getLiveVesselCfg() : { deck_tier_min: 80 };
+    const deckMin = parseInt(cfg.deck_tier_min, 10) || 80;
+    const pool = Array.isArray(window._latestExportPool) ? window._latestExportPool : [];
+    const jobs = Array.isArray(state.liveJobs) ? state.liveJobs : [];
+    const etdEval = window._latestEtdEval || (typeof EtdPaceEngine !== 'undefined' && typeof CraneEngine !== 'undefined'
+      ? EtdPaceEngine.evaluate(state, pool, CraneEngine.analyzeCraneBalance(state, pool, 'ALL'))
+      : null);
+
+    const sel = document.getElementById('vesselSelect');
+    const vTitle = (document.getElementById('cfgVesselName')?.value || (sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '') || state.sessionId || 'Chưa chọn tàu').trim();
+    const berthTxt = (typeof getEffectiveBerth === 'function') ? getEffectiveBerth(state) : (state.berth || '');
+    const voyTxt = state.voyage || '';
+    const titleEl = document.getElementById('a2bVesselTitle');
+    if (titleEl) titleEl.textContent = `${vTitle}${voyTxt ? ' · ' + voyTxt : ''}${berthTxt ? ' · Cầu ' + berthTxt : ''}`;
+
+    let impTot = 0, impDone = 0, impRem = 0;
+    for (let i = 0; i < jobs.length; i++) {
+      const j = jobs[i];
+      if (!j) continue;
+      if (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || '')) {
+        impTot++;
+        if (j.status === 'C') impDone++;
+        else if (j.status === 'A' || j.status === 'B') impRem++;
+      }
+    }
+    let expTot = 0, expDone = 0, expRem = 0, tvRem = 0, offRem = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
+      if (!c) continue;
+      if (c.jobStatus === 'NO_JOB' && !state.includeNoJobInHolds) continue;
+      expTot++;
+      if (c.jobStatus === 'C') expDone++;
+      else {
+        expRem++;
+        if (c.isOffDock) offRem++; else tvRem++;
+      }
+    }
+    const grandTot = impTot + expTot;
+    const grandDone = impDone + expDone;
+    const grandRem = impRem + expRem;
+    const pct = grandTot > 0 ? Math.min(100, Math.round((grandDone / grandTot) * 100)) : 0;
+
+    const fillEl = document.getElementById('a2bProgFill');
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    const pLeft = document.getElementById('a2bProgLeftTxt');
+    if (pLeft) pLeft.innerHTML = `<b>${pct}%</b> (${grandDone.toLocaleString('en-US')} / ${grandTot.toLocaleString('en-US')} cont · còn <b>${grandRem}</b>)`;
+    const pRight = document.getElementById('a2bProgRightTxt');
+    if (pRight) pRight.textContent = `Nhập: ${impDone}/${impTot} (còn ${impRem}) · Xuất: ${expDone}/${expTot} (còn ${expRem})`;
+
+    const activeCranes = (etdEval && Array.isArray(etdEval.craneReports)) ? etdEval.craneReports.filter(r => !r.crane?.paused) : [];
+    const curRateSum = activeCranes.reduce((s, r) => s + (Number(r.currentRate) || 0), 0);
+    const hrsLeft = etdEval && Number.isFinite(Number(etdEval.hoursLeft)) ? Number(etdEval.hoursLeft) : null;
+    const reqVesselRate = (hrsLeft !== null && hrsLeft > 0.1 && grandRem > 0) ? (grandRem / hrsLeft) : 0;
+    const estRemHrs = (grandRem > 0 && curRateSum > 1) ? (grandRem / curRateSum) : (grandRem === 0 ? 0 : null);
+    const etcMs = estRemHrs !== null ? (Date.now() + estRemHrs * 3600000) : 0;
+    const etdMs = state.etdAt ? Date.parse(state.etdAt) : 0;
+    const marginHrs = (etdMs > 0 && etcMs > 0) ? ((etdMs - etcMs) / 3600000) : null;
+
+    let sev = 'ok';
+    let verdictTxt = '🟢 KỊP TIẾN ĐỘ ETD';
+    if (etdEval?.isDeparted) {
+      sev = 'ok'; verdictTxt = '🚢 ĐÃ RỜI CẦU';
+    } else if (grandTot > 0 && grandRem === 0) {
+      sev = 'ok'; verdictTxt = '✅ ĐÃ XONG 100% · CHỜ RỜI CẦU';
+    } else if (etdEval?.isOverdueAtBerth || etdEval?.isFinal2hImpossible || etdEval?.worstLevel === 'OVERLOAD' || etdEval?.worstLevel === 'RED' || (marginHrs !== null && marginHrs < -0.5)) {
+      sev = 'red';
+      const missH = marginHrs !== null && marginHrs < 0 ? Math.abs(marginHrs).toFixed(1) : (etdEval?.final2hPlan?.recDelayHours ? etdEval.final2hPlan.recDelayHours.toFixed(1) : '');
+      verdictTxt = missH ? `🔴 CHẬM · DỰ TRỄ ~${missH}h` : '🔴 CHẬM · NGUY CƠ TRỄ ETD';
+    } else if (etdEval?.worstLevel === 'AMBER' || (marginHrs !== null && marginHrs < 1.0)) {
+      sev = 'warn';
+      verdictTxt = marginHrs !== null ? `🟡 SÁT GIỜ ETD (Dư ${marginHrs.toFixed(1)}h)` : '🟡 SÁT GIỜ · CẦN ĐẨY NHẸ';
+    } else if (marginHrs !== null && marginHrs >= 1.0) {
+      sev = 'ok';
+      verdictTxt = `🟢 NHANH · KỊP ETD (Dư +${marginHrs.toFixed(1)}h)`;
+    } else if (grandTot === 0) {
+      sev = ''; verdictTxt = '⏳ Chờ dữ liệu tàu';
+    }
+
+    const paceCard = document.getElementById('a2bPaceCard');
+    if (paceCard) paceCard.className = `a2b-card a2b-pace-card${sev ? ' sev-' + sev : ''}`;
+    const vBadge = document.getElementById('a2bEtdVerdict');
+    if (vBadge) {
+      vBadge.textContent = verdictTxt;
+      vBadge.className = `a2b-verdict${sev ? ' ' + sev : ''}`;
+    }
+
+    const rVal = document.getElementById('a2bRateVal');
+    const rSub = document.getElementById('a2bRateSub');
+    if (rVal) rVal.textContent = curRateSum > 0 ? `${curRateSum.toFixed(1)} mv/h (${activeCranes.length} cẩu)` : 'Chưa có tốc độ';
+    if (rSub) {
+      if (grandRem === 0 && grandTot > 0) rSub.textContent = 'Tất cả container đã hoàn tất';
+      else if (reqVesselRate > 0) {
+        const diffR = curRateSum - reqVesselRate;
+        rSub.innerHTML = `Cần đạt: <b>${reqVesselRate.toFixed(1)} mv/h</b> (${diffR >= 0 ? '<span style="color:var(--green);font-weight:800;">Nhanh hơn +' + diffR.toFixed(1) + '</span>' : '<span style="color:var(--red);font-weight:800;">Chậm hơn ' + diffR.toFixed(1) + '</span>'})`;
+      } else {
+        rSub.textContent = 'Chưa có mốc ETD rời cầu';
+      }
+    }
+
+    const etcEl = document.getElementById('a2bEtcVal');
+    const etdSubEl = document.getElementById('a2bEtdSub');
+    if (etcEl) etcEl.textContent = grandRem === 0 && grandTot > 0 ? 'Đã hoàn thành' : (etcMs ? fmtClockShort(etcMs) : '—');
+    if (etdSubEl) etdSubEl.textContent = `ETD: ${etdMs ? fmtClockShort(etdMs) : 'Chưa đặt'}${etdEval?.countdownText ? ' · ' + etdEval.countdownText : ''}`;
+
+    const pVal = document.getElementById('a2bPoolVal');
+    const pSub = document.getElementById('a2bPoolSub');
+    if (pVal) pVal.textContent = `Xuất còn ${expRem} · Nhập còn ${impRem}`;
+    if (pSub) pSub.innerHTML = `Bãi TV: <b style="color:var(--green);">${tvRem}</b> · Bãi ngoài: <b style="color:${offRem > 0 ? 'var(--amber)' : 'var(--muted)'};">${offRem}</b>`;
+
+    const atVal = document.getElementById('a2bAttTideVal');
+    const atSub = document.getElementById('a2bAttTideSub');
+    const attTxt = (document.getElementById('kpiAttitudeLive')?.textContent || '⚖️ Cân bằng tốt').trim();
+    const tideTxt = (document.getElementById('kpiTideLive')?.textContent || '—').trim();
+    if (atVal) {
+      atVal.textContent = attTxt;
+      atVal.parentElement.classList.add('clickable');
+      atVal.parentElement.onclick = () => { if (typeof openAttitudeQuickModal === 'function') openAttitudeQuickModal(); };
+    }
+    if (atSub) atSub.textContent = `Triều: ${tideTxt} · Bấm báo Nghiêng`;
+
+    const bnBar = document.getElementById('a2bBottleneckBar');
+    if (bnBar) {
+      const critH = (etdEval?.criticalHolds || [])[0];
+      const watchH = (etdEval?.watchHolds || [])[0];
+      if (etdEval?.isFinal2hImpossible && etdEval?.final2hPlan) {
+        bnBar.style.display = 'block';
+        bnBar.className = 'a2b-bottleneck-bar is-red';
+        bnBar.textContent = etdEval.final2hPlan.headline + ' — ' + etdEval.final2hPlan.summary;
+      } else if (critH) {
+        bnBar.style.display = 'block';
+        bnBar.className = 'a2b-bottleneck-bar is-red';
+        bnBar.innerHTML = `🔥 <b>Điểm nghẽn cần đẩy nhanh:</b> Hầm <b>H${String(critH.holdNo).padStart(2, '0')}</b> (${esc(critH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${critH.totalRem} cont</b> — cần tốc độ <b>${critH.reqRate >= 900 ? '>99' : critH.reqRate.toFixed(1)} mv/h</b> để kịp ETD.`;
+      } else if (watchH) {
+        bnBar.style.display = 'block';
+        bnBar.className = 'a2b-bottleneck-bar';
+        bnBar.innerHTML = `⚠️ <b>Hầm cần bám sát:</b> Hầm <b>H${String(watchH.holdNo).padStart(2, '0')}</b> (${esc(watchH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${watchH.totalRem} cont</b> — cần duy trì <b>${watchH.reqRate.toFixed(1)} mv/h</b>.`;
+      } else {
+        bnBar.style.display = 'none';
+      }
+    }
+
+    const hatchGrid = document.getElementById('a2bHatchGrid');
+    const hatchBadge = document.getElementById('a2bHatchBadge');
+    if (!hatchGrid) return;
+
+    const holds = Array.isArray(state.holdConfig) ? state.holdConfig : [];
+    const bayToHold = new Map();
+    holds.forEach(h => (h.bays || []).forEach(b => bayToHold.set(String(b).padStart(2, '0'), Number(h.hold))));
+
+    const holdMap = new Map();
+    const ensureHold = (hNo) => {
+      if (!holdMap.has(hNo)) {
+        const ownerCranes = (state.cranes || []).filter(c => !c.paused && Array.isArray(c.holds) && c.holds.includes(hNo)).map(c => c.id);
+        holdMap.set(hNo, { holdNo: hNo, cranes: ownerCranes, impUnderRem: 0, expUnderRem: 0, expReadyB: 0, expHoldA: 0, tvBlocks: new Map(), offYards: new Map(), pods: new Map() });
+      }
+      return holdMap.get(hNo);
+    };
+    holds.forEach(h => ensureHold(Number(h.hold)));
+
+    for (let i = 0; i < jobs.length; i++) {
+      const j = jobs[i];
+      if (!j || j.status === 'C') continue;
+      if (!(j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''))) continue;
+      const p = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(j.pos) : null;
+      if (!p || p.tierNum >= deckMin) continue;
+      const hNo = bayToHold.get(p.bay);
+      if (hNo) ensureHold(hNo).impUnderRem++;
+    }
+
+    let totalUnderExp = 0, totalUnderOff = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
+      if (!c || c.jobStatus === 'C') continue;
+      if (c.jobStatus === 'NO_JOB' && !state.includeNoJobInHolds) continue;
+      const p = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(c.actualPos || c.plannedPos) : null;
+      if (!p || p.tierNum >= deckMin) continue;
+      const hNo = bayToHold.get(p.bay) || 0;
+      const rec = ensureHold(hNo);
+      rec.expUnderRem++;
+      totalUnderExp++;
+      if (c.jobStatus === 'B') rec.expReadyB++; else rec.expHoldA++;
+      if (c.pod) rec.pods.set(c.pod, (rec.pods.get(c.pod) || 0) + 1);
+      if (c.isOffDock) {
+        totalUnderOff++;
+        const yk = String(c.transferPort || 'BÃI NGOÀI').trim().toUpperCase();
+        rec.offYards.set(yk, (rec.offYards.get(yk) || 0) + 1);
+      } else {
+        const blk = String(c.yardBlock || (c.yardPos && c.yardPos.includes('-') ? c.yardPos.split('-')[0] : '') || 'TV').trim().toUpperCase();
+        rec.tvBlocks.set(blk, (rec.tvBlocks.get(blk) || 0) + 1);
+      }
+    }
+
+    const activeHatchHolds = Array.from(holdMap.values())
+      .filter(h => h.expUnderRem > 0 || h.impUnderRem > 0)
+      .sort((a, b) => (b.offYards.size - a.offYards.size) || (b.expUnderRem - a.expUnderRem) || (a.holdNo - b.holdNo));
+
+    if (hatchBadge) {
+      if (totalUnderExp === 0) {
+        hatchBadge.textContent = '✅ Đã đóng hết nắp hầm';
+        hatchBadge.className = 'badge green';
+      } else {
+        hatchBadge.textContent = `Còn ${totalUnderExp} cont dưới hầm${totalUnderOff > 0 ? ` (${totalUnderOff} bãi ngoài)` : ' (100% bãi TV)'}`;
+        hatchBadge.className = `badge ${totalUnderOff > 0 ? 'amber' : ''}`;
+      }
+    }
+
+    if (!activeHatchHolds.length) {
+      hatchGrid.innerHTML = `<div style="grid-column:1/-1;padding:14px;border-radius:10px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.35);font-weight:800;color:#059669;">✅ Tất cả nắp hầm đã đóng xong (hoặc chưa có sơ đồ .ASC dưới hầm). Toàn bộ hàng xuất còn lại đang ở trên mặt boong.</div>`;
+      return;
+    }
+
+    hatchGrid.innerHTML = activeHatchHolds.map(h => {
+      const hLbl = h.holdNo > 0 ? `Hầm H${String(h.holdNo).padStart(2, '0')}` : 'Chưa gán hầm';
+      const primaryCr = h.cranes[0] || '';
+      const crTxt = h.cranes.length ? h.cranes.join(', ') : 'Chưa gán cẩu';
+      const tvList = Array.from(h.tvBlocks.entries()).sort((a, b) => b[1] - a[1]);
+      const offList = Array.from(h.offYards.entries()).sort((a, b) => b[1] - a[1]);
+      const podList = Array.from(h.pods.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const isUrg = offList.length > 0 && h.expUnderRem <= 15;
+      const cls = isUrg ? 'is-urgent' : (offList.length > 0 ? 'has-offdock' : '');
+      const tvPills = tvList.length
+        ? tvList.slice(0, 6).map(([blk, cnt]) => `<button type="button" class="a2b-blk-pill" onclick="App2BasicCockpit.openHatchCargo('${esc(primaryCr)}','${esc(blk)}')" title="Bấm xem &amp; gọi ${cnt} cont đóng nắp hầm tại Block ${esc(blk)}">🟢 ${esc(blk)}: <b>${cnt}</b></button>`).join('')
+        : '<span style="font-size:11px;color:var(--muted);">Không có ở bãi TV</span>';
+      const offPills = offList.length
+        ? offList.map(([yd, cnt]) => `<button type="button" class="a2b-blk-pill offdock" onclick="App2BasicCockpit.openHatchCargo('${esc(primaryCr)}','OFF:${esc(yd)}')" title="Gọi sớm bãi ngoài ${esc(yd)} để tránh dừng máng đóng hầm">🟠 ${esc(yd)}: <b>${cnt}</b></button>`).join('')
+        : '';
+
+      return `<div class="a2b-hatch-item ${cls}">
+        <div class="a2b-hatch-top">
+          <div><span class="a2b-hatch-title">${hLbl}</span><span class="badge" style="margin-left:5px;">🏗️ ${esc(crTxt)}</span></div>
+          <span class="badge ${offList.length ? 'amber' : ''}">Còn <b>${h.expUnderRem}</b> xuất${h.impUnderRem > 0 ? ` · ${h.impUnderRem} nhập` : ''}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);">Sẵn sàng gọi (B): <b style="color:var(--green);">${h.expReadyB}</b>${h.expHoldA > 0 ? ` · Giữ (A): <b>${h.expHoldA}</b>` : ''}${podList.length ? ' · POD: ' + podList.map(([p, c]) => `<b>${esc(p)}</b>(${c})`).join(', ') : ''}</div>
+        <div class="a2b-yard-row"><span style="font-size:10.5px;font-weight:800;color:var(--muted);">Lấy hàng TV:</span>${tvPills}</div>
+        ${offPills ? `<div class="a2b-yard-row"><span style="font-size:10.5px;font-weight:800;color:#b45309;">⚠️ Bãi ngoài (gọi sớm):</span>${offPills}</div>` : ''}
+        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:auto;padding-top:4px;border-top:1px dashed var(--line);">
+          <button type="button" class="sm primary" onclick="App2BasicCockpit.openHatchCargo('${esc(primaryCr)}','')">📦 Xem &amp; Gọi hàng đóng ${hLbl}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  return { render, openHatchCargo };
+})();
+</script>
+
+
+<!-- ==================== v12.62: MODAL LẤY CONT ĐÓNG NẮP HẦM XUẤT TÀU (HẦM / BAY) ==================== -->
+<style id="v1262-hatch-picker-css">
+  #hatchClosePickerModal .hcp-card { width: min(1080px, 97vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+  #hatchClosePickerModal .hcp-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #hatchClosePickerModal .hcp-pill { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card, #fff); color: var(--ink); font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all .15s; }
+  #hatchClosePickerModal .hcp-pill:hover { border-color: var(--cyan); }
+  #hatchClosePickerModal .hcp-pill.active { background: var(--cyan); color: #fff; border-color: var(--cyan); }
+  #hatchClosePickerModal .hcp-pill.done { opacity: .6; }
+  #hatchClosePickerModal .hcp-pill .hcp-cnt { font-family: monospace; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: rgba(15,23,42,.12); }
+  #hatchClosePickerModal .hcp-pill.active .hcp-cnt { background: rgba(255,255,255,.24); color: #fff; }
+  #hatchClosePickerModal .hcp-sec-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 5px; }
+  #hatchClosePickerModal .hcp-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 8px 0; }
+  #hatchClosePickerModal .hcp-kpi { border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: var(--tint); }
+  #hatchClosePickerModal .hcp-kpi small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+  #hatchClosePickerModal .hcp-kpi strong { font-size: 16px; font-weight: 900; }
+  #hatchClosePickerModal .hcp-tbl-wrap { flex: 1 1 auto; overflow: auto; border: 1px solid var(--line); border-radius: 10px; min-height: 220px; }
+  #hatchClosePickerModal table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  #hatchClosePickerModal th { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; padding: 7px 8px; text-align: left; font-size: 11px; white-space: nowrap; }
+  #hatchClosePickerModal td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  #hatchClosePickerModal tr:hover td { background: rgba(2,132,199,.06); }
+  #hatchClosePickerModal .hcp-pos { font-family: monospace; font-weight: 800; color: var(--cyan); }
+  #hatchClosePickerModal .hcp-yard-tv { color: #059669; font-weight: 800; font-family: monospace; }
+  #hatchClosePickerModal .hcp-yard-off { color: #d97706; font-weight: 800; }
+</style>
+<div class="modal-shade" id="hatchClosePickerModal" onclick="if(event.target===this) App2HatchClosePicker.close()">
+  <div class="modal-card hcp-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line);flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:900;font-size:14.5px;color:var(--cyan);">🔒 Lấy Container Đóng Nắp Hầm Xuất Tàu — Chọn Hầm &amp; Bay</div>
+        <div id="hcpVesselSub" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Lọc nhanh toàn bộ container xuất còn lại dưới boong theo từng Hầm và từng Bay cụ thể</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="sm" onclick="App2HatchClosePicker.copyList()">📋 Copy DS Cont</button>
+        <button type="button" class="sm primary" onclick="App2HatchClosePicker.openInCallable()">🎯 Mở ở Lọc &amp; Gọi</button>
+        <button type="button" class="sm" onclick="App2HatchClosePicker.close()">✕ Đóng</button>
+      </div>
+    </div>
+
+    <div style="padding:10px 0 6px;display:flex;flex-direction:column;gap:8px;">
+      <div>
+        <div class="hcp-sec-lbl">1. Chọn Hầm cần đóng nắp (chỉ đếm hàng xuất còn lại dưới hầm)</div>
+        <div id="hcpHoldPills" class="hcp-pill-row"></div>
+      </div>
+      <div>
+        <div class="hcp-sec-lbl">2. Chọn Bay cụ thể trong Hầm (bấm để chọn/bỏ chọn nhiều Bay hoặc chọn Tất cả Bay)</div>
+        <div id="hcpBayPills" class="hcp-pill-row"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="hcpYardFilter" onchange="App2HatchClosePicker.render()" style="min-height:30px;font-size:11.5px;font-weight:700;">
+            <option value="ALL">📍 Tất cả vị trí bãi</option>
+            <option value="TV">🟢 Chỉ Bãi Tân Vũ (lấy nhanh)</option>
+            <option value="OFF">🟠 Chỉ Bãi ngoài (cần gọi sớm)</option>
+          </select>
+          <select id="hcpCallFilter" onchange="App2HatchClosePicker.render()" style="min-height:30px;font-size:11.5px;font-weight:700;">
+            <option value="ALL">📞 Cả đã gọi &amp; chưa gọi</option>
+            <option value="UNCALLED">⏳ Chỉ Cont chưa gọi xe</option>
+            <option value="CALLED">✅ Chỉ Cont đã gọi xe</option>
+          </select>
+          <input id="hcpSearchInput" type="search" placeholder="🔎 Tìm Cont / Block / POD..." oninput="App2HatchClosePicker.render()" style="min-height:30px;font-size:11.5px;width:190px;" />
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="sm success" onclick="App2HatchClosePicker.markAllVisibleCalled()">📞 Đánh dấu đã gọi xe (DS đang lọc)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hcp-kpi-row" id="hcpKpiRow"></div>
+
+    <div class="hcp-tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Container</th>
+            <th>Cỡ / TL</th>
+            <th>POD</th>
+            <th>Hầm · Bay · Vị trí tàu</th>
+            <th>Vị trí bãi</th>
+            <th>Đảo chuyển</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="hcpTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script id="v1262-app2-hatch-and-back">
+window.App2HatchClosePicker = (() => {
+  let selHold = 'ALL';
+  let selBays = new Set();
+  let lastFiltered = [];
+
+  function getDeckMin() {
+    const cfg = (typeof getLiveVesselCfg === 'function') ? getLiveVesselCfg() : { deck_tier_min: 80 };
+    return parseInt(cfg.deck_tier_min, 10) || 80;
+  }
+
+  function getPool() {
+    if (Array.isArray(window._latestExportPool) && window._latestExportPool.length) return window._latestExportPool;
+    try {
+      if (typeof UnifiedPoolBuilder !== 'undefined' && typeof state !== 'undefined') {
+        return UnifiedPoolBuilder.build(state, getDeckMin()) || [];
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function buildHoldBayIndex() {
+    const deckMin = getDeckMin();
+    const holdsCfg = (typeof state !== 'undefined' && Array.isArray(state.holdConfig)) ? state.holdConfig : [];
+    const bayToHold = new Map();
+    const holdToBays = new Map();
+    holdsCfg.forEach(h => {
+      const hNo = Number(h.hold);
+      if (!Number.isFinite(hNo)) return;
+      if (!holdToBays.has(hNo)) holdToBays.set(hNo, new Set());
+      (h.bays || []).forEach(b => {
+        const bKey = String(b).padStart(2, '0');
+        bayToHold.set(bKey, hNo);
+        holdToBays.get(hNo).add(bKey);
+      });
+    });
+
+    const underDeckItems = [];
+    const pool = getPool();
+    pool.forEach(c => {
+      if (!c || c.jobStatus === 'C') return;
+      const posStr = String(c.plannedPos || c.actualPos || '').trim();
+      const p6 = (typeof DataAdapters !== 'undefined' && DataAdapters.parsePos6) ? DataAdapters.parsePos6(posStr, deckMin) : null;
+      if (!p6 || p6.isDeck) return;
+      const bayKey = String(p6.bay || '').padStart(2, '0');
+      let hNo = bayToHold.has(bayKey) ? bayToHold.get(bayKey) : 0;
+      if (!hNo && bayKey) {
+        const bInt = parseInt(bayKey, 10);
+        if (Number.isFinite(bInt)) {
+          const near = bayToHold.get(String(bInt - 1).padStart(2, '0')) || bayToHold.get(String(bInt + 1).padStart(2, '0')) || 0;
+          if (near) hNo = near;
+        }
+      }
+      if (!holdToBays.has(hNo)) holdToBays.set(hNo, new Set());
+      if (bayKey) holdToBays.get(hNo).add(bayKey);
+      underDeckItems.push({
+        ...c,
+        _hcpHold: hNo,
+        _hcpBay: bayKey,
+        _hcpPos6: posStr || `${bayKey}${String(p6.row || '').padStart(2, '0')}${String(p6.tier || '').padStart(2, '0')}`,
+        _hcpTier: Number(p6.tier) || 0
+      });
+    });
+
+    const holdNos = Array.from(holdToBays.keys()).sort((a, b) => (a === 0 ? 999 : a) - (b === 0 ? 999 : b));
+    return { underDeckItems, holdNos, holdToBays };
+  }
+
+  function open(holdNo = 'ALL', bayStr = '') {
+    selHold = (holdNo === 'ALL' || holdNo === '' || holdNo === null || holdNo === undefined) ? 'ALL' : Number(holdNo);
+    selBays = new Set();
+    if (bayStr) selBays.add(String(bayStr).padStart(2, '0'));
+    const modal = document.getElementById('hatchClosePickerModal');
+    if (modal) {
+      modal.classList.add('open');
+      modal.style.zIndex = '1060';
+    }
+    render();
+    if (window.ChpApp2BackNav) window.ChpApp2BackNav.sync();
+  }
+
+  function close() {
+    const modal = document.getElementById('hatchClosePickerModal');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.style.zIndex = '';
+    }
+    if (window.ChpApp2BackNav) window.ChpApp2BackNav.sync();
+  }
+
+  function pickHold(h) {
+    selHold = (h === 'ALL') ? 'ALL' : Number(h);
+    selBays.clear();
+    render();
+  }
+
+  function toggleBay(bayKey) {
+    if (bayKey === 'ALL') selBays.clear();
+    else {
+      const k = String(bayKey).padStart(2, '0');
+      if (selBays.has(k)) selBays.delete(k); else selBays.add(k);
+    }
+    render();
+  }
+
+  function toggleCallSingle(cntr) {
+    if (!cntr || typeof state === 'undefined') return;
+    if (!state.calledContainers) state.calledContainers = new Set();
+    if (state.calledContainers.has(cntr)) state.calledContainers.delete(cntr);
+    else state.calledContainers.add(cntr);
+    try { if (typeof saveCalledContainers === 'function') saveCalledContainers(); } catch (_) {}
+    try { if (typeof updateCalledBadge === 'function') updateCalledBadge(); } catch (_) {}
+    try { if (typeof renderCallableFilteredTable === 'function') renderCallableFilteredTable(); } catch (_) {}
+    render();
+  }
+
+  function markAllVisibleCalled() {
+    if (!lastFiltered.length || typeof state === 'undefined') return;
+    if (!state.calledContainers) state.calledContainers = new Set();
+    let added = 0;
+    lastFiltered.forEach(c => {
+      if (c.cntr && !state.calledContainers.has(c.cntr)) {
+        state.calledContainers.add(c.cntr);
+        added++;
+      }
+    });
+    try { if (typeof saveCalledContainers === 'function') saveCalledContainers(); } catch (_) {}
+    try { if (typeof updateCalledBadge === 'function') updateCalledBadge(); } catch (_) {}
+    try { if (typeof renderCallableFilteredTable === 'function') renderCallableFilteredTable(); } catch (_) {}
+    render();
+    if (typeof showToast === 'function') showToast(`📞 Đã đánh dấu gọi xe thêm ${added} container đóng nắp hầm.`, 'success');
+  }
+
+  function copyList() {
+    if (!lastFiltered.length) {
+      if (typeof showToast === 'function') showToast('Không có container nào trong bộ lọc hiện tại.', 'warning');
+      return;
+    }
+    const selEl = document.getElementById('vesselSelect');
+    const vTxt = selEl && selEl.selectedOptions && selEl.selectedOptions[0] ? selEl.selectedOptions[0].textContent.trim() : '';
+    const holdLabel = selHold === 'ALL' ? 'Tất cả hầm' : (selHold === 0 ? 'Chưa gán hầm' : `Hầm ${selHold}`);
+    const bayLabel = selBays.size ? `Bay ${Array.from(selBays).sort().join(', ')}` : 'Tất cả Bay';
+    const lines = [`[ĐÓNG NẮP HẦM] ${vTxt} | ${holdLabel} | ${bayLabel} (${lastFiltered.length} cont)`];
+    lastFiltered.forEach((c, idx) => {
+      const yTxt = c.isOffDock ? `Bãi ngoài: ${c.transferPort || c.yardPos || '?'}` : `TV: ${c.yardPos || '?'}${c.buriedBy > 0 ? ` (đảo ${c.buriedBy})` : ''}`;
+      lines.push(`${idx + 1}. ${c.cntr} | ${c.size || ''} | ${c.weight ? c.weight + 'T' : '-'} | H${c._hcpHold || '?'} B${c._hcpBay} (${c._hcpPos6}) | ${yTxt}`);
+    });
+    const out = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(out).then(() => {
+        if (typeof showToast === 'function') showToast(`📋 Đã copy ${lastFiltered.length} container đóng nắp hầm vào bộ nhớ tạm!`, 'success');
+      }).catch(() => {});
+    }
+  }
+
+  function openInCallable() {
+    close();
+    if (typeof switchTab === 'function') switchTab('tab-details', 'callable');
+    setTimeout(() => {
+      const zEl = document.getElementById('filterCallableZone');
+      if (zEl) zEl.value = 'CLOSE_HATCH';
+      const yEl = document.getElementById('filterCallableYard');
+      const hcpY = document.getElementById('hcpYardFilter')?.value || 'ALL';
+      if (yEl) yEl.value = hcpY === 'TV' ? 'TV' : (hcpY === 'OFF' ? 'OFF_DOCK' : 'ALL');
+      const sEl = document.getElementById('filterCallableSearch');
+      if (sEl) sEl.value = (selBays.size === 1) ? Array.from(selBays)[0] : '';
+      if (typeof renderCallableFilteredTable === 'function') renderCallableFilteredTable();
+      const target = document.getElementById('panel-callable-cargo');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  function render() {
+    const holdEl = document.getElementById('hcpHoldPills');
+    const bayEl = document.getElementById('hcpBayPills');
+    const kpiEl = document.getElementById('hcpKpiRow');
+    const bodyEl = document.getElementById('hcpTableBody');
+    const subEl = document.getElementById('hcpVesselSub');
+    if (!holdEl || !bayEl || !bodyEl) return;
+
+    const selEl = document.getElementById('vesselSelect');
+    const vTxt = selEl && selEl.selectedOptions && selEl.selectedOptions[0] ? selEl.selectedOptions[0].textContent.trim() : 'Chưa chọn tàu';
+    const { underDeckItems, holdNos, holdToBays } = buildHoldBayIndex();
+    if (subEl) subEl.textContent = `Tàu: ${vTxt} · Tổng hàng xuất còn lại dưới boong: ${underDeckItems.length} cont`;
+
+    const countByHold = new Map();
+    underDeckItems.forEach(c => countByHold.set(c._hcpHold, (countByHold.get(c._hcpHold) || 0) + 1));
+
+    const holdBtns = [
+      `<button type="button" class="hcp-pill ${selHold === 'ALL' ? 'active' : ''}" onclick="App2HatchClosePicker.pickHold('ALL')">Tất cả hầm <span class="hcp-cnt">${underDeckItems.length}</span></button>`
+    ];
+    holdNos.forEach(hNo => {
+      const cnt = countByHold.get(hNo) || 0;
+      const lbl = hNo === 0 ? 'Chưa gán hầm' : `Hầm ${hNo}`;
+      holdBtns.push(`<button type="button" class="hcp-pill ${selHold === hNo ? 'active' : ''} ${cnt === 0 ? 'done' : ''}" onclick="App2HatchClosePicker.pickHold(${hNo})">${lbl} <span class="hcp-cnt">${cnt}</span></button>`);
+    });
+    holdEl.innerHTML = holdBtns.join('');
+
+    const itemsInHold = (selHold === 'ALL') ? underDeckItems : underDeckItems.filter(c => c._hcpHold === selHold);
+    const baySet = new Set();
+    if (selHold === 'ALL') holdNos.forEach(hNo => (holdToBays.get(hNo) || []).forEach(b => baySet.add(b)));
+    else (holdToBays.get(selHold) || []).forEach(b => baySet.add(b));
+    itemsInHold.forEach(c => { if (c._hcpBay) baySet.add(c._hcpBay); });
+    const bayList = Array.from(baySet).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+
+    const countByBay = new Map();
+    itemsInHold.forEach(c => countByBay.set(c._hcpBay, (countByBay.get(c._hcpBay) || 0) + 1));
+
+    const bayBtns = [
+      `<button type="button" class="hcp-pill ${selBays.size === 0 ? 'active' : ''}" onclick="App2HatchClosePicker.toggleBay('ALL')">Tất cả Bay <span class="hcp-cnt">${itemsInHold.length}</span></button>`
+    ];
+    bayList.forEach(b => {
+      const cnt = countByBay.get(b) || 0;
+      const active = selBays.has(b);
+      bayBtns.push(`<button type="button" class="hcp-pill ${active ? 'active' : ''} ${cnt === 0 ? 'done' : ''}" onclick="App2HatchClosePicker.toggleBay('${b}')">Bay ${b} <span class="hcp-cnt">${cnt}</span></button>`);
+    });
+    bayEl.innerHTML = bayBtns.join('');
+
+    const yFlt = document.getElementById('hcpYardFilter')?.value || 'ALL';
+    const cFlt = document.getElementById('hcpCallFilter')?.value || 'ALL';
+    const qFlt = String(document.getElementById('hcpSearchInput')?.value || '').trim().toUpperCase();
+    const calledSet = (typeof state !== 'undefined' && state.calledContainers) ? state.calledContainers : new Set();
+
+    let list = itemsInHold.filter(c => {
+      if (selBays.size > 0 && !selBays.has(c._hcpBay)) return false;
+      if (yFlt === 'TV' && c.isOffDock) return false;
+      if (yFlt === 'OFF' && !c.isOffDock) return false;
+      const isCalled = calledSet.has(c.cntr);
+      if (cFlt === 'UNCALLED' && isCalled) return false;
+      if (cFlt === 'CALLED' && !isCalled) return false;
+      if (qFlt) {
+        const hay = `${c.cntr || ''} ${c.pod || ''} ${c.yardPos || ''} ${c.transferPort || ''} ${c._hcpPos6 || ''} B${c._hcpBay} H${c._hcpHold}`.toUpperCase();
+        if (!hay.includes(qFlt)) return false;
+      }
+      return true;
+    });
+
+    list.sort((a, b) => {
+      const byHold = (a._hcpHold || 999) - (b._hcpHold || 999);
+      if (byHold !== 0) return byHold;
+      const byBay = (parseInt(a._hcpBay, 10) || 0) - (parseInt(b._hcpBay, 10) || 0);
+      if (byBay !== 0) return byBay;
+      const byTier = (a._hcpTier || 0) - (b._hcpTier || 0);
+      if (byTier !== 0) return byTier;
+      return (a.isOffDock ? 1 : 0) - (b.isOffDock ? 1 : 0);
+    });
+    lastFiltered = list;
+
+    const cntTv = list.filter(c => !c.isOffDock).length;
+    const cntOff = list.filter(c => c.isOffDock).length;
+    const cntUncalled = list.filter(c => !calledSet.has(c.cntr)).length;
+    const cntZeroReh = list.filter(c => !c.isOffDock && Number(c.buriedBy) === 0).length;
+    if (kpiEl) {
+      kpiEl.innerHTML = `
+        <div class="hcp-kpi"><small>Cont còn dưới hầm</small><strong style="color:var(--cyan);">${list.length}</strong></div>
+        <div class="hcp-kpi"><small>Tại Bãi Tân Vũ</small><strong style="color:#059669;">${cntTv}</strong></div>
+        <div class="hcp-kpi"><small>Tại Bãi ngoài</small><strong style="color:#d97706;">${cntOff}</strong></div>
+        <div class="hcp-kpi"><small>Lấy ngay (0 đảo chuyển)</small><strong style="color:#16a34a;">${cntZeroReh}</strong></div>
+        <div class="hcp-kpi"><small>Chưa gọi xe</small><strong style="color:#dc2626;">${cntUncalled}</strong></div>
+      `;
+    }
+
+    if (!list.length) {
+      bodyEl.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted);font-weight:700;">✅ Không còn container xuất nào dưới hầm khớp Hầm / Bay đang chọn — có thể đóng nắp hầm!</td></tr>`;
+      return;
+    }
+
+    bodyEl.innerHTML = list.map((c, idx) => {
+      const isCalled = calledSet.has(c.cntr);
+      const yHtml = c.isOffDock
+        ? `<span class="hcp-yard-off">🚚 ${c.transferPort || c.yardPos || 'Bãi ngoài'}</span>`
+        : `<span class="hcp-yard-tv">📍 ${c.yardPos || 'Bãi Tân Vũ'}</span>`;
+      const bur = c.isOffDock ? '—' : (Number.isFinite(Number(c.buriedBy)) ? (Number(c.buriedBy) === 0 ? '<span class="badge green">0 đảo</span>' : `<span class="badge amber">${c.buriedBy} đảo</span>`) : '—');
+      const stBadge = c.jobStatus === 'I' ? '<span class="badge blue">Đang làm</span>' : (isCalled ? '<span class="badge green">Đã gọi xe</span>' : '<span class="badge">Chưa gọi</span>');
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td style="font-family:monospace;font-weight:800;">${c.cntr || ''}</td>
+          <td>${c.size || ''} ${c.weight ? `· <b>${c.weight}T</b>` : ''}</td>
+          <td>${c.pod || '—'}</td>
+          <td><span class="badge">${c._hcpHold ? 'Hầm ' + c._hcpHold : 'H?'}</span> <span class="hcp-pos">Bay ${c._hcpBay} · ${c._hcpPos6}</span></td>
+          <td>${yHtml}</td>
+          <td>${bur}</td>
+          <td>${stBadge}</td>
+          <td><button type="button" class="sm ${isCalled ? '' : 'primary'}" onclick="App2HatchClosePicker.toggleCallSingle('${String(c.cntr || '').replace(/'/g, '')}')">${isCalled ? '✕ Bỏ gọi' : '📞 Gọi xe'}</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  return { open, close, pickHold, toggleBay, toggleCallSingle, markAllVisibleCalled, copyList, openInCallable, render };
+})();
+
+window.ChpApp2BackNav = (() => {
+  const ROOT_TAB = 'tab-dispatch';
+  const stack = [];
+  let curTab = ROOT_TAB;
+  let steppingBack = false;
+
+  function getOpenModals() {
+    return Array.from(document.querySelectorAll('.modal-shade.open, .app2-kpi-modal.open, #pastBackfillModal.open'))
+      .filter(el => el.id !== 'appPinGateOverlay' && el.offsetParent !== null);
+  }
+  function getDepth() {
+    const modalCnt = getOpenModals().length;
+    const isSubTab = (curTab !== ROOT_TAB);
+    return modalCnt + (isSubTab ? Math.max(1, stack.length) : 0);
+  }
+  function notifyHub() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'CHP_CHILD_NAV_STATE', app: 'VESSEL_EXPORT', depth: getDepth(), isOverview: getDepth() === 0, view: curTab }, '*');
+      }
+    } catch (_) {}
+  }
+  function stepBack() {
+    const modals = getOpenModals();
+    if (modals.length > 0) {
+      const topM = modals[modals.length - 1];
+      if (topM.id === 'hatchClosePickerModal' && window.App2HatchClosePicker) App2HatchClosePicker.close();
+      else if (topM.id === 'pastBackfillModal' && window.PastVesselBackfillUI) PastVesselBackfillUI.close();
+      else if (typeof closeModal === 'function' && topM.id) closeModal(topM.id);
+      else topM.classList.remove('open');
+      setTimeout(notifyHub, 30);
+      return true;
+    }
+    if (stack.length > 0) {
+      const prev = stack.pop();
+      steppingBack = true;
+      try { if (typeof switchTab === 'function') switchTab(prev.tab, prev.sub || null, { skipSave: false }); }
+      finally { steppingBack = false; }
+      curTab = prev.tab;
+      setTimeout(notifyHub, 30);
+      return true;
+    }
+    if (curTab !== ROOT_TAB) {
+      steppingBack = true;
+      try { if (typeof switchTab === 'function') switchTab(ROOT_TAB); }
+      finally { steppingBack = false; }
+      curTab = ROOT_TAB;
+      setTimeout(notifyHub, 30);
+      return true;
+    }
+    return false;
+  }
+
+  if (typeof window.switchTab === 'function' && !window.switchTab.__chpBackWrapped) {
+    const _origSwitchTab = window.switchTab;
+    window.switchTab = function(tabId, subKey = null, opts = {}) {
+      let mapped = tabId;
+      if (tabId === 'tab-holds') mapped = 'tab-details';
+      else if (tabId === 'tab-cranes' || tabId === 'tab-upload') mapped = 'tab-setup';
+      if (!steppingBack && mapped && mapped !== curTab) {
+        if (mapped === ROOT_TAB) stack.length = 0;
+        else { stack.push({ tab: curTab, sub: null }); if (stack.length > 15) stack.shift(); }
+      }
+      curTab = mapped || ROOT_TAB;
+      const res = _origSwitchTab.apply(this, arguments);
+      setTimeout(notifyHub, 40);
+      return res;
+    };
+    window.switchTab.__chpBackWrapped = true;
+  }
+
+  const obs = new MutationObserver(() => notifyHub());
+  if (document.body) obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'CHP_NAV_BACK') {
+      const handled = stepBack();
+      try { if (ev.source && typeof ev.source.postMessage === 'function') ev.source.postMessage({ type: 'CHP_NAV_BACK_RESULT', app: 'VESSEL_EXPORT', handled, depth: getDepth() }, '*'); } catch (_) {}
+    } else if (d.type === 'CHP_FRAME_VISIBILITY') {
+      window.__CHP_FRAME_HIDDEN__ = !d.visible;
+      if (d.visible) setTimeout(notifyHub, 80);
+    }
+  });
+
+  if (window.self === window.top) {
+    window.addEventListener('popstate', () => {
+      if (getDepth() > 0) {
+        stepBack();
+        try { history.pushState({ chpApp2: true }, '', location.href); } catch (_) {}
+      }
+    });
+  }
+
+  setTimeout(notifyHub, 300);
+  return { stepBack, sync: notifyHub, getDepth };
 })();
 </script>
 
