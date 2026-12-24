@@ -4440,11 +4440,14 @@ body.role-viewer .eta-clickable {
 
 <div class="app-head" id="appHead">
 <header class="topbar">
-  <div class="brand-wrap">
-    <span class="chp-logo" role="img" aria-label="Cảng Hải Phòng"></span>
+  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+    <button type="button" id="btnChpGoHubHome" class="chp-hub-home-btn" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Về nhanh Trang chủ CHP Command Hub">🏠</button>
+    <div class="brand-wrap" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Bấm vào logo để về nhanh Trang chủ CHP Command Hub" style="cursor:pointer;">
+      <span class="chp-logo" role="img" aria-label="Cảng Hải Phòng"></span>
     <div style="min-width:0;">
       <div class="brand-title">OPERATIONS &amp; CUSTOMER SERVICE CENTER</div>
       <div class="brand-sub">Điều độ Hàng Container Xuất</div>
+      </div>
     </div>
   </div>
 
@@ -44727,6 +44730,56 @@ window.ChpApp2BackNav = (() => {
 
   setTimeout(notifyHub, 300);
   return { stepBack, sync: notifyHub, getDepth };
+})();
+</script>
+
+
+<style id="v1268-app2-hub-home-css">
+  .chp-hub-home-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 31px;
+    min-width: 31px;
+    height: 31px;
+    min-height: 31px !important;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(125, 211, 252, 0.5) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background .15s, border-color .15s, transform .12s;
+  }
+  .chp-hub-home-btn:hover {
+    background: rgba(2, 132, 199, 0.55) !important;
+    border-color: #7dd3fc !important;
+    transform: translateY(-1px);
+  }
+</style>
+<script id="v1268-app2-hub-home-js">
+(() => {
+  const DEFAULT_HUB_URL = 'https://man-hinh-hien-thi-hieu-suat.vercel.app/#overview';
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (d && (d.type === 'CHP_AUTH_SYNC' || d.type === 'PORTAL_AUTH_SYNC') && d.hub_url) {
+      try { localStorage.setItem('chp_hub_origin_url', String(d.hub_url).replace(/\/+$/, '')); } catch (_) {}
+    }
+  });
+  window.chpGoHubHome = function () {
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'CHP_GO_HUB_HOME', from: 'VESSEL_EXPORT' }, '*'); return; } catch (_) {}
+    }
+    let hubUrl = DEFAULT_HUB_URL;
+    try {
+      const saved = localStorage.getItem('chp_hub_origin_url');
+      if (saved && /^https?:\/\//i.test(saved)) hubUrl = saved + '/#overview';
+    } catch (_) {}
+    window.location.href = hubUrl;
+  };
 })();
 </script>
 
