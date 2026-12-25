@@ -19146,7 +19146,8 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
   const padSeq4 = (v) => { const s = String(v || '').trim(); return /^\d{1,3}$/.test(s) ? s.padStart(4, '0') : s; };
   const curVoyInput = isCurrent ? (document.getElementById('cfgVoyage')?.value || state.voyage || '') : '';
   const bpRefSeq = sessRow?.stats_summary?.berthPlanRef?.vessel_seq || '';
-  const cmdSeq = (cmdRec?.vessel_seq && !/^AUTO/i.test(String(cmdRec.vessel_seq).trim())) ? String(cmdRec.vessel_seq).trim() : '';
+  const cmdBelongsToThisCall = Boolean(cmdRec && (!cmdRec.status || cmdRec.status !== 'COMPLETED_100' || !isCurrent || !state.scheduledEtb || (Date.parse(cmdRec.last_sync_at || cmdRec.updated_at || '') || 0) >= ((TanVuLiveFeed.parseDateTime(state.scheduledEtb)?.getTime() || 0) - 24 * 3600000)));
+  const cmdSeq = (cmdBelongsToThisCall && cmdRec?.vessel_seq && !/^AUTO/i.test(String(cmdRec.vessel_seq).trim())) ? String(cmdRec.vessel_seq).trim() : '';
   const omSeq = sessRow?.stats_summary?.omVoyageSeq || '';
   // Ưu tiên Số chuyến nội bộ PL-TOS (4 chữ số: 0105, 0001...) trước chuyến thương mại để không bao giờ trộn 2 chuyến khác nhau
   const bestInternalSeq = [explicitVoyage, cmdSeq, bpRefSeq, omSeq, isPureSeq4(curVoyInput) ? curVoyInput : '', isPureSeq4(sessRow?.voyage) ? sessRow.voyage : '']
@@ -19261,9 +19262,12 @@ function syncCurrentVesselOptionLabel(poolArg = null) {
   const liveRec = state._matchedLiveVessel
     ? { vessel: state._matchedLiveVessel.vessel, voyage: state._matchedLiveVessel.voyage, etb: state._matchedLiveVessel.etbRaw, berth: state._matchedLiveVessel.berth }
     : null;
-  const botPct = prog.hasData
+  const curEtbMsOpt = state.scheduledEtb ? (TanVuLiveFeed.parseDateTime(state.scheduledEtb)?.getTime() || Date.parse(state.scheduledEtb) || 0) : 0;
+  const curNotBerthed = Boolean(curEtbMsOpt > Date.now() + 2 * 3600000);
+  const rawBotPct = prog.hasData
     ? prog.grandPct
     : (typeof cmdRec?.last_stats?.pct === 'number' ? cmdRec.last_stats.pct : null);
+  const botPct = (curNotBerthed && Number(rawBotPct) >= 100) ? null : rawBotPct;
   opt.textContent = formatVesselDropdownLabel({
     sid: state.sessionId,
     vesselName: vName,
@@ -24343,16 +24347,96 @@ async function submitNewVesselModal() {
   if (autoAssign) CraneRailOrder.autoDistributeHolds(state);
 
   msgEl.style.color = 'var(--cyan)';
-  msgEl.textContent = 'Đang khởi tạo chuyến tàu trên Supabase...';
+  msgEl.textContent = 'Đang khởi tạo chuyến tàu mới & dọn dữ liệu chuyến cũ (nếu có)...';
   try {
+    // Kiểm tra xem session_id này có phải tàu quay lại từ chuyến CŨ đã 100% / cách > 24h không -> DỌN SẠCH file chuyến cũ trên Storage + IndexedDB + bot_commands + vessel_ops_feed!
+    let shouldPurgePrevVoyageFiles = false;
+    try {
+      const [{ data: prevCmdRows }, { data: prevSessRows }] = await Promise.all([
+        sb.from('bot_commands').select('session_id, status, vessel_code, vessel_seq, last_stats, last_sync_at, updated_at').eq('session_id', id).limit(1),
+        sb.from('vessel_sessions').select('session_id, voyage, stats_summary, updated_at').eq('session_id', id).limit(1)
+      ]);
+      const pCmd = Array.isArray(prevCmdRows) ? prevCmdRows[0] : null;
+      const pSess = Array.isArray(prevSessRows) ? prevSessRows[0] : null;
+      const newEtbMs = state.scheduledEtb ? (TanVuLiveFeed.parseDateTime(state.scheduledEtb)?.getTime() || Date.parse(state.scheduledEtb) || 0) : Date.now();
+      const oldEtbMs = pSess?.stats_summary?.scheduledEtb ? (TanVuLiveFeed.parseDateTime(pSess.stats_summary.scheduledEtb)?.getTime() || Date.parse(pSess.stats_summary.scheduledEtb) || 0) : 0;
+      const oldSyncMs = pCmd ? (Date.parse(pCmd.last_sync_at || pCmd.updated_at || '') || 0) : 0;
+      const oldPct = Number(pCmd?.last_stats?.pct ?? 0);
+      const isNewEtbFutureOrNewCall = Boolean(
+        (newEtbMs > Date.now() + 2 * 3600000) ||
+        (oldEtbMs > 0 && newEtbMs > 0 && Math.abs(newEtbMs - oldEtbMs) > 24 * 3600000) ||
+        (oldSyncMs > 0 && newEtbMs > 0 && (newEtbMs - oldSyncMs) > 24 * 3600000) ||
+        (pCmd && pCmd.status === 'COMPLETED_100') ||
+        (oldPct >= 100)
+      );
+      if (pCmd || pSess) {
+        shouldPurgePrevVoyageFiles = isNewEtbFutureOrNewCall;
+      }
+      if (shouldPurgePrevVoyageFiles) {
+        // 1. Giữ lại mã tàu OM đã học trước khi reset bot_commands
+        const learnedCode = pCmd?.vessel_code || '';
+        if (learnedCode && AutoScheduleBotEngine.isValidExplicitCode(learnedCode)) {
+          AutoScheduleBotEngine.learnVesselCode(rawName, learnedCode).catch(() => {});
+        }
+        // 2. Xóa sạch các tệp dữ liệu chuyến cũ trong thư mục Storage của tàu này (tránh loadSessionFromCloud tải lại 100% cũ!)
+        const oldFiles = [`${id}/sbp.json`, `${id}/tentative.json`, `${id}/final.json`, `${id}/reserved.json`, `${id}/jobs.json`, `${id}/yard_positions.json`, `${id}/ops_summary.json`];
+        await sb.storage.from(APP_CONFIG.BUCKET_NAME).remove(oldFiles).catch(() => {});
+        delete CloudRepo._folderFilesCache[id];
+        delete CloudRepo._folderFileSigsCache[id];
+        delete CloudRepo._lastAppliedSigs[id];
+        await VesselLocalStore.remove(id).catch(() => {});
+        // 3. Đặt lại bot_commands về IDLE + last_stats: null + vessel_seq sạch (KHÔNG giữ 100% & số chuyến cũ!)
+        if (pCmd) {
+          await sb.from('bot_commands').update({
+            status: 'IDLE',
+            vessel_seq: nvVoy || 'AUTO_LATEST',
+            last_stats: null,
+            last_message: `🆕 Đã khởi tạo chuyến mới (${nvVoy || 'chờ OM'}) lúc ${new Date().toLocaleTimeString('vi-VN')} — đã dọn dữ liệu chuyến cũ.`,
+            updated_at: new Date().toISOString()
+          }).eq('session_id', id);
+        }
+        if (state.botCommandStatsMap && state.botCommandStatsMap[id]) {
+          state.botCommandStatsMap[id] = { ...state.botCommandStatsMap[id], status: 'IDLE', vessel_seq: nvVoy || 'AUTO_LATEST', last_stats: null };
+        }
+        // 4. Gỡ tàu cũ khỏi _integration/vessel_ops_feed.json để App 1 & Hub hết ngay hiển thị 100% cũ
+        try {
+          const feedUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_integration/vessel_ops_feed.json?t=${Date.now()}`;
+          const fRes = await fetch(feedUrl, { cache: 'no-store', headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` } });
+          if (fRes.ok) {
+            const fDoc = await fRes.json();
+            if (fDoc && Array.isArray(fDoc.vessels)) {
+              const targetCore = normVesselCoreName(rawName);
+              const nextV = fDoc.vessels.filter(fv => fv && fv.session_id !== id && normVesselCoreName(fv.vessel_name || fv.session_id) !== targetCore);
+              if (nextV.length !== fDoc.vessels.length) {
+                fDoc.vessels = nextV;
+                fDoc.generated_at = new Date().toISOString();
+                await sb.storage.from(APP_CONFIG.BUCKET_NAME).upload('_integration/vessel_ops_feed.json', new Blob([JSON.stringify(fDoc)], { type: 'application/json' }), { upsert: true, cacheControl: '0' });
+              }
+            }
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+
+    // Reset sạch dữ liệu trong RAM trước khi lưu & nạp phiên mới
+    state.sbpImport = [];
+    state.finalLoading = [];
+    state.tentativeExport = [];
+    state.reservedExport = [];
+    state.liveJobs = [];
+    state.calledContainers.clear();
+    state.calledDetails = {};
+    PerfCache.invalidate();
+
     await CloudRepo.saveSessionMeta();
     closeModal('newVesselModal');
-    await CloudRepo.loadSessionFromCloud(id);
+    await CloudRepo.loadSessionFromCloud(id, { bypassCache: shouldPurgePrevVoyageFiles });
     // Đảm bảo giữ đúng hướng cập mạn & chia hầm vừa chọn nếu tàu mới chưa có file nào
     state.berthingSide = side;
     document.getElementById('cfgBerthSide').value = side;
     if (autoAssign) CraneRailOrder.autoDistributeHolds(state);
     saveCraneAndVesselConfigPersist();
+    if (typeof syncCurrentVesselOptionLabel === 'function') syncCurrentVesselOptionLabel();
     renderAll();
     openVesselSetupWizard(1);
   } catch (err) {
@@ -24457,10 +24541,11 @@ async function syncAllCloudData(opts = {}) {
       const cmdPct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? Math.round(cmdRec.last_stats.pct) : null;
       // Ưu tiên phần trăm trực tiếp từ vessel_ops_feed nếu mới hơn hoặc cmdRec đang bị dính 100% cũ
       let pct = (feedPct !== null && (cmdPct === null || feedUpdMs >= cmdSyncMs - 60000 || (cmdPct >= 100 && feedPct < 100))) ? feedPct : cmdPct;
-      // Chặn hiển thị Bot 100% của chuyến cũ khi tàu mới cập hôm nay mà chưa quét lại
+      // Chặn hiển thị Bot 100% của chuyến cũ khi tàu chưa cập (ETB > hiện tại + 2h) hoặc số liệu cũ > 24h trước ETB mới
       const liveEtbMs = liveRec?.etb ? (TanVuLiveFeed.parseDateTime(liveRec.etb)?.getTime() || 0) : 0;
-      const latestStatsMs = Math.max(cmdSyncMs, feedUpdMs);
-      if (pct === 100 && liveEtbMs > 0 && latestStatsMs > 0 && (liveEtbMs - latestStatsMs) > 24 * 3600000) {
+      const feedLastMoveMs = Date.parse(feedRec?.vessel_productivity?.last_move_at || feedRec?.cranes?.last_move_at || '') || 0;
+      const latestStatsMs = feedLastMoveMs || Math.max(cmdSyncMs, feedUpdMs);
+      if (pct === 100 && liveEtbMs > 0 && (liveEtbMs > Date.now() + 2 * 3600000 || (latestStatsMs > 0 && (liveEtbMs - latestStatsMs) > 24 * 3600000))) {
         pct = null;
       }
       return { liveRec, liveBerth, cmdRec, feedRec, pct };
