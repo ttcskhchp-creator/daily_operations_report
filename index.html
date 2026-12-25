@@ -38895,7 +38895,9 @@ const EquipTruckAnalyticsEngine = (function () {
       const cRuleExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
 
       const gaps = [];
+      const impGaps = [], expGaps = [];
       const waits = [];
+      const impWaits = [], expWaits = [];
       // Đếm trực tiếp từ tập moves hoàn thành của cẩu -> bảo toàn 100% kể cả twin-lift (gap=0) hoặc thiếu giây
       const hardMoves = c.hardMoves;
       const hardImpMoves = c.hardImpMoves;
@@ -38923,7 +38925,10 @@ const EquipTruckAnalyticsEngine = (function () {
       }
 
       let activeMin = c.events.length > 0 ? firstMoveMin : 0;
+      let impActiveMin = (c.events.length > 0 && firstEv && firstEv.ioTag !== 'EXP') ? firstMoveMin : 0;
+      let expActiveMin = (c.events.length > 0 && firstEv && firstEv.ioTag === 'EXP') ? firstMoveMin : 0;
       let waitMin = 0, waitEvents = 0, waitCyMin = 0, waitCyEvents = 0, waitShipsideMin = 0, waitShipsideEvents = 0;
+      let waitImpMin = 0, waitImpEvents = 0, waitExpMin = 0, waitExpEvents = 0, waitExpCyMin = 0;
       let stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
       let stopDungMang = 0, stopChuyenHam = 0, stopNapHam = 0;
 
@@ -39020,9 +39025,17 @@ const EquipTruckAnalyticsEngine = (function () {
             const remWait = rMin > gCls.rule.waitTrigger ? Math.max(0, rMin - gCls.rule.stdCycle) : 0;
             const remIsWait = remWait > 0;
             const remIsStall = rMin >= OPS_BENCHMARKS.STALL_GAP_MIN && remIsWait;
+            if (cur.ioTag === 'EXP') { expActiveMin += rMin; expGaps.push(rMin); }
+            else { impActiveMin += rMin; impGaps.push(rMin); }
             if (remIsWait) {
               waitMin += remWait;
               waitEvents++;
+              if (cur.ioTag === 'EXP') {
+                waitExpMin += remWait; waitExpEvents++; expWaits.push(remWait);
+                if (!cur.isShipside) waitExpCyMin += remWait;
+              } else {
+                waitImpMin += remWait; waitImpEvents++; impWaits.push(remWait);
+              }
               if (cur.isShipside) { waitShipsideMin += remWait; waitShipsideEvents++; }
               else { waitCyMin += remWait; waitCyEvents++; }
               waits.push(remWait);
@@ -39042,6 +39055,8 @@ const EquipTruckAnalyticsEngine = (function () {
             activeMin += gapMin;
             gaps.push(gapMin);
             allCraneGaps.push(gapMin);
+            if (cur.ioTag === 'EXP') { expActiveMin += gapMin; expGaps.push(gapMin); }
+            else { impActiveMin += gapMin; impGaps.push(gapMin); }
             if (isHard) {
               hardActualMin += gapMin;
               const hp = hardPosByJobRef.get(cur.ref);
@@ -39053,6 +39068,12 @@ const EquipTruckAnalyticsEngine = (function () {
             if (gCls.isWait) {
               waitMin += waitExcess;
               waitEvents++;
+              if (cur.ioTag === 'EXP') {
+                waitExpMin += waitExcess; waitExpEvents++; expWaits.push(waitExcess);
+                if (!cur.isShipside) waitExpCyMin += waitExcess;
+              } else {
+                waitImpMin += waitExcess; waitImpEvents++; impWaits.push(waitExcess);
+              }
               if (cur.isShipside) { waitShipsideMin += waitExcess; waitShipsideEvents++; }
               else { waitCyMin += waitExcess; waitCyEvents++; }
               waits.push(waitExcess);
@@ -39267,6 +39288,19 @@ const EquipTruckAnalyticsEngine = (function () {
         waitShipsideMin: round(waitShipsideMin, 1),
         waitShipsidePct: workingMin > 0 ? round(Math.min(100, (waitShipsideMin / workingMin) * 100), 1) : 0,
         waitShipsideEvents,
+        impActiveMin: round(impActiveMin, 1),
+        expActiveMin: round(expActiveMin, 1),
+        impNetMph: (c.imp > 0 && impActiveMin > 0) ? round(c.imp / (impActiveMin / 60), 1) : null,
+        expNetMph: (c.exp > 0 && expActiveMin > 0) ? round(c.exp / (expActiveMin / 60), 1) : null,
+        impCycleStats: calcStats(impGaps, 2),
+        expCycleStats: calcStats(expGaps, 2),
+        waitImpMin: round(waitImpMin, 1),
+        waitImpPct: impActiveMin > 0 ? round(Math.min(100, (waitImpMin / impActiveMin) * 100), 1) : (c.imp > 0 ? 0 : null),
+        waitImpEvents,
+        waitExpMin: round(waitExpMin, 1),
+        waitExpPct: expActiveMin > 0 ? round(Math.min(100, (waitExpMin / expActiveMin) * 100), 1) : (c.exp > 0 ? 0 : null),
+        waitExpEvents,
+        waitExpCyMin: round(waitExpCyMin, 1),
         expShipsideMoves: c.expShipside || 0,
         impDirectMoves: c.impDirect || 0,
         waitMed: waitStats.med,
@@ -39552,7 +39586,9 @@ const EquipTruckAnalyticsEngine = (function () {
       const lastMs = t.events[t.events.length - 1]?.ts || 0;
 
       const cycles = [];
-      let sla15 = 0, slow20 = 0, longGaps = 0, shortNoise = 0, dualCnt = 0, dualElig = 0;
+      const impCycles = [], expCycles = [];
+      let sla15 = 0, slow20 = 0, impSla15 = 0, expSla15 = 0, impSlow20 = 0, expSlow20 = 0;
+      let longGaps = 0, shortNoise = 0, dualCnt = 0, dualElig = 0;
 
       for (let k = 1; k < t.events.length; k++) {
         const prev = t.events[k - 1];
@@ -39575,6 +39611,15 @@ const EquipTruckAnalyticsEngine = (function () {
         } else if (diffMin <= maxC) {
           cycles.push(diffMin);
           allTruckCycles.push(diffMin);
+          if (cur.ioTag === 'EXP') {
+            expCycles.push(diffMin);
+            if (diffMin <= slaLim) expSla15++;
+            if (diffMin > slowLim) expSlow20++;
+          } else {
+            impCycles.push(diffMin);
+            if (diffMin <= slaLim) impSla15++;
+            if (diffMin > slowLim) impSlow20++;
+          }
           if (diffMin <= slaLim) sla15++;
           if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
           if (diffMin <= dualLim) {
@@ -39665,6 +39710,12 @@ const EquipTruckAnalyticsEngine = (function () {
         deltaTripsPerHr,
         benchPct,
         cycleStats,
+        impCycleStats: calcStats(impCycles, 1),
+        expCycleStats: calcStats(expCycles, 1),
+        impSlaPct: impCycles.length ? round((impSla15 / impCycles.length) * 100, 1) : null,
+        expSlaPct: expCycles.length ? round((expSla15 / expCycles.length) * 100, 1) : null,
+        impSlow20,
+        expSlow20,
         p90ToMed,
         sla15Pct,
         slow20,
@@ -39842,7 +39893,42 @@ const EquipTruckAnalyticsEngine = (function () {
             }
           });
           const totWaitForShare = wCyMin + wSsMin;
+          // Tách tổng đội theo chiều NHẬP (IMP) vs XUẤT (EXP): Cẩu bờ, Chờ xe, Đầu kéo & SLA
+          const flImpWorkMin = cranes.reduce((s, x) => s + (x.impActiveMin || 0), 0);
+          const flExpWorkMin = cranes.reduce((s, x) => s + (x.expActiveMin || 0), 0);
+          const flImpMoves   = cranes.reduce((s, x) => s + (x.impMoves || 0), 0);
+          const flExpMoves   = cranes.reduce((s, x) => s + (x.expMoves || 0), 0);
+          const flWImpMin    = cranes.reduce((s, x) => s + (x.waitImpMin || 0), 0);
+          const flWImpEv     = cranes.reduce((s, x) => s + (x.waitImpEvents || 0), 0);
+          const flWExpMin    = cranes.reduce((s, x) => s + (x.waitExpMin || 0), 0);
+          const flWExpEv     = cranes.reduce((s, x) => s + (x.waitExpEvents || 0), 0);
+          const flWExpCyMin  = cranes.reduce((s, x) => s + (x.waitExpCyMin || 0), 0);
+          const flImpCraneGaps = craneIntervals.filter(ci => ci.isActiveGap && ci.ioTag !== 'EXP').map(ci => ci.gapMin);
+          const flExpCraneGaps = craneIntervals.filter(ci => ci.isActiveGap && ci.ioTag === 'EXP').map(ci => ci.gapMin);
+          const flImpTruckTrips = truckTrips.filter(tr => tr.isValid && tr.curIo !== 'EXP');
+          const flExpTruckTrips = truckTrips.filter(tr => tr.isValid && tr.curIo === 'EXP');
+          const flImpTruckSla = flImpTruckTrips.filter(tr => tr.isSla15).length;
+          const flExpTruckSla = flExpTruckTrips.filter(tr => tr.isSla15).length;
+          const flImpTruckSlow = flImpTruckTrips.filter(tr => tr.isSlow).length;
+          const flExpTruckSlow = flExpTruckTrips.filter(tr => tr.isSlow).length;
           return {
+            craneImpNetMph: (flImpMoves > 0 && flImpWorkMin > 0) ? round(flImpMoves / (flImpWorkMin / 60), 1) : null,
+            craneExpNetMph: (flExpMoves > 0 && flExpWorkMin > 0) ? round(flExpMoves / (flExpWorkMin / 60), 1) : null,
+            craneImpCycle: calcStats(flImpCraneGaps, 2),
+            craneExpCycle: calcStats(flExpCraneGaps, 2),
+            craneWaitImpMin: round(flWImpMin, 1),
+            craneWaitImpPct: flImpWorkMin > 0 ? round(Math.min(100, (flWImpMin / flImpWorkMin) * 100), 1) : (flImpMoves > 0 ? 0 : null),
+            craneWaitImpEvents: flWImpEv,
+            craneWaitExpMin: round(flWExpMin, 1),
+            craneWaitExpPct: flExpWorkMin > 0 ? round(Math.min(100, (flWExpMin / flExpWorkMin) * 100), 1) : (flExpMoves > 0 ? 0 : null),
+            craneWaitExpEvents: flWExpEv,
+            craneWaitExpCyMin: round(flWExpCyMin, 1),
+            truckImpCycle: calcStats(flImpTruckTrips.map(x => x.diffMin), 1),
+            truckExpCycle: calcStats(flExpTruckTrips.map(x => x.diffMin), 1),
+            truckSlaImpPct: flImpTruckTrips.length ? round((flImpTruckSla / flImpTruckTrips.length) * 100, 1) : null,
+            truckSlaExpPct: flExpTruckTrips.length ? round((flExpTruckSla / flExpTruckTrips.length) * 100, 1) : null,
+            truckSlowImp: flImpTruckSlow,
+            truckSlowExp: flExpTruckSlow,
             craneWaitCyMin: round(wCyMin, 1),
             craneWaitCyPct: fleetCraneWorkMin > 0 ? round(Math.min(100, (wCyMin / fleetCraneWorkMin) * 100), 1) : 0,
             craneWaitCySharePct: totWaitForShare > 0 ? round((wCyMin / totWaitForShare) * 100, 1) : 0,
@@ -40624,8 +40710,12 @@ const EquipTruckAnalyticsEngine = (function () {
       const slow20Cnt = baseRows.filter(x => x.isSlow).length;
       const dualCnt = baseRows.filter(x => x.isDual).length;
       const noiseCnt = baseRows.filter(x => !x.isValid).length;
+      const impTrkCnt = baseRows.filter(x => x.isValid && x.curIo !== 'EXP').length;
+      const expTrkCnt = baseRows.filter(x => x.isValid && x.curIo === 'EXP').length;
       chips = [
         { k: 'VALID', lbl: `Vòng hợp lệ ${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p (${validCnt})` },
+        { k: 'IMP_ONLY', lbl: `📥 Nhập (${impTrkCnt})` },
+        { k: 'EXP_ONLY', lbl: `📤 Xuất (${expTrkCnt})` },
         ...(p.thresholdP90 !== null ? [{ k: 'GE_P90', lbl: `🔴 ≥ P90 (${p.thresholdP90}p · ${p90Cnt})` }] : []),
         { k: 'SLOW20', lbl: `⚠️ Chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p (${slow20Cnt})` },
         { k: 'OVER15', lbl: `Vượt ${OPS_BENCHMARKS.getSlaShortLabel()} (${over15Cnt})` },
@@ -40635,6 +40725,8 @@ const EquipTruckAnalyticsEngine = (function () {
       ];
       filtered = baseRows.filter(x => {
         if (p.chip === 'VALID' && !x.isValid) return false;
+        if (p.chip === 'IMP_ONLY' && !(x.isValid && x.curIo !== 'EXP')) return false;
+        if (p.chip === 'EXP_ONLY' && !(x.isValid && x.curIo === 'EXP')) return false;
         if (p.chip === 'GE_P90' && !(x.isValid && p.thresholdP90 !== null && x.diffMin >= p.thresholdP90)) return false;
         if (p.chip === 'SLOW20' && !x.isSlow) return false;
         if (p.chip === 'OVER15' && !x.isOver15) return false;
@@ -40687,9 +40779,17 @@ const EquipTruckAnalyticsEngine = (function () {
       const hardCnt = baseRows.filter(x => x.isHardPos).length;
       const p90Cnt = p.thresholdP90 !== null ? baseRows.filter(x => x.isActiveGap && x.gapMin >= p.thresholdP90).length : 0;
       const longCnt = baseRows.filter(x => x.isLongStop).length;
+      const impWaitCnt = baseRows.filter(x => x.isSlow && x.ioTag !== 'EXP').length;
+      const expWaitCnt = baseRows.filter(x => x.isSlow && x.ioTag === 'EXP').length;
+      const impActCnt  = baseRows.filter(x => x.isActiveGap && x.ioTag !== 'EXP').length;
+      const expActCnt  = baseRows.filter(x => x.isActiveGap && x.ioTag === 'EXP').length;
       chips = [
         { k: 'ACTIVE', lbl: `Nhịp hoạt động ≤${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p (${actCnt})` },
         { k: 'WAIT', lbl: `⏱️ Chờ xe vượt chuẩn (${waitCnt})` },
+        { k: 'WAIT_IMP', lbl: `📥 Chờ Nhập (${impWaitCnt})` },
+        { k: 'WAIT_EXP', lbl: `📤 Chờ Xuất (${expWaitCnt})` },
+        { k: 'IMP_ACT', lbl: `📥 Nhịp Nhập (${impActCnt})` },
+        { k: 'EXP_ACT', lbl: `📤 Nhịp Xuất (${expActCnt})` },
         ...(hardCnt > 0 ? [{ k: 'HARD', lbl: `🎯 Vị trí khó (${hardCnt})` }] : []),
         ...(p.thresholdP90 !== null ? [{ k: 'GE_P90', lbl: `🔴 ≥ P90 (${p.thresholdP90}p · ${p90Cnt})` }] : []),
         { k: 'LONG', lbl: `⏸ Dừng/Chuyển hầm (${longCnt})` },
@@ -40698,6 +40798,10 @@ const EquipTruckAnalyticsEngine = (function () {
       filtered = baseRows.filter(x => {
         if (p.chip === 'ACTIVE' && !x.isActiveGap) return false;
         if (p.chip === 'WAIT' && !x.isSlow) return false;
+        if (p.chip === 'WAIT_IMP' && !(x.isSlow && x.ioTag !== 'EXP')) return false;
+        if (p.chip === 'WAIT_EXP' && !(x.isSlow && x.ioTag === 'EXP')) return false;
+        if (p.chip === 'IMP_ACT' && !(x.isActiveGap && x.ioTag !== 'EXP')) return false;
+        if (p.chip === 'EXP_ACT' && !(x.isActiveGap && x.ioTag === 'EXP')) return false;
         if (p.chip === 'HARD' && !x.isHardPos) return false;
         if (p.chip === 'GE_P90' && !(x.isActiveGap && p.thresholdP90 !== null && x.gapMin >= p.thresholdP90)) return false;
         if (p.chip === 'LONG' && !x.isLongStop) return false;
@@ -41031,13 +41135,13 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_CYCLE')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
           <small>🏗️ Nhịp Cẩu bờ (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_cycle')" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small>
           <strong>${fmtNum(f.craneCycle.med, 'p')} / ${fmtNum(f.craneCycle.p90, 'p')}</strong>
-          <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> (${fmtNum(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b> · P95: ${fmtNum(f.craneCycle.p95, 'p')}</div>
+          <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b><br><b>📥 Nhập:</b> ${fmtNum(f.craneImpCycle?.med, 'p')}/${fmtNum(f.craneImpCycle?.p90, 'p')}${f.craneImpNetMph != null ? ` (${f.craneImpNetMph} mv/h)` : ''} · <b>📤 Xuất:</b> ${fmtNum(f.craneExpCycle?.med, 'p')}/${fmtNum(f.craneExpCycle?.p90, 'p')}${f.craneExpNetMph != null ? ` (${f.craneExpNetMph} mv/h)` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents} nhịp cẩu bờ chờ xe (tách riêng CY bãi &amp; Shipside bãi ngoài)">
-          <small>⏱️ Cẩu chờ xe (CY · Shipside) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe CY &amp; Shipside">?</button></small>
+          <small>⏱️ Cẩu chờ xe (Nhập · Xuất / CY · SS) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe Nhập/Xuất &amp; CY/Shipside">?</button></small>
           <strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong>
-          <div class="eta-kpi-sub"><b>CY:</b> ${f.craneWaitCyMin ?? 0}p (${f.craneWaitCyPct ?? 0}%) · <b>Shipside:</b> ${f.craneWaitShipsideMin ?? 0}p (${f.craneWaitShipsidePct ?? 0}%)</div>
+          <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${f.craneWaitImpPct != null ? `${f.craneWaitImpPct}% (${f.craneWaitImpMin ?? 0}p)` : '—'} · <b>📤 Xuất:</b> ${f.craneWaitExpPct != null ? `${f.craneWaitExpPct}% (${f.craneWaitExpMin ?? 0}p)` : '—'}<br>CY: <b>${f.craneWaitCyMin ?? 0}p</b> (${f.craneWaitCyPct ?? 0}%) · SS: <b>${f.craneWaitShipsideMin ?? 0}p</b> (${f.craneWaitShipsidePct ?? 0}%)</div>
           <div class="eta-kpi-hint"><span>🔍 ${f.craneWaitEvents} nhịp (CY:${f.craneWaitCyEvents ?? 0} · SS:${f.craneWaitShipsideEvents ?? 0})</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${hardCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_HARD_POSITIONS')" title="Bấm xem chi tiết cont vị trí khó (Row ≥${hs.rowFrom} ngoài sông · Boong ≥T${hs.deckTierMin}) &amp; xuất Excel giải trình">
@@ -41055,13 +41159,13 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo (tách Xe kéo CY nội bãi &amp; Xe bãi ngoài Shipside)">
           <small>🚛 Đầu kéo CY · Shipside (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo CY &amp; Shipside">?</button></small>
           <strong>${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.med : f.truckCycle.med), 'p')} / ${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.p90 : f.truckCycle.p90), 'p')}</strong>
-          <div class="eta-kpi-sub"><b>Xe CY nội bãi:</b> ${f.cyTruckCount ?? f.truckCount} xe (${f.cyTruckTrips ?? f.truckTotalTrips} lượt) · <b>Shipside xuất: ${f.expShipsidePct ?? 0}%</b> (${f.expShipsideDone ?? 0}/${f.expDoneCount ?? 0} cont · xe ngoài không có mã trên TOS)${(f.impDirectDone > 0 || f.impDirectTotal > 0) ? ` <span style="color:var(--muted);">(Nhập có ${f.impDirectDone || f.impDirectTotal} giao thẳng)</span>` : ''}</div>
+          <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${fmtNum(f.truckImpCycle?.med, 'p')}/${fmtNum(f.truckImpCycle?.p90, 'p')} (${f.truckImpCycle?.n || 0}) · <b>📤 Xuất:</b> ${fmtNum(f.truckExpCycle?.med, 'p')}/${fmtNum(f.truckExpCycle?.p90, 'p')} (${f.truckExpCycle?.n || 0})<br>Xe CY: <b>${f.cyTruckCount ?? f.truckCount}</b> · SS xuất: <b>${f.expShipsidePct ?? 0}%</b> (${f.expShipsideDone ?? 0}/${f.expDoneCount ?? 0})${(f.impDirectDone > 0 || f.impDirectTotal > 0) ? ` <span style="color:var(--muted);">(N có ${f.impDirectDone || f.impDirectTotal} GT)</span>` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 ĐM ${fmtNum(f.truckTargetCycleMin, 'p')} · Đạt ${fmtNum(f.truckBenchPct, '%')}</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p, vượt SLA &amp; Dual-Cycle">
           <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button></small>
           <strong>${f.truckSla15Pct !== null ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle.cvPct, '%')})</span></strong>
-          <div class="eta-kpi-sub">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20}</b> · Dual-Cycle: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
+          <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${fmtNum(f.truckSlaImpPct, '%')} (chậm: ${f.truckSlowImp ?? 0}) · <b>📤 Xuất:</b> ${fmtNum(f.truckSlaExpPct, '%')} (chậm: ${f.truckSlowExp ?? 0})<br>Tổng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20}</b> · Dual: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
           <div class="eta-kpi-hint"><span>🔍 Soi ${f.truckSlowOver20} vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${(f.craneWaitShipsideSharePct || 0) >= 35 ? 'k-amber' : 'k-purple'}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_SHIPSIDE')" title="Bấm xem chi tiết toàn bộ container Xuất Shipside, tỷ trọng từng Bãi ngoài (so khớp Tentative/Final List) &amp; thời gian cẩu chờ xe Shipside">
@@ -41166,10 +41270,10 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_JOBS','${sid}')">${t.trips}</span> <span style="font-size:9.5px;color:var(--muted);">(${t.impTrips}N/${t.expTrips}X)</span></td>
                 <td class="eta-num" style="font-weight:800;">${t.tripsPerHr}</td>
                 <td class="eta-num" style="color:var(--cyan);font-weight:800;" title="Định mức tính theo tỷ lệ Nhập (${OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN}p) / Xuất (${OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN}p)">${fmtNum(t.targetCycleMin, 'p')} <span style="font-size:9.5px;color:var(--muted);font-weight:600;">(${fmtNum(t.targetTripsPerHr)} ch/h)</span></td>
-                <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.med, 'p')}</span></td>
+                <td class="eta-num" style="font-weight:900;color:var(--green);"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.med, 'p')}</span>${(t.impCycleStats?.n || t.expCycleStats?.n) ? `<div style="font-size:9px;font-weight:700;color:var(--muted);">N:${fmtNum(t.impCycleStats?.med, 'p')} · X:${fmtNum(t.expCycleStats?.med, 'p')}</div>` : ''}</td>
                 <td class="eta-num" style="font-weight:850;color:${dCol};">${dTxt}</td>
                 <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${fmtNum(t.cycleStats.avg, 'p')}</span></td>
-                <td class="eta-num" style="font-weight:900;color:${(t.cycleStats.p90 || 0) > 22 ? 'var(--red)' : ((t.cycleStats.p90 || 0) > 16 ? 'var(--amber)' : 'var(--cyan)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','GE_P90')">${fmtNum(t.cycleStats.p90, 'p')}</span></td>
+                <td class="eta-num" style="font-weight:900;color:${(t.cycleStats.p90 || 0) > 22 ? 'var(--red)' : ((t.cycleStats.p90 || 0) > 16 ? 'var(--amber)' : 'var(--cyan)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','GE_P90')">${fmtNum(t.cycleStats.p90, 'p')}</span>${(t.impCycleStats?.n || t.expCycleStats?.n) ? `<div style="font-size:9px;font-weight:700;color:var(--muted);">N:${fmtNum(t.impCycleStats?.p90, 'p')} · X:${fmtNum(t.expCycleStats?.p90, 'p')}</div>` : ''}</td>
                 <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','GE_P90')">${fmtNum(t.cycleStats.p95, 'p')}</span></td>
                 <td style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('TRUCK_CYCLES','${sid}','VALID')">${renderRangeBar(t.cycleStats, 30)}</td>
                 <td class="eta-num">${fmtNum(t.cycleStats.cvPct, '%')}</td>
@@ -41258,14 +41362,14 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td class="eta-num"><span class="eta-click-val" style="font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_JOBS','${cid}')">${c.moves}</span> <span style="font-size:9.5px;color:var(--muted);">(${c.impMoves}N/${c.expMoves}X)</span></td>
                 <td class="eta-num">${c.hardMoves ? `<span class="eta-pill hard" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_HARD_POSITIONS','${cid}')" title="Thực tế ${c.hardActualMin}p / Định mức ${c.hardAllowanceMin}p — Bấm xem danh sách cont khó">${c.hardMoves} (${c.hardImpMoves}N/${c.hardExpMoves}X)</span>` : '<span style="color:var(--muted);">0</span>'}</td>
                 <td class="eta-num" style="font-weight:800;color:var(--muted);">${c.grossMph}</td>
-                <td class="eta-num" style="font-weight:850;color:var(--purple);">${c.netMph}</td>
+                <td class="eta-num" style="font-weight:850;color:var(--purple);">${c.netMph}${(c.impNetMph != null || c.expNetMph != null) ? `<div style="font-size:9px;font-weight:700;color:var(--muted);">N:${c.impNetMph ?? '—'} · X:${c.expNetMph ?? '—'}</div>` : ''}</td>
                 <td class="eta-num" style="font-weight:800;color:var(--cyan);" title="Định mức riêng của ${esc(c.craneId)} (Chuẩn N:${c.targetImpMph}/X:${c.targetExpMph} mv/h${c.hardMoves ? ` · Đã bù ${c.hardMoves} cont khó` : ''}) · Nhịp ĐM: ${fmtNum(c.targetCycleMin, 'p')}">${fmtNum(c.targetMph)} <span style="font-size:9.5px;color:var(--muted);font-weight:600;">(${fmtNum(c.targetCycleMin, 'p')})</span></td>
                 <td class="eta-num" style="font-weight:900;color:${c.deltaMph === null ? 'var(--muted)' : (c.deltaMph >= 0 ? 'var(--green)' : (c.deltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${c.deltaMph === null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`}</td>
                 <td class="eta-num" style="font-weight:900;color:var(--green);">${fmtNum(c.stdNetMph)}</td>
                 <td class="eta-num" style="font-weight:900;" title="Moves quy đổi: ${c.equivMoves} / ${c.activeHr}h">${c.fairAdjMph}</td>
                 <td class="eta-num" style="font-weight:850;color:${c.benchPct === null ? 'var(--muted)' : (c.benchPct >= 95 ? 'var(--green)' : (c.benchPct >= 80 ? 'var(--amber)' : 'var(--red)'))};">${fmtNum(c.benchPct, '%')}</td>
                 <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_INTERVALS','${cid}','ACTIVE')"><b style="color:var(--green);">${fmtNum(c.cycleStats.med, 'p')}</b> / <b style="color:${(c.cycleStats.p90 || 0) >= 6.5 ? 'var(--red)' : 'var(--amber)'};">${fmtNum(c.cycleStats.p90, 'p')}</b></span></td>
-                <td class="eta-num" style="font-weight:900;color:${c.waitPct >= 28 ? 'var(--red)' : (c.waitPct >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_INTERVALS','${cid}','WAIT')">${c.waitPct}%</span> <span style="font-size:9.5px;color:var(--muted);">(${c.waitMin}p)</span>${(c.waitShipsideMin > 0 || c.expShipsideMoves > 0) ? `<div style="font-size:9px;font-weight:750;color:var(--muted);cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_SHIPSIDE','${cid}')" title="Bấm xem chi tiết cont Shipside của cẩu ${cid}">CY:${c.waitCyMin ?? 0}p · SS:${c.waitShipsideMin ?? 0}p (${c.expShipsideMoves || 0}c)</div>` : ''}</td>
+                <td class="eta-num" style="font-weight:900;color:${c.waitPct >= 28 ? 'var(--red)' : (c.waitPct >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_INTERVALS','${cid}','WAIT')">${c.waitPct}%</span> <span style="font-size:9.5px;color:var(--muted);">(${c.waitMin}p)</span>${(c.waitImpPct != null || c.waitExpPct != null) ? `<div style="font-size:9px;font-weight:750;color:var(--muted);">N:${c.waitImpPct != null ? `${c.waitImpPct}%(${c.waitImpMin}p)` : '—'} · X:${c.waitExpPct != null ? `${c.waitExpPct}%(${c.waitExpMin}p)` : '—'}</div>` : ''}${(c.waitShipsideMin > 0 || c.expShipsideMoves > 0) ? `<div style="font-size:8.8px;font-weight:750;color:var(--amber);cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_SHIPSIDE','${cid}')" title="Bấm xem chi tiết cont Shipside của cẩu ${cid}">CY:${c.waitCyMin ?? 0}p · SS:${c.waitShipsideMin ?? 0}p (${c.expShipsideMoves || 0}c)</div>` : ''}</td>
                 <td class="eta-num">${c.longStops ? `<span class="eta-click-val" style="color:var(--purple);font-weight:850;" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_STOPS','${cid}')" title="Bấm xem chi tiết &amp; xuất Excel giải trình nhịp dừng">${c.longStops} lần (${c.downtimeMin}p)</span>` : '0'}</td>
                 <td class="eta-num">${isSingleShiftLive
                   ? `<span class="eta-click-val" style="font-weight:900;color:var(--purple);" onclick="EquipTruckAnalyticsEngine.openPopup('CRANE_TRUCKS','${cid}')">${c.trucksCount} xe</span> <span style="font-size:9.5px;color:var(--muted);">(${c.movesPerTruck}/xe)</span>`
@@ -41738,6 +41842,11 @@ const EquipTruckAnalyticsEngine = (function () {
           expShipsideMoves: c.expShipsideMoves || 0, impDirectMoves: c.impDirectMoves || 0,
           waitCyMin: c.waitCyMin || 0, waitCyPct: c.waitCyPct || 0, waitCyEvents: c.waitCyEvents || 0,
           waitShipsideMin: c.waitShipsideMin || 0, waitShipsidePct: c.waitShipsidePct || 0, waitShipsideEvents: c.waitShipsideEvents || 0,
+          impNetMph: c.impNetMph ?? null, expNetMph: c.expNetMph ?? null,
+          impMed: c.impCycleStats?.med ?? null, impP90: c.impCycleStats?.p90 ?? null,
+          expMed: c.expCycleStats?.med ?? null, expP90: c.expCycleStats?.p90 ?? null,
+          waitImpMin: c.waitImpMin || 0, waitImpPct: c.waitImpPct ?? null, waitImpEvents: c.waitImpEvents || 0,
+          waitExpMin: c.waitExpMin || 0, waitExpPct: c.waitExpPct ?? null, waitExpEvents: c.waitExpEvents || 0,
           stdMoves: c.stdMoves, hardMoves: c.hardMoves, hardImpMoves: c.hardImpMoves, hardExpMoves: c.hardExpMoves,
           hardRowMoves: c.hardRowMoves, hardDeckMoves: c.hardDeckMoves,
           hardActualMin: c.hardActualMin, hardAllowanceMin: c.hardAllowanceMin,
@@ -41763,7 +41872,9 @@ const EquipTruckAnalyticsEngine = (function () {
         })),
         trucks: r.trucks.map(t => ({
           truckId: t.truckId, primaryCrane: t.primaryCrane, cranesServed: t.cranesServed,
-          trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr, targetTripsPerHr: t.targetTripsPerHr, targetCycleMin: t.targetCycleMin, deltaCycleMin: t.deltaCycleMin, deltaTripsPerHr: t.deltaTripsPerHr, benchPct: t.benchPct,
+          trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr,
+          impMed: t.impCycleStats?.med ?? null, impP90: t.impCycleStats?.p90 ?? null, impSlaPct: t.impSlaPct ?? null,
+          expMed: t.expCycleStats?.med ?? null, expP90: t.expCycleStats?.p90 ?? null, expSlaPct: t.expSlaPct ?? null, targetTripsPerHr: t.targetTripsPerHr, targetCycleMin: t.targetCycleMin, deltaCycleMin: t.deltaCycleMin, deltaTripsPerHr: t.deltaTripsPerHr, benchPct: t.benchPct,
           n: t.cycleStats.n, avg: t.cycleStats.avg, min: t.cycleStats.min, p25: t.cycleStats.p25,
           med: t.cycleStats.med, p75: t.cycleStats.p75, p90: t.cycleStats.p90, p95: t.cycleStats.p95,
           max: t.cycleStats.max, iqr: t.cycleStats.iqr, std: t.cycleStats.std, cvPct: t.cycleStats.cvPct,
@@ -42542,13 +42653,13 @@ const EquipTruckAnalyticsEngine = (function () {
           <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_CRANE_CYCLE','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
             <small>🏗️ Nhịp Cẩu bờ (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_cycle')" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small>
             <strong>${fmtNum(f.craneCycle?.med, 'p')} / ${fmtNum(f.craneCycle?.p90, 'p')}</strong>
-            <div class="eta-kpi-sub">${f.craneTargetMph != null ? `ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> (${fmtNum(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b> · ` : ''}P95: <b>${fmtNum(f.craneCycle?.p95, 'p')}</b> · CV: ${fmtNum(f.craneCycle?.cvPct, '%')}</div>
+            <div class="eta-kpi-sub">${f.craneTargetMph != null ? `ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b>` : `P95: <b>${fmtNum(f.craneCycle?.p95, 'p')}</b>`}${(f.craneImpNetMph != null || f.craneExpNetMph != null || f.craneImpCycle?.n || f.craneExpCycle?.n) ? `<br><b>📥 Nhập:</b> ${fmtNum(f.craneImpCycle?.med, 'p')}/${fmtNum(f.craneImpCycle?.p90, 'p')}${f.craneImpNetMph != null ? ` (${f.craneImpNetMph} mv/h)` : ''} · <b>📤 Xuất:</b> ${fmtNum(f.craneExpCycle?.med, 'p')}/${fmtNum(f.craneExpCycle?.p90, 'p')}${f.craneExpNetMph != null ? ` (${f.craneExpNetMph} mv/h)` : ''}` : ''}</div>
             <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_CRANE_WAIT','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết ${f.craneWaitEvents || 0} nhịp cẩu bờ chờ xe (tách CY &amp; Shipside)">
-            <small>⏱️ Cẩu bờ chờ xe (CY · Shipside) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe">?</button></small>
+            <small>⏱️ Cẩu bờ chờ xe (Nhập · Xuất / CY · SS) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe">?</button></small>
             <strong>${f.craneWaitPct ?? 0}% (${f.craneWaitMin ?? 0}p)</strong>
-            <div class="eta-kpi-sub"><b>CY:</b> ${f.craneWaitCyMin ?? f.craneWaitMin ?? 0}p (${f.craneWaitCyPct ?? f.craneWaitPct ?? 0}%) · <b>SS:</b> ${f.craneWaitShipsideMin ?? 0}p (${f.craneWaitShipsidePct ?? 0}%)</div>
+            <div class="eta-kpi-sub">${(f.craneWaitImpPct != null || f.craneWaitExpPct != null) ? `<b>📥 Nhập:</b> ${f.craneWaitImpPct != null ? `${f.craneWaitImpPct}% (${f.craneWaitImpMin ?? 0}p)` : '—'} · <b>📤 Xuất:</b> ${f.craneWaitExpPct != null ? `${f.craneWaitExpPct}% (${f.craneWaitExpMin ?? 0}p)` : '—'}<br>` : ''}CY: <b>${f.craneWaitCyMin ?? f.craneWaitMin ?? 0}p</b> (${f.craneWaitCyPct ?? f.craneWaitPct ?? 0}%) · SS: <b>${f.craneWaitShipsideMin ?? 0}p</b> (${f.craneWaitShipsidePct ?? 0}%)</div>
             <div class="eta-kpi-hint"><span>🔍 Xem ${f.craneWaitEvents || 0} nhịp chờ</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${hardCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_HARD_POSITIONS','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết cont vị trí khó &amp; xuất Excel giải trình">
@@ -42566,13 +42677,13 @@ const EquipTruckAnalyticsEngine = (function () {
           <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_TRUCK_CYCLE','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết ${f.truckCycle?.n || 0} vòng đầu kéo">
             <small>🚛 Vòng Đầu kéo (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small>
             <strong>${fmtNum(f.truckCycle?.med, 'p')} / ${fmtNum(f.truckCycle?.p90, 'p')}</strong>
-            <div class="eta-kpi-sub">${f.truckTargetCycleMin != null ? `ĐM: <b>${fmtNum(f.truckTargetCycleMin, 'p')}</b> (${fmtNum(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtNum(f.truckBenchPct, '%')}</b> · ` : ''}Mẫu: ${f.truckCycle?.n || 0} · P95: ${fmtNum(f.truckCycle?.p95, 'p')}</div>
+            <div class="eta-kpi-sub">${(f.truckImpCycle?.n || f.truckExpCycle?.n) ? `<b>📥 Nhập:</b> ${fmtNum(f.truckImpCycle?.med, 'p')}/${fmtNum(f.truckImpCycle?.p90, 'p')} (${f.truckImpCycle?.n || 0}) · <b>📤 Xuất:</b> ${fmtNum(f.truckExpCycle?.med, 'p')}/${fmtNum(f.truckExpCycle?.p90, 'p')} (${f.truckExpCycle?.n || 0})<br>` : ''}${f.truckTargetCycleMin != null ? `ĐM: <b>${fmtNum(f.truckTargetCycleMin, 'p')}</b> (${fmtNum(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtNum(f.truckBenchPct, '%')}</b> · ` : ''}Mẫu: ${f.truckCycle?.n || 0} · P95: ${fmtNum(f.truckCycle?.p95, 'p')}</div>
             <div class="eta-kpi-hint"><span>🔍 Xem ${f.truckCycle?.n || 0} vòng xe</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_TRUCK_SLA','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết vòng chậm &amp; vượt SLA">
             <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button></small>
             <strong>${f.truckSla15Pct !== null && f.truckSla15Pct !== undefined ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle?.cvPct, '%')})</span></strong>
-            <div class="eta-kpi-sub">Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20 || 0}</b> · Dual: <b style="color:var(--purple);">${f.dualCycleCount || 0} (${f.dualCyclePct || 0}%)</b></div>
+            <div class="eta-kpi-sub">${(f.truckSlaImpPct != null || f.truckSlaExpPct != null) ? `<b>📥 Nhập:</b> ${fmtNum(f.truckSlaImpPct, '%')} (chậm: ${f.truckSlowImp ?? 0}) · <b>📤 Xuất:</b> ${fmtNum(f.truckSlaExpPct, '%')} (chậm: ${f.truckSlowExp ?? 0})<br>` : ''}Vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20 || 0}</b> · Dual: <b style="color:var(--purple);">${f.dualCycleCount || 0} (${f.dualCyclePct || 0}%)</b></div>
             <div class="eta-kpi-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${(f.craneWaitShipsideSharePct || 0) >= 35 ? 'k-amber' : 'k-purple'}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_SHIPSIDE','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết toàn bộ container Xuất Shipside, tỷ trọng từng Bãi ngoài (so khớp List) &amp; thời gian cẩu chờ xe Shipside">
@@ -42611,7 +42722,7 @@ const EquipTruckAnalyticsEngine = (function () {
                   <td class="eta-num" style="color:var(--purple);font-weight:900;">${fmtNum(c.fairAdjMph ?? c.netMph)}</td>
                   <td class="eta-num" style="font-weight:850;color:${c.benchPct == null ? 'var(--muted)' : (c.benchPct >= 95 ? 'var(--green)' : (c.benchPct >= 80 ? 'var(--amber)' : 'var(--red)'))};">${fmtNum(c.benchPct, '%')}</td>
                   <td class="eta-num"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','ACTIVE','','${shKeyJs}')">${fmtNum(c.med, 'p')} / ${fmtNum(c.p90, 'p')}</span></td>
-                  <td class="eta-num" style="font-weight:900;color:${(c.waitPct || 0) >= 28 ? 'var(--red)' : ((c.waitPct || 0) >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','WAIT','','${shKeyJs}')">${c.waitPct ?? 0}% (${c.waitMin ?? 0}p)</span>${((c.waitShipsideMin || c.wait_shipside_min || 0) > 0 || (c.expShipsideMoves || c.exp_shipside_moves || 0) > 0) ? `<div style="font-size:9px;font-weight:750;color:var(--muted);cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_SHIPSIDE','${cid}','ALL','','${shKeyJs}')">CY:${c.waitCyMin ?? c.wait_cy_min ?? 0}p · SS:${c.waitShipsideMin ?? c.wait_shipside_min ?? 0}p (${c.expShipsideMoves ?? c.exp_shipside_moves ?? 0}c)</div>` : ''}</td>
+                  <td class="eta-num" style="font-weight:900;color:${(c.waitPct || 0) >= 28 ? 'var(--red)' : ((c.waitPct || 0) >= 15 ? 'var(--amber)' : 'var(--green)')};"><span class="eta-click-val" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_INTERVALS','${cid}','WAIT','','${shKeyJs}')">${c.waitPct ?? 0}% (${c.waitMin ?? 0}p)</span>${(c.waitImpPct != null || c.waitExpPct != null) ? `<div style="font-size:9px;font-weight:750;color:var(--muted);">N:${c.waitImpPct != null ? `${c.waitImpPct}%(${c.waitImpMin ?? 0}p)` : '—'} · X:${c.waitExpPct != null ? `${c.waitExpPct}%(${c.waitExpMin ?? 0}p)` : '—'}</div>` : ''}${((c.waitShipsideMin || c.wait_shipside_min || 0) > 0 || (c.expShipsideMoves || c.exp_shipside_moves || 0) > 0) ? `<div style="font-size:8.8px;font-weight:750;color:var(--amber);cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_SHIPSIDE','${cid}','ALL','','${shKeyJs}')">CY:${c.waitCyMin ?? c.wait_cy_min ?? 0}p · SS:${c.waitShipsideMin ?? c.wait_shipside_min ?? 0}p (${c.expShipsideMoves ?? c.exp_shipside_moves ?? 0}c)</div>` : ''}</td>
                   <td class="eta-num">${c.longStops ? `<span class="eta-click-val" style="color:var(--purple);font-weight:850;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_STOPS','${cid}','ALL','','${shKeyJs}')">${c.longStops} (${c.downtimeMin || 0}p)</span>` : '0'}</td>
                   <td class="eta-num">${isSingleShArch
                     ? `<span class="eta-click-val" style="font-weight:900;color:var(--purple);" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','CRANE_TRUCKS','${cid}','ALL','','${shKeyJs}')">${c.trucksCount || 0} xe</span>`
