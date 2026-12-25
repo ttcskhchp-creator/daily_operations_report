@@ -5534,6 +5534,9 @@ body.role-viewer .eta-clickable {
             </label></div>
             <div><label style="font-size:11px;font-weight:750;">Vòng xe chậm &gt; (p)<br><input id="bmTruckSlowMin" type="number" step="1" min="10" max="45" value="20" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
             <div><label style="font-size:11px;font-weight:750;">Dual-Cycle tối đa ≤ (p)<br><input id="bmTruckDualMax" type="number" step="1" min="10" max="45" value="25" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">📏 Chân QC mặc định 1 ray (m)<br><input id="bmQcLegSpanM" type="number" step="0.5" min="10" max="50" value="25" placeholder="25" title="Độ rộng chân QC theo chiều dọc 1 ray (để trống = mặc định 25m)" style="width:100%;min-height:30px;font-weight:800;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">📏 Chân TK mặc định 1 ray (m)<br><input id="bmTkLegSpanM" type="number" step="0.5" min="6" max="40" value="16" placeholder="16" title="Độ rộng chân TK theo chiều dọc 1 ray (để trống = mặc định 16m)" style="width:100%;min-height:30px;font-weight:800;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div style="grid-column:span 2;"><label style="font-size:11px;font-weight:750;">🏗️ Độ rộng chân riêng theo từng mã/đời cẩu trên 1 ray (m) <span style="font-weight:500;color:var(--muted);">(để trống = dùng mặc định QC 25m / TK 16m)</span><br><input id="bmCraneLegWidths" type="text" value="" placeholder="VD: QC05:25, QC07:27.5, QC10:26, TK11:18 (cách nhau dấu phẩy)" style="width:100%;min-height:30px;font-family:monospace;font-weight:700;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
           </div>
           <div id="bmMetaInfoLine" style="margin-top:8px;font-size:11px;color:var(--muted);">
             ℹ️ Lưu toàn hệ thống: Mọi thiết bị, các tàu đang mở, Bot OM Windows và Gateway sẽ tự đọc bộ định mức này từ Cloud.
@@ -14593,18 +14596,30 @@ const CraneRailOrder = {
     const bIsTk = craneIdB ? this.isTkCrane(craneIdB) : false;
     const pairType = (!aIsTk && !bIsTk) ? 'QC_QC' : ((aIsTk && bIsTk) ? 'TK_TK' : 'QC_TK');
 
-    let requiredDistM = this.QC_LEG_SPAN_M;
+    const wA = (typeof OPS_BENCHMARKS !== 'undefined' && OPS_BENCHMARKS.getCraneLegWidthM)
+      ? OPS_BENCHMARKS.getCraneLegWidthM(craneIdA)
+      : (aIsTk ? this.TK_LEG_SPAN_M : this.QC_LEG_SPAN_M);
+    const wB = (typeof OPS_BENCHMARKS !== 'undefined' && OPS_BENCHMARKS.getCraneLegWidthM)
+      ? OPS_BENCHMARKS.getCraneLegWidthM(craneIdB)
+      : (bIsTk ? this.TK_LEG_SPAN_M : this.QC_LEG_SPAN_M);
+    const avgLegSpanM = Number(((wA + wB) / 2).toFixed(1));
+
+    let requiredDistM = avgLegSpanM;
     let canWorkSimultaneously = false;
     let isAdjacentBoundary = false;
 
     if (pairType === 'QC_QC') {
-      requiredDistM = this.QC_LEG_SPAN_M;
-      canWorkSimultaneously = (distM >= this.QC_LEG_SPAN_M) && (empty40Bays >= 0.95);
+      requiredDistM = avgLegSpanM;
+      canWorkSimultaneously = (distM >= requiredDistM) && (requiredDistM < 20 || empty40Bays >= 0.95);
+    } else if (pairType === 'QC_TK') {
+      const wQc = aIsTk ? wB : wA;
+      const wTk = aIsTk ? wA : wB;
+      requiredDistM = Number(Math.max(wQc / 2, (wQc + wTk) / 2 - 8.0).toFixed(1));
+      canWorkSimultaneously = (!sameHold) && (distM >= requiredDistM);
+      isAdjacentBoundary = canWorkSimultaneously && (empty40Bays < 0.95);
     } else {
-      // QC ↔ TK (chân TK 16m linh động) hoặc TK ↔ TK:
-      // Đứng ngoài biên giới nửa chân QC (12.5m) => bay 40' liền kề (13.7m) LÀM SONG SONG ĐƯỢC!
-      requiredDistM = this.QC_HALF_LEG_M;
-      canWorkSimultaneously = (!sameHold) && (distM >= this.QC_HALF_LEG_M);
+      requiredDistM = Number(Math.max(8.0, avgLegSpanM - 3.5).toFixed(1));
+      canWorkSimultaneously = (!sameHold) && (distM >= requiredDistM);
       isAdjacentBoundary = canWorkSimultaneously && (empty40Bays < 0.95);
     }
 
@@ -14779,6 +14794,11 @@ const CraneRailOrder = {
     const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
     const hardTag = top.hardCount > 0 ? `${top.hardCount} cont khó/${top.count} cont` : `${top.count} cont`;
 
+    const selfLegW = (typeof OPS_BENCHMARKS !== 'undefined' && OPS_BENCHMARKS.getCraneLegWidthM) ? OPS_BENCHMARKS.getCraneLegWidthM(selfCid) : (selfIsTk ? this.TK_LEG_SPAN_M : this.QC_LEG_SPAN_M);
+    const otherLegW = (typeof OPS_BENCHMARKS !== 'undefined' && OPS_BENCHMARKS.getCraneLegWidthM) ? OPS_BENCHMARKS.getCraneLegWidthM(top.craneId) : this.QC_LEG_SPAN_M;
+    const reqSpanLbl = Number(((selfLegW + otherLegW) / 2).toFixed(1));
+    const qcHalfLbl = Number(Math.max(otherLegW / 2, (otherLegW + selfLegW) / 2 - 8.0).toFixed(1));
+
     if (selfIsTk) {
       return {
         kind: 'NHƯỜNG_QC_RÀ',
@@ -14790,7 +14810,7 @@ const CraneRailOrder = {
         ovEndTs: occEndMs,
         hardCount: top.hardCount,
         totalHitCount: top.count,
-        note: `${top.craneId} vào hầm rà Bay ${bayList} (${hardTag}, chồng biên chân QC 12.5m · TK 16m linh động)`
+        note: `${top.craneId} vào hầm rà Bay ${bayList} (${hardTag}, chồng biên chân QC ${qcHalfLbl}m · TK ${selfLegW}m linh động)`
       };
     }
 
@@ -14805,7 +14825,7 @@ const CraneRailOrder = {
         ovEndTs: occEndMs,
         hardCount: top.hardCount,
         totalHitCount: top.count,
-        note: `${top.craneId} đi rà Bay ${bayList} (${hardTag}${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < 25m`})`
+        note: `${top.craneId} đi rà Bay ${bayList} (${hardTag}${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < ${reqSpanLbl}m`})`
       };
     }
 
@@ -14819,7 +14839,7 @@ const CraneRailOrder = {
       ovEndTs: occEndMs,
       hardCount: top.hardCount,
       totalHitCount: top.count,
-      note: `${top.craneId} làm Bay ${bayList} (${hardTag}, cách ${top.minDist}m < 25m / < 1 bay 40' trống)`
+      note: `${top.craneId} làm Bay ${bayList} (${hardTag}, cách ${top.minDist}m < ${reqSpanLbl}m [${selfCid}:${selfLegW}m · ${top.craneId}:${otherLegW}m])`
     };
   },
 
@@ -14946,6 +14966,9 @@ const OPS_BENCHMARKS_DEFAULTS = {
   hard_row_from: 11,            // Row thứ 11 trở ra phía bờ sông (Row 11, 12...) khi có TK cùng làm
   hard_deck_tier_min: 4,        // Boong cao từ tầng 4 trở lên (tầng 4, 5...) khi có TK hoặc QC thấp cùng làm
   low_qc_ids: 'QC05,QC06',      // Danh sách QC thấp không xếp được tầng 4-5 trên boong
+  qc_leg_span_m: 25.0,          // Độ rộng chân QC mặc định theo chiều 1 ray (m)
+  tk_leg_span_m: 16.0,          // Độ rộng chân TK mặc định theo chiều 1 ray (m)
+  crane_leg_widths: '',         // Ghi đè độ rộng chân từng mã cẩu theo chiều 1 ray (VD: QC05:25, QC07:27, TK11:18; trống = mặc định)
   truck_imp_mph: 4.5,           // Định mức Xe kéo chiều Nhập: 4.5 chuyến/h => 13.3 p/vòng
   truck_exp_mph: 4.0,           // Định mức Xe kéo chiều Xuất: 4.0 chuyến/h => 15.0 p/vòng
   wait_tolerance_min: 1.3,      // Dung sai thao tác chuẩn cẩu bờ (cân khung, twistlock)
@@ -14979,6 +15002,10 @@ const OPS_BENCHMARKS = {
   HARD_ROW_FROM: OPS_BENCHMARKS_DEFAULTS.hard_row_from,
   HARD_DECK_TIER_MIN: OPS_BENCHMARKS_DEFAULTS.hard_deck_tier_min,
   LOW_QC_IDS: OPS_BENCHMARKS_DEFAULTS.low_qc_ids,
+  QC_LEG_SPAN_M: OPS_BENCHMARKS_DEFAULTS.qc_leg_span_m,
+  TK_LEG_SPAN_M: OPS_BENCHMARKS_DEFAULTS.tk_leg_span_m,
+  CRANE_LEG_WIDTHS_STR: OPS_BENCHMARKS_DEFAULTS.crane_leg_widths,
+  CRANE_LEG_WIDTHS_MAP: {},
   TRUCK_IMP_MPH: OPS_BENCHMARKS_DEFAULTS.truck_imp_mph,
   TRUCK_EXP_MPH: OPS_BENCHMARKS_DEFAULTS.truck_exp_mph,
 
@@ -15028,6 +15055,40 @@ const OPS_BENCHMARKS = {
 
   getLowQcSet() {
     return new Set(this.normalizeLowQcListStr(this.LOW_QC_IDS).split(',').filter(Boolean));
+  },
+
+  parseCraneLegWidthsStr(rawStr) {
+    const map = {};
+    if (rawStr && typeof rawStr === 'object' && !Array.isArray(rawStr)) {
+      Object.entries(rawStr).forEach(([k, v]) => {
+        const cid = this.normalizeCraneId(k);
+        const num = parseFloat(v);
+        if (cid && Number.isFinite(num) && num >= 6 && num <= 60) map[cid] = Number(num.toFixed(1));
+      });
+      return map;
+    }
+    const tokens = String(rawStr || '').split(/[,;\n]+/);
+    tokens.forEach(tok => {
+      const m = tok.trim().match(/^([A-Za-z0-9_-]+)\s*[:=]\s*(\d+(?:[.,]\d+)?)$/);
+      if (!m) return;
+      const cid = this.normalizeCraneId(m[1]);
+      const num = parseFloat(m[2].replace(',', '.'));
+      if (cid && Number.isFinite(num) && num >= 6 && num <= 60) map[cid] = Number(num.toFixed(1));
+    });
+    return map;
+  },
+
+  formatCraneLegWidthsStr(mapObj) {
+    const m = (mapObj && typeof mapObj === 'object') ? mapObj : this.CRANE_LEG_WIDTHS_MAP;
+    return Object.entries(m || {}).map(([k, v]) => `${k}:${v}`).join(', ');
+  },
+
+  getCraneLegWidthM(craneId) {
+    const cid = this.normalizeCraneId(craneId);
+    if (cid && this.CRANE_LEG_WIDTHS_MAP && Number.isFinite(this.CRANE_LEG_WIDTHS_MAP[cid])) {
+      return this.CRANE_LEG_WIDTHS_MAP[cid];
+    }
+    return this.isTkCraneId(cid) ? (this.TK_LEG_SPAN_M || 16) : (this.QC_LEG_SPAN_M || 25);
   },
 
   isTkCraneId(cid) {
@@ -15185,6 +15246,15 @@ const OPS_BENCHMARKS = {
     this.HARD_ROW_FROM = Math.round(this._clampNum(cfg.hard_row_from, 9, 13, d.hard_row_from));
     this.HARD_DECK_TIER_MIN = Math.round(this._clampNum(cfg.hard_deck_tier_min, 3, 6, d.hard_deck_tier_min));
     this.LOW_QC_IDS = this.normalizeLowQcListStr(cfg.low_qc_ids || d.low_qc_ids);
+    this.QC_LEG_SPAN_M = this._clampNum(cfg.qc_leg_span_m, 10, 50, d.qc_leg_span_m);
+    this.TK_LEG_SPAN_M = this._clampNum(cfg.tk_leg_span_m, 6, 40, d.tk_leg_span_m);
+    this.CRANE_LEG_WIDTHS_MAP = this.parseCraneLegWidthsStr(cfg.crane_leg_widths || d.crane_leg_widths);
+    this.CRANE_LEG_WIDTHS_STR = this.formatCraneLegWidthsStr(this.CRANE_LEG_WIDTHS_MAP);
+    if (typeof CraneRailOrder !== 'undefined') {
+      CraneRailOrder.QC_LEG_SPAN_M = this.QC_LEG_SPAN_M;
+      CraneRailOrder.TK_LEG_SPAN_M = this.TK_LEG_SPAN_M;
+      CraneRailOrder.QC_HALF_LEG_M = Number((this.QC_LEG_SPAN_M / 2).toFixed(2));
+    }
     this.TRUCK_IMP_MPH = this._clampNum(cfg.truck_imp_mph, 1, 20, d.truck_imp_mph);
     this.TRUCK_EXP_MPH = this._clampNum(cfg.truck_exp_mph, 1, 20, d.truck_exp_mph);
     this.WAIT_TOLERANCE_MIN = this._clampNum(cfg.wait_tolerance_min, 0.2, 5, d.wait_tolerance_min);
@@ -15218,6 +15288,9 @@ const OPS_BENCHMARKS = {
       hard_row_from: this.HARD_ROW_FROM,
       hard_deck_tier_min: this.HARD_DECK_TIER_MIN,
       low_qc_ids: this.LOW_QC_IDS,
+      qc_leg_span_m: this.QC_LEG_SPAN_M,
+      tk_leg_span_m: this.TK_LEG_SPAN_M,
+      crane_leg_widths: this.CRANE_LEG_WIDTHS_STR,
       truck_imp_mph: this.TRUCK_IMP_MPH,
       truck_exp_mph: this.TRUCK_EXP_MPH,
       qc_imp_min_per_move: this.QC_IMP_CYCLE_MIN,
@@ -15481,6 +15554,9 @@ const OPS_BENCHMARKS = {
       hard_row_from: g('bmHardRowFrom', this.HARD_ROW_FROM),
       hard_deck_tier_min: g('bmHardDeckTierMin', this.HARD_DECK_TIER_MIN),
       low_qc_ids: this.normalizeLowQcListStr(gs('bmLowQcIds', this.LOW_QC_IDS)),
+      qc_leg_span_m: g('bmQcLegSpanM', OPS_BENCHMARKS_DEFAULTS.qc_leg_span_m),
+      tk_leg_span_m: g('bmTkLegSpanM', OPS_BENCHMARKS_DEFAULTS.tk_leg_span_m),
+      crane_leg_widths: (document.getElementById('bmCraneLegWidths')?.value || '').trim(),
       truck_imp_mph: g('bmTruckImpMph', this.TRUCK_IMP_MPH),
       truck_exp_mph: g('bmTruckExpMph', this.TRUCK_EXP_MPH),
       wait_tolerance_min: g('bmWaitTolMin', this.WAIT_TOLERANCE_MIN),
@@ -15506,6 +15582,9 @@ const OPS_BENCHMARKS = {
     setV('bmHardRowFrom', this.HARD_ROW_FROM);
     setV('bmHardDeckTierMin', this.HARD_DECK_TIER_MIN);
     setV('bmLowQcIds', this.LOW_QC_IDS);
+    setV('bmQcLegSpanM', this.QC_LEG_SPAN_M);
+    setV('bmTkLegSpanM', this.TK_LEG_SPAN_M);
+    setV('bmCraneLegWidths', this.CRANE_LEG_WIDTHS_STR || '');
     setV('bmTruckImpMph', this.TRUCK_IMP_MPH);
     setV('bmTruckExpMph', this.TRUCK_EXP_MPH);
     setV('bmWaitTolMin', this.WAIT_TOLERANCE_MIN);
