@@ -36233,13 +36233,25 @@ if (document.readyState === 'loading') {
       const t = Date.parse(String(v));
       return Number.isFinite(t) ? t : 0;
     };
-    const cands = [
-      r.metadata?.atb_iso, r.metadata?.atb_at, r.metadata?.actualAtb,
-      r.etb_at, r.metadata?.etb_iso, r.metadata?.scheduledEtb,
-      r.first_move_at, r.call_date, r.archived_at, r.updated_at
+    const callDateStr = String(r.call_date || '').trim();
+    const callDayMidMs = /^\d{4}-\d{2}-\d{2}$/.test(callDateStr) ? (Date.parse(callDateStr + 'T12:00:00+07:00') || 0) : 0;
+    const isNearCallDate = (ts) => Boolean(ts > 0 && (!callDayMidMs || Math.abs(ts - callDayMidMs) <= 42 * 3600000));
+
+    // Ưu tiên mốc thực tế khớp đúng ngày chuyến (chặn trường hợp etb_at bị nhiễm ngày chuyến sau đẩy chuyến cũ lên đầu!)
+    const primaryCands = [
+      r.first_move_at,
+      r.atb_at, r.metadata?.atb_iso, r.metadata?.atb_at, r.metadata?.actualAtb,
+      r.last_move_at,
+      r.etb_at, r.metadata?.etb_iso, r.metadata?.scheduledEtb
     ];
-    for (let i = 0; i < cands.length; i++) {
-      const ts = parseTs(cands[i]);
+    for (let i = 0; i < primaryCands.length; i++) {
+      const ts = parseTs(primaryCands[i]);
+      if (isNearCallDate(ts)) return ts;
+    }
+    if (callDayMidMs > 0) return callDayMidMs;
+    const fallbackCands = [r.first_move_at, r.last_move_at, r.atb_at, r.etb_at, r.archived_at, r.updated_at];
+    for (let i = 0; i < fallbackCands.length; i++) {
+      const ts = parseTs(fallbackCands[i]);
       if (ts > 0) return ts;
     }
     return 0;
@@ -36247,12 +36259,15 @@ if (document.readyState === 'loading') {
 
   function sortArchiveByArrivalDesc(arr) {
     return (Array.isArray(arr) ? arr : []).sort((a, b) => {
+      // 1. Luôn sắp xếp chuẩn theo NGÀY TÀU (call_date) từ MỚI NHẤT -> CŨ NHẤT (25/12 -> 24/12 -> 21/12 -> 18/12 -> 08/12)
+      const cdA = String(a?.call_date || '').trim();
+      const cdB = String(b?.call_date || '').trim();
+      if (cdA && cdB && cdB !== cdA) return cdB.localeCompare(cdA);
+      // 2. Trong cùng 1 ngày tàu: xếp theo giờ mở máng / ATB thực tế mới nhất lên trên
       const ta = getArchiveArrivalSortTs(a);
       const tb = getArchiveArrivalSortTs(b);
       if (tb !== ta) return tb - ta;
-      const cd = String(b.call_date || '').localeCompare(String(a.call_date || ''));
-      if (cd !== 0) return cd;
-      return String(a.vessel_name || '').localeCompare(String(b.vessel_name || ''));
+      return String(a?.vessel_name || '').localeCompare(String(b?.vessel_name || ''));
     });
   }
 
