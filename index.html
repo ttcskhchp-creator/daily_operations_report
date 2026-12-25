@@ -16145,14 +16145,27 @@ const VesselProductivityEngine = {
 function _normVnPlanStr(v) {
   return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
 }
-function isJobExportShipside(j) {
+function isValidTruckCodeApp2(v) {
+  const s = String(v || '').trim().toUpperCase();
+  return Boolean(s && s !== '-' && s !== '—' && s !== 'N/A' && s !== 'NONE' && s !== 'NULL' && s !== '0');
+}
+function isJobExportShipside(j, hasAnyTruckOnVessel = true) {
   if (!j) return false;
   if (j.is_export_shipside === true) return true;
   const ioStr = String(j.io || j.ioTag || '').toUpperCase();
   const isExp = ioStr === 'EXPORT' || ioStr === 'EXP' || /x[eế]p\s*t[aà]u/i.test(String(j.job_type || j.jobType || ''));
   if (!isExp) return false;
   const op = _normVnPlanStr(j.out_plan || j['Phương án ra'] || '');
-  return op.includes('xuat giao thang') || op.includes('giao thang') || op.includes('shipside') || op.includes('ship-side') || op === 'xgt';
+  if (op.includes('xuat giao thang') || op.includes('giao thang') || op.includes('shipside') || op.includes('ship-side') || op === 'xgt') {
+    return true;
+  }
+  // Cột 11 (Xe kéo) TRỐNG trên container Xuất đã hoàn thành (status C) khi tàu có mã xe đầu kéo nội bãi CY -> chắc chắn là hàng Xuất giao thẳng (Shipside)
+  const stVal = String(j.status || j['Trạng thái công việc'] || (j.done_at || j.doneAt ? 'C' : '')).trim().toUpperCase();
+  const trkRaw = j.truck !== undefined ? j.truck : (j.truckId !== undefined ? j.truckId : j['Xe kéo']);
+  if (stVal === 'C' && hasAnyTruckOnVessel && !isValidTruckCodeApp2(trkRaw)) {
+    return true;
+  }
+  return false;
 }
 function isJobImportDirect(j) {
   if (!j) return false;
@@ -16523,10 +16536,11 @@ const CraneEngine = {
     const totalFleetWaitSsEvents = craneMetrics.reduce((s, m) => s + (m.waitShipsideEvents || 0), 0);
     const totalFleetDowntimeMin = craneMetrics.reduce((s, m) => s + (m.downtimeMin || 0), 0);
     const allLiveRowsCe = Array.isArray(st?.liveJobs) ? st.liveJobs : [];
+    const hasAnyTruckCe = allLiveRowsCe.some(j => j && String(j.status || '').toUpperCase() === 'C' && isValidTruckCodeApp2(j.truck));
     const expJobsAllCe = allLiveRowsCe.filter(j => j && (j.io === 'Export' || /xếp\s*tàu/i.test(j.job_type || '')));
     const expJobsDoneCe = expJobsAllCe.filter(j => String(j.status || '').toUpperCase() === 'C');
-    const expSsAllCe = expJobsAllCe.filter(isJobExportShipside).length;
-    const expSsDoneCe = expJobsDoneCe.filter(isJobExportShipside).length;
+    const expSsAllCe = expJobsAllCe.filter(j => isJobExportShipside(j, hasAnyTruckCe)).length;
+    const expSsDoneCe = expJobsDoneCe.filter(j => isJobExportShipside(j, hasAnyTruckCe)).length;
     const impDirectDoneCe = allLiveRowsCe.filter(j => j && String(j.status || '').toUpperCase() === 'C' && isJobImportDirect(j)).length;
     const impDirectAllCe = allLiveRowsCe.filter(isJobImportDirect).length;
     const fleetWaitSummary = {
@@ -18397,11 +18411,12 @@ const VesselOpsFeedPublisher = {
     let expTotalAllFeed = 0, expShipsideAllFeed = 0, expDoneFeed = 0, expShipsideDoneFeed = 0;
     let impDirectAllFeed = 0, impDirectDoneFeed = 0;
 
+    const hasAnyTruckFeed = rows.some(x => x && String(x.status || '').toUpperCase() === 'C' && isValidTruckCodeApp2(x.truck));
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       if (!r) continue;
       const isExpAll = (r.io === 'Export' || /xếp\s*tàu/i.test(r.job_type || ''));
-      const isExpSs = isJobExportShipside(r);
+      const isExpSs = isJobExportShipside(r, hasAnyTruckFeed);
       const isImpDir = isJobImportDirect(r);
       if (isExpAll) { expTotalAllFeed++; if (isExpSs) expShipsideAllFeed++; }
       else if (isImpDir) { impDirectAllFeed++; }
@@ -18689,6 +18704,7 @@ const VesselOpsFeedPublisher = {
             top_slow_trucks: byTruck.slice(0, 15)
           },
           shipside_summary: {
+            shipside_calc_v2: true,
             exp_total: expTotalAllFeed,
             exp_done: expDoneFeed,
             exp_shipside_total: expShipsideAllFeed,
@@ -18702,7 +18718,7 @@ const VesselOpsFeedPublisher = {
             wait_shipside_min: totWaitSs,
             wait_shipside_events: totWaitSsEv,
             cy_trucks_count: cyCyc.trucks_count,
-            shipside_trucks_count: ssCyc.trucks_count
+            shipside_trucks_measurable: false
           }
         };
       })()
@@ -36477,8 +36493,9 @@ if (document.readyState === 'loading') {
         exp_shipside_done: toSafeInt(fleetWait.expShipsideDone ?? compactEta?.fleet?.expShipsideDone ?? 0),
         exp_shipside_pct: toSafeNum(fleetWait.expShipsidePct ?? compactEta?.fleet?.expShipsidePct ?? 0, 100, 1),
         imp_direct_done: toSafeInt(fleetWait.impDirectDone ?? compactEta?.fleet?.impDirectDone ?? 0),
+        shipside_calc_v2: true,
         cy_trucks_count: toSafeInt(compactEta?.fleet?.cyTruckCount ?? full?.truck_wait?.tractor_cycle?.cy_trucks_count ?? 0),
-        shipside_trucks_count: toSafeInt(compactEta?.fleet?.shipsideTruckCount ?? full?.truck_wait?.tractor_cycle?.shipside_trucks_count ?? 0),
+        shipside_trucks_measurable: false,
         berth_readiness: readinessInfo,
         atb_at: readinessInfo.atb_at || atbIso || null,
         readiness_wait_min: readinessInfo.has_data ? readinessInfo.wait_min : null,
@@ -38516,7 +38533,8 @@ const EquipTruckAnalyticsEngine = (function () {
 
       const hardInfo = OPS_BENCHMARKS.classifyHardPosition(pos, craneId, ioTag, hardCtx);
 
-      const isExpShipside = isJobExportShipside(r);
+      const hasAnyTruckEta = rows.some(x => x && String(x.status || '').toUpperCase() === 'C' && isValidTruckCodeApp2(x.truck));
+      const isExpShipside = isJobExportShipside(r, hasAnyTruckEta);
       const isImpDirect = isJobImportDirect(r);
       const outPlanStr = String(r.out_plan || r['Phương án ra'] || '').trim();
       const jobRec = {
@@ -39614,8 +39632,9 @@ const EquipTruckAnalyticsEngine = (function () {
           const wCyEv  = cranes.reduce((s, x) => s + (x.waitCyEvents || 0), 0);
           const wSsMin = cranes.reduce((s, x) => s + (x.waitShipsideMin || 0), 0);
           const wSsEv  = cranes.reduce((s, x) => s + (x.waitShipsideEvents || 0), 0);
+          const hasAnyTruckFl = rows.some(x => x && String(x.status || '').toUpperCase() === 'C' && isValidTruckCodeApp2(x.truck));
           const expJobsAll = rows.filter(x => x && (x.io === 'Export' || /xếp\s*tàu/i.test(x.job_type || '')));
-          const expSsAll = expJobsAll.filter(isJobExportShipside).length;
+          const expSsAll = expJobsAll.filter(x => isJobExportShipside(x, hasAnyTruckFl)).length;
           const expDoneAll = completedJobs.filter(x => x.ioTag === 'EXP').length;
           const expSsDone = completedJobs.filter(x => x.isExportShipside).length;
           const impDirDone = completedJobs.filter(x => x.isImportDirect).length;
@@ -40697,7 +40716,7 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo (tách Xe kéo CY nội bãi &amp; Xe bãi ngoài Shipside)">
           <small>🚛 Đầu kéo CY · Shipside (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo CY &amp; Shipside">?</button></small>
           <strong>${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.med : f.truckCycle.med), 'p')} / ${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.p90 : f.truckCycle.p90), 'p')}</strong>
-          <div class="eta-kpi-sub"><b>Xe CY:</b> ${f.cyTruckCount ?? f.truckCount} xe (${f.cyTruckTrips ?? f.truckTotalTrips} lượt) · <b>Shipside:</b> ${f.shipsideTruckCount ?? 0} xe · <b>Tỷ lệ SS xuất: ${f.expShipsidePct ?? 0}%</b> (${f.expShipsideDone ?? 0}/${f.expDoneCount ?? 0})${(f.impDirectDone > 0 || f.impDirectTotal > 0) ? ` <span style="color:var(--muted);">(Nhập có ${f.impDirectDone || f.impDirectTotal} giao thẳng)</span>` : ''}</div>
+          <div class="eta-kpi-sub"><b>Xe CY nội bãi:</b> ${f.cyTruckCount ?? f.truckCount} xe (${f.cyTruckTrips ?? f.truckTotalTrips} lượt) · <b>Shipside xuất: ${f.expShipsidePct ?? 0}%</b> (${f.expShipsideDone ?? 0}/${f.expDoneCount ?? 0} cont · xe ngoài không có mã trên TOS)${(f.impDirectDone > 0 || f.impDirectTotal > 0) ? ` <span style="color:var(--muted);">(Nhập có ${f.impDirectDone || f.impDirectTotal} giao thẳng)</span>` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 ĐM ${fmtNum(f.truckTargetCycleMin, 'p')} · Đạt ${fmtNum(f.truckBenchPct, '%')}</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p, vượt SLA &amp; Dual-Cycle">
