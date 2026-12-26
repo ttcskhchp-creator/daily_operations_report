@@ -4485,6 +4485,7 @@ body.role-viewer .eta-clickable {
           <button type="button" class="chp-more-item chp-adv-only" onclick="openAdminPinModal('quản lý mã PIN', true)">🔒 Quản lý mã PIN</button>
           <button type="button" class="chp-more-item" onclick="ChpApp2Ux.startTour(true)">❓ Xem hướng dẫn nhanh</button>
           <div class="chp-more-div chp-adv-only"></div>
+          <button type="button" class="chp-more-item chp-adv-only" onclick="cleanupGhostPlannedSessions()" title="Xóa sạch các chuyến dự kiến ảo không có dữ liệu OM (0 job) khỏi Supabase">🧹 Dọn chuyến ảo 0 dữ liệu</button>
           <button type="button" class="chp-more-item danger chp-adv-only" onclick="deleteCurrentVesselSession()">🗑️ Xóa tàu đang chọn</button>
         </div>
       </div>
@@ -24632,6 +24633,7 @@ async function syncAllCloudData(opts = {}) {
 
     // Gom & sắp xếp danh sách tàu chọn theo NGÀY CẬP MỚI NHẤT -> CŨ NHẤT (cuối danh sách)
     const preparedVesselItems = [];
+    const ghostEmptySids = [];
     sessions.forEach(s => {
       const sid = String(s.session_id || '').trim();
       if (!sid || addedIds.has(sid) || isDeletedId(sid, s.updated_at)) return;
@@ -24639,6 +24641,24 @@ async function syncAllCloudData(opts = {}) {
       const coreDisp = normVesselCoreName(dispName);
 
       const { liveRec, liveBerth, cmdRec, feedRec, pct } = findLiveAndBotContext(dispName, sid);
+      const ss = (s.stats_summary && typeof s.stats_summary === 'object') ? s.stats_summary : {};
+      const hasCmdJobs = Boolean(cmdRec && cmdRec.last_stats && Number(cmdRec.last_stats.total || 0) > 0);
+      const hasFeedJobs = Boolean(feedRec && feedRec.progress && Number(feedRec.progress.total || 0) > 0);
+      const hasFirstMove = Boolean(ss.firstDoneCAt || ss.berthReadiness?.first_move_at);
+      const isBotActivelyRunning = Boolean(cmdRec && cmdRec.status === 'RUNNING');
+      // v12.93: Ẩn chuyến dự kiến ảo do tự động tạo nhưng KHÔNG có bất kỳ dữ liệu OM nào (0 job, không có Bot %, không đang chạy)
+      const isGhostPlannedEmpty = Boolean(
+        ss.autoCreatedBySchedule &&
+        pct === null &&
+        !hasCmdJobs &&
+        !hasFeedJobs &&
+        !hasFirstMove &&
+        !isBotActivelyRunning
+      );
+      if (isGhostPlannedEmpty) {
+        ghostEmptySids.push(sid);
+        return;
+      }
       const enrichedSessRow = feedRec ? {
         ...s,
         berth: feedRec.berth || s.berth,
@@ -24680,6 +24700,7 @@ async function syncAllCloudData(opts = {}) {
       });
     });
 
+    window._lastGhostEmptyVesselSids = ghostEmptySids;
     preparedVesselItems.sort((a, b) => (b.arrivalTs - a.arrivalTs) || (b.updTs - a.updTs) || a.label.localeCompare(b.label));
     preparedVesselItems.forEach(item => {
       const opt = document.createElement('option');
@@ -29927,6 +29948,58 @@ async function stopRemoteBot(stopAll = false) {
   }
 }
 
+
+async function cleanupGhostPlannedSessions() {
+  if (typeof requireAdminPinIfNeeded === 'function' && !(await requireAdminPinIfNeeded('dọn chuyến dự kiến ảo 0 dữ liệu'))) return;
+  try {
+    const [{ data: sessRows }, { data: cmdRows }, liveFeedDoc] = await Promise.all([
+      sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, stats_summary, updated_at').order('updated_at', { ascending: false }).limit(150),
+      sb.from('bot_commands').select('session_id, status, last_stats').limit(200),
+      fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_integration/vessel_ops_feed.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      }).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    const cmdMap = new Map((Array.isArray(cmdRows) ? cmdRows : []).map(c => [c.session_id, c]));
+    const feedMap = new Map((Array.isArray(liveFeedDoc?.vessels) ? liveFeedDoc.vessels : []).map(v => [v.session_id, v]));
+    const ghosts = (Array.isArray(sessRows) ? sessRows : []).filter(s => {
+      if (!s || !s.session_id) return false;
+      const ss = (s.stats_summary && typeof s.stats_summary === 'object') ? s.stats_summary : {};
+      const c = cmdMap.get(s.session_id);
+      const f = feedMap.get(s.session_id);
+      const hasData = Boolean(
+        (c && c.last_stats && Number(c.last_stats.total || 0) > 0) ||
+        (f && f.progress && Number(f.progress.total || 0) > 0) ||
+        ss.firstDoneCAt ||
+        ss.berthReadiness?.first_move_at ||
+        (c && c.status === 'RUNNING')
+      );
+      return !hasData && Boolean(ss.autoCreatedBySchedule || !s.voyage || ss.berthPlanStatus === 'PLANNED');
+    });
+    if (!ghosts.length) {
+      alert('✅ Hiện không còn chuyến dự kiến ảo 0 dữ liệu nào trên Cloud.');
+      return;
+    }
+    const preview = ghosts.map(g => `• ${g.vessel_name || g.session_id}${g.voyage ? ' (' + g.voyage + ')' : ''}${g.berth ? ' - ' + g.berth : ''}`).join('\n');
+    if (!confirm(`Phát hiện ${ghosts.length} chuyến dự kiến ảo không có dữ liệu OM (0 job):\n\n${preview}\n\nBạn có muốn xóa sạch các chuyến này khỏi Supabase không?`)) return;
+    let deletedCnt = 0;
+    for (const g of ghosts) {
+      try {
+        await sb.from('vessel_sessions').delete().eq('session_id', g.session_id);
+        await sb.from('bot_commands').delete().eq('session_id', g.session_id);
+        if (CloudRepo && typeof CloudRepo.markVesselDeleted === 'function') {
+          await CloudRepo.markVesselDeleted(g.session_id, g.vessel_name || g.session_id);
+        }
+        deletedCnt++;
+      } catch (_) {}
+    }
+    alert(`✅ Đã xóa sạch ${deletedCnt}/${ghosts.length} chuyến dự kiến ảo 0 dữ liệu!`);
+    await syncAllCloudData({ silent: true });
+  } catch (err) {
+    alert('❌ Lỗi dọn chuyến ảo: ' + (err?.message || err));
+  }
+}
+
 async function deleteCurrentVesselSession() {
   const sid = state.sessionId;
   if (!sid) {
@@ -30467,43 +30540,24 @@ const AutoScheduleBotEngine = {
         } else if (typeof BotLoginGuardUI !== 'undefined' && BotLoginGuardUI.isLocked() && v.isDueNow) {
           rowStatus = 'LOGIN_LOCKED';
         } else if (this.cfg.enabled && v.isDueNow) {
-          if (!matchedSess) {
-            try {
-              const newSid = await this.autoCreateVesselSessionRecord(v);
-              matchedSess = { session_id: newSid, vessel_name: v.vessel };
-              sessions.push(matchedSess);
-            } catch (e) {
-              console.warn('Auto-create vessel failed:', v.vessel, e.message);
-            }
-          }
-
-          if (matchedSess) {
-            const savedUser = (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim();
-            const savedExe = (document.getElementById('botExePath')?.value || this.cfg.exe_path || 'F:\\PLTOS\\PLTOS_TVP_QR\\PLTOS_TVP\\Operation Management.exe').trim();
-
-            if (!hasKnownCode) {
-              // TÀU CHƯA CÓ MÃ TÀU TRƯỚC ĐÂY -> TUYỆT ĐỐI KHÔNG TỰ QUÉT (KỂ CẢ GỌI SỚM -60P), ĐỢI NHẬP MÃ OM!
-              rowStatus = 'NEED_CODE';
-              const alreadyMarkedWait = matchedCmd && matchedCmd.status === 'IDLE'
-                && !this.isValidExplicitCode(matchedCmd.vessel_code)
-                && /Chờ nhập Mã tàu OM/i.test(matchedCmd.last_message || '');
-              if (!alreadyMarkedWait) {
-                await sb.from('bot_commands').upsert({
-                  session_id: matchedSess.session_id,
-                  status: 'IDLE',
-                  tos_user: savedUser || null,
-                  tos_pass: null,
-                  vessel_code: null,
-                  vessel_year: curYear,
-                  vessel_seq: 'AUTO_LATEST',
-                  exe_path: savedExe,
-                  extract_mode: this.cfg.extract_mode || 'EXCEL_ALL',
-                  interval_minutes: this.cfg.interval_minutes || 5,
-                  last_message: `⏸️ Chờ nhập Mã tàu OM (tàu chưa có mã trước đây — kể cả gọi sớm trước ${this.cfg.lead_minutes}p). Nhập Mã OM rồi bấm ⚡ Gọi để quét.`,
-                  updated_at: new Date().toISOString()
-                }, { onConflict: 'session_id' });
+          if (!hasKnownCode) {
+            // v12.93: TÀU CHƯA CÓ MÃ TÀU OM -> KHÔNG tự tạo chuyến ảo trong vessel_sessions hay bot_commands!
+            // Chỉ hiện trạng thái NEED_CODE trong bảng lịch ngày để người dùng nhập Mã OM rồi bấm ⚡ Gọi khi cần.
+            rowStatus = 'NEED_CODE';
+          } else {
+            if (!matchedSess) {
+              try {
+                const newSid = await this.autoCreateVesselSessionRecord(v);
+                matchedSess = { session_id: newSid, vessel_name: v.vessel };
+                sessions.push(matchedSess);
+              } catch (e) {
+                console.warn('Auto-create vessel failed:', v.vessel, e.message);
               }
-            } else {
+            }
+
+            if (matchedSess) {
+              const savedUser = (document.getElementById('botTosUser')?.value || this.cfg.tos_user || localStorage.getItem('tos_bot_last_user') || '').trim();
+              const savedExe = (document.getElementById('botExePath')?.value || this.cfg.exe_path || 'F:\\PLTOS\\PLTOS_TVP_QR\\PLTOS_TVP\\Operation Management.exe').trim();
               const sameDaySeq = (matchedCmd && matchedCmd.vessel_seq && matchedCmd.vessel_year === curYear &&
                 matchedCmd.updated_at && (nowMs - Date.parse(matchedCmd.updated_at)) < 24 * 3600000)
                 ? matchedCmd.vessel_seq
@@ -44640,10 +44694,10 @@ window.PastVesselBackfillUI = (() => {
       const cvList = Array.isArray(cangvuDoc) ? cangvuDoc : (Array.isArray(cangvuDoc?.calls) ? cangvuDoc.calls : (Array.isArray(cangvuDoc?.vessels) ? cangvuDoc.vessels : []));
       cvList.forEach(x => pushCall(x, ''));
 
-      // Also include departed/on-berth calls from tanvu_berth_plan.json inside date range
+      // Also include ONLY real departed/on-berth calls from tanvu_berth_plan.json (skip PLANNED future calls without ATB/ATD!)
       _bpRows.forEach(r => {
-        if (!r || !r.vessel_code) return;
-        const dIso = parseDateToIso(r.atb_iso || r.etb_iso || r.atd_iso);
+        if (!r || !r.vessel_code || r.status === 'PLANNED' || (!r.atb_iso && !r.atd_iso)) return;
+        const dIso = parseDateToIso(r.atb_iso || r.atd_iso || r.etb_iso);
         if (!dIso || dIso < fromIso || dIso > toIso) return;
         const vName = String(r.vessel_name || r.vessel_code).trim().toUpperCase();
         const voy = String(r.vessel_seq || r.commercial_voyage || r.voyage || '').trim().toUpperCase();
