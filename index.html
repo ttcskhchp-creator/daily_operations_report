@@ -14832,7 +14832,7 @@ const CraneRailOrder = {
     }
 
     const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
-    const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_25M');
+    const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_CẨU');
     const note = top.isTk
       ? `TK ${top.craneId} làm chung hầm Bay ${bayList} (${top.count} cont)`
       : ((selfIsTk || selfIsLow)
@@ -14911,7 +14911,7 @@ const CraneRailOrder = {
             maxDistM: maxEval.distM,
             empty40Bays: maxEval.empty40Bays,
             message: bothQc
-              ? `🚫 ${up.id} & ${down.id}: vùng hầm gán chỉ cách tối đa ${maxEval.distM}m (${maxEval.empty40Bays} bay 40' trống < yêu cầu chân QC 25m / 1 bay 40') → KHÔNG làm song song được, 1 cẩu bắt buộc nghỉ hoặc dãn cách thêm 1 bay 40'!`
+              ? `🚫 ${up.id} & ${down.id}: vùng hầm gán chỉ cách tối đa ${maxEval.distM}m (< yêu cầu chân cẩu ${maxEval.requiredDistM}m theo model) → KHÔNG làm song song được, 1 cẩu bắt buộc nghỉ hoặc dãn cách thêm!`
               : `🚫 ${up.id} & ${down.id}: cùng dồn vào 1 hầm (cách ${maxEval.distM}m < biên chân QC 12.5m) → Khi QC vào rà cont khó trong hầm này, TK bắt buộc nghỉ nhường!`
           });
         } else if (minEval && !minEval.canWorkSimultaneously) {
@@ -14923,7 +14923,7 @@ const CraneRailOrder = {
             bayA: String(minEval.bayA).padStart(2, '0'),
             bayB: String(minEval.bayB).padStart(2, '0'),
             message: bothQc
-              ? `↔️ ${up.id} & ${down.id} (chân QC 25m): biên Bay ${String(minEval.bayA).padStart(2,'0')}–${String(minEval.bayB).padStart(2,'0')} chỉ cách ${minEval.distM}m (< 1 bay 40') → Cần chạy so le giữ trống tối thiểu 1 bay 40' ở giữa.`
+              ? `↔️ ${up.id} & ${down.id} (chân ${minEval.requiredDistM}m): biên Bay ${String(minEval.bayA).padStart(2,'0')}–${String(minEval.bayB).padStart(2,'0')} chỉ cách ${minEval.distM}m (< 1 bay 40') → Cần chạy so le giữ trống tối thiểu 1 bay 40' ở giữa.`
               : `↔️ ${up.id} & ${down.id} (TK 16m linh động): làm song song được bay 40' kế bên; chỉ tránh chung Bay ${String(minEval.bayA).padStart(2,'0')}–${String(minEval.bayB).padStart(2,'0')} (< biên chân QC 12.5m) khi QC vào rà cont khó.`
           });
         }
@@ -14942,7 +14942,7 @@ const CraneRailOrder = {
             bayB: rDown.bay,
             distM: liveEv.distM,
             message: bothQc
-              ? `⚠️ Sát chân QC 25m: ${up.id} (Bay ${rUp.bay}) & ${down.id} (Bay ${rDown.bay}) chỉ cách ${liveEv.distM}m (< 1 bay 40')!`
+              ? `⚠️ Vướng chân cẩu (${liveEv.requiredDistM}m): ${up.id} (Bay ${rUp.bay}) & ${down.id} (Bay ${rDown.bay}) chỉ cách ${liveEv.distM}m (< 1 bay 40')!`
               : `⚠️ Chung hầm / biên chân QC 12.5m: ${up.id} (Bay ${rUp.bay}) & ${down.id} (Bay ${rDown.bay}) cách ${liveEv.distM}m (TK phải dạt nếu QC vào rà cont khó)!`
           });
         }
@@ -21690,7 +21690,7 @@ function renderHorizontalShipRailCard() {
       crossBadge.textContent = `⚠️ ${railCrossingConflicts.length} lỗi chéo ray!`;
     } else if (clearErrCnt > 0) {
       crossBadge.style.display = 'inline-flex';
-      crossBadge.textContent = `⚠️ ${clearErrCnt} cảnh báo sát chân QC 25m (<1B40')`;
+      crossBadge.textContent = `⚠️ ${clearErrCnt} cảnh báo vướng chân cẩu (<${OPS_BENCHMARKS.QC_LEG_SPAN_M}m)`;
     } else {
       crossBadge.style.display = 'none';
     }
@@ -21742,7 +21742,7 @@ function renderHorizontalShipRailCard() {
     const pairStaggerInfo = nextRailC ? (railClearance?.staggerNotices || []).find(x => x.upstreamCrane === c.id && x.downstreamCrane === nextRailC.id) : null;
     const barrierWarn = Boolean(pairClearInfo || pairLiveInfo);
     const barrierHtml = nextRailC
-      ? `<div class="rail-barrier" style="${barrierWarn ? 'color:var(--red);opacity:1;' : (pairStaggerInfo ? 'color:var(--amber);opacity:0.95;' : '')}" title="${barrierWarn ? (pairLiveInfo?.message || pairClearInfo?.message) : (pairStaggerInfo ? pairStaggerInfo.message : `Chân QC 25m: ${c.id} & ${nextRailC.id} cần cách tối thiểu 1 bay 40' trống để làm song song`)}"><span>║</span><span style="font-size:7.5px;white-space:nowrap;">${barrierWarn ? '⚠️<25m' : '25m·1B40'}</span><span>║</span></div>`
+      ? `<div class="rail-barrier" style="${barrierWarn ? 'color:var(--red);opacity:1;' : (pairStaggerInfo ? 'color:var(--amber);opacity:0.95;' : '')}" title="${barrierWarn ? (pairLiveInfo?.message || pairClearInfo?.message) : (pairStaggerInfo ? pairStaggerInfo.message : `Chân cẩu theo model: ${c.id} & ${nextRailC.id} cần cách tối thiểu 1 bay 40' trống để làm song song`)}"><span>║</span><span style="font-size:7.5px;white-space:nowrap;">${barrierWarn ? `⚠️<${OPS_BENCHMARKS.QC_LEG_SPAN_M}m` : `${OPS_BENCHMARKS.QC_LEG_SPAN_M}m`}</span><span>║</span></div>`
       : '';
 
     return `
@@ -21909,9 +21909,9 @@ function renderHorizontalShipRailCard() {
         ? ` · <span style="color:var(--purple);font-weight:800;">🏗️ QC đi rà hầm TK/QC thấp (${sweepArr.map(s => `${s.qcId}➔H${String(s.holdNo).padStart(2,'0')} [bắt buộc ${s.tkId} nghỉ]`).join(', ')})</span>`
         : '';
       const stagNote = clearStag.length
-        ? ` · <span style="color:var(--amber);font-weight:800;">📏 Chân QC 25m: ${clearStag.map(s => `${s.upstreamCrane}–${s.downstreamCrane} chạy so le cách ≥1 bay 40'`).join('; ')}</span>`
-        : ` · Chân QC 25m (≥ 1 bay 40' trống giữa 2 QC)`;
-      noteEl.innerHTML = `✅ Khớp ray <b>Thượng lưu ➔ Hạ lưu</b>${stagNote}${sweepNote}. <button type="button" class="help-q-btn" onclick="openHelpPopup('ship_rail')" title="Xem quy tắc chân QC 25m &amp; rà hầm">?</button>`;
+        ? ` · <span style="color:var(--amber);font-weight:800;">📏 Chân cẩu theo model: ${clearStag.map(s => `${s.upstreamCrane}–${s.downstreamCrane} chạy so le cách ≥1 bay 40'`).join('; ')}</span>`
+        : ` · Chân cẩu theo model (≥ 1 bay 40' trống giữa 2 QC)`;
+      noteEl.innerHTML = `✅ Khớp ray <b>Thượng lưu ➔ Hạ lưu</b>${stagNote}${sweepNote}. <button type="button" class="help-q-btn" onclick="openHelpPopup('ship_rail')" title="Xem quy tắc chân cẩu theo model &amp; rà hầm">?</button>`;
     }
   }
 }
@@ -28719,7 +28719,7 @@ function renderFleetAndQcBalancePanel(pool) {
     }
   }
 
-  // Box 3: Row >= 11 toàn bộ QC · Bắt buộc TK/QC thấp nghỉ khi QC đi rà · Chân QC 25m (≥ 1 bay 40')
+  // Box 3: Row >= 11 toàn bộ QC · Bắt buộc TK/QC thấp nghỉ khi QC đi rà · Chân cẩu theo model (≥ 1 bay 40')
   const tkBox = document.getElementById('tkQcReachAndShiftBox');
   if (tkBox) {
     let html = '';
@@ -28755,7 +28755,7 @@ function renderFleetAndQcBalancePanel(pool) {
         </div>`).join('');
     }
     if (!html) {
-      html = `<div class="fleet-row-card tv-prio">📏 <b>Chân QC 25m (≥ 1 bay 40' trống):</b> Cự ly giữa các cẩu đang an toàn · Chuyển hầm QC ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax}p (~5–6 mv).</div>`;
+      html = `<div class="fleet-row-card tv-prio">📏 <b>Chân cẩu theo model (≥ 1 bay 40' trống):</b> Cự ly giữa các cẩu đang an toàn · Chuyển hầm QC ${tkQc.qcMoveMinsMin}–${tkQc.qcMoveMinsMax}p (~5–6 mv).</div>`;
     }
     tkBox.innerHTML = html;
   }
@@ -29010,7 +29010,7 @@ const HELP_TOPICS = {
       </ul>`
   },
   hard_positions: {
-    title: '🎯 Quy tắc Vị trí khó (Row ≥ 11 · Boong 4–5) · Ép nghỉ TK/QC thấp & Chân QC 25m',
+    title: '🎯 Quy tắc Vị trí khó (Row ≥ 11 · Boong 4–5) · Ép nghỉ TK/QC thấp & Chân cẩu theo model',
     html: `
       <ul>
         <li><b>Row ngang ngoài bờ sông (Row ≥ 11: Row 11, 12, 13):</b> Áp dụng cho <b>MỌI phương tiện QC</b> (kể cả tàu toàn QC, không phụ thuộc có TK hay QC thấp hay không). Tự quy đổi theo hướng cập mạn thực tế từ mép cầu ra phía sông.</li>
@@ -29037,7 +29037,7 @@ const HELP_TOPICS = {
     const bm = OPS_BENCHMARKS;
     return {
       title: '⏱️ Giải thích: Cẩu bờ Chờ xe',
-      html: `<div class="help-note-box">Chỉ tính phần thời gian chờ dư sau khi vượt ngưỡng <b>Định mức nhịp + dung sai ${bm.WAIT_TOLERANCE_MIN}p</b> (và ≤ ${bm.MAX_TRUCK_WAIT_GAP_MIN}p). Đã loại trừ chuyển hầm, đóng/mở nắp hầm và nhường QC/25m.</div>
+      html: `<div class="help-note-box">Chỉ tính phần thời gian chờ dư sau khi vượt ngưỡng <b>Định mức nhịp + dung sai ${bm.WAIT_TOLERANCE_MIN}p</b> (và ≤ ${bm.MAX_TRUCK_WAIT_GAP_MIN}p). Đã loại trừ chuyển hầm, đóng/mở nắp hầm và nhường chân cẩu.</div>
         <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
         <tr><td><b>Chờ xe % (phút)</b></td><td>(Tổng phút chờ dư / Tổng phút thực làm của cẩu) × 100%.</td><td>Xanh &lt;15% tốt · Vàng 15–28% theo dõi · Đỏ ≥28% thiếu xe hoặc nghẽn bãi.</td></tr>
         <tr><td><b>Nhịp vượt chuẩn</b></td><td>Số lần khoảng cách giữa 2 cont vượt quá (ĐM nhịp + ${bm.WAIT_TOLERANCE_MIN}p).</td><td>Cho biết tình trạng đứt nhịp cấp xe xảy ra lác đác hay liên tục.</td></tr>
@@ -29060,10 +29060,10 @@ const HELP_TOPICS = {
   eta_kpi_stops: () => {
     const bm = OPS_BENCHMARKS;
     return {
-      title: '⏸️ Giải thích: Nhịp dừng & Nhường QC/25m (Giải trình)',
+      title: '⏸️ Giải thích: Nhịp dừng & Nhường chân cẩu (Giải trình)',
       html: `<div class="help-note-box">Toàn bộ các khoảng dừng khách quan được tách riêng khỏi thời gian chờ xe và thời gian thực làm (Net).</div>
         <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Loại dừng</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
-        <tr><td><b>Nhường QC/25m</b></td><td>TK/QC thấp buộc nghỉ khi QC vào rà hầm, hoặc 2 QC kề nhau &lt;25m (&lt;1 bay 40' trống).</td><td>Giải trình minh bạch thời gian nghỉ an toàn chân cẩu, tính 0p lỗi chờ xe.</td></tr>
+        <tr><td><b>Nhường chân cẩu</b></td><td>TK/QC thấp buộc nghỉ khi QC vào rà hầm, hoặc 2 QC kề nhau vướng khoảng cách chân theo cấu hình model.</td><td>Giải trình minh bạch thời gian nghỉ an toàn chân cẩu, tính 0p lỗi chờ xe.</td></tr>
         <tr><td><b>Chuyển hầm / Nắp hầm</b></td><td>Khoảng cách ≥${bm.HOLD_SHIFT_GAP_MIN}p khi cẩu đổi bay (|ΔBay|≥4) hoặc đổi Boong↔Hầm.</td><td>Tách thời gian thao tác kỹ thuật khỏi năng suất thực làm của cẩu.</td></tr>
         <tr><td><b>Dừng máng nghỉ</b></td><td>Khoảng cách &gt;${bm.MAX_TRUCK_WAIT_GAP_MIN}p trên 1 cẩu (hết hàng, sự cố, nghỉ ca).</td><td>Không để sự cố dừng lâu kéo tụt năng suất Net hoặc phồng lỗi chờ xe.</td></tr>
         <tr><td><b>Tàu nghỉ</b></td><td>Toàn tàu không phát sinh cont C liên tục ≥${bm.VESSEL_REST_GAP_MIN}p.</td><td>Tách trọn khỏi giờ thực làm toàn tàu (Net).</td></tr>
@@ -29119,7 +29119,7 @@ const HELP_TOPICS = {
         <tr><td><b>Đạt ĐM (%)</b></td><td>(Tổng phút định mức / Phút thực làm) × 100%.</td><td>Chấm điểm hiệu suất tổng hợp của từng cẩu so với chuẩn.</td></tr>
         <tr><td><b>Med / P90</b></td><td>Trung vị và phân vị 90% thời gian giữa 2 cont liên tiếp (phút).</td><td>Đo độ nhanh và độ đều nhịp; bấm để soi các nhịp chậm ≥P90.</td></tr>
         <tr><td><b>Chờ xe % (p)</b></td><td>Tỷ lệ % và tổng phút chờ dư vượt (ĐM nhịp + ${bm.WAIT_TOLERANCE_MIN}p).</td><td>Xác định máng thiếu đầu kéo hoặc kẹt bãi.</td></tr>
-        <tr><td><b>Dừng / Ch.hầm</b></td><td>Tổng lần &amp; phút dừng khách quan (Nhường QC/25m, chuyển hầm, nắp hầm, dừng &gt;${bm.MAX_TRUCK_WAIT_GAP_MIN}p).</td><td>Đối chiếu chênh lệch Gross–Net; bấm để xem giải trình từng lần.</td></tr>
+        <tr><td><b>Dừng / Ch.hầm</b></td><td>Tổng lần &amp; phút dừng khách quan (Nhường chân cẩu, chuyển hầm, nắp hầm, dừng &gt;${bm.MAX_TRUCK_WAIT_GAP_MIN}p).</td><td>Đối chiếu chênh lệch Gross–Net; bấm để xem giải trình từng lần.</td></tr>
         <tr><td><b>Số xe / Đánh giá</b></td><td>Số đầu kéo phục vụ cẩu &amp; xếp hạng tổng hợp (Tốt / Theo dõi / Chậm-Chờ xe).</td><td>Cân đối lại số lượng xe phân bổ cho từng máng.</td></tr>
       </tbody></table></div>`
     };
@@ -29164,7 +29164,7 @@ const HELP_TOPICS = {
         <tr><td><b>Gap (p)</b></td><td>Thời gian (phút) từ cont trước tới cont hiện tại trên cùng cẩu.</td><td>Đo nhịp gắp thực tế của từng cont.</td></tr>
         <tr><td><b>Định mức</b></td><td>Chuẩn nhịp theo hướng N/X (tự đổi sang ${bm.HARD_IMP_MIN}p/${bm.HARD_EXP_MIN}p khi gặp vị trí khó).</td><td>Đảm bảo đánh giá công bằng khi cẩu gặp cont khó.</td></tr>
         <tr><td><b>Chờ dư (p)</b></td><td>Gap − Định mức nhịp (chỉ tính khi Gap &gt; ĐM + ${bm.WAIT_TOLERANCE_MIN}p và không phải nhịp dừng).</td><td>Thời gian cẩu thực sự phải chờ xe ở nhịp này.</td></tr>
-        <tr><td><b>Loại</b></td><td>NHỊP_CHUẨN, CHỜ_XE, VỊ_TRÍ_KHÓ, CHUYỂN_HẦM, NHƯỜNG_QC_RÀ, NHƯỜNG_CHÂN_25M, DỪNG_MÁNG_NGHỈ.</td><td>Biết rõ nguyên nhân chậm là do chờ xe, vị trí khó hay dừng kỹ thuật.</td></tr>
+        <tr><td><b>Loại</b></td><td>NHỊP_CHUẨN, CHỜ_XE, VỊ_TRÍ_KHÓ, CHUYỂN_HẦM, NHƯỜNG_QC_RÀ, NHƯỜNG_CHÂN_CẨU, DỪNG_MÁNG_NGHỈ.</td><td>Biết rõ nguyên nhân chậm là do chờ xe, vị trí khó hay dừng kỹ thuật.</td></tr>
       </tbody></table></div>`
     };
   },
@@ -29176,7 +29176,7 @@ const HELP_TOPICS = {
         <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Cột</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
         <tr><td><b>Row sông · Boong</b></td><td>Thứ tự Row tính từ mép cầu ra sông (≥${bm.HARD_ROW_FROM}) và tầng boong (≥T${bm.HARD_DECK_TIER_MIN}).</td><td>Xác minh điều kiện áp dụng định mức khó.</td></tr>
         <tr><td><b>Thực tế / ĐM · So ĐM</b></td><td>Nhịp thực tế (p), định mức khó (${bm.HARD_IMP_MIN}p/${bm.HARD_EXP_MIN}p) và chênh lệch (±p).</td><td>Đánh giá tốc độ gắp khó nhanh hay chậm hơn chuẩn bù.</td></tr>
-        <tr><td><b>Loại dừng · Giải trình</b></td><td>Nhường QC/25m, Chuyển hầm, Nắp hầm, Dừng máng, Tàu nghỉ kèm bay trước → sau.</td><td>Giải trình minh bạch toàn bộ thời gian dừng tách khỏi lỗi chờ xe.</td></tr>
+        <tr><td><b>Loại dừng · Giải trình</b></td><td>Nhường chân cẩu, Chuyển hầm, Nắp hầm, Dừng máng, Tàu nghỉ kèm bay trước → sau.</td><td>Giải trình minh bạch toàn bộ thời gian dừng tách khỏi lỗi chờ xe.</td></tr>
       </tbody></table></div>`
     };
   },
@@ -38736,8 +38736,8 @@ const EquipTruckAnalyticsEngine = (function () {
         ? `TK ${craneId} nghỉ ${dur}p nhường ${extraNote || 'QC vào hầm rà cont khó'} — tách đúng thời lượng chiếm hầm khỏi chờ xe`
         : `Bắt buộc ${craneId} nghỉ ${dur}p để nhường ${extraNote || 'QC đi rà hầm'} (giữ chân QC ${OPS_BENCHMARKS.QC_LEG_SPAN_M}m) — tách trọn khỏi chờ xe`;
     }
-    if (kind === 'NHƯỜNG_CHÂN_25M') {
-      return `${craneId} nghỉ ${dur}p do ${extraNote || 'QC bên cạnh'} làm sát < ${OPS_BENCHMARKS.QC_LEG_SPAN_M}m — tách trọn khỏi chờ xe`;
+    if (kind === 'NHƯỜNG_CHÂN_CẨU' || kind === 'NHƯỜNG_CHÂN_25M') {
+      return `${craneId} nghỉ ${dur}p do ${extraNote || 'cẩu bên cạnh vướng khoảng cách chân'} (< ${OPS_BENCHMARKS.getCraneLegWidthM(craneId)}m theo cấu hình model) — tách trọn khỏi chờ xe`;
     }
     if (kind === 'NGHI_HƯ_HỎNG') {
       return `Cẩu ${craneId} dừng tại chỗ ${dur}p ngay ${prevLbl} (${extraNote || 'các cẩu khác vẫn làm bình thường'}) — nghi hư hỏng thiết bị / dừng kỹ thuật`;
@@ -39303,7 +39303,7 @@ const EquipTruckAnalyticsEngine = (function () {
             else if (kind === 'ĐÓNG_MỞ_NẮP_HẦM') stopNapHam++;
             else if (kind === 'CHỜ_RÀ_VÀ_NẮP_HẦM') stopChoRaNap++;
             else if (kind === 'NGHI_HƯ_HỎNG') stopNghiHuHong++;
-            else if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M' || kind === 'NHƯỜNG_CHÂN_TK' || kind === 'NHƯỜNG_KẸP_2_ĐẦU') stopNhuong++;
+            else if (['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(kind)) stopNhuong++;
             else stopDungMang++;
 
             // Bảo toàn thời gian tuyệt đối: không cộng đè phút vào activeMin khi đã tách trọn gapMin sang downtime
@@ -39788,7 +39788,7 @@ const EquipTruckAnalyticsEngine = (function () {
       deckTierMin: OPS_BENCHMARKS.HARD_DECK_TIER_MIN
     };
 
-    const isYieldKind = k => (k === 'NHƯỜNG_QC_RÀ' || k === 'NHƯỜNG_CHÂN_25M' || k === 'NHƯỜNG_CHÂN_TK' || k === 'NHƯỜNG_KẸP_2_ĐẦU');
+    const isYieldKind = k => (['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(k));
     const sumDur = arr => round(arr.reduce((s, x) => s + (Number(x.durationMin) || 0), 0), 1);
     const stopSummary = {
       totalEvents: stopEvents.length,
@@ -40890,7 +40890,7 @@ const EquipTruckAnalyticsEngine = (function () {
         </table>` : '<div style="padding:16px;text-align:center;color:var(--muted);">Không có container vị trí khó nào khớp điều kiện lọc (chỉ phát sinh khi tàu có TK hoặc QC05–06 thấp làm cùng QC cao).</div>';
 
     } else if (p.mode === 'STOP_EVENTS') {
-      const isYld = k => (k === 'NHƯỜNG_QC_RÀ' || k === 'NHƯỜNG_CHÂN_25M' || k === 'NHƯỜNG_CHÂN_TK' || k === 'NHƯỜNG_KẸP_2_ĐẦU');
+      const isYld = k => (['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(k));
       const incCnt = baseRows.filter(x => x.kind === 'SỰ_CỐ_CẨU' || x.isIncident).length;
       const nghCnt = baseRows.filter(x => x.kind === 'NGHI_HƯ_HỎNG').length;
       const crnCnt = baseRows.filter(x => x.kind === 'CHỜ_RÀ_VÀ_NẮP_HẦM').length;
@@ -41418,7 +41418,7 @@ const EquipTruckAnalyticsEngine = (function () {
           <div class="eta-kpi-hint"><span>🔍 Chi tiết &amp; Xuất Excel</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${stopCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_STOP_EVENTS')" title="Bấm xem chi tiết toàn bộ các nhịp dừng, sự cố cẩu, chuyển hầm, nắp hầm &amp; tàu nghỉ để phân tích &amp; sửa giải trình">
-          <small>⏸️ Nhịp dừng &amp; Sự cố cẩu (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng, Sự cố cẩu &amp; Nhường QC/25m">?</button></small>
+          <small>⏸️ Nhịp dừng &amp; Sự cố cẩu (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng, Sự cố cẩu &amp; Nhường chân cẩu">?</button></small>
           <strong>${ss.totalEvents} nhịp <span style="font-size:11px;font-weight:750;color:var(--muted);">(${ss.craneStopMin}p cẩu${ss.incidentCnt ? ` · 🛑 ${ss.incidentCnt} sự cố/${ss.incidentMin}p` : ''})</span></strong>
           <div class="eta-kpi-sub">Sự cố: <b style="color:${ss.incidentCnt ? 'var(--red)' : 'inherit'};">${ss.incidentCnt || 0}</b> · Dừng: <b>${ss.dungMangCnt}</b> · Ch.hầm: <b>${ss.chuyenHamCnt}</b> · Nắp: <b>${ss.napHamCnt}</b> · Nhường QC: <b>${ss.nhuongQcCnt || 0}</b> · Tàu nghỉ: <b>${ss.vesselRestEvents}</b></div>
           <div class="eta-kpi-hint"><span>🔍 Xem &amp; Sửa giải trình</span><span>→</span></div>
@@ -41614,7 +41614,7 @@ const EquipTruckAnalyticsEngine = (function () {
               ${thSort('benchPct', 'Đạt ĐM', 'right', 'Tỷ lệ hoàn thành định mức (%)')}
               ${thSort('med', 'Med / P90', 'right')}
               ${thSort('waitPct', `Chờ xe %<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Chờ xe %">?</button>`, 'right')}
-              ${thSort('downtimeMin', `Dừng / Ch.hầm<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Dừng &amp; Nhường QC/25m">?</button>`, 'right')}
+              ${thSort('downtimeMin', `Dừng / Ch.hầm<button type="button" class="help-q-btn sm-th" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Dừng &amp; Nhường chân cẩu">?</button>`, 'right')}
               ${thSort('trucksCount', isSingleShiftLive ? 'Số xe (Ca này)' : 'Số xe / Ca', 'right', 'Số đầu kéo được chia cho riêng cẩu này trong 1 ca (bấm để xem chi tiết từng ca)')}
               <th>Đánh giá</th>
             </tr>
@@ -41804,7 +41804,7 @@ const EquipTruckAnalyticsEngine = (function () {
           if (ui.stopFilter === 'CHO_RA_NAP' && x.kind !== 'CHỜ_RÀ_VÀ_NẮP_HẦM') return false;
           if (ui.stopFilter === 'VESSEL_REST' && x.kind !== 'TÀU_NGHỈ') return false;
           if (ui.stopFilter === 'DUNG_MANG' && x.kind !== 'DỪNG_MÁNG_NGHỈ') return false;
-          if (ui.stopFilter === 'NHUONG_QC' && !['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)) return false;
+          if (ui.stopFilter === 'NHUONG_QC' && !['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)) return false;
           if (ui.stopFilter === 'CHUYEN_HAM' && x.kind !== 'CHUYỂN_HẦM') return false;
           if (ui.stopFilter === 'NAP_HAM' && x.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') return false;
           if (q && ![x.craneId, x.kind, x.prevCntr, x.curCntr, x.explanation].some(v => String(v || '').toUpperCase().includes(q))) return false;
@@ -41949,7 +41949,7 @@ const EquipTruckAnalyticsEngine = (function () {
       { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Chu kỳ nhịp cẩu Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.craneCycle.avg)} / ${fmtNum(f.craneCycle.med)} / ${fmtNum(f.craneCycle.p90)} / ${fmtNum(f.craneCycle.p95)}`, 'Định mức': fmtNum(f.craneTargetCycleMin, 'p/mv'), 'So sánh / Đạt ĐM': (f.craneCycle.med !== null && f.craneTargetCycleMin !== null) ? fmtDeltaX(round(f.craneCycle.med - f.craneTargetCycleMin, 2), 'p') : '—', 'Ghi chú': `Min ${fmtNum(f.craneCycle.min)} · Max ${fmtNum(f.craneCycle.max)} · IQR ${fmtNum(f.craneCycle.iqr)} · CV ${fmtNum(f.craneCycle.cvPct, '%')}` },
       { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Tỷ lệ thời gian cẩu bờ chờ xe (%)', 'Giá trị': `${f.craneWaitPct}%`, 'Định mức': '< 15%', 'So sánh / Đạt ĐM': f.craneWaitPct < 15 ? 'Đạt' : (f.craneWaitPct < 28 ? 'Theo dõi' : 'Vượt ngưỡng'), 'Ghi chú': `${f.craneWaitMin} phút · ${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: ${fmtNum(f.craneWaitMed)}/${fmtNum(f.craneWaitP90)}p` },
       { 'Nhóm': 'Vị trí khó (QC đi rà)', 'Chỉ số': `Tổng Cont vị trí khó (Row ≥${hs.rowFrom || 11} sông · Boong ≥T${hs.deckTierMin || 4})`, 'Giá trị': `${hs.total || 0} cont (${hs.pctOfVessel || 0}% tàu)`, 'Định mức': `N ${hs.benchImpMin || 5}p / X ${hs.benchExpMin || 10}p`, 'So sánh / Đạt ĐM': `ĐM ${hs.allowanceMin || 0}p vs TT ${hs.actualMin || 0}p`, 'Ghi chú': `${hs.contextLabel || ''} · Nhập ${hs.imp || 0} · Xuất ${hs.exp || 0} · Row sông: ${hs.rowOuter || 0} · Boong cao: ${hs.highDeck || 0}` },
-      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': 'Dừng cẩu / Chuyển hầm / Đóng mở nắp hầm', 'Giá trị': `${ss.craneStopEvents || 0} nhịp (${ss.craneStopMin || 0}p)`, 'Định mức': 'Tách khỏi chờ xe', 'So sánh / Đạt ĐM': `Nhường QC/25m: ${ss.nhuongQcCnt || 0} (${ss.nhuongQcMin || 0}p)`, 'Ghi chú': `Dừng máng >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p: ${ss.dungMangCnt || 0} · Chuyển hầm: ${ss.chuyenHamCnt || 0} · Đóng/mở nắp hầm: ${ss.napHamCnt || 0}` },
+      { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': 'Dừng cẩu / Chuyển hầm / Đóng mở nắp hầm', 'Giá trị': `${ss.craneStopEvents || 0} nhịp (${ss.craneStopMin || 0}p)`, 'Định mức': 'Tách khỏi chờ xe', 'So sánh / Đạt ĐM': `Nhường chân cẩu: ${ss.nhuongQcCnt || 0} (${ss.nhuongQcMin || 0}p)`, 'Ghi chú': `Dừng máng >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p: ${ss.dungMangCnt || 0} · Chuyển hầm: ${ss.chuyenHamCnt || 0} · Đóng/mở nắp hầm: ${ss.napHamCnt || 0}` },
       { 'Nhóm': 'Nhịp dừng giải trình', 'Chỉ số': `Toàn tàu nghỉ ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`, 'Giá trị': `${ss.vesselRestEvents || 0} nhịp (${ss.vesselRestMin || 0}p)`, 'Định mức': 'Tách khỏi Net', 'So sánh / Đạt ĐM': '—', 'Ghi chú': 'Chi tiết tại Sheet 7_Nhip_Dung_Giai_Trinh' },
       { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Đội xe thực tế theo ca (4 Ca) / Tỷ lệ xe/cẩu', 'Giá trị': `${f.avgShiftTrucks || f.truckCount} xe/ca (${f.trucksPerCrane} xe/cẩu)`, 'Định mức': '4–6 xe/cẩu', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `60p: ${f.activeTrucks60m || 0} xe · Đỉnh ca: ${f.peakShiftTrucks || 0} xe · Tổng cả tàu: ${f.totalUniqueTrucks || f.truckCount} xe (${f.truckTotalTrips} ch)` },
       { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Chu kỳ vòng xe Avg / Med (P50) / P90 / P95 (phút)', 'Giá trị': `${fmtNum(f.truckCycle.avg)} / ${fmtNum(f.truckCycle.med)} / ${fmtNum(f.truckCycle.p90)} / ${fmtNum(f.truckCycle.p95)}`, 'Định mức': `${fmtNum(f.truckTargetCycleMin, 'p')} (${fmtNum(f.truckTargetTripsPerHr, ' ch/h')})`, 'So sánh / Đạt ĐM': `${fmtDeltaX(f.truckDeltaCycleMin, 'p')} (${fmtNum(f.truckBenchPct, '%')})`, 'Ghi chú': `Mẫu ${f.truckCycle.n} vòng (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p) · CV ${fmtNum(f.truckCycle.cvPct, '%')}` },
@@ -42944,7 +42944,7 @@ const EquipTruckAnalyticsEngine = (function () {
             <div class="eta-kpi-hint"><span>🔍 Chi tiết &amp; Xuất Excel</span><span>→</span></div>
           </div>
           <div class="eta-kpi-card eta-clickable ${stopCls}" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${sidJs}','KPI_STOP_EVENTS','','ALL','','${shKeyJs}')" title="Bấm xem chi tiết toàn bộ nhịp dừng / chuyển hầm / tàu nghỉ &amp; xuất Excel giải trình">
-            <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng &amp; Nhường QC/25m">?</button></small>
+            <small>⏸️ Nhịp dừng &amp; Chuyển hầm (Giải trình) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_stops')" title="Giải thích Nhịp dừng &amp; Nhường chân cẩu">?</button></small>
             <strong>${ss.totalEvents || 0} nhịp <span style="font-size:11px;font-weight:750;color:var(--muted);">(${ss.craneStopMin || 0}p cẩu)</span></strong>
             <div class="eta-kpi-sub">Tàu nghỉ: <b>${ss.vesselRestEvents || 0} (${ss.vesselRestMin || 0}p)</b> · Cẩu dừng: <b>${ss.craneStopEvents || 0}</b></div>
             <div class="eta-kpi-hint"><span>🔍 Xem &amp; Xuất Excel giải trình</span><span>→</span></div>
