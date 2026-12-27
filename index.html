@@ -1793,6 +1793,25 @@ pre.schema-box {
 #helpInfoModal { z-index: 1750 !important; }
 body.role-viewer .help-q-btn { pointer-events: auto !important; cursor: pointer !important; display: inline-flex !important; }
 
+/* v13.14: Ẩn hoàn toàn giao diện & cài đặt điều khiển Bot OM đối với mọi tài khoản không phải Admin */
+body:not(.can-bot-admin) #botCard,
+body:not(.can-bot-admin) #botControlModal,
+body:not(.can-bot-admin) #botLiveLogModal,
+body:not(.can-bot-admin) #pastBackfillModal,
+body:not(.can-bot-admin) #botSchemaModal,
+body:not(.can-bot-admin) #btnQuickStopBot,
+body:not(.can-bot-admin) button[onclick*="openBotControlModal"],
+body:not(.can-bot-admin) button[onclick*="PastVesselBackfillUI.open"],
+body:not(.can-bot-admin) button[onclick*="OmRemoteProcessControl.send"],
+body:not(.can-bot-admin) button[onclick*="openBotLiveLogModal"],
+body:not(.can-bot-admin) button[onclick*="openBotSchemaModal"],
+body:not(.can-bot-admin) button[onclick*="startRemoteBot"],
+body:not(.can-bot-admin) button[onclick*="stopRemoteBot"],
+body:not(.can-bot-admin) button[onclick*="refreshBotCommandStatus"] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 .swipe-wrap {
   position: relative;
   overflow: hidden;
@@ -8452,7 +8471,7 @@ const AdminPinGuard = {
   ROLE_DEFAULT_PERMS: {
     SUPER_ADMIN: ['*'],
     OPS_ADMIN: ['VIEW_OPS', 'CALL_CARGO', 'EDIT_VESSEL', 'RUN_BOT', 'EDIT_BENCHMARKS', 'DELETE_SESSION', 'EXPORT_EXCEL'],
-    SHIFT_DISPATCHER: ['VIEW_OPS', 'CALL_CARGO', 'EDIT_VESSEL', 'RUN_BOT', 'EXPORT_EXCEL'],
+    SHIFT_DISPATCHER: ['VIEW_OPS', 'CALL_CARGO', 'EDIT_VESSEL', 'EXPORT_EXCEL'],
     FIELD_OPERATOR: ['VIEW_OPS', 'CALL_CARGO'],
     VIEWER: ['VIEW_OPS']
   },
@@ -8488,17 +8507,31 @@ const AdminPinGuard = {
       ? [...u.permissions]
       : [...(this.ROLE_DEFAULT_PERMS[rc] || ['VIEW_OPS'])];
     let caps = (u.capabilities && typeof u.capabilities === 'object') ? { ...u.capabilities } : null;
+    const isBotAdminRole = !isV && (perms.includes('*') || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(rc));
     if (isV) {
       perms = perms.filter(p => p !== '*' && p !== 'EXPORT_EXCEL' && p !== 'VIEW_DETAIL' && p !== 'RUN_BOT' && p !== 'EDIT_VESSEL' && p !== 'EDIT_BENCHMARKS' && p !== 'DELETE_SESSION');
       if (!perms.includes('VIEW_OPS')) perms.unshift('VIEW_OPS');
       caps = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
+    } else if (!isBotAdminRole) {
+      perms = perms.filter(p => p !== 'RUN_BOT');
+      if (caps) caps.can_use_bot = false;
     }
     return { ...u, role_code: rc, auth_mode: am || u.auth_mode || '', permissions: perms, ...(caps ? { capabilities: caps } : {}) };
+  },
+
+  isBotAdmin() {
+    if (!this.isUnlocked() || this.isViewer() || !this.isAdmin()) return false;
+    if (!this.currentUser) return true; // PIN quản trị cũ (Admin)
+    const perms = Array.isArray(this.currentUser.permissions) && this.currentUser.permissions.length
+      ? this.currentUser.permissions
+      : (this.ROLE_DEFAULT_PERMS[this.currentUser.role_code] || ['VIEW_OPS']);
+    return perms.includes('*') || perms.includes('RUN_BOT');
   },
 
   can(permissionKey = 'VIEW_OPS') {
     if (!this.isUnlocked()) return false;
     if (this.isViewer() && (permissionKey === 'EXPORT_EXCEL' || permissionKey === 'VIEW_DETAIL')) return false;
+    if (permissionKey === 'RUN_BOT') return this.isBotAdmin();
     // Tương thích ngược: đăng nhập bằng PIN cũ (chưa gắn user) mặc định giữ quyền OPS_ADMIN
     if (!this.currentUser) return true;
     const perms = Array.isArray(this.currentUser.permissions) && this.currentUser.permissions.length
@@ -8661,8 +8694,18 @@ const AdminPinGuard = {
   applyRoleUI() {
     const unlocked = this.isUnlocked();
     const isViewerNow = unlocked && this.isViewer();
+    const canBotAdmin = unlocked && !isViewerNow && this.isBotAdmin();
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('role-viewer', isViewerNow);
+      document.body.classList.toggle('can-bot-admin', canBotAdmin);
+    }
+    const upPill = document.querySelector('#setupSubPillBar .sub-pill[data-sub="upload"]');
+    if (upPill) upPill.innerHTML = canBotAdmin ? '🤖 Bot OM &amp; Nạp File' : '📁 Nạp File Excel/EDI';
+    if (!canBotAdmin) {
+      ['botControlModal', 'botLiveLogModal', 'pastBackfillModal', 'botSchemaModal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove('open');
+      });
     }
     const applySel = (sel, perm) => {
       const ok = !unlocked || this.can(perm);
@@ -24877,6 +24920,10 @@ function toggleBotAutoPoll() {
 }
 
 function openBotSchemaModal() {
+  if (!AdminPinGuard.isBotAdmin()) {
+    alert('⛔ Chỉ tài khoản Admin mới được xem cấu hình Bot OM.');
+    return;
+  }
   document.getElementById('botEndpointUrl').textContent =
     `POST ${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${state.sessionId}/jobs.json`;
   const sample = {
@@ -29512,6 +29559,10 @@ document.addEventListener('visibilitychange', () => {
 let botStatusTimer = null;
 
 async function openBotControlModal() {
+  if (!AdminPinGuard.isBotAdmin()) {
+    alert('⛔ Chỉ tài khoản Admin (SUPER_ADMIN / OPS_ADMIN) mới có quyền điều khiển Bot OM.');
+    return;
+  }
   if (window.ChpApp2Ux && ChpApp2Ux.isBasic && ChpApp2Ux.isBasic()) {
     if (!confirm('🤖 Điều khiển Bot OM chỉ khả dụng ở chế độ Nâng cao.\n\nBạn muốn chuyển sang chế độ Nâng cao để mở bảng điều khiển Bot OM?')) return;
     ChpApp2Ux.setMode('advanced', true);
@@ -29794,6 +29845,10 @@ async function refreshBotCommandStatus(alsoPullJobs = false) {
 }
 
 async function startRemoteBot() {
+  if (!AdminPinGuard.isBotAdmin()) {
+    alert('⛔ Chỉ tài khoản Admin mới có quyền khởi động Bot OM.');
+    return;
+  }
   const msgElEarly = document.getElementById('botModalActionMsg');
   if (typeof BotLoginGuardUI !== 'undefined') {
     await BotLoginGuardUI.fetchStatus();
@@ -29913,6 +29968,10 @@ async function startRemoteBot() {
 }
 
 async function stopRemoteBot(stopAll = false) {
+  if (!AdminPinGuard.isBotAdmin()) {
+    alert('⛔ Chỉ tài khoản Admin mới có quyền dừng Bot OM.');
+    return;
+  }
   const curSid = state.sessionId || '';
   const otherQueued = stopAll
     ? (window._activeBotQueue || []).filter(x => x && x.session_id && x.session_id !== curSid)
@@ -30984,6 +31043,10 @@ const OmRemoteProcessControl = {
   },
 
   async send(action, skipConfirm = false) {
+    if (!AdminPinGuard.isBotAdmin()) {
+      alert('⛔ Chỉ tài khoản Admin mới có quyền gửi lệnh tới Bot 1 / OM.');
+      return;
+    }
     if ((action === 'RESTART_OM' || action === 'RESTART_BOTH') && typeof BotLoginGuardUI !== 'undefined') {
       await BotLoginGuardUI.fetchStatus();
       if (BotLoginGuardUI.isLocked()) {
@@ -31307,6 +31370,10 @@ const BotLiveLogMonitor = {
 };
 
 function openBotLiveLogModal() {
+  if (!AdminPinGuard.isBotAdmin()) {
+    alert('⛔ Chỉ tài khoản Admin mới được xem Nhật ký Bot Realtime.');
+    return;
+  }
   BotLiveLogMonitor.open();
 }
 
@@ -44802,6 +44869,10 @@ window.PastVesselBackfillUI = (() => {
   }
 
   async function open() {
+    if (!AdminPinGuard.isBotAdmin()) {
+      alert('⛔ Chỉ tài khoản Admin mới có quyền mở Quét bù tàu quá khứ (Bot 1).');
+      return;
+    }
     if (window.ChpApp2Ux && ChpApp2Ux.isBasic && ChpApp2Ux.isBasic()) {
       if (!confirm('🕒 Quét bù tàu cũ bằng Bot 1 chỉ khả dụng ở chế độ Nâng cao.\n\nChuyển sang chế độ Nâng cao ngay?')) return;
       ChpApp2Ux.setMode('advanced', true);

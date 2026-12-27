@@ -138,7 +138,8 @@
     const perms = Array.isArray(s.permissions) ? s.permissions : (Array.isArray(s.effective_perms) ? s.effective_perms : []);
     const role = String(s.role_code || s.role || 'VIEWER').toUpperCase();
     const all = !viewerLocked && (perms.includes('*') || role === 'SUPER_ADMIN');
-    const isOpsAdminUp = !viewerLocked && (all || ['OPS_ADMIN', 'ADMIN', 'MANAGER'].includes(role));
+    const isOpsAdminUp = !viewerLocked && (all || ['OPS_ADMIN', 'ADMIN'].includes(role));
+    const isBotAdmin = !viewerLocked && (all || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(role));
     if (s.capabilities && typeof s.capabilities === 'object') {
       const c = s.capabilities;
       const canEdit = !viewerLocked && Boolean(c.can_edit_data);
@@ -148,7 +149,7 @@
         can_view: Boolean(c.can_view),
         can_view_detail: !viewerLocked && (c.can_view_detail !== false),
         can_export_excel: !viewerLocked && (c.can_export_excel !== false),
-        can_use_bot: !viewerLocked && Boolean(c.can_use_bot),
+        can_use_bot: isBotAdmin && Boolean(c.can_use_bot),
         can_edit_data: canEdit,
         can_delete_data: canDel,
         can_app3_settings: canSet
@@ -159,18 +160,17 @@
         can_view: all || perms.includes('VIEW_OPS'),
         can_view_detail: !viewerLocked,
         can_export_excel: !viewerLocked && (all || perms.includes('EXPORT_EXCEL')),
-        can_use_bot: !viewerLocked && (all || perms.includes('RUN_BOT')),
+        can_use_bot: isBotAdmin && (all || perms.includes('RUN_BOT')),
         can_edit_data: !viewerLocked && (all || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BERTH') || perms.includes('EDIT_BENCHMARKS')),
         can_delete_data: !viewerLocked && (all || perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')),
         can_app3_settings: !viewerLocked && (all || isOpsAdminUp || perms.includes('APP3_SETTINGS'))
       };
     }
-    const canBotDef = !viewerLocked && ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role);
     return {
       can_view: Boolean(s.username),
       can_view_detail: !viewerLocked && Boolean(s.username),
       can_export_excel: !viewerLocked && Boolean(s.username),
-      can_use_bot: canBotDef,
+      can_use_bot: isBotAdmin,
       can_edit_data: isOpsAdminUp,
       can_delete_data: isOpsAdminUp,
       can_app3_settings: isOpsAdminUp
@@ -178,16 +178,13 @@
   }
 
   function getYardBotToken(sess = currentSession) {
-    if (!sess || isViewerSession(sess)) return '';
+    if (!sess || isViewerSession(sess) || !isAdminSession(sess)) return '';
     const caps = getCaps(sess);
     if (!caps.can_use_bot) return '';
     const uname = String(sess.username || '').trim();
     if (!uname) return '';
     const role = String(sess.role_code || sess.role || '').toUpperCase();
-    if (['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER', 'ADMIN', 'MANAGER', 'OPERATOR'].includes(role) || isAdminSession(sess)) {
-      return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${uname}`;
-    }
-    return '';
+    return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${uname}`;
   }
 
   function isBotOperation(actionCode, requiredPerm) {
