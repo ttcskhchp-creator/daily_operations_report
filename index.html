@@ -15234,7 +15234,7 @@ const OPS_BENCHMARKS = {
   },
 
   sig() {
-    return `${this.QC_IMP_MPH}|${this.QC_EXP_MPH}|${this.TK_IMP_MPH}|${this.TK_EXP_MPH}|${this.HARD_IMP_MIN}|${this.HARD_EXP_MIN}|${this.HARD_ROW_FROM}|${this.HARD_DECK_TIER_MIN}|${this.LOW_QC_IDS}|${this.TRUCK_IMP_MPH}|${this.TRUCK_EXP_MPH}|${this.WAIT_TOLERANCE_MIN}|${this.STALL_GAP_MIN}|${this.MAX_TRUCK_WAIT_GAP_MIN}|${this.HOLD_SHIFT_GAP_MIN}|${this.VESSEL_REST_GAP_MIN}|${this.TRUCK_MIN_CYCLE_MIN}|${this.TRUCK_MAX_CYCLE_MIN}|${this.TRUCK_SLOW_MIN}|${this.TRUCK_DUAL_MAX_MIN}`;
+    return `${this.QC_IMP_MPH}|${this.QC_EXP_MPH}|${this.TK_IMP_MPH}|${this.TK_EXP_MPH}|${this.HARD_IMP_MIN}|${this.HARD_EXP_MIN}|${this.HARD_ROW_FROM}|${this.HARD_DECK_TIER_MIN}|${this.LOW_QC_IDS}|${this.TRUCK_IMP_MPH}|${this.TRUCK_EXP_MPH}|${this.WAIT_TOLERANCE_MIN}|${this.STALL_GAP_MIN}|${this.MAX_TRUCK_WAIT_GAP_MIN}|${this.HOLD_SHIFT_GAP_MIN}|${this.VESSEL_REST_GAP_MIN}|${this.TRUCK_MIN_CYCLE_MIN}|${this.TRUCK_MAX_CYCLE_MIN}|${this.TRUCK_SLOW_MIN}|${this.TRUCK_DUAL_MAX_MIN}|${this.TRUCK_TWIN20_MAX_MIN}`;
   },
 
   // Dựng ngữ cảnh Vị trí khó dùng chung cho mọi engine (CraneEngine, VesselOpsFeedPublisher, EquipTruckAnalyticsEngine) -> 100% đồng nhất & cache O(1)
@@ -18909,6 +18909,7 @@ const VesselOpsFeedPublisher = {
             shipside_trucks_count: ssCyc.trucks_count,
             trucks_per_crane: activeCranesNow > 0 ? Number((truckMap.size / activeCranesNow).toFixed(1)) : 0,
             cy_trucks_per_crane: activeCranesNow > 0 ? Number((cyCyc.trucks_count / activeCranesNow).toFixed(1)) : 0,
+            twin20_pairs: totalTwin20PairsFeed,
             sample_cycles: allTractorCycles.length,
             avg_cycle_min: allTractorCycles.length ? Number((allTractorCycles.reduce((a, b) => a + b, 0) / allTractorCycles.length).toFixed(1)) : null,
             median_cycle_min: this._calcPctile(allTractorCycles, 0.5),
@@ -40338,7 +40339,7 @@ const EquipTruckAnalyticsEngine = (function () {
           const cyCyclesOnly = [];
           const ssCyclesOnly = [];
           truckTrips.forEach(tr => {
-            if (tr.diffMin >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && tr.diffMin <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) {
+            if (tr.isValid) {
               const tObj = truckEventsMap.get(tr.truckId);
               if (tObj && tObj.shipsideTrips > 0 && !(tObj.cyTrips > 0)) ssCyclesOnly.push(tr.diffMin);
               else cyCyclesOnly.push(tr.diffMin);
