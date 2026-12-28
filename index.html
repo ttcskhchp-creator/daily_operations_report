@@ -5556,6 +5556,7 @@ body.role-viewer .eta-clickable {
             </label></div>
             <div><label style="font-size:11px;font-weight:750;">Vòng xe chậm &gt; (p)<br><input id="bmTruckSlowMin" type="number" step="1" min="10" max="45" value="20" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
             <div><label style="font-size:11px;font-weight:750;">Dual-Cycle tối đa ≤ (p)<br><input id="bmTruckDualMax" type="number" step="1" min="10" max="45" value="25" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
+            <div><label style="font-size:11px;font-weight:750;">🔗 Kẹp đôi 2×20' ≤ (p)<br><input id="bmTruckTwin20Max" type="number" step="0.5" min="0" max="10" value="3.5" title="Hai cont 20' cùng hướng &amp; cùng cẩu xác nhận cách nhau ≤ mốc này được nhận diện là 1 lượt xe kẹp đôi 2×20' (không tính nhiễu, không làm nhanh ảo vòng xe; nhập 0 để tắt)" style="width:100%;min-height:30px;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
             <div><label style="font-size:11px;font-weight:750;">📏 Chân QC mặc định 1 ray (m)<br><input id="bmQcLegSpanM" type="number" step="0.5" min="10" max="50" value="25" placeholder="25" title="Độ rộng chân QC theo chiều dọc 1 ray (để trống = mặc định 25m)" style="width:100%;min-height:30px;font-weight:800;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
             <div><label style="font-size:11px;font-weight:750;">📏 Chân TK mặc định 1 ray (m)<br><input id="bmTkLegSpanM" type="number" step="0.5" min="6" max="40" value="16" placeholder="16" title="Độ rộng chân TK theo chiều dọc 1 ray (để trống = mặc định 16m)" style="width:100%;min-height:30px;font-weight:800;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
             <div><label style="font-size:11px;font-weight:750;">🔒 Đóng/Mở nắp hầm từ ≥ (p)<br><input id="bmHatchCoverMin" type="number" step="0.5" min="3" max="20" value="6" placeholder="6" title="Thao tác mở nắp hầm đưa ra sau hoặc đóng nắp làm tiếp trên boong (ưu tiên xét trước trần dừng cẩu)" style="width:100%;min-height:30px;font-weight:800;" oninput="OPS_BENCHMARKS.previewFromUI()"></label></div>
@@ -15031,7 +15032,8 @@ const OPS_BENCHMARKS_DEFAULTS = {
   truck_min_cycle_min: 3.0,
   truck_max_cycle_min: 45.0,
   truck_slow_min: 20.0,
-  truck_dual_max_min: 25.0
+  truck_dual_max_min: 25.0,
+  truck_twin20_max_min: 3.5     // ≤ 3.5p cho 2 cont 20' cùng hướng/cùng cẩu trên cùng xe = Kẹp đôi 2×20' (0 = tắt)
 };
 
 const OPS_BENCHMARKS = {
@@ -15083,6 +15085,52 @@ const OPS_BENCHMARKS = {
   TRUCK_MAX_CYCLE_MIN: OPS_BENCHMARKS_DEFAULTS.truck_max_cycle_min,
   TRUCK_SLOW_MIN: OPS_BENCHMARKS_DEFAULTS.truck_slow_min,
   TRUCK_DUAL_MAX_MIN: OPS_BENCHMARKS_DEFAULTS.truck_dual_max_min,
+  TRUCK_TWIN20_MAX_MIN: OPS_BENCHMARKS_DEFAULTS.truck_twin20_max_min,
+  isTwin20Size(sz) {
+    return /^2/.test(String(sz || '').trim());
+  },
+
+  isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second) {
+    const twinMax = Number(this.TRUCK_TWIN20_MAX_MIN) || 0;
+    if (twinMax <= 0 || prevWasTwin20Second) return false;
+    if (!Number.isFinite(diffMin) || diffMin < 0 || diffMin > twinMax) return false;
+    if (!prev || !cur) return false;
+    const p20 = (prev.is20 !== undefined) ? Boolean(prev.is20) : this.isTwin20Size(prev.size || prev.iso);
+    const c20 = (cur.is20 !== undefined) ? Boolean(cur.is20) : this.isTwin20Size(cur.size || cur.iso);
+    if (!p20 || !c20) return false;
+    const pIo = String(prev.ioTag || prev.io || '').toUpperCase();
+    const cIo = String(cur.ioTag || cur.io || '').toUpperCase();
+    if (pIo && cIo && pIo !== cIo) return false;
+    const pCr = String(prev.craneId || prev.crane || '').trim().toUpperCase();
+    const cCr = String(cur.craneId || cur.crane || '').trim().toUpperCase();
+    if (pCr && cCr && pCr !== cCr) return false;
+    return true;
+  },
+
+  extractTruckCycles(events) {
+    const arr = Array.isArray(events) ? events.slice() : [];
+    const norm = arr.map(x => (typeof x === 'number' ? { ts: x } : x)).filter(x => x && Number(x.ts) > 0);
+    norm.sort((a, b) => a.ts - b.ts);
+    const cycles = [];
+    let twin20Pairs = 0;
+    let prevWasTwin20Second = false;
+    for (let k = 1; k < norm.length; k++) {
+      const prev = norm[k - 1];
+      const cur = norm[k];
+      const diffMin = (cur.ts - prev.ts) / 60000;
+      if (diffMin < 0) continue;
+      if (this.isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second)) {
+        prevWasTwin20Second = true;
+        twin20Pairs++;
+        continue;
+      }
+      prevWasTwin20Second = false;
+      if (diffMin >= this.TRUCK_MIN_CYCLE_MIN && diffMin <= this.TRUCK_MAX_CYCLE_MIN) {
+        cycles.push(diffMin);
+      }
+    }
+    return { cycles, twin20Pairs };
+  },
 
   _clampNum(v, min, max, fb) {
     const n = parseFloat(v);
@@ -15323,6 +15371,7 @@ const OPS_BENCHMARKS = {
     this.TRUCK_MAX_CYCLE_MIN = this._clampNum(cfg.truck_max_cycle_min, 20, 120, d.truck_max_cycle_min);
     this.TRUCK_SLOW_MIN = this._clampNum(cfg.truck_slow_min, 8, 60, d.truck_slow_min);
     this.TRUCK_DUAL_MAX_MIN = this._clampNum(cfg.truck_dual_max_min, 10, 60, d.truck_dual_max_min);
+    this.TRUCK_TWIN20_MAX_MIN = this._clampNum(cfg.truck_twin20_max_min, 0, 10, d.truck_twin20_max_min);
     if (cfg.updated_at) this.updatedAt = cfg.updated_at;
     if (cfg.updated_by) this.updatedBy = cfg.updated_by;
     this.recalcDerived();
@@ -15367,6 +15416,7 @@ const OPS_BENCHMARKS = {
       truck_max_cycle_min: this.TRUCK_MAX_CYCLE_MIN,
       truck_slow_min: this.TRUCK_SLOW_MIN,
       truck_dual_max_min: this.TRUCK_DUAL_MAX_MIN,
+      truck_twin20_max_min: this.TRUCK_TWIN20_MAX_MIN,
       updated_at: this.updatedAt || new Date().toISOString(),
       updated_by: this.updatedBy || 'WEB_SETTINGS'
     };
@@ -15651,7 +15701,8 @@ const OPS_BENCHMARKS = {
       truck_min_cycle_min: g('bmTruckMinCyc', this.TRUCK_MIN_CYCLE_MIN),
       truck_max_cycle_min: g('bmTruckMaxCyc', this.TRUCK_MAX_CYCLE_MIN),
       truck_slow_min: g('bmTruckSlowMin', this.TRUCK_SLOW_MIN),
-      truck_dual_max_min: g('bmTruckDualMax', this.TRUCK_DUAL_MAX_MIN)
+      truck_dual_max_min: g('bmTruckDualMax', this.TRUCK_DUAL_MAX_MIN),
+      truck_twin20_max_min: g('bmTruckTwin20Max', this.TRUCK_TWIN20_MAX_MIN)
     };
   },
 
@@ -15682,6 +15733,7 @@ const OPS_BENCHMARKS = {
     setV('bmTruckMaxCyc', this.TRUCK_MAX_CYCLE_MIN);
     setV('bmTruckSlowMin', this.TRUCK_SLOW_MIN);
     setV('bmTruckDualMax', this.TRUCK_DUAL_MAX_MIN);
+    setV('bmTruckTwin20Max', this.TRUCK_TWIN20_MAX_MIN);
     this.previewFromUI(false);
     const stBadge = document.getElementById('bmSyncStatusBadge');
     if (stBadge) {
@@ -18639,7 +18691,7 @@ const VesselOpsFeedPublisher = {
           }
           tRec.trips += 1;
           if (isExpSs) tRec.shipside_trips += 1; else tRec.cy_trips += 1;
-          tRec.timestamps.push(ts);
+          tRec.timestamps.push({ ts, is20: OPS_BENCHMARKS.isTwin20Size(r.size || r.iso), io: isExp ? 'EXP' : 'IMP', crane: craneId });
           if (ts >= tRec.last_done_ms) {
             tRec.last_done_ms = ts;
             if (craneId) tRec.last_crane = craneId;
@@ -18760,21 +18812,18 @@ const VesselOpsFeedPublisher = {
     }
 
     const allTractorCycles = [];
+    let totalTwin20PairsFeed = 0;
     const byTruck = [];
     for (const t of truckMap.values()) {
-      t.timestamps.sort((a, b) => a - b);
-      const cycles = [];
-      for (let k = 1; k < t.timestamps.length; k++) {
-        const diffMin = (t.timestamps[k] - t.timestamps[k - 1]) / 60000;
-        if (diffMin >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && diffMin <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) {
-          cycles.push(diffMin);
-          allTractorCycles.push(diffMin);
-        }
-      }
+      const { cycles, twin20Pairs } = OPS_BENCHMARKS.extractTruckCycles(t.timestamps);
+      totalTwin20PairsFeed += twin20Pairs;
+      cycles.forEach(d => allTractorCycles.push(d));
       const avgCyc = cycles.length ? Number((cycles.reduce((a, b) => a + b, 0) / cycles.length).toFixed(1)) : null;
       byTruck.push({
         truck_id: t.truck_id,
         trips: t.trips,
+        twin20_pairs: twin20Pairs,
+        physical_trips: Math.max(0, t.trips - twin20Pairs),
         sample_cycles: cycles.length,
         avg_cycle_min: avgCyc,
         last_crane: t.last_crane,
@@ -18817,19 +18866,19 @@ const VesselOpsFeedPublisher = {
       truck_wait: (() => {
         const calcCyclesForMap = (mp) => {
           const cyc = [];
-          let tripsTot = 0;
+          let tripsTot = 0, twinTot = 0;
           for (const t of mp.values()) {
             tripsTot += t.trips;
-            t.timestamps.sort((a, b) => a - b);
-            for (let k = 1; k < t.timestamps.length; k++) {
-              const d = (t.timestamps[k] - t.timestamps[k - 1]) / 60000;
-              if (d >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && d <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) cyc.push(d);
-            }
+            const res = OPS_BENCHMARKS.extractTruckCycles(t.timestamps);
+            twinTot += res.twin20Pairs;
+            res.cycles.forEach(d => cyc.push(d));
           }
           cyc.sort((a, b) => a - b);
           return {
             trucks_count: mp.size,
             trips: tripsTot,
+            twin20_pairs: twinTot,
+            physical_trips: Math.max(0, tripsTot - twinTot),
             sample_cycles: cyc.length,
             avg_cycle_min: cyc.length ? Number((cyc.reduce((a, b) => a + b, 0) / cyc.length).toFixed(1)) : null,
             median_cycle_min: this._calcPctile(cyc, 0.5),
@@ -29135,7 +29184,7 @@ const HELP_TOPICS = {
     const bm = OPS_BENCHMARKS;
     return {
       title: '🚛 Giải thích: Vòng Đầu kéo (Med / P90) & Định mức',
-      html: `<div class="help-note-box">Chỉ tính các vòng quay hợp lệ từ <b>${bm.TRUCK_MIN_CYCLE_MIN} đến ${bm.TRUCK_MAX_CYCLE_MIN} phút</b> giữa 2 lần giao/nhận (C) liên tiếp của cùng 1 xe (loại nhiễu &lt;${bm.TRUCK_MIN_CYCLE_MIN}p và nghỉ ca &gt;${bm.TRUCK_MAX_CYCLE_MIN}p).</div>
+      html: `<div class="help-note-box">Chỉ tính các vòng quay hợp lệ từ <b>${bm.TRUCK_MIN_CYCLE_MIN} đến ${bm.TRUCK_MAX_CYCLE_MIN} phút</b> giữa 2 lần giao/nhận (C) liên tiếp của cùng 1 xe (tách riêng <b>Kẹp đôi 2×20' ≤${bm.TRUCK_TWIN20_MAX_MIN}p</b> khi 2 cont 20' cùng hướng/cùng cẩu được xác nhận liền lúc để không tính là nhiễu và không làm nhanh ảo vòng xe; loại nhiễu &lt;${bm.TRUCK_MIN_CYCLE_MIN}p và nghỉ ca &gt;${bm.TRUCK_MAX_CYCLE_MIN}p).</div>
         <div class="help-tbl-wrap"><table class="help-tbl"><thead><tr><th style="width:24%;">Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>
         <tr><td><b>Med (P50)</b></td><td>Trung vị thời gian 1 vòng quay bãi ↔ cầu tàu của toàn đội xe.</td><td>Tốc độ chạy thực tế đại diện của đội đầu kéo.</td></tr>
         <tr><td><b>P90</b></td><td>90% số vòng chạy nhanh hơn mốc này; &gt;16p cảnh báo, &gt;22p chậm/nghẽn.</td><td>Phát hiện nút thắt bãi (RTG/RS bận, đảo chuyển hoặc đường chạy xa).</td></tr>
@@ -39127,7 +39176,7 @@ const EquipTruckAnalyticsEngine = (function () {
           if (truckId) {
             sr.trucksSet.add(truckId);
             if (!sr.truckTsMap.has(truckId)) sr.truckTsMap.set(truckId, []);
-            sr.truckTsMap.get(truckId).push(ts);
+            sr.truckTsMap.get(truckId).push({ ts, is20: OPS_BENCHMARKS.isTwin20Size(size), io: ioTag, crane: craneId });
           }
         }
       }
@@ -39960,7 +40009,7 @@ const EquipTruckAnalyticsEngine = (function () {
     const trucks = [];
     const truckTrips = [];
     const allTruckCycles = [];
-    let fleetTruckTrips = 0, fleetTruckExpectedMin = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
+    let fleetTruckTrips = 0, fleetTruckExpectedMin = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0, fleetTwin20Pairs = 0;
 
     for (const tid of Array.from(truckEventsMap.keys()).sort()) {
       const t = truckEventsMap.get(tid);
@@ -39971,13 +40020,20 @@ const EquipTruckAnalyticsEngine = (function () {
       const cycles = [];
       const impCycles = [], expCycles = [];
       let sla15 = 0, slow20 = 0, impSla15 = 0, expSla15 = 0, impSlow20 = 0, expSlow20 = 0;
-      let longGaps = 0, shortNoise = 0, dualCnt = 0, dualElig = 0;
+      let longGaps = 0, shortNoise = 0, twin20Pairs = 0, dualCnt = 0, dualElig = 0;
+      let prevWasTwin20Second = false;
 
       for (let k = 1; k < t.events.length; k++) {
         const prev = t.events[k - 1];
         const cur = t.events[k];
         const diffMin = (cur.ts - prev.ts) / 60000;
-        if (diffMin <= 0) continue;
+        if (diffMin < 0) continue;
+
+        const isTwin20 = OPS_BENCHMARKS.isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second);
+        if (diffMin === 0 && !isTwin20) {
+          prevWasTwin20Second = false;
+          continue;
+        }
         cur.ref.prevTruckDiffMin = round(diffMin, 1);
 
         const tRule = OPS_BENCHMARKS.getTruckRule(cur.ioTag);
@@ -39988,33 +40044,42 @@ const EquipTruckAnalyticsEngine = (function () {
         const dualLim = OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN;
         let kind = 'HỢP_LỆ';
         let isDual = false;
-        if (diffMin < minC) {
-          shortNoise++;
-          kind = `NHIỄU_<${minC}P`;
-        } else if (diffMin <= maxC) {
-          cycles.push(diffMin);
-          allTruckCycles.push(diffMin);
-          if (cur.ioTag === 'EXP') {
-            expCycles.push(diffMin);
-            if (diffMin <= slaLim) expSla15++;
-            if (diffMin > slowLim) expSlow20++;
-          } else {
-            impCycles.push(diffMin);
-            if (diffMin <= slaLim) impSla15++;
-            if (diffMin > slowLim) impSlow20++;
-          }
-          if (diffMin <= slaLim) sla15++;
-          if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
-          if (diffMin <= dualLim) {
-            dualElig++;
-            if (prev.ioTag !== cur.ioTag) {
-              dualCnt++;
-              isDual = true;
-            }
-          }
+        let isValid = false;
+        if (isTwin20) {
+          prevWasTwin20Second = true;
+          twin20Pairs++;
+          kind = "KẸP_ĐÔI_2×20'";
         } else {
-          longGaps++;
-          kind = `NGHỈ_CA_>${maxC}P`;
+          prevWasTwin20Second = false;
+          if (diffMin < minC) {
+            shortNoise++;
+            kind = `NHIỄU_<${minC}P`;
+          } else if (diffMin <= maxC) {
+            isValid = true;
+            cycles.push(diffMin);
+            allTruckCycles.push(diffMin);
+            if (cur.ioTag === 'EXP') {
+              expCycles.push(diffMin);
+              if (diffMin <= slaLim) expSla15++;
+              if (diffMin > slowLim) expSlow20++;
+            } else {
+              impCycles.push(diffMin);
+              if (diffMin <= slaLim) impSla15++;
+              if (diffMin > slowLim) impSlow20++;
+            }
+            if (diffMin <= slaLim) sla15++;
+            if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
+            if (diffMin <= dualLim) {
+              dualElig++;
+              if (prev.ioTag !== cur.ioTag) {
+                dualCnt++;
+                isDual = true;
+              }
+            }
+          } else {
+            longGaps++;
+            kind = `NGHỈ_CA_>${maxC}P`;
+          }
         }
 
         truckTrips.push({
@@ -40026,16 +40091,19 @@ const EquipTruckAnalyticsEngine = (function () {
           prevCrane: prev.craneId || '—',
           curCrane: cur.craneId || '—',
           prevCntr: prev.cntr,
+          prevSize: prev.size || '',
           cntr: cur.cntr,
+          size: cur.size || '',
           pos: cur.pos || '—',
           prevIo: prev.ioTag,
           curIo: cur.ioTag,
           isDual,
+          isTwin20,
           kind,
-          isSlow: diffMin > slowLim && diffMin <= maxC,
-          isOver15: diffMin > slaLim && diffMin <= maxC,
-          isSla15: diffMin >= minC && diffMin <= slaLim,
-          isValid: diffMin >= minC && diffMin <= maxC
+          isSlow: isValid && diffMin > slowLim,
+          isOver15: isValid && diffMin > slaLim,
+          isSla15: isValid && diffMin <= slaLim,
+          isValid
         });
       }
 
@@ -40072,6 +40140,7 @@ const EquipTruckAnalyticsEngine = (function () {
       fleetTruckSlow20 += slow20;
       fleetDualCount += dualCnt;
       fleetDualEligible += dualElig;
+      fleetTwin20Pairs += twin20Pairs;
 
       trucks.push({
         truckId: tid,
@@ -40103,6 +40172,9 @@ const EquipTruckAnalyticsEngine = (function () {
         sla15Pct,
         slow20,
         longGaps,
+        shortNoise,
+        twin20Pairs,
+        physicalTrips: Math.max(0, t.trips - twin20Pairs),
         dualCnt,
         dualPct,
         firstMs,
@@ -40136,11 +40208,8 @@ const EquipTruckAnalyticsEngine = (function () {
       .map(sr => {
         const shCycles = [];
         sr.truckTsMap.forEach(arr => {
-          arr.sort((a, b) => a - b);
-          for (let k = 1; k < arr.length; k++) {
-            const dm = (arr[k] - arr[k - 1]) / 60000;
-            if (dm >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && dm <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) shCycles.push(dm);
-          }
+          const res = OPS_BENCHMARKS.extractTruckCycles(arr);
+          res.cycles.forEach(dm => shCycles.push(dm));
         });
         const cCnt = sr.cranesSet.size;
         const tCnt = sr.trucksSet.size;
@@ -40381,7 +40450,9 @@ const EquipTruckAnalyticsEngine = (function () {
         truckDeltaCycleMin,
         truckBenchPct,
         dualCycleCount: fleetDualCount,
-        dualCyclePct: fleetDualEligible ? round((fleetDualCount / fleetDualEligible) * 100, 1) : 0
+        dualCyclePct: fleetDualEligible ? round((fleetDualCount / fleetDualEligible) * 100, 1) : 0,
+        twin20Pairs: fleetTwin20Pairs,
+        physicalTrips: Math.max(0, fleetTruckTrips - fleetTwin20Pairs)
       }; })()
     };
     // Đối chiếu danh sách container Xuất Shipside với Tentative/Final List để biết chính xác từng cont thuộc Bãi ngoài nào
@@ -41107,7 +41178,8 @@ const EquipTruckAnalyticsEngine = (function () {
       const over15Cnt = baseRows.filter(x => x.isOver15).length;
       const slow20Cnt = baseRows.filter(x => x.isSlow).length;
       const dualCnt = baseRows.filter(x => x.isDual).length;
-      const noiseCnt = baseRows.filter(x => !x.isValid).length;
+      const twin20Cnt = baseRows.filter(x => x.isTwin20).length;
+      const noiseCnt = baseRows.filter(x => !x.isValid && !x.isTwin20).length;
       const impTrkCnt = baseRows.filter(x => x.isValid && x.curIo !== 'EXP').length;
       const expTrkCnt = baseRows.filter(x => x.isValid && x.curIo === 'EXP').length;
       chips = [
@@ -41118,6 +41190,7 @@ const EquipTruckAnalyticsEngine = (function () {
         { k: 'SLOW20', lbl: `⚠️ Chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p (${slow20Cnt})` },
         { k: 'OVER15', lbl: `Vượt ${OPS_BENCHMARKS.getSlaShortLabel()} (${over15Cnt})` },
         { k: 'DUAL', lbl: `🟣 Dual-Cycle (${dualCnt})` },
+        { k: 'TWIN20', lbl: `🔗 Kẹp đôi 2×20' (${twin20Cnt})` },
         { k: 'NOISE', lbl: `Tách nhiễu/Nghỉ (${noiseCnt})` },
         { k: 'ALL', lbl: `Tất cả (${baseRows.length})` }
       ];
@@ -41129,7 +41202,8 @@ const EquipTruckAnalyticsEngine = (function () {
         if (p.chip === 'SLOW20' && !x.isSlow) return false;
         if (p.chip === 'OVER15' && !x.isOver15) return false;
         if (p.chip === 'DUAL' && !x.isDual) return false;
-        if (p.chip === 'NOISE' && x.isValid) return false;
+        if (p.chip === 'TWIN20' && !x.isTwin20) return false;
+        if (p.chip === 'NOISE' && (x.isValid || x.isTwin20)) return false;
         if (q && ![x.truckId, x.cntr, x.prevCntr, x.curCrane, x.prevCrane, x.pos].some(v => String(v || '').toUpperCase().includes(q))) return false;
         return true;
       });
@@ -41157,7 +41231,7 @@ const EquipTruckAnalyticsEngine = (function () {
               return `<tr ${isHighP90 ? 'style="background:rgba(220,38,38,0.06);"' : ''}>
                 <td style="color:var(--muted);">${idx + 1}</td>
                 <td><b>${esc(x.truckId)}</b></td>
-                <td><b>${esc(x.cntr)}</b>${x.prevCntr ? `<div style="font-size:9.5px;color:var(--muted);">Trước: ${esc(x.prevCntr)}</div>` : ''}</td>
+                <td><b>${esc(x.cntr)}</b>${x.size ? ` <span style="font-size:9.5px;color:var(--muted);">(${esc(x.size)})</span>` : ''}${x.prevCntr ? `<div style="font-size:9.5px;color:var(--muted);">Trước: ${esc(x.prevCntr)}${x.prevSize ? ` (${esc(x.prevSize)})` : ''}</div>` : ''}</td>
                 <td>${esc(x.pos)}</td>
                 <td>${esc(x.prevCrane)} → <b>${esc(x.curCrane)}</b></td>
                 <td>${x.prevIo} → <b>${x.curIo}</b> ${x.isDual ? '<span class="eta-pill dual">2 chiều</span>' : ''}</td>
@@ -41165,7 +41239,7 @@ const EquipTruckAnalyticsEngine = (function () {
                 <td class="eta-num" style="font-weight:900;color:${x.isSlow ? 'var(--red)' : (isHighP90 ? 'var(--amber)' : 'var(--ink)')};">${x.diffMin}p</td>
                 <td class="eta-num" style="color:var(--cyan);font-weight:750;">${fmtNum(x.slaLimitMin, 'p')}</td>
                 <td class="eta-num" style="font-weight:850;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td>
-                <td><span class="eta-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${esc(x.kind)}</span></td>
+                <td><span class="eta-pill ${x.isTwin20 ? 'dual' : (x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn'))}">${esc(x.kind)}</span></td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -41438,9 +41512,9 @@ const EquipTruckAnalyticsEngine = (function () {
       }));
     } else if (p.mode === 'TRUCK_CYCLES') {
       rows = p.filteredRows.map((x, i) => ({
-        'STT': i + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
+        'STT': i + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Cỡ': x.size || '', 'Cont trước': x.prevCntr || '', 'Cỡ trước': x.prevSize || '',
         'Vị trí tàu': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane,
-        'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '',
+        'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '', 'Kẹp đôi 2x20': x.isTwin20 ? 'CÓ' : '',
         'Giờ trước': fmtClock(x.prevTs), 'Giờ hoàn tất': fmtClock(x.curTs),
         'Vòng (p)': x.diffMin, 'Định mức (p)': x.slaLimitMin ?? '',
         'Chênh ĐM (p)': (x.slaLimitMin != null && x.diffMin != null) ? round(x.diffMin - x.slaLimitMin, 1) : '',
