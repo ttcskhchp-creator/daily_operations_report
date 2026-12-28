@@ -46707,6 +46707,14 @@ body.chp-mode-basic .mobile-bottom-nav{grid-template-columns:repeat(2,1fr) !impo
     } catch (_) {}
   });
   try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_THEME_REQ' }, '*'); } catch (_) {}
+  let _lastActPing = 0;
+  const _pingHubAct = () => {
+    const now = Date.now();
+    if (now - _lastActPing < 1200) return;
+    _lastActPing = now;
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_USER_ACTIVITY', from: 'EXPORT_OPS' }, '*'); } catch (_) {}
+  };
+  ['mousemove', 'pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, _pingHubAct, { passive: true }));
 })();
 </script>
 
