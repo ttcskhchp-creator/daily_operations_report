@@ -139,7 +139,8 @@
     const role = String(s.role_code || s.role || 'VIEWER').toUpperCase();
     const all = !viewerLocked && (perms.includes('*') || role === 'SUPER_ADMIN');
     const isOpsAdminUp = !viewerLocked && (all || ['OPS_ADMIN', 'ADMIN'].includes(role));
-    const isBotAdmin = !viewerLocked && (all || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(role));
+    const hasAssignedBot = all || !Array.isArray(s.allowed_bots) || s.allowed_bots.length > 0;
+    const isBotAdmin = !viewerLocked && (all || (['OPS_ADMIN', 'ADMIN'].includes(role) && hasAssignedBot));
     if (s.capabilities && typeof s.capabilities === 'object') {
       const c = s.capabilities;
       const canEdit = !viewerLocked && Boolean(c.can_edit_data);
@@ -525,7 +526,7 @@
     g.innerHTML = `
       <div class="chp-gate-card">
         <div style="text-align:center;margin-bottom:14px;">
-          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">CHP COMMAND HUB · ĐĂNG NHẬP CHUNG SSO</div>
+          <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:#38bdf8;">PHẦN MỀM GIÁM SÁT &amp; QUẢN LÝ KHAI THÁC CẢNG CHP · SSO</div>
           <h3 style="margin:5px 0 3px;font-size:17px;color:#fff;">Xác thực Phân quyền (${APP_CODE})</h3>
           <div style="font-size:11.5px;color:#94a3b8;">${subtitleHtml}</div>
         </div>
@@ -535,7 +536,7 @@
           <div id="chpGateMsg" style="font-size:11.5px;color:#fca5a5;min-height:16px;text-align:center;font-weight:700;"></div>
           <button type="button" id="chpGateBtn" class="chp-gate-btn">🔐 Đăng nhập theo cấp quyền</button>
           ${tourBtnHtml}
-          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:2px;">🧭 Hoặc mở qua CHP Command Hub (SSO 1 lần) →</a>
+          <a href="${HUB_ORIGIN}" target="_top" style="text-align:center;font-size:11.5px;color:#7dd3fc;text-decoration:none;margin-top:2px;">🧭 Hoặc mở qua Cổng Điều hành Trung tâm CHP (SSO 1 lần) →</a>
         </div>
       </div>
     `;
@@ -632,7 +633,7 @@
         modal.innerHTML = `
           <div class="chp-gate-card" style="width:min(380px,94vw);">
             <div style="text-align:center;margin-bottom:12px;">
-              <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#38bdf8;">CHP COMMAND HUB · XÁC THỰC PIN</div>
+              <div style="font-size:10px;font-weight:900;letter-spacing:1px;color:#38bdf8;">PHẦN MỀM KHAI THÁC CẢNG CHP · XÁC THỰC PIN</div>
               <h3 id="chpPinModalTitle" style="margin:5px 0 4px;font-size:16px;color:#fff;"></h3>
               <div id="chpPinModalDesc" style="font-size:11.5px;color:#94a3b8;line-height:1.45;"></div>
             </div>

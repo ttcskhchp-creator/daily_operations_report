@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
-<title>Điều độ Hàng Container Xuất v2.70 — Lưu trữ 3 năm Free Tier (IDB · Gzip/Warm · Hash CDN)</title>
+<title>Phần mềm Giám sát và Quản lý Khai thác Cảng CHP — Điều độ Hàng Container Xuất</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4460,12 +4460,12 @@ body.role-viewer .eta-clickable {
 <div class="app-head" id="appHead">
 <header class="topbar">
   <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-    <button type="button" id="btnChpGoHubHome" class="chp-hub-home-btn" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Về nhanh Trang chủ CHP Command Hub">🏠</button>
-    <div class="brand-wrap" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Bấm vào logo để về nhanh Trang chủ CHP Command Hub" style="cursor:pointer;">
+    <button type="button" id="btnChpGoHubHome" class="chp-hub-home-btn" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Về nhanh Cổng Điều hành — Phần mềm Giám sát và Quản lý Khai thác Cảng CHP">🏠</button>
+    <div class="brand-wrap" onclick="window.chpGoHubHome && window.chpGoHubHome()" title="Bấm vào logo để về nhanh Cổng Điều hành — Phần mềm Giám sát và Quản lý Khai thác Cảng CHP" style="cursor:pointer;">
       <span class="chp-logo" role="img" aria-label="Cảng Hải Phòng"></span>
     <div style="min-width:0;">
-      <div class="brand-title">OPERATIONS &amp; CUSTOMER SERVICE CENTER</div>
-      <div class="brand-sub">Điều độ Hàng Container Xuất</div>
+      <div class="brand-title">GIÁM SÁT &amp; QUẢN LÝ KHAI THÁC CẢNG CHP</div>
+      <div class="brand-sub">Điều độ Hàng Container Xuất · Cảng Tân Vũ</div>
       </div>
     </div>
   </div>
@@ -46696,8 +46696,16 @@ body.chp-mode-basic .mobile-bottom-nav{grid-template-columns:repeat(2,1fr) !impo
   // Đang ở Cài đặt mà chuyển sang Cơ bản → về Tổng quan
   const chk = () => { if (document.body.classList.contains('chp-mode-basic')) { const a = document.querySelector('.tab-panel.active,.tab-content.active'); const id = a && a.id; if (id === 'tab-setup' && window.switchTab) { try { switchTab('tab-dispatch'); } catch (_) {} } } };
   new MutationObserver(chk).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  // Đồng bộ Sáng/Tối với Hub
-  window.addEventListener('message', e => { const d = e.data; if (!d || d.type !== 'CHP_UI_THEME') return; try { document.documentElement.setAttribute('data-theme', d.theme === 'light' ? 'light' : 'dark'); } catch (_) {} });
+  // Đồng bộ Sáng/Tối với Hub + lưu trạng thái & đồng bộ 3D
+  window.addEventListener('message', e => {
+    const d = e.data; if (!d || d.type !== 'CHP_UI_THEME') return;
+    const t = d.theme === 'light' ? 'light' : 'dark';
+    try {
+      document.documentElement.setAttribute('data-theme', t);
+      if (window.ScreenStateManager && typeof ScreenStateManager.save === 'function') ScreenStateManager.save(true);
+      if (typeof hold3dControllers !== 'undefined') Object.values(hold3dControllers).forEach(c => { if (c && typeof c.applyTheme === 'function') c.applyTheme(); });
+    } catch (_) {}
+  });
   try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_THEME_REQ' }, '*'); } catch (_) {}
 })();
 </script>
