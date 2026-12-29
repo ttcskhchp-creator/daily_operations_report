@@ -6970,14 +6970,20 @@ const sbBot = window.supabase.createClient(APP_CONFIG.BOT_SUPABASE_URL, APP_CONF
       return await res.json();
     }
 
-    // v13.51: Ưu tiên kéo qua Vercel Edge CDN Proxy của App 3 (50 người dùng chỉ tốn 1 lượt Supabase Egress!)
-    try {
-      const edgePx = `https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(storagePath)}&v=${ver}`;
-      const rEdge = await fetch(edgePx, { cache: 'default' });
-      if (rEdge.ok) {
-        return await decodeJsonOrGzip(await rEdge.arrayBuffer(), cfg);
+    // v13.54: Ưu tiên kéo qua Vercel Edge CDN Proxy của App 3 (kèm cầu dao 5 phút nếu Edge lỗi 5xx/CORS)
+    if (Date.now() >= (root.__CHP_YARD_EDGE_DOWN_UNTIL || 0)) {
+      try {
+        const edgePx = `https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(storagePath)}&v=${ver}`;
+        const rEdge = await fetch(edgePx, { cache: 'default' });
+        if (rEdge.ok) {
+          return await decodeJsonOrGzip(await rEdge.arrayBuffer(), cfg);
+        } else if (rEdge.status >= 500) {
+          root.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+        }
+      } catch (_) {
+        root.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
       }
-    } catch (_) {}
+    }
 
     const baseUrl = cfg.supabaseUrl.replace(/\/+$/, '');
     const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
