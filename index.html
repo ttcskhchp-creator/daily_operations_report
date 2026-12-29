@@ -4866,12 +4866,14 @@ body.role-viewer .eta-clickable {
             <option value="HOLD">Chỉ Dưới hầm</option>
             <option value="DECK">Chỉ Trên boong</option>
           </select>
-          <select id="inline3dPodSelect" onchange="onHold3DControlChange('podFilter', this.value)" title="Lọc 3D theo Cảng dỡ (POD)">
-            <option value="ALL">⚓ Mọi Cảng (POD)</option>
-          </select>
-          <select id="inline3dWeightSelect" onchange="onHold3DControlChange('weightFilter', this.value)" title="Lọc 3D theo Dải tấn">
-            <option value="ALL">⚖️ Mọi Dải tấn</option>
-          </select>
+          <div class="h3d-ms-wrap" id="inline3dPodMsWrap">
+            <button type="button" class="h3d-ms-btn" id="inline3dPodMsBtn" onclick="Hold3DMultiFilter.toggleMenu('inline','pod',event)" title="Tích chọn 1 hoặc nhiều Cảng dỡ (POD) cùng lúc">⚓ Mọi Cảng ▾</button>
+            <div class="h3d-ms-menu" id="inline3dPodMsMenu"></div>
+          </div>
+          <div class="h3d-ms-wrap" id="inline3dWeightMsWrap">
+            <button type="button" class="h3d-ms-btn" id="inline3dWeightMsBtn" onclick="Hold3DMultiFilter.toggleMenu('inline','weight',event)" title="Tích chọn 1 hoặc nhiều Dải trọng lượng cùng lúc">⚖️ Mọi Dải tấn ▾</button>
+            <div class="h3d-ms-menu" id="inline3dWeightMsMenu"></div>
+          </div>
           <label class="hold3d-check" id="inline3dShowAscWrap" title="Bật / Tắt các container trắng dự kiến xếp theo .ASC để quan sát tiến độ thực tế rõ hơn">
             <input type="checkbox" id="inline3dShowAsc" checked onchange="onHold3DControlChange('showAscPlanned', this.checked)"> 📋 Vị trí ASC
           </label>
@@ -5991,12 +5993,14 @@ body.role-viewer .eta-clickable {
         <option value="HOLD">Chỉ Dưới hầm</option>
         <option value="DECK">Chỉ Trên boong</option>
       </select>
-      <select id="modal3dPodSelect" onchange="onHold3DControlChange('podFilter', this.value)" title="Lọc 3D theo Cảng dỡ (POD)">
-        <option value="ALL">⚓ Mọi Cảng (POD)</option>
-      </select>
-      <select id="modal3dWeightSelect" onchange="onHold3DControlChange('weightFilter', this.value)" title="Lọc 3D theo Dải tấn">
-        <option value="ALL">⚖️ Mọi Dải tấn</option>
-      </select>
+      <div class="h3d-ms-wrap" id="modal3dPodMsWrap">
+        <button type="button" class="h3d-ms-btn" id="modal3dPodMsBtn" onclick="Hold3DMultiFilter.toggleMenu('modal','pod',event)" title="Tích chọn 1 hoặc nhiều Cảng dỡ (POD) cùng lúc">⚓ Mọi Cảng ▾</button>
+        <div class="h3d-ms-menu" id="modal3dPodMsMenu"></div>
+      </div>
+      <div class="h3d-ms-wrap" id="modal3dWeightMsWrap">
+        <button type="button" class="h3d-ms-btn" id="modal3dWeightMsBtn" onclick="Hold3DMultiFilter.toggleMenu('modal','weight',event)" title="Tích chọn 1 hoặc nhiều Dải trọng lượng cùng lúc">⚖️ Mọi Dải tấn ▾</button>
+        <div class="h3d-ms-menu" id="modal3dWeightMsMenu"></div>
+      </div>
       <label class="hold3d-check" id="modal3dShowAscWrap" title="Bật / Tắt các container trắng dự kiến xếp theo .ASC để quan sát tiến độ thực tế rõ hơn">
         <input type="checkbox" id="modal3dShowAsc" checked onchange="onHold3DControlChange('showAscPlanned', this.checked)"> 📋 Vị trí ASC
       </label>
@@ -6020,12 +6024,14 @@ body.role-viewer .eta-clickable {
       <div class="hold3d-cleanfs-bar" id="modal3dCleanFsBar">
         <div class="cfs-holds" id="cleanFs3dHolds" title="Chọn nhanh hầm (H1, H2, H3...) để xem lẻ hoặc ghép nhiều hầm"></div>
         <div class="cfs-divider"></div>
-        <select id="cleanFs3dPodSelect" class="cfs-sel" onchange="onHold3DControlChange('podFilter', this.value);wakeHold3DCleanFsHud();" title="Lọc theo Cảng dỡ (POD)">
-          <option value="ALL">⚓ Cảng</option>
-        </select>
-        <select id="cleanFs3dWeightSelect" class="cfs-sel" onchange="onHold3DControlChange('weightFilter', this.value);wakeHold3DCleanFsHud();" title="Lọc theo Dải tấn">
-          <option value="ALL">⚖️ Tấn</option>
-        </select>
+        <div class="h3d-ms-wrap cfs-ms" id="cleanFs3dPodMsWrap">
+          <button type="button" class="h3d-ms-btn cfs-sel" id="cleanFs3dPodMsBtn" onclick="Hold3DMultiFilter.toggleMenu('cleanFs','pod',event);wakeHold3DCleanFsHud(6000);" title="Tích chọn nhiều Cảng (POD) cùng lúc">⚓ Cảng ▾</button>
+          <div class="h3d-ms-menu" id="cleanFs3dPodMsMenu"></div>
+        </div>
+        <div class="h3d-ms-wrap cfs-ms" id="cleanFs3dWeightMsWrap">
+          <button type="button" class="h3d-ms-btn cfs-sel" id="cleanFs3dWeightMsBtn" onclick="Hold3DMultiFilter.toggleMenu('cleanFs','weight',event);wakeHold3DCleanFsHud(6000);" title="Tích chọn nhiều Dải tấn cùng lúc">⚖️ Tấn ▾</button>
+          <div class="h3d-ms-menu" id="cleanFs3dWeightMsMenu"></div>
+        </div>
         <div class="cfs-seg" id="cleanFs3dLayoutSeg" title="Kiểu xem nhiều hầm: Ngang hàng (So sánh) hoặc Dọc thân tàu">
           <button type="button" id="cleanFs3dLayoutSide" class="active" onclick="setHold3DCleanFsLayout('SIDE_BY_SIDE')">↔ Ngang</button>
           <button type="button" id="cleanFs3dLayoutShip" onclick="setHold3DCleanFsLayout('ALONG_SHIP')">🚢 Dọc</button>
@@ -8490,7 +8496,9 @@ const state = {
     colorMode: 'POD', // 'POD' | 'WEIGHT'
     zoneFilter: 'ALL', // 'ALL' | 'HOLD' | 'DECK'
     podFilter: 'ALL',
+    podFilters: [],
     weightFilter: 'ALL',
+    weightFilters: [],
     separateBays: false,
     showAscPlanned: true,
     showRob: true,
@@ -20609,7 +20617,9 @@ const ScreenStateManager = {
         colorMode: state.hold3d.colorMode || 'POD',
         zoneFilter: state.hold3d.zoneFilter || 'ALL',
         podFilter: state.hold3d.podFilter || 'ALL',
+        podFilters: Array.isArray(state.hold3d.podFilters) ? state.hold3d.podFilters : [],
         weightFilter: state.hold3d.weightFilter || 'ALL',
+        weightFilters: Array.isArray(state.hold3d.weightFilters) ? state.hold3d.weightFilters : [],
         separateBays: Boolean(state.hold3d.separateBays),
         showAscPlanned: state.hold3d.showAscPlanned !== false,
         showRob: Boolean(state.hold3d.showRob),
@@ -32047,6 +32057,14 @@ const Hold3DEngine = {
     const zoneFilter = opts.zoneFilter || 'ALL';
     const podFilter = String(opts.podFilter || 'ALL').trim().toUpperCase();
     const weightFilter = String(opts.weightFilter || 'ALL').trim();
+    const podListSel = (Array.isArray(opts.podFilters) && opts.podFilters.length)
+      ? opts.podFilters.map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
+      : (podFilter !== 'ALL' ? [podFilter] : []);
+    const weightListSel = (Array.isArray(opts.weightFilters) && opts.weightFilters.length)
+      ? opts.weightFilters.map(x => String(x || '').trim()).filter(Boolean)
+      : (weightFilter !== 'ALL' ? [weightFilter] : []);
+    const podSelSet = new Set(podListSel);
+    const weightSelSet = new Set(weightListSel);
     const separateBays = Boolean(opts.separateBays);
     const podCountsAll = Object.create(null);
     const weightCountsAll = Object.create(null);
@@ -32057,14 +32075,14 @@ const Hold3DEngine = {
       return wb ? wb.id : 'W_GT_30';
     };
     const matchesPodWeight = (rec) => {
-      if (podFilter === 'ALL' && weightFilter === 'ALL') return true;
+      if (!podSelSet.size && !weightSelSet.size) return true;
       if (rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return false;
-      if (podFilter !== 'ALL') {
+      if (podSelSet.size) {
         const pVal = String(rec.pod || '').trim().toUpperCase();
-        if (pVal !== podFilter) return false;
+        if (!podSelSet.has(pVal)) return false;
       }
-      if (weightFilter !== 'ALL') {
-        if (getRecWeightBandId(rec) !== weightFilter) return false;
+      if (weightSelSet.size) {
+        if (!weightSelSet.has(getRecWeightBandId(rec))) return false;
       }
       return true;
     };
@@ -34149,7 +34167,7 @@ function renderHold3DPicker(prefix, summaryList, model) {
     const lv = he ? he.level : 'GREEN';
     const eCls = lv === 'OVERLOAD' ? 'etd-overload' : (lv === 'RED' ? 'etd-red' : (lv === 'AMBER' ? 'etd-amber' : ''));
     const ico = (lv === 'OVERLOAD' || lv === 'RED') ? '🔴' : (lv === 'AMBER' ? '🟡' : '');
-    const cranePart = h.owners.length ? ` <span style="opacity:0.8;font-weight:700;">${h.owners[0]}</span>` : '';
+    const cranePart = h.owners.length ? ` <span class="hold3d-chip-owner" style="opacity:0.8;font-weight:700;">${h.owners[0]}</span>` : '';
     const cMode = state.hold3d.cargoMode || 'MIXED';
     const rightTxt = (he && he.totalRem > 0 && (lv === 'OVERLOAD' || lv === 'RED' || lv === 'AMBER'))
       ? `${he.reqRate >= 900 ? '>99' : he.reqRate.toFixed(0)}/h`
@@ -34163,7 +34181,7 @@ function renderHold3DPicker(prefix, summaryList, model) {
     return `
       <label class="hold3d-chip-check ${checked ? 'checked' : ''} ${eCls}" title="${he ? he.advice.replace(/"/g, '&quot;') : h.label}">
         <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHold3DSelection(${h.hold}, this.checked)">
-        <span>${ico}H${String(h.hold).padStart(2, '0')}${cranePart}</span>
+        <span class="hold3d-chip-name">${ico}<span class="h-full">H${String(h.hold).padStart(2, '0')}</span><span class="h-short">H${h.hold}</span>${cranePart}</span>
         <span class="hold3d-chip-pct">${rightTxt}</span>
       </label>`;
   }).join('');
@@ -34307,27 +34325,8 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
   const zSel = document.getElementById(`${prefix}3dZoneSelect`);
   if (zSel) zSel.value = state.hold3d.zoneFilter;
 
-  const pSel = document.getElementById(`${prefix}3dPodSelect`);
-  if (pSel && model) {
-    const curPod = String(state.hold3d.podFilter || 'ALL').toUpperCase();
-    const pEntries = Object.entries(model.podCountsAll || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    pSel.innerHTML = `<option value="ALL">⚓ Mọi Cảng (${pEntries.length})</option>` +
-      pEntries.map(([k, n]) => `<option value="${k}">⚓ ${k} (${n})</option>`).join('');
-    pSel.value = (curPod === 'ALL' || pEntries.some(([k]) => k === curPod)) ? curPod : 'ALL';
-    if (pSel.value !== curPod) state.hold3d.podFilter = 'ALL';
-    pSel.style.borderColor = pSel.value !== 'ALL' ? 'var(--cyan)' : '';
-  }
-
-  const wSel = document.getElementById(`${prefix}3dWeightSelect`);
-  if (wSel && model) {
-    const curW = String(state.hold3d.weightFilter || 'ALL');
-    const wMap = model.weightCountsAll || {};
-    const wOpts = (typeof WEIGHT_BANDS !== 'undefined' ? WEIGHT_BANDS : []).map(b =>
-      `<option value="${b.id}">⚖️ ${b.label} (${wMap[b.id] || 0})</option>`
-    ).join('');
-    wSel.innerHTML = `<option value="ALL">⚖️ Mọi Dải tấn</option>${wOpts}`;
-    wSel.value = (curW === 'ALL' || (typeof WEIGHT_BANDS !== 'undefined' && WEIGHT_BANDS.some(b => b.id === curW))) ? curW : 'ALL';
-    wSel.style.borderColor = wSel.value !== 'ALL' ? 'var(--amber)' : '';
+  if (typeof Hold3DMultiFilter !== 'undefined' && model) {
+    Hold3DMultiFilter.syncUI(prefix, model);
   }
 
   if (prefix === 'modal' && typeof syncHold3DCleanFsBar === 'function') {
@@ -34370,10 +34369,16 @@ function syncHold3DControlsDOM(prefix, model, summaryList) {
       : `${model.hold.label} (Bay ${model.bays.join(', ')})`;
 
     const activeFltTags = [];
-    if (state.hold3d.podFilter && state.hold3d.podFilter !== 'ALL') activeFltTags.push(`Cảng ${state.hold3d.podFilter}`);
-    if (state.hold3d.weightFilter && state.hold3d.weightFilter !== 'ALL') {
-      const wbObj = (typeof WEIGHT_BANDS !== 'undefined') ? WEIGHT_BANDS.find(b => b.id === state.hold3d.weightFilter) : null;
-      activeFltTags.push(wbObj ? wbObj.label : state.hold3d.weightFilter);
+    const pArrTag = Array.isArray(state.hold3d.podFilters) && state.hold3d.podFilters.length
+      ? state.hold3d.podFilters
+      : (state.hold3d.podFilter && state.hold3d.podFilter !== 'ALL' ? [state.hold3d.podFilter] : []);
+    const wArrTag = Array.isArray(state.hold3d.weightFilters) && state.hold3d.weightFilters.length
+      ? state.hold3d.weightFilters
+      : (state.hold3d.weightFilter && state.hold3d.weightFilter !== 'ALL' ? [state.hold3d.weightFilter] : []);
+    if (pArrTag.length) activeFltTags.push(`Cảng: ${pArrTag.join('+')}`);
+    if (wArrTag.length) {
+      const wLbls = wArrTag.map(id => ((typeof WEIGHT_BANDS !== 'undefined') ? WEIGHT_BANDS.find(b => b.id === id)?.label : null) || id);
+      activeFltTags.push(`Tấn: ${wLbls.join(' + ')}`);
     }
     const fltSuffix = activeFltTags.length ? ` · Lọc: ${activeFltTags.join(' + ')}` : '';
     const stBadge = document.getElementById(`${prefix}3dStatsBadge`);
@@ -47360,7 +47365,7 @@ body.chp-mode-basic .mobile-bottom-nav{grid-template-columns:repeat(2,1fr) !impo
     opacity: 1;
     transition: opacity 0.45s ease, transform 0.35s ease;
     max-width: calc(100vw - 12px);
-    overflow: hidden;
+    overflow: visible;
   }
   .hold3d-cleanfs-bar.is-faded {
     opacity: 0.22;
@@ -47513,8 +47518,8 @@ function scheduleHold3DCleanFsFade(delayMs = 3500) {
   _cleanFsFadeTimer = setTimeout(() => {
     if (!m.classList.contains('open') || !m.classList.contains('hold3d-clean-fs')) return;
     const ae = document.activeElement;
-    if (ae && bar.contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT')) {
-      scheduleHold3DCleanFsFade(2500);
+    if (bar.querySelector('.h3d-ms-menu.open') || (ae && bar.contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT'))) {
+      scheduleHold3DCleanFsFade(2800);
       return;
     }
     bar.classList.add('is-faded');
@@ -47581,26 +47586,8 @@ function syncHold3DCleanFsBar(model, summaryList) {
       `<button type="button" class="cfs-hbtn ${allSelected ? 'active' : ''}" onclick="selectHold3DPreset('ALL');wakeHold3DCleanFsHud();" title="Xem tất cả các hầm">All</button>`;
   }
 
-  const pSel = document.getElementById('cleanFs3dPodSelect');
-  if (pSel && model) {
-    const curPod = String(state.hold3d.podFilter || 'ALL').toUpperCase();
-    const pEntries = Object.entries(model.podCountsAll || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    pSel.innerHTML = `<option value="ALL">⚓ Cảng (${pEntries.length})</option>` +
-      pEntries.map(([k, n]) => `<option value="${k}">⚓ ${k} (${n})</option>`).join('');
-    pSel.value = (curPod === 'ALL' || pEntries.some(([k]) => k === curPod)) ? curPod : 'ALL';
-    pSel.classList.toggle('cfs-on', pSel.value !== 'ALL');
-  }
-
-  const wSel = document.getElementById('cleanFs3dWeightSelect');
-  if (wSel && model) {
-    const curW = String(state.hold3d.weightFilter || 'ALL');
-    const wMap = model.weightCountsAll || {};
-    const wOpts = (typeof WEIGHT_BANDS !== 'undefined' ? WEIGHT_BANDS : []).map(b =>
-      `<option value="${b.id}">⚖️ ${b.label} (${wMap[b.id] || 0})</option>`
-    ).join('');
-    wSel.innerHTML = `<option value="ALL">⚖️ Dải tấn</option>${wOpts}`;
-    wSel.value = (curW === 'ALL' || (typeof WEIGHT_BANDS !== 'undefined' && WEIGHT_BANDS.some(b => b.id === curW))) ? curW : 'ALL';
-    wSel.classList.toggle('cfs-on', wSel.value !== 'ALL');
+  if (typeof Hold3DMultiFilter !== 'undefined' && model) {
+    Hold3DMultiFilter.syncUI('cleanFs', model);
   }
 
   const lay = state.hold3d.multiLayout || 'SIDE_BY_SIDE';
@@ -47673,6 +47660,236 @@ document.addEventListener('fullscreenchange', () => {
     }
   }, 120);
 });
+</script>
+
+
+<style id="v1331-app2-multifilter-mobile-css">
+  /* Multi-select popover cho Cảng (POD) & Dải trọng lượng trong 3D */
+  .h3d-ms-wrap { position: relative; display: inline-flex; align-items: center; }
+  .h3d-ms-btn {
+    height: 30px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font-size: 11.5px; font-weight: 750; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .h3d-ms-btn.is-on { border-color: var(--cyan); background: rgba(2, 132, 199, 0.14); color: var(--cyan); }
+  .h3d-ms-btn.is-on-w { border-color: var(--amber); background: rgba(217, 119, 6, 0.14); color: var(--amber); }
+  .h3d-ms-wrap.cfs-ms .h3d-ms-btn { height: 26px; padding: 0 7px; font-size: 11px; color: #f8fafc; background: rgba(15, 32, 60, 0.92); border-color: rgba(125, 211, 252, 0.45); }
+  .h3d-ms-wrap.cfs-ms .h3d-ms-btn.is-on,
+  .h3d-ms-wrap.cfs-ms .h3d-ms-btn.is-on-w { background: rgba(2, 132, 199, 0.48); border-color: #38bdf8; color: #fff; }
+  .h3d-ms-menu {
+    display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 260;
+    min-width: 196px; max-width: 260px; max-height: 265px; overflow-y: auto;
+    padding: 6px; border-radius: 10px;
+    background: var(--card, #0f1f3a); border: 1.5px solid var(--cyan, #38bdf8);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    color: var(--ink, #f8fafc);
+  }
+  .h3d-ms-wrap.cfs-ms .h3d-ms-menu {
+    background: #0b182e; color: #f8fafc; border-color: #38bdf8;
+    left: auto; right: 0; max-height: 55vh;
+  }
+  .h3d-ms-menu.open { display: block; }
+  .h3d-ms-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    font-size: 10.5px; font-weight: 800; color: var(--muted, #94a3b8);
+  }
+  .h3d-ms-clear {
+    border: 1px solid rgba(148, 163, 184, 0.35); background: transparent; color: inherit;
+    border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 750; cursor: pointer;
+  }
+  .h3d-ms-clear:hover { border-color: var(--cyan); color: var(--cyan); }
+  .h3d-ms-item {
+    display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer; user-select: none;
+  }
+  .h3d-ms-item:hover { background: rgba(56, 189, 248, 0.14); }
+  .h3d-ms-item input { width: 14px; height: 14px; margin: 0; min-height: auto; accent-color: #0284c7; flex-shrink: 0; }
+  .h3d-ms-cnt { margin-left: auto; font-size: 10px; opacity: 0.78; font-family: monospace; }
+
+  /* Nút tích hầm so sánh: PC hiển thị đầy đủ, Điện thoại gọn cân đối chỉ hiện H1, H2, H3... */
+  .hold3d-chip-name .h-short { display: none; }
+  @media (max-width: 768px) {
+    .hold3d-picker-bar {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)) !important;
+      gap: 4px !important;
+      padding: 6px !important;
+      align-items: stretch !important;
+    }
+    .hold3d-picker-title {
+      grid-column: 1 / -1 !important;
+      font-size: 10px !important;
+      margin: 0 0 1px 0 !important;
+    }
+    .hold3d-chip-check {
+      justify-content: center !important;
+      padding: 3px 4px !important;
+      gap: 3px !important;
+      border-radius: 8px !important;
+      font-size: 10.5px !important;
+      min-height: 26px !important;
+    }
+    .hold3d-chip-check input { width: 11px !important; height: 11px !important; }
+    .hold3d-chip-name .h-full,
+    .hold3d-chip-owner,
+    .hold3d-chip-pct { display: none !important; }
+    .hold3d-chip-name .h-short { display: inline !important; font-weight: 850; }
+    .hold3d-picker-actions {
+      grid-column: 1 / -1 !important;
+      margin-left: 0 !important;
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 4px !important;
+      margin-top: 2px !important;
+    }
+    .hold3d-picker-actions button {
+      padding: 4px 3px !important;
+      font-size: 10px !important;
+      min-height: 26px !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+  }
+</style>
+<script id="v1331-app2-multifilter-js">
+const Hold3DMultiFilter = (() => {
+  function getArr(kind) {
+    if (kind === 'pod') {
+      if (Array.isArray(state.hold3d.podFilters) && state.hold3d.podFilters.length) return state.hold3d.podFilters;
+      if (state.hold3d.podFilter && state.hold3d.podFilter !== 'ALL') return [String(state.hold3d.podFilter).toUpperCase()];
+      return [];
+    }
+    if (Array.isArray(state.hold3d.weightFilters) && state.hold3d.weightFilters.length) return state.hold3d.weightFilters;
+    if (state.hold3d.weightFilter && state.hold3d.weightFilter !== 'ALL') return [String(state.hold3d.weightFilter)];
+    return [];
+  }
+
+  function setArr(kind, arr) {
+    const clean = Array.from(new Set((arr || []).map(x => String(x || '').trim()).filter(Boolean)));
+    if (kind === 'pod') {
+      state.hold3d.podFilters = clean;
+      state.hold3d.podFilter = clean.length === 1 ? clean[0] : 'ALL';
+    } else {
+      state.hold3d.weightFilters = clean;
+      state.hold3d.weightFilter = clean.length === 1 ? clean[0] : 'ALL';
+    }
+    if (typeof PerfCache !== 'undefined') PerfCache.invalidate();
+    renderHold3DViews();
+    if (typeof ScreenStateManager !== 'undefined') ScreenStateManager.save();
+    if (typeof wakeHold3DCleanFsHud === 'function') wakeHold3DCleanFsHud(4500);
+  }
+
+  function toggleValue(kind, val, checked) {
+    const cur = getArr(kind);
+    const v = kind === 'pod' ? String(val || '').toUpperCase() : String(val || '');
+    const next = checked ? [...cur, v] : cur.filter(x => x !== v);
+    setArr(kind, next);
+  }
+
+  function clear(kind) {
+    setArr(kind, []);
+  }
+
+  function closeAllMenus() {
+    document.querySelectorAll('.h3d-ms-menu.open').forEach(el => el.classList.remove('open'));
+  }
+
+  function toggleMenu(prefix, kind, ev) {
+    if (ev) ev.stopPropagation();
+    const menuId = `${prefix}3d${kind === 'pod' ? 'Pod' : 'Weight'}MsMenu`;
+    const menu = document.getElementById(menuId);
+    if (!menu) return;
+    const wasOpen = menu.classList.contains('open');
+    closeAllMenus();
+    if (!wasOpen) {
+      menu.classList.add('open');
+      if (window._latestHold3DModel) syncUI(prefix, window._latestHold3DModel);
+    }
+  }
+
+  function syncUI(prefix, model) {
+    if (!model) return;
+    const isCfs = prefix === 'cleanFs';
+
+    // 1. POD multi-select
+    const pEntries = Object.entries(model.podCountsAll || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const pSel = getArr('pod').filter(k => pEntries.some(([ek]) => ek === k));
+    if (pSel.length !== getArr('pod').length) {
+      state.hold3d.podFilters = pSel;
+      state.hold3d.podFilter = pSel.length === 1 ? pSel[0] : 'ALL';
+    }
+    const pBtn = document.getElementById(`${prefix}3dPodMsBtn`);
+    const pMenu = document.getElementById(`${prefix}3dPodMsMenu`);
+    if (pBtn) {
+      pBtn.classList.toggle('is-on', pSel.length > 0);
+      pBtn.textContent = pSel.length === 0
+        ? (isCfs ? `⚓ Cảng (${pEntries.length}) ▾` : `⚓ Mọi Cảng (${pEntries.length}) ▾`)
+        : (pSel.length <= 2 ? `⚓ ${pSel.join('+')} ▾` : `⚓ ${pSel.length} Cảng ▾`);
+    }
+    if (pMenu) {
+      pMenu.innerHTML = `
+        <div class="h3d-ms-head">
+          <span>Chọn 1 hoặc nhiều Cảng</span>
+          <button type="button" class="h3d-ms-clear" onclick="event.stopPropagation();Hold3DMultiFilter.clear('pod')">Tất cả</button>
+        </div>
+        ${pEntries.map(([k, n]) => {
+          const on = pSel.includes(k);
+          const col = (model.podColorMap && model.podColorMap[k]) || '#0284c7';
+          return `<label class="h3d-ms-item" onclick="event.stopPropagation()">
+            <input type="checkbox" ${on ? 'checked' : ''} onchange="Hold3DMultiFilter.toggleValue('pod','${k.replace(/'/g, "\'")}',this.checked)">
+            <span style="width:9px;height:9px;border-radius:2px;background:${col};flex-shrink:0;"></span>
+            <span>${k}</span>
+            <span class="h3d-ms-cnt">${n}c</span>
+          </label>`;
+        }).join('') || '<div style="padding:6px;font-size:11px;opacity:.7;">Chưa có dữ liệu cảng</div>'}
+      `;
+    }
+
+    // 2. Weight bands multi-select
+    const wBands = (typeof WEIGHT_BANDS !== 'undefined') ? WEIGHT_BANDS : [];
+    const wMap = model.weightCountsAll || {};
+    const wSel = getArr('weight').filter(id => wBands.some(b => b.id === id));
+    const wBtn = document.getElementById(`${prefix}3dWeightMsBtn`);
+    const wMenu = document.getElementById(`${prefix}3dWeightMsMenu`);
+    if (wBtn) {
+      wBtn.classList.toggle('is-on-w', wSel.length > 0);
+      if (wSel.length === 0) {
+        wBtn.textContent = isCfs ? '⚖️ Tấn ▾' : '⚖️ Mọi Dải tấn ▾';
+      } else if (wSel.length === 1) {
+        const lbl = wBands.find(b => b.id === wSel[0])?.label || wSel[0];
+        wBtn.textContent = `⚖️ ${lbl} ▾`;
+      } else {
+        wBtn.textContent = `⚖️ ${wSel.length} dải tấn ▾`;
+      }
+    }
+    if (wMenu) {
+      wMenu.innerHTML = `
+        <div class="h3d-ms-head">
+          <span>Chọn 1 hoặc nhiều Dải tấn</span>
+          <button type="button" class="h3d-ms-clear" onclick="event.stopPropagation();Hold3DMultiFilter.clear('weight')">Tất cả</button>
+        </div>
+        ${wBands.map(b => {
+          const on = wSel.includes(b.id);
+          return `<label class="h3d-ms-item" onclick="event.stopPropagation()">
+            <input type="checkbox" ${on ? 'checked' : ''} onchange="Hold3DMultiFilter.toggleValue('weight','${b.id}',this.checked)">
+            <span style="width:9px;height:9px;border-radius:2px;background:${b.color || '#f59e0b'};flex-shrink:0;"></span>
+            <span>${b.label}</span>
+            <span class="h3d-ms-cnt">${wMap[b.id] || 0}c</span>
+          </label>`;
+        }).join('')}
+      `;
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    if (!ev.target || !ev.target.closest('.h3d-ms-wrap')) closeAllMenus();
+  });
+
+  return { toggleMenu, toggleValue, clear, syncUI, closeAllMenus };
+})();
+window.Hold3DMultiFilter = Hold3DMultiFilter;
 </script>
 
 </body>
