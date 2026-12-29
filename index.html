@@ -10295,6 +10295,68 @@ const App2Storage3Y = (() => {
     return String(Math.floor(Date.now() / ms));
   }
 
+  const _folderIndexCache = new Map();
+  const _folderInFlight = new Map();
+  const FOLDER_CACHE_TTL_MS = 60000;
+
+  async function listFolderNames(folderPrefix, force = false) {
+    const prefix = String(folderPrefix || '').replace(/^\/+|\/+$/g, '');
+    const now = Date.now();
+    const hit = _folderIndexCache.get(prefix);
+    if (!force && hit && (now - hit.ts) < FOLDER_CACHE_TTL_MS) return hit.set;
+    if (_folderInFlight.has(prefix)) return await _folderInFlight.get(prefix);
+
+    const p = (async () => {
+      try {
+        const res = await fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/list/${APP_CONFIG.BUCKET_NAME}`, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
+        });
+        if (!res.ok) return null;
+        const arr = await res.json();
+        const set = new Set();
+        if (Array.isArray(arr)) {
+          for (let i = 0; i < arr.length; i++) {
+            const it = arr[i];
+            if (it && it.name) set.add(String(it.name));
+          }
+        }
+        _folderIndexCache.set(prefix, { ts: Date.now(), set });
+        return set;
+      } catch (_) {
+        return null;
+      } finally {
+        _folderInFlight.delete(prefix);
+      }
+    })();
+    _folderInFlight.set(prefix, p);
+    return await p;
+  }
+
+  async function hasObject(storagePath, force = false) {
+    const clean = String(storagePath || '').replace(/^\/+/, '');
+    if (!clean) return false;
+    const slash = clean.lastIndexOf('/');
+    const folder = slash >= 0 ? clean.slice(0, slash) : '';
+    const base = slash >= 0 ? clean.slice(slash + 1) : clean;
+    const names = await listFolderNames(folder, force);
+    if (!names) return true;
+    return names.has(base);
+  }
+
+  function invalidateFolder(storagePath = '') {
+    const clean = String(storagePath || '').replace(/^\/+/, '');
+    if (!clean) { _folderIndexCache.clear(); return; }
+    const slash = clean.lastIndexOf('/');
+    _folderIndexCache.delete(slash >= 0 ? clean.slice(0, slash) : '');
+  }
+
   function storageUrl(storagePath, versionTag = '') {
     const v = versionTag || bucketVersion(120000);
     return `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(storagePath)}?v=${encodeURIComponent(v)}`;
@@ -10359,8 +10421,10 @@ const App2Storage3Y = (() => {
 
     let bk = null;
     try {
-      const rb = await fetch(storageUrl('_backup_status.json') + '?t=' + Date.now(), { cache: 'no-store' });
-      if (rb.ok) bk = await rb.json();
+      if (await App2Storage3Y.hasObject('_backup_status.json')) {
+        const rb = await fetch(storageUrl('_backup_status.json') + '?t=' + Date.now(), { cache: 'no-store' });
+        if (rb.ok) bk = await rb.json();
+      }
     } catch (_) {}
 
     try {
@@ -10468,7 +10532,7 @@ const App2Storage3Y = (() => {
     idbGet, idbSet, idbStats, idbClear,
     decodeJsonOrGzipBlob, compressGzipBlob,
     encodeTupleV2Jobs, decodeTupleV2Jobs,
-    exportBrowserBackup, sanitizeArchiveDbRec, bucketVersion, storageUrl, loadWarmPack,
+    exportBrowserBackup, sanitizeArchiveDbRec, bucketVersion, storageUrl, loadWarmPack, hasObject, listFolderNames, invalidateFolder,
     openModal, refreshHealth, clearIdb, runPruneNow
   };
 })();
@@ -16233,6 +16297,7 @@ const OPS_BENCHMARKS = {
     this.loadLocal();
     try {
       const path = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.OPS_BENCHMARKS_PATH) || this.CLOUD_PATH;
+      if (typeof App2Storage3Y !== 'undefined' && !(await App2Storage3Y.hasObject(path))) return false;
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${path}?t=${Date.now()}`;
       const res = await fetch(url, {
         cache: 'no-store',
@@ -37710,6 +37775,7 @@ if (document.readyState === 'loading') {
     const vTag = hitIdx?.updated_at || App2Storage3Y.bucketVersion(300000);
     for (const p of Array.from(new Set(candidatePaths))) {
       try {
+        if (!(await App2Storage3Y.hasObject(p))) continue;
         const url = App2Storage3Y.storageUrl(p, vTag);
         const res = await fetch(url, { cache: 'default', headers });
         if (res.ok) {
@@ -38991,7 +39057,7 @@ if (document.readyState === 'loading') {
       if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Đang đối chiếu BP...'; }
       try {
         const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
-        const fetchSto = (p) => fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers })
+        const fetchSto = async (p) => ((typeof App2Storage3Y !== 'undefined' && !(await App2Storage3Y.hasObject(p))) ? null : fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers }))
           .then(r => r.ok ? r.json() : null).catch(() => null);
 
         const nowDtVn = new Date(Date.now() + 7 * 3600000);
@@ -42933,9 +42999,13 @@ const EquipTruckAnalyticsEngine = (function () {
         curMap.forEach((v, k) => ym.set(k, v));
       }
       if (realSid && ym.size === 0) {
+        const [hasTent, hasFin] = await Promise.all([
+          App2Storage3Y.hasObject(`${realSid}/tentative.json`),
+          App2Storage3Y.hasObject(`${realSid}/final.json`)
+        ]);
         const [tDoc, fDoc] = await Promise.all([
-          fetch(App2Storage3Y.storageUrl(`${realSid}/tentative.json`, App2Storage3Y.bucketVersion(300000)), { cache: 'default', headers }).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(App2Storage3Y.storageUrl(`${realSid}/final.json`, App2Storage3Y.bucketVersion(300000)), { cache: 'default', headers }).then(r => r.ok ? r.json() : null).catch(() => null)
+          hasTent ? fetch(App2Storage3Y.storageUrl(`${realSid}/tentative.json`, App2Storage3Y.bucketVersion(300000)), { cache: 'default', headers }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+          hasFin ? fetch(App2Storage3Y.storageUrl(`${realSid}/final.json`, App2Storage3Y.bucketVersion(300000)), { cache: 'default', headers }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
         ]);
         const tmpSt = {
           tentativeExport: Array.isArray(tDoc?.rows) ? tDoc.rows : (Array.isArray(tDoc) ? tDoc : []),
@@ -43006,19 +43076,19 @@ const EquipTruckAnalyticsEngine = (function () {
     }
 
     // 1B. Tải bản chụp jobs riêng của đúng chuyến (hỗ trợ cả .json.gz Tuple v2 mới & .json cũ)
-    const candidateJobUrls = [];
+    const candidateJobSpecs = [];
     const jobsPath = rec?.jobs_path || rec?.metadata?.jobs_path || '';
     const vJobs = rec?.updated_at || App2Storage3Y.bucketVersion(300000);
     if (jobsPath && !jobsPath.startsWith('_warm/')) {
       if (jobsPath.endsWith('.json')) {
-        candidateJobUrls.push(App2Storage3Y.storageUrl(`${jobsPath}.gz`, vJobs));
+        candidateJobSpecs.push({ path: `${jobsPath}.gz`, ver: vJobs });
       }
-      candidateJobUrls.push(App2Storage3Y.storageUrl(jobsPath, vJobs));
+      candidateJobSpecs.push({ path: jobsPath, ver: vJobs });
     }
     const mAid = key.match(/^(\d{4})-(\d{2})-\d{2}__/);
     if (mAid && !jobsPath) {
-      candidateJobUrls.push(App2Storage3Y.storageUrl(`_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json.gz`, vJobs));
-      candidateJobUrls.push(App2Storage3Y.storageUrl(`_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json`, vJobs));
+      candidateJobSpecs.push({ path: `_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json.gz`, ver: vJobs });
+      candidateJobSpecs.push({ path: `_archive/${mAid[1]}/${mAid[2]}/${key}_jobs.json`, ver: vJobs });
     }
     // 2. Nếu chưa có bản chụp jobs riêng mới dùng state đang mở hoặc {session_id}/jobs.json
     if (typeof state !== 'undefined' && state.sessionId === realSid && Array.isArray(state.liveJobs) && state.liveJobs.length > 0 && (!rec || !rec.is_finalized)) {
@@ -43027,10 +43097,15 @@ const EquipTruckAnalyticsEngine = (function () {
       _archivedReportCache.set(key, r);
       return r;
     }
-    candidateJobUrls.push(App2Storage3Y.storageUrl(`${realSid}/jobs.json`, App2Storage3Y.bucketVersion(120000)));
+    candidateJobSpecs.push({ path: `${realSid}/jobs.json`, ver: App2Storage3Y.bucketVersion(120000) });
 
-    for (const url of Array.from(new Set(candidateJobUrls))) {
+    const seenSpecPaths = new Set();
+    for (const spec of candidateJobSpecs) {
+      if (!spec.path || seenSpecPaths.has(spec.path)) continue;
+      seenSpecPaths.add(spec.path);
       try {
+        if (!(await App2Storage3Y.hasObject(spec.path))) continue;
+        const url = App2Storage3Y.storageUrl(spec.path, spec.ver);
         const res = await fetch(url, { cache: 'default', headers });
         if (!res.ok) continue;
         const jobs = await App2Storage3Y.decodeJsonOrGzipBlob(await res.arrayBuffer());
@@ -45517,7 +45592,7 @@ window.PastVesselBackfillUI = (() => {
     setStatus('Đang kéo lịch tàu cầu bến App 1, Berth Planning & Kho lưu trữ...', 'var(--cyan)');
     try {
       const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
-      const fetchSto = (p) => fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers })
+      const fetchSto = async (p) => ((typeof App2Storage3Y !== 'undefined' && !(await App2Storage3Y.hasObject(p))) ? null : fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(p)}?t=${Date.now()}`, { cache: 'no-store', headers }))
         .then(r => r.ok ? r.json() : null).catch(() => null);
       const fetchPub = (u) => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
 
