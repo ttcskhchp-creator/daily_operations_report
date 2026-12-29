@@ -10308,14 +10308,12 @@ const App2Storage3Y = (() => {
 
     const p = (async () => {
       try {
+        const hA2 = { apikey: APP_CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' };
+        if (!/^sb_publishable_/i.test(String(APP_CONFIG.SUPABASE_KEY || ''))) hA2.Authorization = `Bearer ${APP_CONFIG.SUPABASE_KEY}`;
         const res = await fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/list/${APP_CONFIG.BUCKET_NAME}`, {
           method: 'POST',
           cache: 'no-store',
-          headers: {
-            apikey: APP_CONFIG.SUPABASE_KEY,
-            Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`,
-            'Content-Type': 'application/json'
-          },
+          headers: hA2,
           body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
         });
         if (!res.ok) return null;
