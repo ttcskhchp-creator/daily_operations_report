@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
 <title>Phần mềm Giám sát và Quản lý Khai thác Cảng CHP — Điều độ Hàng Container Xuất</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://tncacmmosygygbplwobr.supabase.co" crossorigin>
+<link rel="preconnect" href="https://yardoperation-8y8k.vercel.app" crossorigin>
+<link rel="preconnect" href="https://vesselcalldaily.vercel.app" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://vesselcalldaily.vercel.app/berth-allocation-gateway.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
   --bg: #f1f5f9;
@@ -5071,7 +5075,7 @@ body.role-viewer .eta-clickable {
               <option value="ALL">📋 Cả chưa gọi &amp; đã gọi</option>
               <option value="CALLED">✓ Chỉ cont đã gọi</option>
             </select>
-            <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="renderCallableFilteredTable()" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
+            <input id="filterCallableSearch" type="search" placeholder="🔎 Số cont, block, bay..." oninput="debounceAction('callableSearch', renderCallableFilteredTable, 160)" style="min-height:30px;font-size:11.5px;width:155px;padding:3px 8px;">
             <select id="sortCallableTable" onchange="onCallableSortDropdownChange(this.value)" style="min-height:30px;font-size:11.5px;border-color:var(--cyan);font-weight:700;">
               <option value="REHANDLE_ASC">⚡ Ít đảo chuyển nhất + Thoáng bãi (Wave)</option>
               <option value="YARD_ASC">↕️ Vị trí bãi: A→Z &amp; Số Bay tăng</option>
@@ -8763,6 +8767,15 @@ const AdminPinGuard = {
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('role-viewer', isViewerNow);
       document.body.classList.toggle('can-bot-admin', canBotAdmin);
+    }
+    if (typeof AdminMessenger !== 'undefined') {
+      if (isViewerNow && AdminMessenger.channel) {
+        try { sb.removeChannel(AdminMessenger.channel); } catch (_) {}
+        AdminMessenger.channel = null;
+        AdminMessenger.boundSessionId = '';
+      } else if (unlocked && !isViewerNow && typeof AdminMessenger.ensureSubscribed === 'function') {
+        AdminMessenger.ensureSubscribed();
+      }
     }
     const upPill = document.querySelector('#setupSubPillBar .sub-pill[data-sub="upload"]');
     if (upPill) upPill.innerHTML = canBotAdmin ? '🤖 Bot OM &amp; Nạp File' : '📁 Nạp File Excel/EDI';
@@ -16306,7 +16319,7 @@ const OPS_BENCHMARKS = {
       if (typeof App2Storage3Y !== 'undefined' && !(await App2Storage3Y.hasObject(path))) return false;
       const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${path}?v=${Math.floor(Date.now() / 300000)}`;
       const res = await fetch(url, {
-        cache: 'no-store',
+        cache: 'default',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
       });
       if (res.ok) {
