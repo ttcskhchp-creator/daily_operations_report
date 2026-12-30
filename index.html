@@ -19575,6 +19575,10 @@ const VesselOpsFeedPublisher = {
           done_c: prog.grandDone,
           remaining: prog.grandRem,
           pct: prog.grandPct,
+          teu_done: prog.grandTeuDone || 0,
+          teu_total: prog.grandTeuTotal || 0,
+          imp_teu: prog.impTeuDone || 0,
+          exp_teu: prog.expTeuDone || 0,
           import: { total: prog.impTotal, done: prog.impDone, remaining: prog.impRem, pct: prog.impPct },
           export: {
             basis: prog.expBasis || 'JOB',
@@ -19732,8 +19736,16 @@ function computeActualBotProgress(st = state, poolArg = null) {
   // 1. Hàng Nhập (Import): hợp nhất Job tàu Nhập + SBP Nhập (nếu có) để không sót cont chưa bắn job
   const impAllSet = new Set();
   const impDoneSet = new Set();
+  const calcRowTeu = (r) => {
+    const s = String(r?.size || r?.iso || r?.sztp || '').trim().toUpperCase();
+    if (!s) return 1.55;
+    if (/^2|20/.test(s)) return 1;
+    if (/^[4L9]|40|45/.test(s)) return 2;
+    return 1.55;
+  };
   let impJobTotal = 0;
   let impJobDone = 0;
+  let impTeuTotalRaw = 0, impTeuDoneRaw = 0;
   let jobDone = 0;
 
   for (let i = 0; i < allJobs.length; i++) {
@@ -19743,8 +19755,10 @@ function computeActualBotProgress(st = state, poolArg = null) {
     if (isDone) jobDone++;
     const isImp = (j.io === 'Import' || /dỡ\s*tàu/i.test(j.job_type || ''));
     if (isImp) {
+      const jt = calcRowTeu(j);
       impJobTotal++;
-      if (isDone) impJobDone++;
+      impTeuTotalRaw += jt;
+      if (isDone) { impJobDone++; impTeuDoneRaw += jt; }
       const k = UnifiedPoolBuilder.normCntr(j.cntr) || `IMP_${i}`;
       impAllSet.add(k);
       if (isDone) impDoneSet.add(k);
@@ -19765,6 +19779,7 @@ function computeActualBotProgress(st = state, poolArg = null) {
   // 2. Hàng Xuất (Export): Tiến độ tính CHIA TRỰC TIẾP TRÊN TỔNG JOB XUẤT (C + B + A);
   //    Sau đó đối chiếu chéo với Tentative Loading List để chỉ ra cont THIẾU job hoặc THỪA ngoài Tentative!
   let expDone = 0, expReadyB = 0, expHoldA = 0;
+  let expTeuTotalRaw = 0, expTeuDoneRaw = 0;
   const expJobRows = [];
   const expJobCntrSet = new Set();
   for (let i = 0; i < allJobs.length; i++) {
@@ -19775,7 +19790,9 @@ function computeActualBotProgress(st = state, poolArg = null) {
     const k = UnifiedPoolBuilder.normCntr(j.cntr);
     if (k) expJobCntrSet.add(k);
     expJobRows.push(j);
-    if (j.status === 'C') expDone++;
+    const jt = calcRowTeu(j);
+    expTeuTotalRaw += jt;
+    if (j.status === 'C') { expDone++; expTeuDoneRaw += jt; }
     else if (j.status === 'B') expReadyB++;
     else if (j.status === 'A') expHoldA++;
   }
@@ -19866,9 +19883,17 @@ function computeActualBotProgress(st = state, poolArg = null) {
     updated_at: st?.tentativeUpdatedAt || ''
   };
 
+  const impTeuTotal = Math.round(impTeuTotalRaw > 0 ? impTeuTotalRaw : impTotal * 1.55);
+  const impTeuDone = Math.round(impTeuDoneRaw > 0 ? impTeuDoneRaw : impDone * 1.55);
+  const expTeuTotal = Math.round(expTeuTotalRaw > 0 ? expTeuTotalRaw : expTotal * 1.55);
+  const expTeuDone = Math.round(expTeuDoneRaw > 0 ? expTeuDoneRaw : expDone * 1.55);
+  const grandTeuTotal = impTeuTotal + expTeuTotal;
+  const grandTeuDone = impTeuDone + expTeuDone;
+
   return {
     hasData: grandTotal > 0 || jobTotal > 0,
     grandTotal, grandDone, grandRem, grandPct,
+    grandTeuTotal, grandTeuDone, impTeuTotal, impTeuDone, expTeuTotal, expTeuDone,
     impTotal, impDone, impRem, impPct, impJobTotal, impJobDone,
     expTotal, expDone, expRem, expPct, expReadyB, expHoldA, expNoJob, expJobTotal, expJobRem,
     expBasis, tentativeTotal, tentativeStale: false, extraOutsideTentative,
@@ -25872,7 +25897,13 @@ function updateEportBanner(sessionId, poolArg = null) {
           cmpHtml = ` · <span style="cursor:pointer;color:var(--amber);font-weight:850;text-decoration:underline;" onclick="openExceptionModal('TENT_COMPARE')" title="Bấm xem chi tiết cont thiếu job hoặc thừa ngoài Tentative">🔍 So Tent(${p.tentativeTotal}): thiếu ${miss} / thừa ${ext}</span>`;
         }
       }
-      subEl.innerHTML = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%)${cmpHtml}`;
+      const vpCur = (typeof VesselProductivityEngine !== 'undefined' && typeof VesselProductivityEngine.compute === 'function')
+        ? VesselProductivityEngine.compute(state, p) : null;
+      const rateBadge = (vpCur && vpCur.hasData)
+        ? ` · <span style="color:#0f766e;font-weight:800;">G:${vpCur.finalGrossMph}</span>/<span style="color:var(--purple);font-weight:800;">N:${vpCur.finalNetMph}</span> mv/h`
+        : '';
+      const teuTxt = ` · <b>${(p.grandTeuDone || 0).toLocaleString('en-US')}/${(p.grandTeuTotal || 0).toLocaleString('en-US')} TEU</b>`;
+      subEl.innerHTML = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%)${teuTxt}${rateBadge}${cmpHtml}`;
       return;
     }
   }
@@ -37909,6 +37940,10 @@ if (document.readyState === 'loading') {
       import_done: toSafeInt(impDone),
       export_total: toSafeInt(expTotal),
       export_done: toSafeInt(expDone),
+      teu_done: toSafeInt(prog?.grandTeuDone || Math.round(totalMoves * 1.55)),
+      teu_total: toSafeInt(prog?.grandTeuTotal || Math.round((impTotal + expTotal) * 1.55)),
+      imp_teu: toSafeInt(prog?.impTeuDone || Math.round(impDone * 1.55)),
+      exp_teu: toSafeInt(prog?.expTeuDone || Math.round(expDone * 1.55)),
       total_moves: toSafeInt(totalMoves),
       completion_pct: toSafeNum(pct, 999.99, 2),
       gross_hours: toSafeNum(grossHrs, 999999.99, 2),
@@ -38687,6 +38722,7 @@ if (document.readyState === 'loading') {
           <span class="badge" style="background:rgba(124,58,237,0.14);color:var(--purple);font-weight:900;">Chuyến: ${escHtml(rec.voyage || 'Chưa gắn')}</span>
           <span class="badge" style="background:rgba(2,132,199,0.14);color:var(--cyan);font-weight:900;">📅 ${fmtVnDate(rec.call_date)}</span>
           <span class="badge">${escHtml(rec.berth || 'TV')}</span>
+          <span class="badge" style="background:rgba(16,185,129,0.14);color:#047857;font-weight:900;">📊 ${Number(rec.completion_pct || (vp.isFinalized ? 100 : 0))}% (${vp.totalMoves}/${Math.max(vp.totalMoves, Number(rec.import_total || 0) + Number(rec.export_total || 0))} · N:${vp.impMoves}/${Number(rec.import_total || vp.impMoves)} · X:${vp.expMoves}/${Number(rec.export_total || vp.expMoves)} · ${(Number(rec.teu_done ?? rec.metadata?.teu_done) || Math.round(vp.totalMoves * 1.55)).toLocaleString('en-US')} TEU)</span>
           <span class="badge ${vp.isFinalized ? 'green' : 'amber'}">${escHtml(vp.statusLabel)}</span>
           <button type="button" class="sm" onclick="VesselAnalyticsArchiver.editVoyageDate('${safeKeyJs}')" title="Sửa số chuyến / ngày tàu">✏️ Sửa chuyến/ngày</button>
         </div>
@@ -38743,7 +38779,7 @@ if (document.readyState === 'loading') {
           <div class="vp-kpi final-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_FLEET_JOBS','','ALL','','${activeShiftJs}')">
             <small>${vp.isFinalized ? '🏁 Năng suất Tổng Cuối cùng cả tàu' : '🏁 Năng suất Tổng cả tàu (Lũy kế)'}</small>
             <strong style="color:var(--green);">${vp.finalGrossMph} mv/h</strong>
-            <div class="vp-sub"><b>${vp.totalMoves}</b> cont C (N:${vp.impMoves} · X:${vp.expMoves}) / <b>${fmtHm(vp.elapsedGrossHr)}</b> · <span style="color:var(--cyan);font-weight:800;">🔍 Xem cont</span></div>
+            <div class="vp-sub"><b>${vp.totalMoves}</b> cont C (N:${vp.impMoves} · X:${vp.expMoves} · <b>${(Number(rec.teu_done ?? rec.metadata?.teu_done) || Math.round(vp.totalMoves * 1.55)).toLocaleString('en-US')} TEU</b>) / <b>${fmtHm(vp.elapsedGrossHr)}</b> · <span style="color:var(--cyan);font-weight:800;">🔍 Xem cont</span></div>
           </div>
           <div class="vp-kpi net-card eta-clickable" style="cursor:pointer;" onclick="EquipTruckAnalyticsEngine.openArchivedPopup('${safeKeyJs}','KPI_STOP_EVENTS','','ALL','','${activeShiftJs}')">
             <small>⚡ Năng suất Thực làm cả tàu (Net)</small>
@@ -38998,8 +39034,8 @@ if (document.readyState === 'loading') {
     m.id = 'vesselArchiveModal';
     m.className = 'modal-shade';
     m.onclick = (e) => { if (e.target === m) m.classList.remove('open'); };
-    m.innerHTML = `<div class="modal-card" style="width:min(1260px,98vw);max-height:94vh;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+    m.innerHTML = `<div class="modal-card" id="vpaModalCard" style="width:min(1280px,96vw);height:min(88vh,860px);min-width:min(540px,96vw);min-height:420px;max-width:98vw;max-height:96vh;resize:both;overflow:hidden;display:flex;flex-direction:column;position:relative;">
+      <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;">📚 Thống kê dài hạn theo tàu, chuyến, ngày, tháng <button type="button" class="help-q-btn" onclick="openHelpPopup('analytics')" title="Giải thích các chỉ số thống kê">?</button></h3>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="sm" id="btnVpaScrapeBpNow" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:850;" onclick="OmRemoteProcessControl.send('SYNC_BERTH_PLANNING')" title="Gọi ngay Bot 1 mở Berth Planning.exe cào bảng tháng mới nhất (không ảnh hưởng lịch auto 120p)">⚓ Cào BP mới</button>
@@ -39008,10 +39044,11 @@ if (document.readyState === 'loading') {
           <button type="button" class="sm" id="btnVpaSyncAll100" style="background:#0891b2;border-color:#0891b2;color:#fff;font-weight:850;" onclick="VesselAnalyticsArchiver.syncAllCompletedVessels()" title="Tự động quét toàn bộ tàu đã đạt Bot 100% (chốt) đưa vào Kho & gộp sạch các dòng bị nhân đôi">🔄 Gom tàu 100% &amp; Dọn trùng</button>
           <button type="button" class="sm success" onclick="VesselAnalyticsArchiver.saveNowManual()">💾 Lưu tàu đang mở</button>
           <button type="button" class="sm primary" onclick="VesselAnalyticsArchiver.exportFilteredSummaryExcel()">📥 Excel tổng hợp kỳ lọc</button>
+          <button type="button" class="sm" id="btnVpaMaximize" title="Phóng to toàn màn hình / Thu gọn (hoặc kéo góc dưới-phải để co dãn)">⛶ Phóng to</button>
           <button type="button" class="sm" onclick="document.getElementById('vesselArchiveModal').classList.remove('open')">✕ Đóng</button>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:7px 8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;">
+      <div style="flex:0 0 auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:7px 8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;">
         <select id="vpaYearSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">📅 Tất cả năm</option></select>
         <select id="vpaMonthSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🗓️ Tất cả tháng</option></select>
         <select id="vpaVesselSel" style="min-height:29px;font-size:11.5px;max-width:190px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🚢 Tất cả tàu</option></select>
@@ -39030,9 +39067,61 @@ if (document.readyState === 'loading') {
         </select>
         <input id="vpaSearchInp" type="search" placeholder="🔎 Tên tàu, chuyến, ngày, cầu..." style="min-height:29px;font-size:11.5px;margin-left:auto;min-width:170px;" oninput="VesselAnalyticsArchiver.backToList()">
       </div>
-      <div id="vpaModalBody" style="max-height:73vh;overflow-y:auto;padding-right:2px;"></div>
+      <div id="vpaModalBody" style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px;"></div>
+      <div id="vpaResizeHandle" title="Kéo để thay đổi kích thước cửa sổ" style="position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;z-index:20;display:flex;align-items:flex-end;justify-content:flex-end;padding:3px;user-select:none;touch-action:none;color:var(--muted);font-size:11px;line-height:1;">◢</div>
     </div>`;
     document.body.appendChild(m);
+    const card = m.querySelector('#vpaModalCard');
+    const btnMax = m.querySelector('#btnVpaMaximize');
+    const rHandle = m.querySelector('#vpaResizeHandle');
+    const SIZE_KEY = 'chp_vpa_modal_size_v1';
+    try {
+      const savedSz = JSON.parse(localStorage.getItem(SIZE_KEY) || 'null');
+      if (savedSz && savedSz.w >= 540 && savedSz.h >= 420 && card) {
+        card.style.width = `${Math.min(Math.round(window.innerWidth * 0.98), savedSz.w)}px`;
+        card.style.height = `${Math.min(Math.round(window.innerHeight * 0.96), savedSz.h)}px`;
+      }
+    } catch (_) {}
+    let _isMax = false, _prevW = '', _prevH = '';
+    if (btnMax && card) {
+      btnMax.onclick = () => {
+        _isMax = !_isMax;
+        if (_isMax) {
+          _prevW = card.style.width; _prevH = card.style.height;
+          card.style.width = '98vw'; card.style.height = '96vh';
+          btnMax.textContent = '🗗 Thu gọn';
+        } else {
+          card.style.width = _prevW || 'min(1280px,96vw)'; card.style.height = _prevH || 'min(88vh,860px)';
+          btnMax.textContent = '⛶ Phóng to';
+        }
+      };
+    }
+    if (rHandle && card) {
+      let dragging = false, sx = 0, sy = 0, sw = 0, sh = 0;
+      rHandle.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        dragging = true; _isMax = false;
+        if (btnMax) btnMax.textContent = '⛶ Phóng to';
+        const rc = card.getBoundingClientRect();
+        sx = ev.clientX; sy = ev.clientY; sw = rc.width; sh = rc.height;
+        try { rHandle.setPointerCapture(ev.pointerId); } catch (_) {}
+      });
+      rHandle.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        const nw = Math.max(540, Math.min(window.innerWidth * 0.98, sw + (ev.clientX - sx) * 2));
+        const nh = Math.max(420, Math.min(window.innerHeight * 0.96, sh + (ev.clientY - sy) * 2));
+        card.style.width = `${Math.round(nw)}px`;
+        card.style.height = `${Math.round(nh)}px`;
+      });
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        const rc = card.getBoundingClientRect();
+        try { localStorage.setItem(SIZE_KEY, JSON.stringify({ w: Math.round(rc.width), h: Math.round(rc.height) })); } catch (_) {}
+      };
+      rHandle.addEventListener('pointerup', stopDrag);
+      rHandle.addEventListener('pointercancel', stopDrag);
+    }
     return m;
   }
 
@@ -39452,7 +39541,14 @@ if (document.readyState === 'loading') {
       }
       const finCnt = rows.filter(x => x.is_finalized).length;
       const totMv = rows.reduce((s, x) => s + (Number(x.total_moves) || 0), 0);
+      const totImp = rows.reduce((s, x) => s + (Number(x.import_done) || 0), 0);
+      const totExp = rows.reduce((s, x) => s + (Number(x.export_done) || 0), 0);
+      const totTeu = rows.reduce((s, x) => s + (Number(x.teu_done ?? x.metadata?.teu_done) || Math.round((Number(x.total_moves) || 0) * 1.55)), 0);
+      const totGrossHr = rows.reduce((s, x) => s + (Number(x.gross_hours) || 0), 0);
       const totNetHr = rows.reduce((s, x) => s + (Number(x.net_hours) || 0), 0);
+      const avgGross = totGrossHr > 0
+        ? (totMv / totGrossHr).toFixed(1)
+        : (rows.length ? (rows.reduce((s, x) => s + (Number(x.vessel_gross_mph) || 0), 0) / rows.length).toFixed(1) : '0.0');
       const avgNet = totNetHr > 0
         ? (totMv / totNetHr).toFixed(1)
         : (rows.length ? (rows.reduce((s, x) => s + (Number(x.vessel_net_mph) || 0), 0) / rows.length).toFixed(1) : '0.0');
@@ -39476,7 +39572,12 @@ if (document.readyState === 'loading') {
         tableContentHtml = keys.map(gk => {
           const items = sortArchiveByArrivalDesc(grpMap.get(gk).slice());
           const gMoves = items.reduce((s, x) => s + (Number(x.total_moves) || 0), 0);
+          const gImp = items.reduce((s, x) => s + (Number(x.import_done) || 0), 0);
+          const gExp = items.reduce((s, x) => s + (Number(x.export_done) || 0), 0);
+          const gTeu = items.reduce((s, x) => s + (Number(x.teu_done ?? x.metadata?.teu_done) || Math.round((Number(x.total_moves) || 0) * 1.55)), 0);
+          const gGrossHr = items.reduce((s, x) => s + (Number(x.gross_hours) || 0), 0);
           const gNetHr = items.reduce((s, x) => s + (Number(x.net_hours) || 0), 0);
+          const gGrossMph = gGrossHr > 0 ? (gMoves / gGrossHr).toFixed(1) : '—';
           const gNetMph = gNetHr > 0 ? (gMoves / gNetHr).toFixed(1) : '—';
           const titleLbl = groupMode === 'MONTH'
             ? `🗓️ Tháng ${gk.slice(5, 7)}/${gk.slice(0, 4)}`
@@ -39485,7 +39586,7 @@ if (document.readyState === 'loading') {
             <details open style="margin-bottom:9px;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden;">
               <summary style="cursor:pointer;padding:7px 10px;background:var(--bg);font-weight:850;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span>${escHtml(titleLbl)} · <span style="color:var(--cyan);">${items.length} chuyến</span></span>
-                <span style="font-size:11px;color:var(--muted);">Tổng Moves: <b style="color:var(--ink);">${gMoves.toLocaleString('vi-VN')}</b> · NS Net TB: <b style="color:var(--green);">${gNetMph} mv/h</b></span>
+                <span style="font-size:11px;color:var(--muted);">Moves: <b style="color:var(--ink);">${gMoves.toLocaleString('vi-VN')}</b> (N:${gImp.toLocaleString('vi-VN')} · X:${gExp.toLocaleString('vi-VN')} · ~${gTeu.toLocaleString('vi-VN')} TEU) · Gross/Net: <b style="color:#0f766e;">${gGrossMph}</b>/<b style="color:var(--green);">${gNetMph}</b> mv/h</span>
               </summary>
               <div class="table-wrap" style="border:0;border-radius:0;">
                 <table>
@@ -39497,7 +39598,7 @@ if (document.readyState === 'loading') {
         }).join('');
       } else {
         tableContentHtml = `
-          <div class="table-wrap" style="max-height:58vh;">
+          <div class="table-wrap">
             <table>
               <thead><tr><th>Tàu / Chuyến / Cầu</th><th>Ngày tàu</th><th>Nhập / Xuất</th><th>Tổng Moves</th><th>NS Tổng / Thuần</th><th>Chờ xe</th><th>Chờ sẵn sàng</th><th>Thao tác</th></tr></thead>
               <tbody>${rows.map(renderArchiveRowHtml).join('')}</tbody>
@@ -39508,8 +39609,8 @@ if (document.readyState === 'loading') {
       body.innerHTML = `
         <div class="vp-kpi-grid" style="margin-bottom:8px;">
           <div class="vp-kpi"><small>Số chuyến tàu trong kỳ</small><strong>${rows.length} chuyến</strong><div class="vp-sub">${uniqVessels} con tàu · ${uniqMonths} tháng · Chốt: ${finCnt}</div></div>
-          <div class="vp-kpi final-card"><small>Tổng Moves đã lưu</small><strong>${totMv.toLocaleString('vi-VN')}</strong><div class="vp-sub">Tách riêng từng chuyến, không bị ghi đè</div></div>
-          <div class="vp-kpi net-card"><small>NS Thực làm TB (Gia quyền)</small><strong>${avgNet} mv/h</strong><div class="vp-sub">Tính trên ${rows.length} chuyến đang lọc</div></div>
+          <div class="vp-kpi final-card"><small>Tổng Sản lượng (Moves · TEU)</small><strong>${totMv.toLocaleString('vi-VN')} <span style="font-size:12px;color:#0369a1;">(~${totTeu.toLocaleString('vi-VN')} TEU)</span></strong><div class="vp-sub">Nhập: <b>${totImp.toLocaleString('vi-VN')}</b> · Xuất: <b>${totExp.toLocaleString('vi-VN')}</b></div></div>
+          <div class="vp-kpi net-card"><small>NS Gross / Net TB (Gia quyền)</small><strong><span style="color:#0f766e;">${avgGross}</span> / ${avgNet} mv/h</strong><div class="vp-sub">Tính trên ${rows.length} chuyến đang lọc</div></div>
           <div class="vp-kpi pace-card"><small>⏱️ Sẵn sàng làm hàng TB (ATB→Cont 1)</small><strong>${(() => {
             const vals = rows.map(x => x.readiness_wait_min ?? x.metadata?.readiness_wait_min).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
             if (!vals.length) return 'Chưa có ATB';
