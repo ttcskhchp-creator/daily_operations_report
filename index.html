@@ -5667,6 +5667,7 @@ body.role-viewer .eta-clickable {
                 <option value="MID_AFT">🏢 Buồng lái 3/4 tàu (2/3 trước · 1/3 sau cabin)</option>
               </select>
             </label></div>
+            <div><label>Giờ cập cầu (ETB)<br><input id="cfgEtbAt" type="datetime-local" style="width:100%" onchange="onEtbDateTimeChange(this.value)"></label></div>
             <div><label>Giờ rời tàu dự kiến (ETD)<br><input id="cfgEtdAt" type="datetime-local" style="width:100%" onchange="onEtdDateTimeChange(this.value)"></label></div>
             <div class="chp-adv-only"><label>Trần NS tối đa 1 QC / 1 TK (mv/h)<br>
               <div style="display:flex;gap:5px;">
@@ -10830,6 +10831,7 @@ const CloudRepo = {
       crane_config: state.cranes,
       hold_config: state.holdConfig,
       stats_summary: {
+        ...(state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary || {}),
         isCustomHoldConfig: state.isCustomHoldConfig,
         berthingSide: state.berthingSide || 'PORT',
         bridgeLayout: state.bridgeLayout || 'STERN_ALL_FWD',
@@ -10853,6 +10855,18 @@ const CloudRepo = {
         etdMaxRateQc: state.etdMaxRateQc || 27,
         etdMaxRateTk: state.etdMaxRateTk || 26,
         scheduledEtb: state.scheduledEtb || state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.scheduledEtb || state._matchedLiveVessel?.etbRaw || '',
+        etbManualOverride: Boolean(state.etbManualOverride || state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.etbManualOverride),
+        ...(state.etbManualOverride ? {
+          callDate: (() => {
+            const dEtb = TanVuLiveFeed.parseDateTime(state.scheduledEtb);
+            return dEtb ? dEtb.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) : (state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.callDate || '');
+          })(),
+          atbAt: '',
+          actualAtb: '',
+          atb_iso: '',
+          etbAt: '',
+          etb_iso: ''
+        } : {}),
         scheduleVoyage: state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.scheduleVoyage || '',
         omVoyageSeq: state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.omVoyageSeq || '',
         autoCreatedBySchedule: Boolean(state.vesselSessionMetaMap?.[state.sessionId]?.stats_summary?.autoCreatedBySchedule),
@@ -11087,6 +11101,9 @@ const CloudRepo = {
       );
       state.voyage = resolvedVoy;
       state.scheduledEtb = (s.stats_summary && s.stats_summary.scheduledEtb) ? s.stats_summary.scheduledEtb : '';
+      state.etbManualOverride = Boolean(s.stats_summary && s.stats_summary.etbManualOverride);
+      const inpEtbUi = document.getElementById('cfgEtbAt');
+      if (inpEtbUi) inpEtbUi.value = state.scheduledEtb ? EtdPaceEngine.toLocalInputValue(state.scheduledEtb) : '';
       state.vesselSessionMetaMap = state.vesselSessionMetaMap || {};
       state.vesselSessionMetaMap[sessionId] = s;
       const voyEl = document.getElementById('cfgVoyage');
@@ -18354,10 +18371,16 @@ const TanVuLiveFeed = {
   syncAllDropdownBerthLabels() {
     const sel = document.getElementById('vesselSelect');
     if (!sel) return;
+    const prevVal = sel.value;
+    const rows = [];
     Array.from(sel.options).forEach(opt => {
       const sid = opt.value;
-      if (!sid) return;
+      if (!sid) {
+        rows.push({ opt, arrivalTs: -1, updTs: -1, label: opt.textContent || '' });
+        return;
+      }
       const sessRow = state.vesselSessionMetaMap?.[sid] || null;
+      const feedRec = state.vesselFeedMap?.[sid] || null;
       const dispName = resolveDisplayVesselName(sid, sessRow?.vessel_name || (sid === state.sessionId ? document.getElementById('cfgVesselName')?.value : ''));
       const nDisp = normVesselCoreName(dispName);
       const nSid = normVesselCoreName(sid);
@@ -18366,29 +18389,57 @@ const TanVuLiveFeed = {
         return nc && (nc === nDisp || (nc.length >= 5 && nDisp.length >= 5 && (nc.includes(nDisp) || nDisp.includes(nc))) || (nc.length >= 5 && nSid.includes(nc)));
       }) || null;
       const cmdRec = state.botCommandStatsMap?.[sid] || null;
-      const dbBerth = TanVuLiveFeed.normalizeBerth(sessRow?.berth || '');
+      const dbBerth = TanVuLiveFeed.normalizeBerth(sessRow?.berth || feedRec?.berth || '');
       const isManualB = Boolean(sessRow?.stats_summary?.berthManualOverride && dbBerth);
+      const isBpVerifiedB = Boolean(
+        dbBerth && (
+          sessRow?.stats_summary?.berthVerifiedByBP ||
+          String(sessRow?.stats_summary?.berthSource || feedRec?.berth_source || '').toUpperCase() === 'PLTOS_BERTH_PLANNING'
+        )
+      );
       const isCurrent = sid === state.sessionId;
       const effBerth = isCurrent
         ? getEffectiveBerth(state)
-        : (isManualB ? dbBerth : (TanVuLiveFeed.normalizeBerth(liveRec?.berth || '') || dbBerth));
+        : ((isManualB || isBpVerifiedB) ? dbBerth : (TanVuLiveFeed.normalizeBerth(liveRec?.berth || '') || dbBerth));
+      const feedPct = (feedRec?.progress && typeof feedRec.progress.pct === 'number') ? Math.round(feedRec.progress.pct) : null;
+      const cmdPct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? Math.round(cmdRec.last_stats.pct) : null;
       const pct = isCurrent
         ? (() => {
             const prog = computeActualBotProgress(state, null);
-            return prog.hasData ? prog.grandPct : (typeof cmdRec?.last_stats?.pct === 'number' ? cmdRec.last_stats.pct : null);
+            return prog.hasData ? prog.grandPct : (feedPct !== null ? feedPct : cmdPct);
           })()
-        : (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number' ? cmdRec.last_stats.pct : null);
-      opt.textContent = formatVesselDropdownLabel({
+        : (feedPct !== null ? feedPct : cmdPct);
+      const meta = resolveVesselDropdownMeta({ sid, vesselName: dispName, sessRow, cmdRec, liveRec, feedRec, pct, isCurrent });
+      const label = formatVesselDropdownLabel({
         sid,
         vesselName: dispName,
         sessRow,
         cmdRec,
         liveRec,
+        feedRec,
         berth: effBerth,
         pct,
         isCurrent
       });
+      opt.textContent = label;
+      const updTs = sessRow?.updated_at ? (Date.parse(sessRow.updated_at) || 0) : 0;
+      rows.push({ opt, arrivalTs: meta.arrivalTs || updTs || 0, updTs, label });
     });
+    // v13.58: Sắp xếp lại thứ tự dropdown theo ngày cập thực tế mới nhất -> cũ nhất sau khi nhận lịch live từ App 1
+    if (rows.length > 1) {
+      const validRows = rows.filter(r => r.opt.value);
+      const emptyRows = rows.filter(r => !r.opt.value);
+      validRows.sort((a, b) => (b.arrivalTs - a.arrivalTs) || (b.updTs - a.updTs) || a.label.localeCompare(b.label));
+      const ordered = [...validRows, ...emptyRows];
+      const orderChanged = ordered.some((r, idx) => sel.options[idx] !== r.opt);
+      if (orderChanged) {
+        ordered.forEach(r => sel.appendChild(r.opt));
+        if (prevVal) sel.value = prevVal;
+      }
+    }
+    if (window.App2VesselPicker && typeof window.App2VesselPicker.refresh === 'function') {
+      window.App2VesselPicker.refresh();
+    }
   },
 
   // Khởi động BerthAllocationGateway.startPolling chuẩn của vesselcalldaily.vercel.app (60s/lần)
@@ -18403,7 +18454,7 @@ const TanVuLiveFeed = {
             if (err || !gatewayData) return;
             this.ingestBerthGatewayData(gatewayData, state.vesselCatalog, { fromPolling: true });
           }, { terminal: 'TAN VU', pollMs: APP_CONFIG.VESSEL_DAILY_POLL_MS || 60000 });
-          console.info('[BerthAllocationGateway] Đã kết nối đồng bộ lịch cầu bến từ vesselcalldaily.vercel.app (60s/lần).');
+          console.info(`[BerthAllocationGateway] Đã kết nối đồng bộ lịch cầu bến từ vesselcalldaily.vercel.app (${Math.round((APP_CONFIG.VESSEL_DAILY_POLL_MS || 90000) / 1000)}s/lần).`);
           return true;
         } catch (e) {
           console.warn('[BerthAllocationGateway] Lỗi khởi chạy polling:', e);
@@ -19857,32 +19908,58 @@ function formatShortVnDateForDropdown(rawVal) {
   return (hm && hm !== '00:00') ? `${dStr} ${hm}` : dStr;
 }
 
-function isLiveRecNearSession(liveRec, sessRow, cmdRec) {
+function isLiveRecNearSession(liveRec, sessRow, cmdRec, feedRec = null, pct = null) {
   if (!liveRec) return false;
   const etbDt = liveRec.etb ? TanVuLiveFeed.parseDateTime(liveRec.etb) : null;
   if (!etbDt) return true;
+  const etbMs = etbDt.getTime();
   const bpRef = sessRow?.stats_summary?.berthPlanRef || null;
-  const bpIso = bpRef?.etb_iso || bpRef?.atb_iso || bpRef?.atb_raw || '';
-  if (bpIso) {
-    const bpDt = TanVuLiveFeed.parseDateTime(bpIso);
-    if (bpDt && Math.abs(bpDt.getTime() - etbDt.getTime()) <= 72 * 3600000) return true;
+  const bpCandidates = [
+    bpRef?.etb_iso, bpRef?.etb_raw, bpRef?.atb_iso, bpRef?.atb_raw,
+    feedRec?.berth_plan_ref?.atb, feedRec?.etb
+  ];
+  for (let i = 0; i < bpCandidates.length; i++) {
+    if (!bpCandidates[i]) continue;
+    const d = TanVuLiveFeed.parseDateTime(bpCandidates[i]);
+    if (d && Math.abs(d.getTime() - etbMs) <= 72 * 3600000) return true;
   }
-  const cmdIsActive = Boolean(cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()));
-  if (cmdIsActive) {
-    const syncDt = TanVuLiveFeed.parseDateTime(cmdRec.last_sync_at || cmdRec.updated_at || sessRow?.updated_at || '');
-    if (syncDt && Math.abs(syncDt.getTime() - etbDt.getTime()) <= 72 * 3600000) return true;
+  // v13.58: Kiểm tra hoạt động thực tế gần nhất (last_move_at / last_sync_at / tàu đang dở 0 < pct < 100) —
+  // không bỏ sót khi Bot tạm dừng/IDLE ở mốc 58% trong khi phiên vẫn dính scheduledEtb cũ 06/12!
+  const actCandidates = [
+    feedRec?.vessel_productivity?.last_move_at,
+    feedRec?.cranes?.last_move_at,
+    cmdRec?.last_sync_at,
+    feedRec?.updated_at
+  ];
+  for (let i = 0; i < actCandidates.length; i++) {
+    if (!actCandidates[i]) continue;
+    const d = TanVuLiveFeed.parseDateTime(actCandidates[i]);
+    if (d && Math.abs(d.getTime() - etbMs) <= 72 * 3600000) return true;
   }
+  const pctNum = (pct !== null && pct !== undefined && !Number.isNaN(Number(pct))) ? Number(pct) : null;
+  const inProgressNow = Boolean(
+    (pctNum !== null && pctNum > 0 && pctNum < 100) ||
+    (cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()))
+  );
+  if (inProgressNow && (liveRec.on_berth_now || Math.abs(Date.now() - etbMs) <= 72 * 3600000)) return true;
+
   const refIso = sessRow?.stats_summary?.scheduledEtb || sessRow?.updated_at || cmdRec?.last_sync_at || cmdRec?.updated_at || '';
   if (!refIso) return true;
   const refDt = TanVuLiveFeed.parseDateTime(refIso);
   if (!refDt) return true;
-  return Math.abs(refDt.getTime() - etbDt.getTime()) <= 72 * 3600000;
+  return Math.abs(refDt.getTime() - etbMs) <= 72 * 3600000;
 }
 
-function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, cmdRec = null, liveRec = null, isCurrent = false, explicitVoyage = '', explicitDate = '' } = {}) {
+function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, cmdRec = null, liveRec = null, feedRec = null, pct = null, isCurrent = false, explicitVoyage = '', explicitDate = '' } = {}) {
   const parsedSid = parseVesselNameFromSessionId(sid);
   const name = String(vesselName || resolveDisplayVesselName(sid, sessRow?.vessel_name) || parsedSid.name || sid || '').trim().toUpperCase();
-  const nearLive = isLiveRecNearSession(liveRec, sessRow, cmdRec);
+  const effFeedRec = feedRec || (sid && state?.vesselFeedMap ? state.vesselFeedMap[sid] : null);
+  const effPct = (pct !== null && pct !== undefined && !Number.isNaN(Number(pct)))
+    ? Number(pct)
+    : ((effFeedRec?.progress && typeof effFeedRec.progress.pct === 'number')
+        ? Number(effFeedRec.progress.pct)
+        : ((cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? Number(cmdRec.last_stats.pct) : null));
+  const nearLive = isLiveRecNearSession(liveRec, sessRow, cmdRec, effFeedRec, effPct);
 
   const isPureSeq4 = (v) => /^\d{1,5}$/.test(String(v || '').trim());
   const padSeq4 = (v) => { const s = String(v || '').trim(); return /^\d{1,3}$/.test(s) ? s.padStart(4, '0') : s; };
@@ -19928,21 +20005,47 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
     return (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
   };
 
-  // v13.57: Nếu scheduledEtb lưu trong phiên cũ bị lệch > 36h so với ngày thật trên Berth Planning (VD: 06/12 vs 30/12)
-  // thì không dùng scheduledEtb cũ để vẽ nhãn ETB trên dropdown (ưu tiên liveRec / Berth Planning ETB/ATB)!
+  // v13.58: Tự động phát hiện và loại bỏ scheduledEtb / berthPlanRef cũ (VD: 06/12 của chuyến trước)
+  // khi có bằng chứng làm hàng thật (last_move_at / last_sync_at / liveRec ETB 30/12 / tàu đang dở 0 < pct < 100)!
   const bpRefObj = sessRow?.stats_summary?.berthPlanRef || null;
-  const bpDisplayDate = bpRefObj?.etb_iso || bpRefObj?.etb_raw || bpRefObj?.atb_iso || bpRefObj?.atb_raw || '';
-  const bpDisplayTs = parseTsSafe(bpDisplayDate);
+  const rawBpDate = bpRefObj?.etb_iso || bpRefObj?.etb_raw || bpRefObj?.atb_iso || bpRefObj?.atb_raw || effFeedRec?.berth_plan_ref?.atb || '';
+  const rawBpTs = parseTsSafe(rawBpDate);
   const rawSchedDate = (isCurrent ? state.scheduledEtb : '') || sessRow?.stats_summary?.scheduledEtb || '';
   const rawSchedTs = parseTsSafe(rawSchedDate);
-  const schedIsStaleVsBp = Boolean(bpDisplayTs > 0 && rawSchedTs > 0 && Math.abs(bpDisplayTs - rawSchedTs) > 36 * 3600000);
-  const safeSchedDate = schedIsStaleVsBp ? '' : rawSchedDate;
+  const isManualEtb = Boolean((isCurrent && state.etbManualOverride) || sessRow?.stats_summary?.etbManualOverride);
+  const isWorkingNow = Boolean(
+    (effPct !== null && effPct > 0 && effPct < 100) ||
+    (cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()))
+  );
+  const realMoveTs = Math.max(
+    parseTsSafe(effFeedRec?.vessel_productivity?.last_move_at),
+    parseTsSafe(effFeedRec?.cranes?.last_move_at),
+    parseTsSafe(firstJobDate),
+    isWorkingNow ? parseTsSafe(cmdRec?.last_sync_at || effFeedRec?.updated_at) : 0
+  );
+  const liveEtbRaw = nearLive ? (liveRec?.etb || liveRec?.etbRaw || liveRec?.etbIso || '') : '';
+  const liveEtbTs = parseTsSafe(liveEtbRaw);
+  const bpIsStaleVsMove = Boolean(rawBpTs > 0 && realMoveTs > 0 && (realMoveTs - rawBpTs) > 48 * 3600000);
+  const bpDisplayDate = bpIsStaleVsMove ? '' : rawBpDate;
+  const bpDisplayTs = bpIsStaleVsMove ? 0 : rawBpTs;
+  const schedIsStale = !isManualEtb && Boolean(
+    rawSchedTs > 0 && (
+      (bpDisplayTs > 0 && Math.abs(bpDisplayTs - rawSchedTs) > 36 * 3600000) ||
+      (liveEtbTs > 0 && Math.abs(liveEtbTs - rawSchedTs) > 36 * 3600000) ||
+      (realMoveTs > 0 && (realMoveTs - rawSchedTs) > 48 * 3600000)
+    )
+  );
+  const safeSchedDate = schedIsStale ? '' : rawSchedDate;
+  const safeSchedTs = schedIsStale ? 0 : rawSchedTs;
+  const realMoveDate = realMoveTs > 0 ? new Date(realMoveTs) : '';
 
   const dateCandidate = explicitDate
-    || (nearLive ? (liveRec?.etb || liveRec?.etbRaw || liveRec?.etbIso) : '')
+    || (isManualEtb ? safeSchedDate : '')
+    || liveEtbRaw
     || safeSchedDate
     || bpDisplayDate
     || firstJobDate
+    || (schedIsStale ? realMoveDate : '')
     || sessRow?.stats_summary?.autoCreatedAt
     || sessRow?.stats_summary?.etdAt
     || cmdRec?.last_sync_at
@@ -19954,14 +20057,13 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
 
   const shortDate = formatShortVnDateForDropdown(dateCandidate);
   let arrivalTs = 0;
-  // v13.56: Ưu tiên mốc thực tế của CHUYẾN HIỆN TẠI (BP ATB / scheduledEtb / liveRec) trước legacy atbAt/actualAtb/atb_iso
-  // để không bị mốc ATB chuyến cũ (VD: chuyến 0016) kéo tụt tàu đang làm (VD: chuyến 0019) xuống đáy dropdown!
+  // v13.58: Ưu tiên mốc thực tế của CHUYẾN HIỆN TẠI, chặn hoàn toàn scheduledEtb/ATB chuyến cũ bị lệch > 36–48h!
   const freshRefTs = Math.max(
     parseTsSafe(explicitDate),
-    parseTsSafe(sessRow?.stats_summary?.berthPlanRef?.atb_iso),
-    parseTsSafe(isCurrent ? state.scheduledEtb : ''),
-    parseTsSafe(sessRow?.stats_summary?.scheduledEtb),
-    parseTsSafe(nearLive ? (liveRec?.atb || liveRec?.etb) : '')
+    bpDisplayTs,
+    safeSchedTs,
+    liveEtbTs,
+    realMoveTs
   );
   const legacyAtbFilter = (raw) => {
     const ts = parseTsSafe(raw);
@@ -19971,18 +20073,19 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
   };
   const arrivalCandidates = [
     parseTsSafe(explicitDate),
-    parseTsSafe(sessRow?.stats_summary?.berthPlanRef?.atb_iso),
-    parseTsSafe(isCurrent ? state.scheduledEtb : ''),
-    parseTsSafe(sessRow?.stats_summary?.scheduledEtb),
-    parseTsSafe(nearLive ? (liveRec?.atb || liveRec?.etb) : ''),
+    isManualEtb ? safeSchedTs : 0,
+    liveEtbTs,
+    bpDisplayTs,
+    safeSchedTs,
     legacyAtbFilter(sessRow?.stats_summary?.atbAt),
     legacyAtbFilter(sessRow?.stats_summary?.actualAtb),
     legacyAtbFilter(sessRow?.stats_summary?.atb_iso),
-    parseTsSafe(sessRow?.stats_summary?.etbAt),
-    parseTsSafe(sessRow?.stats_summary?.etb_iso),
+    legacyAtbFilter(sessRow?.stats_summary?.etbAt),
+    legacyAtbFilter(sessRow?.stats_summary?.etb_iso),
     parseTsSafe(firstJobDate),
-    parseTsSafe(sessRow?.stats_summary?.firstDoneCAt),
-    parseTsSafe(sessRow?.stats_summary?.firstMoveAt),
+    schedIsStale ? realMoveTs : 0,
+    legacyAtbFilter(sessRow?.stats_summary?.firstDoneCAt),
+    legacyAtbFilter(sessRow?.stats_summary?.firstMoveAt),
     parseTsSafe(sessRow?.stats_summary?.autoCreatedAt),
     parseTsSafe(sessRow?.stats_summary?.etdAt),
     parseTsSafe(cmdRec?.last_sync_at),
@@ -19993,9 +20096,12 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
     const ts = arrivalCandidates[i];
     if (ts > 0) { arrivalTs = ts; break; }
   }
-  const cmdIsActiveNow = Boolean(cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()));
-  if (cmdIsActiveNow) {
-    const activeSyncTs = parseTsSafe(cmdRec.last_sync_at || cmdRec.updated_at || sessRow?.updated_at);
+  if (isWorkingNow) {
+    const activeSyncTs = Math.max(
+      liveEtbTs,
+      realMoveTs,
+      parseTsSafe(cmdRec?.last_sync_at || cmdRec?.updated_at || effFeedRec?.updated_at || sessRow?.updated_at)
+    );
     if (activeSyncTs > 0 && (!arrivalTs || (activeSyncTs - arrivalTs) > 36 * 3600000)) {
       arrivalTs = activeSyncTs;
     }
@@ -20005,7 +20111,7 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
 
 function formatVesselDropdownLabel(opts = {}) {
   const { name, voyage, shortDate } = resolveVesselDropdownMeta(opts);
-  const nearLiveForComm = isLiveRecNearSession(opts.liveRec, opts.sessRow, opts.cmdRec)
+  const nearLiveForComm = isLiveRecNearSession(opts.liveRec, opts.sessRow, opts.cmdRec, opts.feedRec, opts.pct)
     && normVesselCoreName(opts.liveRec?.vessel || '') === normVesselCoreName(name);
   const bpComm = opts.sessRow?.stats_summary?.berthPlanRef?.commercial_voyage || '';
   const sessNonSeqVoy = (opts.sessRow?.voyage && !/^\d{1,5}$/.test(String(opts.sessRow.voyage).trim())) ? opts.sessRow.voyage : '';
@@ -20577,6 +20683,36 @@ const EtdPaceEngine = {
     return etdRes;
   }
 };
+
+function onEtbDateTimeChange(localVal) {
+  if (!localVal) return;
+  const dt = new Date(localVal);
+  if (isNaN(dt.getTime())) return;
+  const iso = dt.toISOString();
+  state.scheduledEtb = iso;
+  state.etbManualOverride = true;
+  if (state.sessionId && state.vesselSessionMetaMap && state.vesselSessionMetaMap[state.sessionId]) {
+    const sRow = state.vesselSessionMetaMap[state.sessionId];
+    sRow.stats_summary = {
+      ...(sRow.stats_summary || {}),
+      scheduledEtb: iso,
+      etbManualOverride: true,
+      callDate: dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }),
+      atbAt: '',
+      actualAtb: '',
+      atb_iso: '',
+      etbAt: '',
+      etb_iso: ''
+    };
+  }
+  ShiftHistoryManager.logAction('ETB TÀU', `Chỉnh tay giờ cập cầu (ETB): ${dt.toLocaleString('vi-VN')}`);
+  saveCraneAndVesselConfigPersist();
+  if (typeof syncCurrentVesselOptionLabel === 'function') syncCurrentVesselOptionLabel();
+  if (typeof TanVuLiveFeed !== 'undefined' && typeof TanVuLiveFeed.syncAllDropdownBerthLabels === 'function') {
+    TanVuLiveFeed.syncAllDropdownBerthLabels();
+  }
+  renderAll();
+}
 
 function onEtdDateTimeChange(localVal) {
   if (!localVal) return;
@@ -22230,6 +22366,14 @@ function renderHorizontalShipRailCard() {
   if (inpRail && inpRail.value !== localVal) inpRail.value = localVal;
   const inpCfg = document.getElementById('cfgEtdAt');
   if (inpCfg && inpCfg.value !== localVal) inpCfg.value = localVal;
+  const inpEtbCfg = document.getElementById('cfgEtbAt');
+  if (inpEtbCfg && document.activeElement !== inpEtbCfg) {
+    const curSessM = state.vesselSessionMetaMap?.[state.sessionId] || null;
+    const curBpEtb = curSessM?.stats_summary?.berthPlanRef?.etb_iso || curSessM?.stats_summary?.berthPlanRef?.atb_iso || '';
+    const effEtbDisp = state.scheduledEtb || curBpEtb || etdEval.liveInfo?.etbRaw || '';
+    const localEtbVal = effEtbDisp ? EtdPaceEngine.toLocalInputValue(effEtbDisp) : '';
+    if (localEtbVal && inpEtbCfg.value !== localEtbVal) inpEtbCfg.value = localEtbVal;
+  }
   const inpQc = document.getElementById('cfgMaxRateQc');
   if (inpQc) inpQc.value = etdEval.maxRateQc;
   const inpTk = document.getElementById('cfgMaxRateTk');
@@ -25311,6 +25455,7 @@ async function syncAllCloudData(opts = {}) {
     }
     state.botCommandStatsMap = botStatsMap || {};
     state.vesselSessionMetaMap = {};
+    state.vesselFeedMap = {};
 
     sel.innerHTML = '';
     const addedIds = new Set();
@@ -25399,16 +25544,27 @@ async function syncAllCloudData(opts = {}) {
         stats_summary: {
           ...(s.stats_summary || {}),
           ...(feedRec.om_voyage_seq ? { omVoyageSeq: feedRec.om_voyage_seq } : {}),
-          ...(feedRec.commercial_voyage ? { scheduleVoyage: feedRec.commercial_voyage } : {})
+          ...(feedRec.commercial_voyage ? { scheduleVoyage: feedRec.commercial_voyage } : {}),
+          ...(feedRec.berth_source ? { berthSource: feedRec.berth_source } : {}),
+          ...(feedRec.berth_plan_ref && !s.stats_summary?.berthPlanRef?.atb_iso ? {
+            berthPlanRef: {
+              ...(s.stats_summary?.berthPlanRef || {}),
+              atb_iso: feedRec.berth_plan_ref.atb || '',
+              atw_iso: feedRec.berth_plan_ref.atw || '',
+              atd_iso: feedRec.berth_plan_ref.atd || '',
+              berth_raw: feedRec.berth_plan_ref.berth_raw || ''
+            }
+          } : {})
         }
       } : s;
-      const metaInfo = resolveVesselDropdownMeta({ sid, vesselName: dispName, sessRow: enrichedSessRow, cmdRec, liveRec, isCurrent: false });
+      if (feedRec) state.vesselFeedMap[sid] = feedRec;
+      const metaInfo = resolveVesselDropdownMeta({ sid, vesselName: dispName, sessRow: enrichedSessRow, cmdRec, liveRec, feedRec, pct, isCurrent: false });
       const callKey = coreDisp ? `${coreDisp}|${metaInfo.voyage || ''}|${metaInfo.shortDate || ''}` : sid;
       if (addedVesselCallKeys.has(callKey)) return;
 
       addedIds.add(sid);
       addedVesselCallKeys.add(callKey);
-      state.vesselSessionMetaMap[sid] = s;
+      state.vesselSessionMetaMap[sid] = enrichedSessRow;
 
       const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
       const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
@@ -25430,6 +25586,7 @@ async function syncAllCloudData(opts = {}) {
           sessRow: enrichedSessRow,
           cmdRec,
           liveRec,
+          feedRec,
           berth: effBerth,
           pct,
           isCurrent: false
