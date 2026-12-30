@@ -8842,10 +8842,8 @@ const AdminPinGuard = {
       }
     }
     if (typeof AdminMessenger !== 'undefined') {
-      if (isViewerNow && AdminMessenger.channel) {
-        try { sb.removeChannel(AdminMessenger.channel); } catch (_) {}
-        AdminMessenger.channel = null;
-        AdminMessenger.boundSessionId = '';
+      if (isViewerNow && typeof AdminMessenger.pauseRealtime === 'function') {
+        AdminMessenger.pauseRealtime(true);
       } else if (unlocked && !isViewerNow && typeof AdminMessenger.ensureSubscribed === 'function') {
         AdminMessenger.ensureSubscribed();
       }
@@ -36868,32 +36866,90 @@ const AdminMessenger = {
     this.ensureSubscribed();
   },
 
-  pauseRealtime() {
-    if (this.channel) {
-      try { sb.removeChannel(this.channel); } catch (e) {}
-      this.channel = null;
-      this.boundSessionId = '';
+  _subDebounceTimer: null,
+  _pauseGraceTimer: null,
+
+  _safeRemoveChannel(ch) {
+    if (!ch || typeof sb === 'undefined') return;
+    const doRemove = () => {
+      try { sb.removeChannel(ch); } catch (_) {}
+    };
+    try {
+      const conn = sb.realtime && sb.realtime.conn;
+      // v13.66.13: Tuyệt đối KHÔNG đóng WebSocket khi đang ở trạng thái CONNECTING (readyState === 0)
+      // -> chấm dứt 100% cảnh báo vàng "WebSocket is closed before the connection is established"!
+      if (conn && conn.readyState === 0) {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(fbTimer);
+          setTimeout(doRemove, 60);
+        };
+        const fbTimer = setTimeout(finish, 2600);
+        if (typeof conn.addEventListener === 'function') {
+          conn.addEventListener('open', finish, { once: true });
+          conn.addEventListener('error', finish, { once: true });
+          conn.addEventListener('close', finish, { once: true });
+        }
+        return;
+      }
+    } catch (_) {}
+    doRemove();
+  },
+
+  pauseRealtime(immediate = false) {
+    clearTimeout(this._subDebounceTimer);
+    this._subDebounceTimer = null;
+    clearTimeout(this._pauseGraceTimer);
+    this._pauseGraceTimer = null;
+    const runPause = () => {
+      this._pauseGraceTimer = null;
+      if (!immediate && !document.hidden && !window.__CHP_FRAME_HIDDEN__) return;
+      if (this.channel) {
+        const ch = this.channel;
+        this.channel = null;
+        this.boundSessionId = '';
+        this._safeRemoveChannel(ch);
+      }
+    };
+    if (immediate) {
+      runPause();
+    } else {
+      // Đệm 15s trước khi ngắt WebSocket khi chuyển tab -> chuyển qua lại nhanh không đóng/mở lặp & vẫn tiết kiệm kết nối cho 50 người dùng!
+      this._pauseGraceTimer = setTimeout(runPause, 15000);
     }
   },
 
   ensureSubscribed() {
+    clearTimeout(this._pauseGraceTimer);
+    this._pauseGraceTimer = null;
     if (typeof AdminPinGuard !== 'undefined' && typeof AdminPinGuard.isViewer === 'function' && AdminPinGuard.isViewer()) return;
     if (document.hidden || window.__CHP_FRAME_HIDDEN__) return;
     const sid = state?.sessionId || '';
     if (!sid || this.boundSessionId === sid) return;
-    this.boundSessionId = sid;
-    if (this.channel) {
-      try { sb.removeChannel(this.channel); } catch (e) {}
-      this.channel = null;
-    }
-    try {
-      this.channel = sb
-        .channel('admin_messenger_' + sid)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${sid}` }, () => {
-          this.sync(false);
-        })
-        .subscribe();
-    } catch (e) {}
+    clearTimeout(this._subDebounceTimer);
+    this._subDebounceTimer = setTimeout(() => {
+      this._subDebounceTimer = null;
+      if (typeof AdminPinGuard !== 'undefined' && typeof AdminPinGuard.isViewer === 'function' && AdminPinGuard.isViewer()) return;
+      if (document.hidden || window.__CHP_FRAME_HIDDEN__) return;
+      const curSid = state?.sessionId || '';
+      if (!curSid || this.boundSessionId === curSid) return;
+      this.boundSessionId = curSid;
+      if (this.channel) {
+        const oldCh = this.channel;
+        this.channel = null;
+        this._safeRemoveChannel(oldCh);
+      }
+      try {
+        this.channel = sb
+          .channel('admin_messenger_' + curSid)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${curSid}` }, () => {
+            this.sync(false);
+          })
+          .subscribe();
+      } catch (e) {}
+    }, 450);
   },
 
   async sync(showFeedback = false) {
