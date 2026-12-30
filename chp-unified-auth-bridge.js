@@ -561,16 +561,19 @@
       const msg = document.getElementById('chpGateMsg');
       const btn = document.getElementById('chpGateBtn');
 
-      if (!u && secret === PUBLIC_VIEWER_PIN) {
+      const isViewerPinInput = (!u || u.toLowerCase() === 'viewer') && /^[0-9]{4,12}$/.test(secret);
+      if (isViewerPinInput) {
         if (IS_INTERNAL_APP) {
-          msg.textContent = `⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ mã PIN tham quan 6868.`;
+          msg.textContent = `⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ mã PIN tham quan.`;
           return;
         }
-        document.getElementById('chpGateSecret').value = '';
-        applySession(createPublicViewerSession());
-        return;
+        if (secret === PUBLIC_VIEWER_PIN) {
+          document.getElementById('chpGateSecret').value = '';
+          applySession(createPublicViewerSession());
+          return;
+        }
       }
-      if (!u || !secret) {
+      if ((!u && !isViewerPinInput) || !secret) {
         msg.textContent = IS_INTERNAL_APP
           ? 'Vui lòng nhập đầy đủ Tài khoản nhân sự và Mật khẩu / PIN cá nhân Hub.'
           : 'Nhập Tài khoản + Mật khẩu Hub (hoặc để trống Tài khoản & nhập 6868 để tham quan).';
@@ -581,15 +584,20 @@
       ensureSupabase(async (sb) => {
         try {
           if (!sb) throw new Error('Không tải được thư viện Supabase.');
-          let res = await sb.rpc('auth_login_user', {
-            p_username: u, p_password: secret, p_app_code: APP_CODE
-          });
-          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(secret)) {
-            const resPin = await sb.rpc('auth_login_with_pin', {
-              p_username: u, p_pin: secret, p_app_code: APP_CODE
+          let res;
+          if (isViewerPinInput) {
+            res = await sb.rpc('auth_login_viewer_pin', { p_pin: secret, p_app_code: APP_CODE });
+          } else {
+            res = await sb.rpc('auth_login_user', {
+              p_username: u, p_password: secret, p_app_code: APP_CODE
             });
-            if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
-              res = resPin;
+            if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(secret)) {
+              const resPin = await sb.rpc('auth_login_with_pin', {
+                p_username: u, p_pin: secret, p_app_code: APP_CODE
+              });
+              if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
+                res = resPin;
+              }
             }
           }
           if (res.error || !res.data || !res.data.ok || !res.data.session) {
