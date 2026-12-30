@@ -18373,6 +18373,7 @@ const TanVuLiveFeed = {
     if (!sel) return;
     const prevVal = sel.value;
     const rows = [];
+    const optEntries = [];
     Array.from(sel.options).forEach(opt => {
       const sid = opt.value;
       if (!sid) {
@@ -18384,31 +18385,43 @@ const TanVuLiveFeed = {
       const dispName = resolveDisplayVesselName(sid, sessRow?.vessel_name || (sid === state.sessionId ? document.getElementById('cfgVesselName')?.value : ''));
       const nDisp = normVesselCoreName(dispName);
       const nSid = normVesselCoreName(sid);
-      const liveRec = (state.tanVuLiveVessels || []).find(v => {
+      const candLiveRec = (state.tanVuLiveVessels || []).find(v => {
         const nc = normVesselCoreName(v.vessel);
         return nc && (nc === nDisp || (nc.length >= 5 && nDisp.length >= 5 && (nc.includes(nDisp) || nDisp.includes(nc))) || (nc.length >= 5 && nSid.includes(nc)));
       }) || null;
       const cmdRec = state.botCommandStatsMap?.[sid] || null;
-      const dbBerth = TanVuLiveFeed.normalizeBerth(sessRow?.berth || feedRec?.berth || '');
-      const isManualB = Boolean(sessRow?.stats_summary?.berthManualOverride && dbBerth);
-      const isBpVerifiedB = Boolean(
-        dbBerth && (
-          sessRow?.stats_summary?.berthVerifiedByBP ||
-          String(sessRow?.stats_summary?.berthSource || feedRec?.berth_source || '').toUpperCase() === 'PLTOS_BERTH_PLANNING'
-        )
-      );
+      const bpRow = matchBpRowForVesselSession(dispName, sid, sessRow, cmdRec);
       const isCurrent = sid === state.sessionId;
-      const effBerth = isCurrent
-        ? getEffectiveBerth(state)
-        : ((isManualB || isBpVerifiedB) ? dbBerth : (TanVuLiveFeed.normalizeBerth(liveRec?.berth || '') || dbBerth));
       const feedPct = (feedRec?.progress && typeof feedRec.progress.pct === 'number') ? Math.round(feedRec.progress.pct) : null;
       const cmdPct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? Math.round(cmdRec.last_stats.pct) : null;
-      const pct = isCurrent
+      let pct = isCurrent
         ? (() => {
             const prog = computeActualBotProgress(state, null);
             return prog.hasData ? prog.grandPct : (feedPct !== null ? feedPct : cmdPct);
           })()
         : (feedPct !== null ? feedPct : cmdPct);
+      if (pct === null && bpRow && (bpRow.status === 'DEPARTED' || bpRow.atd_iso)) pct = 100;
+      optEntries.push({ opt, sid, dispName, sessRow, feedRec, hasExactFeed: Boolean(feedRec && feedRec.session_id === sid), candLiveRec, cmdRec, bpRow, pct, isCurrent });
+    });
+
+    const liveOwnersMap = pickExclusiveLiveRecOwners(optEntries);
+    optEntries.forEach(e => {
+      const { opt, sid, dispName, sessRow, feedRec, candLiveRec, cmdRec, bpRow, pct, isCurrent } = e;
+      const lk = candLiveRec ? `${normVesselCoreName(candLiveRec.vessel)}|${candLiveRec.etb || ''}` : '';
+      const liveRec = (candLiveRec && liveOwnersMap.get(lk) === sid) ? candLiveRec : null;
+      const bpBerth = bpRow ? TanVuLiveFeed.normalizeBerth(bpRow.berth || bpRow.berth_raw || '') : '';
+      const dbBerth = TanVuLiveFeed.normalizeBerth(bpBerth || sessRow?.berth || feedRec?.berth || '');
+      const isManualB = Boolean(sessRow?.stats_summary?.berthManualOverride && dbBerth);
+      const isBpVerifiedB = Boolean(
+        dbBerth && (
+          bpBerth ||
+          sessRow?.stats_summary?.berthVerifiedByBP ||
+          String(sessRow?.stats_summary?.berthSource || feedRec?.berth_source || '').toUpperCase() === 'PLTOS_BERTH_PLANNING'
+        )
+      );
+      const effBerth = isCurrent
+        ? getEffectiveBerth(state)
+        : ((isManualB || isBpVerifiedB) ? dbBerth : (TanVuLiveFeed.normalizeBerth(liveRec?.berth || '') || dbBerth));
       const meta = resolveVesselDropdownMeta({ sid, vesselName: dispName, sessRow, cmdRec, liveRec, feedRec, pct, isCurrent });
       const label = formatVesselDropdownLabel({
         sid,
@@ -19908,23 +19921,161 @@ function formatShortVnDateForDropdown(rawVal) {
   return (hm && hm !== '00:00') ? `${dStr} ${hm}` : dStr;
 }
 
+function extractSessionSeq4(sid, sessRow, cmdRec) {
+  const norm4 = (v) => {
+    const s = String(v || '').trim().toUpperCase();
+    if (!s || /^AUTO/i.test(s) || !/^\d{1,5}$/.test(s)) return '';
+    return s.length <= 3 ? s.padStart(4, '0') : s;
+  };
+  const parsed = (typeof parseVesselNameFromSessionId === 'function') ? parseVesselNameFromSessionId(sid) : { voyage: '' };
+  const cands = [
+    parsed.voyage,
+    sessRow?.stats_summary?.berthPlanRef?.vessel_seq,
+    sessRow?.stats_summary?.omVoyageSeq,
+    sessRow?.voyage,
+    cmdRec?.vessel_seq
+  ];
+  for (let i = 0; i < cands.length; i++) {
+    const q = norm4(cands[i]);
+    if (q) return q;
+  }
+  return '';
+}
+
+function matchBpRowForVesselSession(dispName, sid, sessRow, cmdRec) {
+  const bpRows = Array.isArray(state?.tanVuBpRows) ? state.tanVuBpRows : [];
+  if (!bpRows.length) return null;
+  const nDisp = normVesselCoreName(dispName || parseVesselNameFromSessionId(sid).name);
+  const vCode = String(cmdRec?.vessel_code || '').trim().toUpperCase();
+  const targetSeq = extractSessionSeq4(sid, sessRow, cmdRec);
+  const targetComm = String(
+    sessRow?.stats_summary?.berthPlanRef?.commercial_voyage ||
+    sessRow?.commercial_voyage ||
+    sessRow?.stats_summary?.scheduleVoyage ||
+    ''
+  ).trim().toUpperCase();
+  const pad4 = (v) => {
+    const s = String(v || '').trim().toUpperCase();
+    return /^\d{1,3}$/.test(s) ? s.padStart(4, '0') : s;
+  };
+  const nameMatches = (r) => {
+    if (!r) return false;
+    const rc = String(r.vessel_code || '').trim().toUpperCase();
+    if (vCode && !vCode.startsWith('AUTO_MATCH:') && rc && rc === vCode) return true;
+    const rn = normVesselCoreName(r.vessel_name || '');
+    if (!rn || !nDisp) return false;
+    if (rn === nDisp) return true;
+    return rn.length >= 5 && nDisp.length >= 5 && (rn.includes(nDisp) || nDisp.includes(rn));
+  };
+  const sameVesselRows = bpRows.filter(nameMatches);
+  if (!sameVesselRows.length) return null;
+
+  // 1. Khớp TUYỆT ĐỐI theo số chuyến nội bộ 4 chữ số (0019, 0018, 0017, 0016, 0105, 0101, 0099...)
+  if (targetSeq) {
+    const seqHits = sameVesselRows.filter(r => pad4(r.vessel_seq) === targetSeq);
+    if (seqHits.length) {
+      seqHits.sort((a, b) => (Date.parse(b.atb_iso || b.etb_iso || '') || 0) - (Date.parse(a.atb_iso || a.etb_iso || '') || 0));
+      return seqHits[0];
+    }
+    // Nếu đã có số chuyến nội bộ cụ thể mà không thấy trong BP -> thử khớp theo chuyến thương mại, tuyệt đối KHÔNG lấy bừa chuyến khác!
+    if (targetComm) {
+      const commHit = sameVesselRows.find(r => String(r.commercial_voyage || r.voyage || '').trim().toUpperCase() === targetComm);
+      if (commHit) return commHit;
+    }
+    return null;
+  }
+
+  // 2. Nếu không có số chuyến nội bộ -> khớp theo chuyến thương mại hoặc mốc thời gian gần nhất (<= 36h)
+  if (targetComm) {
+    const commHit = sameVesselRows.find(r => String(r.commercial_voyage || r.voyage || '').trim().toUpperCase() === targetComm);
+    if (commHit) return commHit;
+  }
+  const refRaw = sessRow?.stats_summary?.berthPlanRef?.atb_iso || sessRow?.stats_summary?.scheduledEtb || sessRow?.updated_at || '';
+  const refDt = refRaw ? TanVuLiveFeed.parseDateTime(refRaw) : null;
+  if (refDt) {
+    let best = null, bestDiff = Infinity;
+    sameVesselRows.forEach(r => {
+      const rMs = Date.parse(r.atb_iso || r.etb_iso || '') || 0;
+      if (!rMs) return;
+      const diff = Math.abs(rMs - refDt.getTime());
+      if (diff <= 36 * 3600000 && diff < bestDiff) { bestDiff = diff; best = r; }
+    });
+    if (best) return best;
+  }
+  return null;
+}
+
+function pickExclusiveLiveRecOwners(entries) {
+  // v13.59: Mỗi lượt tàu live trên App 1 (VD: BIENDONG STAR 30/12 B4, HENG HUI 28/12 B5) CHỈ được gắn cho ĐÚNG 1 phiên phù hợp nhất!
+  // Chặn hoàn toàn việc 3–4 chuyến cũ (0018, 0017, 0016, 0101, 0099) cùng bị ghi đè ETB 30/12 và B4!
+  const ownerByLiveKey = new Map();
+  const byCore = new Map();
+  entries.forEach(e => {
+    if (!e || !e.candLiveRec) return;
+    const lk = `${normVesselCoreName(e.candLiveRec.vessel)}|${e.candLiveRec.etb || ''}`;
+    if (!byCore.has(lk)) byCore.set(lk, []);
+    byCore.get(lk).push(e);
+  });
+  byCore.forEach((list, lk) => {
+    const liveEtbMs = list[0].candLiveRec.etb ? (TanVuLiveFeed.parseDateTime(list[0].candLiveRec.etb)?.getTime() || 0) : 0;
+    let best = null, bestScore = -1e15;
+    list.forEach(e => {
+      const bp = e.bpRow || null;
+      const bpRef = e.sessRow?.stats_summary?.berthPlanRef || null;
+      const bpAtd = bp?.atd_iso || bpRef?.atd_iso || '';
+      const bpEtbMs = Date.parse(bp?.atb_iso || bp?.etb_iso || bpRef?.atb_iso || bpRef?.etb_iso || '') || 0;
+      const schedMs = e.sessRow?.stats_summary?.scheduledEtb ? (TanVuLiveFeed.parseDateTime(e.sessRow.stats_summary.scheduledEtb)?.getTime() || 0) : 0;
+      const refMs = bpEtbMs || schedMs;
+      const diffFromLiveH = (liveEtbMs > 0 && refMs > 0) ? Math.abs(liveEtbMs - refMs) / 3600000 : null;
+      const cmdSt = String(e.cmdRec?.status || '').toUpperCase();
+      const isActiveCmd = cmdSt === 'RUNNING' || cmdSt === 'START';
+      const hasExactFeed = Boolean(e.hasExactFeed);
+      const seqNum = parseInt(extractSessionSeq4(e.sid, e.sessRow, e.cmdRec), 10) || 0;
+      const updMs = Date.parse(e.sessRow?.updated_at || e.cmdRec?.last_sync_at || '') || 0;
+
+      let score = 0;
+      if (bp && bp.status === 'ON_BERTH' && !bpAtd) score += 500000;
+      if (bpAtd && liveEtbMs > 0) {
+        const atdMs = Date.parse(bpAtd) || 0;
+        if (atdMs > 0 && (liveEtbMs - atdMs) > 24 * 3600000) score -= 2000000; // Chuyến cũ đã rời bến trước chuyến live > 24h!
+      }
+      if (diffFromLiveH !== null) {
+        if (diffFromLiveH <= 36) score += 1000000 - diffFromLiveH * 1000;
+        else if (diffFromLiveH <= 72) score += 200000 - diffFromLiveH * 1000;
+        else score -= 1500000 + diffFromLiveH * 100;
+      }
+      if (hasExactFeed) score += 400000;
+      if (isActiveCmd) score += 350000;
+      if (e.pct !== null && e.pct > 0 && e.pct < 100) score += 250000;
+      score += seqNum * 10 + (updMs > 0 ? Math.floor(updMs / 100000000) : 0);
+
+      if (score > bestScore) { bestScore = score; best = e; }
+    });
+    // Chỉ cấp quyền sở hữu liveRec nếu phiên thắng cuộc thực sự thuộc chuyến gần liveRec (không bị âm điểm do đã rời > 24h)
+    if (best && bestScore > -500000) {
+      ownerByLiveKey.set(lk, best.sid);
+    }
+  });
+  return ownerByLiveKey;
+}
+
 function isLiveRecNearSession(liveRec, sessRow, cmdRec, feedRec = null, pct = null) {
   if (!liveRec) return false;
   const etbDt = liveRec.etb ? TanVuLiveFeed.parseDateTime(liveRec.etb) : null;
   if (!etbDt) return true;
   const etbMs = etbDt.getTime();
   const bpRef = sessRow?.stats_summary?.berthPlanRef || null;
-  const bpCandidates = [
-    bpRef?.etb_iso, bpRef?.etb_raw, bpRef?.atb_iso, bpRef?.atb_raw,
-    feedRec?.berth_plan_ref?.atb, feedRec?.etb
-  ];
-  for (let i = 0; i < bpCandidates.length; i++) {
-    if (!bpCandidates[i]) continue;
-    const d = TanVuLiveFeed.parseDateTime(bpCandidates[i]);
-    if (d && Math.abs(d.getTime() - etbMs) <= 72 * 3600000) return true;
+  // Nếu phiên đã có mốc Berth Planning cụ thể (etb/atb/atd) cách xa liveRec > 72h -> CHẮC CHẮN là chuyến cũ, tuyệt đối trả false!
+  const ownBpIso = bpRef?.etb_iso || bpRef?.etb_raw || bpRef?.atb_iso || bpRef?.atb_raw || '';
+  if (ownBpIso) {
+    const ownBpDt = TanVuLiveFeed.parseDateTime(ownBpIso);
+    if (ownBpDt) return Math.abs(ownBpDt.getTime() - etbMs) <= 72 * 3600000;
   }
-  // v13.58: Kiểm tra hoạt động thực tế gần nhất (last_move_at / last_sync_at / tàu đang dở 0 < pct < 100) —
-  // không bỏ sót khi Bot tạm dừng/IDLE ở mốc 58% trong khi phiên vẫn dính scheduledEtb cũ 06/12!
+  const feedBpIso = feedRec?.berth_plan_ref?.atb || feedRec?.etb || '';
+  if (feedBpIso) {
+    const fd = TanVuLiveFeed.parseDateTime(feedBpIso);
+    if (fd && Math.abs(fd.getTime() - etbMs) <= 72 * 3600000) return true;
+  }
   const actCandidates = [
     feedRec?.vessel_productivity?.last_move_at,
     feedRec?.cranes?.last_move_at,
@@ -19944,9 +20095,9 @@ function isLiveRecNearSession(liveRec, sessRow, cmdRec, feedRec = null, pct = nu
   if (inProgressNow && (liveRec.on_berth_now || Math.abs(Date.now() - etbMs) <= 72 * 3600000)) return true;
 
   const refIso = sessRow?.stats_summary?.scheduledEtb || sessRow?.updated_at || cmdRec?.last_sync_at || cmdRec?.updated_at || '';
-  if (!refIso) return true;
+  if (!refIso) return false;
   const refDt = TanVuLiveFeed.parseDateTime(refIso);
-  if (!refDt) return true;
+  if (!refDt) return false;
   return Math.abs(refDt.getTime() - etbMs) <= 72 * 3600000;
 }
 
@@ -20052,7 +20203,6 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
     || sessRow?.updated_at
     || cmdRec?.updated_at
     || (isCurrent ? state.etdAt : '')
-    || liveRec?.etb
     || '';
 
   const shortDate = formatShortVnDateForDropdown(dateCandidate);
@@ -25431,13 +25581,21 @@ async function syncAllCloudData(opts = {}) {
     const sel = document.getElementById('vesselSelect');
     const savedScreen = (typeof ScreenStateManager !== 'undefined') ? ScreenStateManager.load() : {};
     const prevSelected = state.sessionId || sel.value || savedScreen.sessionId || '';
-    const [{ sessions, botStatsMap, deleted }, liveFeedDoc] = await Promise.all([
+    const ver2m = Math.floor(Date.now() / 120000);
+    const [{ sessions, botStatsMap, deleted }, liveFeedDoc, bpPlanDoc] = await Promise.all([
       CloudRepo.listAllVessels(),
-      fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_integration/vessel_ops_feed.json?t=${Date.now()}`, {
-        cache: 'no-store',
+      fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_integration/vessel_ops_feed.json?v=${Math.floor(Date.now() / 60000)}`, {
+        cache: 'default',
+        headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
+      }).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_integration/tanvu_berth_plan.json?v=${ver2m}`, {
+        cache: 'default',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
       }).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
+    if (bpPlanDoc && Array.isArray(bpPlanDoc.rows)) {
+      state.tanVuBpRows = bpPlanDoc.rows;
+    }
     const liveFeedBySid = new Map();
     const liveFeedByCore = new Map();
     if (liveFeedDoc && Array.isArray(liveFeedDoc.vessels)) {
@@ -25474,9 +25632,25 @@ async function syncAllCloudData(opts = {}) {
       return true;
     };
 
-    const findLiveAndBotContext = (dispName, sid) => {
-      const nDisp = normVesselCoreName(dispName);
+    // v13.59: Đếm số phiên theo từng tên tàu để CẤM ghép chéo cmdRec/feedRec/liveRec giữa nhiều chuyến cùng tên (VD: 0019 vs 0018/0017; 0105 vs 0101/0099)!
+    const visibleSessions = [];
+    const sessionsCountByCore = new Map();
+    sessions.forEach(s => {
+      const sid = String(s.session_id || '').trim();
+      if (!sid || isDeletedId(sid, s.updated_at)) return;
+      const dispName = resolveDisplayVesselName(sid, s.vessel_name);
+      const coreDisp = normVesselCoreName(dispName);
+      visibleSessions.push({ s, sid, dispName, coreDisp });
+      if (coreDisp) sessionsCountByCore.set(coreDisp, (sessionsCountByCore.get(coreDisp) || 0) + 1);
+    });
+
+    const stage1Entries = [];
+    const ghostEmptySids = [];
+    visibleSessions.forEach(({ s, sid, dispName, coreDisp }) => {
+      const nDisp = coreDisp;
       const nSid = normVesselCoreName(sid);
+      const parsedSid = parseVesselNameFromSessionId(sid);
+      const isUniqueVessel = (sessionsCountByCore.get(nDisp) || 0) <= 1;
       const matchCore = (cand) => {
         const nc = normVesselCoreName(cand);
         if (!nc || !nDisp) return false;
@@ -25485,93 +25659,137 @@ async function syncAllCloudData(opts = {}) {
         if (nc.length >= 5 && nSid.length >= 5 && nSid.includes(nc)) return true;
         return false;
       };
-      const liveRec = (state.tanVuLiveVessels || []).find(v => matchCore(v.vessel)) || null;
-      const liveBerth = TanVuLiveFeed.normalizeBerth(liveRec?.berth || '');
-      const cmdCandidates = Object.values(state.botCommandStatsMap || {})
-        .filter(c => c && (c.session_id === sid || matchCore(parseVesselNameFromSessionId(c.session_id).name)))
-        .sort((a, b) => (a.session_id === sid ? -1 : 1) - (b.session_id === sid ? -1 : 1) || ((Date.parse(b.last_sync_at || b.updated_at || '') || 0) - (Date.parse(a.last_sync_at || a.updated_at || '') || 0)));
-      const cmdRec = state.botCommandStatsMap[sid] || cmdCandidates[0] || null;
-      const feedRec = liveFeedBySid.get(sid) || liveFeedByCore.get(nDisp) || null;
+      const candLiveRec = (state.tanVuLiveVessels || []).find(v => matchCore(v.vessel)) || null;
+      // Chỉ lấy đúng bot_commands của chính session_id này (chỉ dự phòng theo tên tàu khi duy nhất 1 phiên và session_id không mang số chuyến khác)
+      let cmdRec = state.botCommandStatsMap[sid] || null;
+      if (!cmdRec && isUniqueVessel && !parsedSid.voyage) {
+        const cmdCands = Object.values(state.botCommandStatsMap || {})
+          .filter(c => c && matchCore(parseVesselNameFromSessionId(c.session_id).name))
+          .sort((a, b) => (Date.parse(b.last_sync_at || b.updated_at || '') || 0) - (Date.parse(a.last_sync_at || a.updated_at || '') || 0));
+        cmdRec = cmdCands[0] || null;
+      }
+      // Chỉ lấy đúng vessel_ops_feed của chính session_id này (tránh mượn 58% / B4 / 30/12 của chuyến 0019 gán sang 0018/0017!)
+      const exactFeedRec = liveFeedBySid.get(sid) || null;
+      let feedRec = exactFeedRec;
+      if (!feedRec && isUniqueVessel && !parsedSid.voyage) {
+        const coreFeed = liveFeedByCore.get(nDisp) || null;
+        if (coreFeed) {
+          const ownSeq = extractSessionSeq4(sid, s, cmdRec);
+          const fSeq = extractSessionSeq4(coreFeed.session_id || '', { voyage: coreFeed.om_voyage_seq || coreFeed.voyage }, null);
+          if (!ownSeq || !fSeq || ownSeq === fSeq) feedRec = coreFeed;
+        }
+      }
+      // Khớp ĐÚNG chuyến nội bộ (0019, 0018, 0017, 0016, 0105, 0106, 0101, 0099) từ Berth Planning!
+      const bpRow = matchBpRowForVesselSession(dispName, sid, s, cmdRec);
+
       const cmdSyncMs = Date.parse(cmdRec?.last_sync_at || cmdRec?.updated_at || '') || 0;
       const feedUpdMs = Date.parse(feedRec?.updated_at || feedRec?.vessel_productivity?.last_move_at || '') || 0;
       const feedPct = (feedRec?.progress && typeof feedRec.progress.pct === 'number') ? Math.round(feedRec.progress.pct) : null;
       const cmdPct = (cmdRec?.last_stats && typeof cmdRec.last_stats.pct === 'number') ? Math.round(cmdRec.last_stats.pct) : null;
-      // Ưu tiên phần trăm trực tiếp từ vessel_ops_feed nếu mới hơn hoặc cmdRec đang bị dính 100% cũ
       let pct = (feedPct !== null && (cmdPct === null || feedUpdMs >= cmdSyncMs - 60000 || (cmdPct >= 100 && feedPct < 100))) ? feedPct : cmdPct;
-      // Chặn hiển thị Bot 100% của chuyến cũ khi tàu chưa cập (ETB > hiện tại + 2h) hoặc số liệu cũ > 24h trước ETB mới
-      const liveEtbMs = liveRec?.etb ? (TanVuLiveFeed.parseDateTime(liveRec.etb)?.getTime() || 0) : 0;
-      const feedLastMoveMs = Date.parse(feedRec?.vessel_productivity?.last_move_at || feedRec?.cranes?.last_move_at || '') || 0;
-      const latestStatsMs = feedLastMoveMs || Math.max(cmdSyncMs, feedUpdMs);
-      if (pct === 100 && liveEtbMs > 0 && (liveEtbMs > Date.now() + 2 * 3600000 || (latestStatsMs > 0 && (liveEtbMs - latestStatsMs) > 24 * 3600000))) {
-        pct = null;
-      }
-      return { liveRec, liveBerth, cmdRec, feedRec, pct };
-    };
+      if (pct === null && bpRow && (bpRow.status === 'DEPARTED' || bpRow.atd_iso)) pct = 100;
 
-    // Gom & sắp xếp danh sách tàu chọn theo NGÀY CẬP MỚI NHẤT -> CŨ NHẤT (cuối danh sách)
-    const preparedVesselItems = [];
-    const ghostEmptySids = [];
-    sessions.forEach(s => {
-      const sid = String(s.session_id || '').trim();
-      if (!sid || addedIds.has(sid) || isDeletedId(sid, s.updated_at)) return;
-      const dispName = resolveDisplayVesselName(sid, s.vessel_name);
-      const coreDisp = normVesselCoreName(dispName);
-
-      const { liveRec, liveBerth, cmdRec, feedRec, pct } = findLiveAndBotContext(dispName, sid);
       const ss = (s.stats_summary && typeof s.stats_summary === 'object') ? s.stats_summary : {};
       const hasCmdJobs = Boolean(cmdRec && cmdRec.last_stats && Number(cmdRec.last_stats.total || 0) > 0);
       const hasFeedJobs = Boolean(feedRec && feedRec.progress && Number(feedRec.progress.total || 0) > 0);
       const hasFirstMove = Boolean(ss.firstDoneCAt || ss.berthReadiness?.first_move_at);
+      const hasBpWorked = Boolean(bpRow && (bpRow.atb_iso || bpRow.atd_iso));
       const isBotActivelyRunning = Boolean(cmdRec && cmdRec.status === 'RUNNING');
-      // v12.93: Ẩn chuyến dự kiến ảo do tự động tạo nhưng KHÔNG có bất kỳ dữ liệu OM nào (0 job, không có Bot %, không đang chạy)
       const isGhostPlannedEmpty = Boolean(
         ss.autoCreatedBySchedule &&
         pct === null &&
         !hasCmdJobs &&
         !hasFeedJobs &&
         !hasFirstMove &&
+        !hasBpWorked &&
         !isBotActivelyRunning
       );
       if (isGhostPlannedEmpty) {
         ghostEmptySids.push(sid);
         return;
       }
-      const enrichedSessRow = feedRec ? {
+
+      const bpBerth = bpRow ? TanVuLiveFeed.normalizeBerth(bpRow.berth || bpRow.berth_raw || '') : '';
+      const bpComm = bpRow ? String(bpRow.commercial_voyage || bpRow.voyage || '').trim().toUpperCase() : '';
+      const bpSeq = bpRow ? String(bpRow.vessel_seq || '').trim() : '';
+      const enrichedSessRow = {
         ...s,
-        berth: feedRec.berth || s.berth,
-        voyage: (feedRec.om_voyage_seq || feedRec.voyage || s.voyage),
-        commercial_voyage: feedRec.commercial_voyage || s.commercial_voyage || '',
+        berth: (ss.berthManualOverride ? s.berth : (bpBerth || feedRec?.berth || s.berth)),
+        voyage: (bpSeq || feedRec?.om_voyage_seq || s.voyage || feedRec?.voyage || ''),
+        commercial_voyage: (bpComm || feedRec?.commercial_voyage || s.commercial_voyage || ''),
         stats_summary: {
-          ...(s.stats_summary || {}),
-          ...(feedRec.om_voyage_seq ? { omVoyageSeq: feedRec.om_voyage_seq } : {}),
-          ...(feedRec.commercial_voyage ? { scheduleVoyage: feedRec.commercial_voyage } : {}),
-          ...(feedRec.berth_source ? { berthSource: feedRec.berth_source } : {}),
-          ...(feedRec.berth_plan_ref && !s.stats_summary?.berthPlanRef?.atb_iso ? {
+          ...ss,
+          ...(bpSeq ? { omVoyageSeq: bpSeq } : (feedRec?.om_voyage_seq ? { omVoyageSeq: feedRec.om_voyage_seq } : {})),
+          ...(bpComm ? { scheduleVoyage: bpComm } : (feedRec?.commercial_voyage ? { scheduleVoyage: feedRec.commercial_voyage } : {})),
+          ...(bpBerth ? { berthSource: 'PLTOS_BERTH_PLANNING', berthVerifiedByBP: true } : (feedRec?.berth_source ? { berthSource: feedRec.berth_source } : {})),
+          ...(bpRow ? {
             berthPlanRef: {
-              ...(s.stats_summary?.berthPlanRef || {}),
+              ...(ss.berthPlanRef || {}),
+              source: 'PLTOS_BERTH_PLANNING',
+              status: bpRow.status || ss.berthPlanRef?.status || '',
+              berth_raw: bpRow.berth_raw || ss.berthPlanRef?.berth_raw || '',
+              etb_iso: bpRow.etb_iso || ss.berthPlanRef?.etb_iso || '',
+              etb_raw: bpRow.etb_raw || ss.berthPlanRef?.etb_raw || '',
+              atb_iso: bpRow.atb_iso || ss.berthPlanRef?.atb_iso || '',
+              atb_raw: bpRow.atb_raw || ss.berthPlanRef?.atb_raw || '',
+              atw_iso: bpRow.atw_iso || ss.berthPlanRef?.atw_iso || '',
+              atd_iso: bpRow.atd_iso || ss.berthPlanRef?.atd_iso || '',
+              vessel_seq: bpSeq || ss.berthPlanRef?.vessel_seq || '',
+              commercial_voyage: bpComm || ss.berthPlanRef?.commercial_voyage || ''
+            }
+          } : (feedRec?.berth_plan_ref && !ss.berthPlanRef?.atb_iso ? {
+            berthPlanRef: {
+              ...(ss.berthPlanRef || {}),
               atb_iso: feedRec.berth_plan_ref.atb || '',
               atw_iso: feedRec.berth_plan_ref.atw || '',
               atd_iso: feedRec.berth_plan_ref.atd || '',
               berth_raw: feedRec.berth_plan_ref.berth_raw || ''
             }
-          } : {})
+          } : {}))
         }
-      } : s;
+      };
+      stage1Entries.push({
+        s, sid, dispName, coreDisp, candLiveRec, cmdRec, feedRec, hasExactFeed: Boolean(exactFeedRec),
+        bpRow, bpBerth, pct, cmdSyncMs, feedUpdMs, sessRow: enrichedSessRow
+      });
+    });
+
+    // Phân quyền ĐỘC QUYỀN 1-1 cho từng liveRec từ App 1 (không bao giờ 3 chuyến cùng nhận 1 liveRec 30/12!)
+    const liveOwnersMap = pickExclusiveLiveRecOwners(stage1Entries);
+
+    // Gom & sắp xếp danh sách tàu chọn theo NGÀY CẬP MỚI NHẤT -> CŨ NHẤT (cuối danh sách)
+    const preparedVesselItems = [];
+    stage1Entries.forEach(entry => {
+      const { s, sid, dispName, coreDisp, candLiveRec, cmdRec, feedRec, bpRow, bpBerth, cmdSyncMs, feedUpdMs, sessRow: enrichedSessRow } = entry;
+      let pct = entry.pct;
+      const lk = candLiveRec ? `${normVesselCoreName(candLiveRec.vessel)}|${candLiveRec.etb || ''}` : '';
+      const liveRec = (candLiveRec && liveOwnersMap.get(lk) === sid) ? candLiveRec : null;
+      const liveBerth = TanVuLiveFeed.normalizeBerth(liveRec?.berth || '');
+
+      const liveEtbMs = liveRec?.etb ? (TanVuLiveFeed.parseDateTime(liveRec.etb)?.getTime() || 0) : 0;
+      const feedLastMoveMs = Date.parse(feedRec?.vessel_productivity?.last_move_at || feedRec?.cranes?.last_move_at || '') || 0;
+      const latestStatsMs = feedLastMoveMs || Math.max(cmdSyncMs, feedUpdMs);
+      if (pct === 100 && liveEtbMs > 0 && (liveEtbMs > Date.now() + 2 * 3600000 || (latestStatsMs > 0 && (liveEtbMs - latestStatsMs) > 24 * 3600000))) {
+        pct = null;
+      }
+
       if (feedRec) state.vesselFeedMap[sid] = feedRec;
       const metaInfo = resolveVesselDropdownMeta({ sid, vesselName: dispName, sessRow: enrichedSessRow, cmdRec, liveRec, feedRec, pct, isCurrent: false });
       const callKey = coreDisp ? `${coreDisp}|${metaInfo.voyage || ''}|${metaInfo.shortDate || ''}` : sid;
-      if (addedVesselCallKeys.has(callKey)) return;
+      if (addedIds.has(sid) || addedVesselCallKeys.has(callKey)) return;
 
       addedIds.add(sid);
       addedVesselCallKeys.add(callKey);
       state.vesselSessionMetaMap[sid] = enrichedSessRow;
 
-      const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
+      const dbBerth = TanVuLiveFeed.normalizeBerth(enrichedSessRow.berth || s.berth || '');
       const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
       const isBpVerifiedB = Boolean(
-        s.stats_summary &&
-        (s.stats_summary.berthVerifiedByBP || String(s.stats_summary.berthSource || '').toUpperCase() === 'PLTOS_BERTH_PLANNING') &&
-        dbBerth
+        dbBerth && (
+          bpBerth ||
+          enrichedSessRow.stats_summary?.berthVerifiedByBP ||
+          String(enrichedSessRow.stats_summary?.berthSource || '').toUpperCase() === 'PLTOS_BERTH_PLANNING'
+        )
       );
       const effBerth = (isManualB || isBpVerifiedB) ? dbBerth : (liveBerth || dbBerth);
       const updTs = s.updated_at ? (Date.parse(s.updated_at) || 0) : 0;
