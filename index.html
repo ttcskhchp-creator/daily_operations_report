@@ -45993,7 +45993,7 @@ body:not(.chp-mode-basic) #app2PlainSummaryBar { display: none !important; }
       }
       if (persist) {
         try { localStorage.setItem(MODE_KEY, currentMode); } catch (_) {}
-        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE', mode: currentMode, ui: isBasic ? 'basic' : 'adv' }, '*'); } catch (_) {}
+        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE', mode: currentMode, ui: isBasic ? 'basic' : 'adv' }, (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); } catch (_) {}
       }
     },
     toggleMode() { this.setMode(currentMode === 'basic' ? 'advanced' : 'basic'); },
@@ -46014,7 +46014,7 @@ body:not(.chp-mode-basic) #app2PlainSummaryBar { display: none !important; }
     window.ChpApp2Ux.setMode(currentMode, false);
     updateApp2Summary();
     setInterval(updateApp2Summary, 6000);
-    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE_REQ' }, '*'); } catch (_) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_MODE_REQ' }, (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); } catch (_) {}
     if (window.self === window.top) tour.scheduleAutoStart();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp2Ux);
@@ -47321,7 +47321,7 @@ window.ChpApp2BackNav = (() => {
   });
   window.chpGoHubHome = function () {
     if (window.parent && window.parent !== window) {
-      try { window.parent.postMessage({ type: 'CHP_GO_HUB_HOME', from: 'VESSEL_EXPORT' }, '*'); return; } catch (_) {}
+      try { window.parent.postMessage({ type: 'CHP_GO_HUB_HOME', from: 'VESSEL_EXPORT' }, (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); return; } catch (_) {}
     }
     let hubUrl = DEFAULT_HUB_URL;
     try {
@@ -47960,13 +47960,13 @@ body.chp-mode-basic .mobile-bottom-nav{grid-template-columns:repeat(2,1fr) !impo
       if (typeof hold3dControllers !== 'undefined') Object.values(hold3dControllers).forEach(c => { if (c && typeof c.applyTheme === 'function') c.applyTheme(); });
     } catch (_) {}
   });
-  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_THEME_REQ' }, '*'); } catch (_) {}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_UI_THEME_REQ' }, (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); } catch (_) {}
   let _lastActPing = 0;
   const _pingHubAct = () => {
     const now = Date.now();
     if (now - _lastActPing < 1200) return;
     _lastActPing = now;
-    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_USER_ACTIVITY', from: 'EXPORT_OPS' }, '*'); } catch (_) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_USER_ACTIVITY', from: 'EXPORT_OPS' }, (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); } catch (_) {}
   };
   ['mousemove', 'pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, _pingHubAct, { passive: true }));
 })();

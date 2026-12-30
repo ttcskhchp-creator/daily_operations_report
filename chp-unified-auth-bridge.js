@@ -182,10 +182,13 @@
     if (!sess || isViewerSession(sess) || !isAdminSession(sess)) return '';
     const caps = getCaps(sess);
     if (!caps.can_use_bot) return '';
-    const uname = String(sess.username || '').trim();
-    if (!uname) return '';
-    const role = String(sess.role_code || sess.role || '').toUpperCase();
-    return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${uname}`;
+    if (sess.sso_hmac_token && String(sess.sso_hmac_token).startsWith('SSO_V2:')) {
+      return String(sess.sso_hmac_token).trim();
+    }
+    if (sess.session_token && String(sess.session_token).length >= 20) {
+      return String(sess.session_token).trim();
+    }
+    return '';
   }
 
   function isBotOperation(actionCode, requiredPerm) {
@@ -868,6 +871,24 @@
 
   // Kiểm tra hết hạn phiên định kỳ mỗi 60s và khi người dùng quay lại tab
   setInterval(checkSessionExpiry, 60000);
+
+  // v13.64 (TCVN 14423:2026 3.5.2.2 / 4.5.2.2 / 5.5.2.2): Tự động khóa phiên khi không tương tác
+  // Quản trị viên (SUPER_ADMIN/OPS_ADMIN): <= 5 phút · Tác nghiệp: <= 15 phút · Miễn khóa cho VIEWER công khai
+  let _chpLastActiveMs = Date.now();
+  const _chpTouchActivity = () => { _chpLastActiveMs = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => {
+    window.addEventListener(ev, _chpTouchActivity, { passive: true, capture: true });
+  });
+  setInterval(() => {
+    if (!currentSession || isViewerSession(currentSession)) return;
+    if (document.body && (document.body.classList.contains('showwall-open') || document.body.classList.contains('wall300-mode'))) return;
+    const isAdminSess = isAdminSession(currentSession);
+    const maxIdleMs = (isAdminSess ? 5 : 15) * 60000;
+    if (Date.now() - _chpLastActiveMs > maxIdleMs) {
+      const mins = isAdminSess ? 5 : 15;
+      clearSession(`Tự động khóa phiên sau ${mins} phút không tương tác (TCVN 14423:2026 4.5.2.2). Vui lòng đăng nhập lại.`);
+    }
+  }, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) checkSessionExpiry();
   });
