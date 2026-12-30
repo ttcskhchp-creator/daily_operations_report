@@ -7178,14 +7178,33 @@ const YardLiveBridgeAdapter = {
   },
 
   async fetchGzJson(fileName) {
-    const pubKey = this.getPublishableKey();
-    const usePrivate = Boolean(pubKey);
-    const base = usePrivate ? YARD_BRIDGE_CFG.PRIVATE_SNAPSHOT_BASE : YARD_BRIDGE_CFG.SNAPSHOT_BASE;
-    const url = `${base}/${fileName}?t=${Date.now()}`;
-    const opts = usePrivate
-      ? { cache: 'no-store', headers: { apikey: pubKey, Authorization: `Bearer ${pubKey}` } }
-      : { cache: 'no-store' };
-    const res = await fetch(url, opts);
+    // v13.66.9 (Tối ưu 50 người dùng Free Tier): Ưu tiên 100% qua Vercel Edge CDN Proxy (1 máy làm ấm, 49 máy Cache HIT -> 0 byte Egress Supabase!)
+    let res = null;
+    if (Date.now() >= (window.__CHP_APP2_YARD_EDGE_DOWN_UNTIL || 0)) {
+      try {
+        const v2m = Math.floor(Date.now() / 120000);
+        const edgeUrl = `https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent('snapshots/' + fileName)}&v=${v2m}`;
+        const rEdge = await fetch(edgeUrl, { cache: 'default' });
+        if (rEdge.ok) {
+          res = rEdge;
+        } else if (rEdge.status >= 500) {
+          window.__CHP_APP2_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+        }
+      } catch (_) {
+        window.__CHP_APP2_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+      }
+    }
+    if (!res) {
+      const pubKey = this.getPublishableKey();
+      const usePrivate = Boolean(pubKey);
+      const base = usePrivate ? YARD_BRIDGE_CFG.PRIVATE_SNAPSHOT_BASE : YARD_BRIDGE_CFG.SNAPSHOT_BASE;
+      const v2m = Math.floor(Date.now() / 120000);
+      const url = `${base}/${fileName}?v=${v2m}`;
+      const opts = usePrivate
+        ? { cache: 'default', headers: { apikey: pubKey, Authorization: `Bearer ${pubKey}` } }
+        : { cache: 'default' };
+      res = await fetch(url, opts);
+    }
     if (!res.ok) {
       this.lastHttpStatus = res.status;
       if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
@@ -7270,11 +7289,14 @@ const YardLiveBridgeAdapter = {
           this.updateTopBadge(true);
           return;
         }
-        const [curJobs, dailyJobs, gateTurn] = await Promise.all([
+        const needDailyJobs = force || !this.rawDailyJobs || !this._dailyJobsFetchedAt || (Date.now() - this._dailyJobsFetchedAt) >= 600000;
+        const [curJobs, dailyJobsNew, gateTurn] = await Promise.all([
           this.fetchGzJson('latest_current_jobs.json.gz').catch(() => null),
-          this.fetchGzJson('latest_daily_jobs.json.gz').catch(() => null),
+          needDailyJobs ? this.fetchGzJson('latest_daily_jobs.json.gz').catch(() => null) : Promise.resolve(null),
           this.fetchGzJson('latest_gate_turnaround.json.gz').catch(() => null)
         ]);
+        if (dailyJobsNew) this._dailyJobsFetchedAt = Date.now();
+        const dailyJobs = dailyJobsNew || this.rawDailyJobs;
         this.rawYard = yard;
         this.rawCurJobs = curJobs;
         this.rawDailyJobs = dailyJobs;
@@ -10937,14 +10959,19 @@ const CloudRepo = {
   },
 
   _lastDeletedMap: {},
+  _deletedMetaCache: null,
 
-  async getDeletedVesselsMeta() {
+  async getDeletedVesselsMeta(force = false) {
+    if (!force && this._deletedMetaCache && (Date.now() - this._deletedMetaCache.ts) < 60000) {
+      return { set: new Set(this._deletedMetaCache.set), map: this._deletedMetaCache.map };
+    }
     const set = new Set();
     let map = {};
     try {
-      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_deleted_vessels.json?t=${Date.now()}`;
+      const v60 = force ? Date.now() : Math.floor(Date.now() / 60000);
+      const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/_deleted_vessels.json?v=${v60}`;
       const res = await fetch(url, {
-        cache: 'no-store',
+        cache: force ? 'no-store' : 'default',
         headers: { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}` }
       });
       if (res.ok) {
@@ -10958,6 +10985,7 @@ const CloudRepo = {
           });
         }
         this._lastDeletedMap = map;
+        this._deletedMetaCache = { ts: Date.now(), set: new Set(set), map };
         try {
           localStorage.setItem('tos_deleted_vessels_v1', JSON.stringify(Array.from(set)));
           localStorage.setItem('tos_deleted_vessels_map_v1', JSON.stringify(map));
@@ -18510,7 +18538,7 @@ const TanVuLiveFeed = {
           window.BerthAllocationGateway.startPolling((gatewayData, err) => {
             if (err || !gatewayData) return;
             this.ingestBerthGatewayData(gatewayData, state.vesselCatalog, { fromPolling: true });
-          }, { terminal: 'TAN VU', pollMs: APP_CONFIG.VESSEL_DAILY_POLL_MS || 60000 });
+          }, { terminal: 'TAN VU', pollMs: Math.max(90000, APP_CONFIG.VESSEL_DAILY_POLL_MS || 90000) });
           console.info(`[BerthAllocationGateway] Đã kết nối đồng bộ lịch cầu bến từ vesselcalldaily.vercel.app (${Math.round((APP_CONFIG.VESSEL_DAILY_POLL_MS || 90000) / 1000)}s/lần).`);
           return true;
         } catch (e) {
@@ -36840,8 +36868,17 @@ const AdminMessenger = {
     this.ensureSubscribed();
   },
 
+  pauseRealtime() {
+    if (this.channel) {
+      try { sb.removeChannel(this.channel); } catch (e) {}
+      this.channel = null;
+      this.boundSessionId = '';
+    }
+  },
+
   ensureSubscribed() {
     if (typeof AdminPinGuard !== 'undefined' && typeof AdminPinGuard.isViewer === 'function' && AdminPinGuard.isViewer()) return;
+    if (document.hidden || window.__CHP_FRAME_HIDDEN__) return;
     const sid = state?.sessionId || '';
     if (!sid || this.boundSessionId === sid) return;
     this.boundSessionId = sid;
@@ -37302,12 +37339,17 @@ if (document.readyState === 'loading') {
   AdminAlertSound.updateToggleUI();
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (typeof AdminMessenger === 'undefined') return;
+  if (document.hidden) AdminMessenger.pauseRealtime();
+  else if (!window.__CHP_FRAME_HIDDEN__ && typeof state !== 'undefined' && state.sessionId) AdminMessenger.sync(false);
+});
 setInterval(() => {
   if (document.hidden || window.__CHP_FRAME_HIDDEN__) return;
   if (typeof state !== 'undefined' && state.sessionId) {
     AdminMessenger.sync(false);
   }
-}, 8000);
+}, 25000);
 
 setInterval(() => {
   if (document.hidden || window.__CHP_FRAME_HIDDEN__) return;
@@ -47332,6 +47374,10 @@ window.ChpApp2BackNav = (() => {
       try { if (ev.source && typeof ev.source.postMessage === 'function') ev.source.postMessage({ type: 'CHP_NAV_BACK_RESULT', app: 'VESSEL_EXPORT', handled, depth: getDepth() }, (ev.origin && ev.origin !== 'null') ? ev.origin : (document.referrer && /^https:\/\/(man-hinh-hien-thi-hieu-suat|vesselcalldaily|localhost|127\.0\.0\.1)/.test(document.referrer) ? new URL(document.referrer).origin : 'https://man-hinh-hien-thi-hieu-suat.vercel.app')); } catch (_) {}
     } else if (d.type === 'CHP_FRAME_VISIBILITY') {
       window.__CHP_FRAME_HIDDEN__ = !d.visible;
+      if (typeof AdminMessenger !== 'undefined') {
+        if (!d.visible && typeof AdminMessenger.pauseRealtime === 'function') AdminMessenger.pauseRealtime();
+        else if (d.visible && typeof state !== 'undefined' && state.sessionId) setTimeout(() => AdminMessenger.sync(false), 300);
+      }
       if (d.visible) setTimeout(notifyHub, 80);
     }
   });
