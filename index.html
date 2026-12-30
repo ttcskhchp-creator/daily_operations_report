@@ -19861,6 +19861,17 @@ function isLiveRecNearSession(liveRec, sessRow, cmdRec) {
   if (!liveRec) return false;
   const etbDt = liveRec.etb ? TanVuLiveFeed.parseDateTime(liveRec.etb) : null;
   if (!etbDt) return true;
+  const bpRef = sessRow?.stats_summary?.berthPlanRef || null;
+  const bpIso = bpRef?.etb_iso || bpRef?.atb_iso || bpRef?.atb_raw || '';
+  if (bpIso) {
+    const bpDt = TanVuLiveFeed.parseDateTime(bpIso);
+    if (bpDt && Math.abs(bpDt.getTime() - etbDt.getTime()) <= 72 * 3600000) return true;
+  }
+  const cmdIsActive = Boolean(cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()));
+  if (cmdIsActive) {
+    const syncDt = TanVuLiveFeed.parseDateTime(cmdRec.last_sync_at || cmdRec.updated_at || sessRow?.updated_at || '');
+    if (syncDt && Math.abs(syncDt.getTime() - etbDt.getTime()) <= 72 * 3600000) return true;
+  }
   const refIso = sessRow?.stats_summary?.scheduledEtb || sessRow?.updated_at || cmdRec?.last_sync_at || cmdRec?.updated_at || '';
   if (!refIso) return true;
   const refDt = TanVuLiveFeed.parseDateTime(refIso);
@@ -19910,11 +19921,27 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
     if (minTs > 0) firstJobDate = new Date(minTs);
   }
 
+  const parseTsSafe = (v) => {
+    if (!v) return 0;
+    if (v instanceof Date) return isNaN(v.getTime()) ? 0 : v.getTime();
+    const dt = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.parseDateTime) ? TanVuLiveFeed.parseDateTime(v) : new Date(v);
+    return (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+  };
+
+  // v13.57: Nếu scheduledEtb lưu trong phiên cũ bị lệch > 36h so với ngày thật trên Berth Planning (VD: 06/12 vs 30/12)
+  // thì không dùng scheduledEtb cũ để vẽ nhãn ETB trên dropdown (ưu tiên liveRec / Berth Planning ETB/ATB)!
+  const bpRefObj = sessRow?.stats_summary?.berthPlanRef || null;
+  const bpDisplayDate = bpRefObj?.etb_iso || bpRefObj?.etb_raw || bpRefObj?.atb_iso || bpRefObj?.atb_raw || '';
+  const bpDisplayTs = parseTsSafe(bpDisplayDate);
+  const rawSchedDate = (isCurrent ? state.scheduledEtb : '') || sessRow?.stats_summary?.scheduledEtb || '';
+  const rawSchedTs = parseTsSafe(rawSchedDate);
+  const schedIsStaleVsBp = Boolean(bpDisplayTs > 0 && rawSchedTs > 0 && Math.abs(bpDisplayTs - rawSchedTs) > 36 * 3600000);
+  const safeSchedDate = schedIsStaleVsBp ? '' : rawSchedDate;
+
   const dateCandidate = explicitDate
     || (nearLive ? (liveRec?.etb || liveRec?.etbRaw || liveRec?.etbIso) : '')
-    || (isCurrent ? state.scheduledEtb : '')
-    || sessRow?.stats_summary?.scheduledEtb
-    || sessRow?.stats_summary?.berthPlanRef?.etb_iso
+    || safeSchedDate
+    || bpDisplayDate
     || firstJobDate
     || sessRow?.stats_summary?.autoCreatedAt
     || sessRow?.stats_summary?.etdAt
@@ -19927,33 +19954,51 @@ function resolveVesselDropdownMeta({ sid = '', vesselName = '', sessRow = null, 
 
   const shortDate = formatShortVnDateForDropdown(dateCandidate);
   let arrivalTs = 0;
-  const parseTsSafe = (v) => {
-    if (!v) return 0;
-    if (v instanceof Date) return isNaN(v.getTime()) ? 0 : v.getTime();
-    const dt = (typeof TanVuLiveFeed !== 'undefined' && TanVuLiveFeed.parseDateTime) ? TanVuLiveFeed.parseDateTime(v) : new Date(v);
-    return (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+  // v13.56: Ưu tiên mốc thực tế của CHUYẾN HIỆN TẠI (BP ATB / scheduledEtb / liveRec) trước legacy atbAt/actualAtb/atb_iso
+  // để không bị mốc ATB chuyến cũ (VD: chuyến 0016) kéo tụt tàu đang làm (VD: chuyến 0019) xuống đáy dropdown!
+  const freshRefTs = Math.max(
+    parseTsSafe(explicitDate),
+    parseTsSafe(sessRow?.stats_summary?.berthPlanRef?.atb_iso),
+    parseTsSafe(isCurrent ? state.scheduledEtb : ''),
+    parseTsSafe(sessRow?.stats_summary?.scheduledEtb),
+    parseTsSafe(nearLive ? (liveRec?.atb || liveRec?.etb) : '')
+  );
+  const legacyAtbFilter = (raw) => {
+    const ts = parseTsSafe(raw);
+    if (!ts) return 0;
+    if (freshRefTs > 0 && Math.abs(ts - freshRefTs) > 36 * 3600000) return 0;
+    return ts;
   };
   const arrivalCandidates = [
-    explicitDate,
-    sessRow?.stats_summary?.atbAt,
-    sessRow?.stats_summary?.actualAtb,
-    sessRow?.stats_summary?.atb_iso,
-    (isCurrent ? state.scheduledEtb : ''),
-    sessRow?.stats_summary?.scheduledEtb,
-    sessRow?.stats_summary?.etbAt,
-    sessRow?.stats_summary?.etb_iso,
-    firstJobDate,
-    (nearLive ? (liveRec?.atb || liveRec?.etb) : ''),
-    sessRow?.stats_summary?.firstMoveAt,
-    sessRow?.stats_summary?.autoCreatedAt,
-    sessRow?.stats_summary?.etdAt,
-    cmdRec?.last_sync_at,
-    sessRow?.updated_at,
-    cmdRec?.updated_at
+    parseTsSafe(explicitDate),
+    parseTsSafe(sessRow?.stats_summary?.berthPlanRef?.atb_iso),
+    parseTsSafe(isCurrent ? state.scheduledEtb : ''),
+    parseTsSafe(sessRow?.stats_summary?.scheduledEtb),
+    parseTsSafe(nearLive ? (liveRec?.atb || liveRec?.etb) : ''),
+    legacyAtbFilter(sessRow?.stats_summary?.atbAt),
+    legacyAtbFilter(sessRow?.stats_summary?.actualAtb),
+    legacyAtbFilter(sessRow?.stats_summary?.atb_iso),
+    parseTsSafe(sessRow?.stats_summary?.etbAt),
+    parseTsSafe(sessRow?.stats_summary?.etb_iso),
+    parseTsSafe(firstJobDate),
+    parseTsSafe(sessRow?.stats_summary?.firstDoneCAt),
+    parseTsSafe(sessRow?.stats_summary?.firstMoveAt),
+    parseTsSafe(sessRow?.stats_summary?.autoCreatedAt),
+    parseTsSafe(sessRow?.stats_summary?.etdAt),
+    parseTsSafe(cmdRec?.last_sync_at),
+    parseTsSafe(sessRow?.updated_at),
+    parseTsSafe(cmdRec?.updated_at)
   ];
   for (let i = 0; i < arrivalCandidates.length; i++) {
-    const ts = parseTsSafe(arrivalCandidates[i]);
+    const ts = arrivalCandidates[i];
     if (ts > 0) { arrivalTs = ts; break; }
+  }
+  const cmdIsActiveNow = Boolean(cmdRec && ['RUNNING', 'START'].includes(String(cmdRec.status || '').toUpperCase()));
+  if (cmdIsActiveNow) {
+    const activeSyncTs = parseTsSafe(cmdRec.last_sync_at || cmdRec.updated_at || sessRow?.updated_at);
+    if (activeSyncTs > 0 && (!arrivalTs || (activeSyncTs - arrivalTs) > 36 * 3600000)) {
+      arrivalTs = activeSyncTs;
+    }
   }
   return { name, voyage, shortDate, arrivalTs };
 }
@@ -25273,6 +25318,8 @@ async function syncAllCloudData(opts = {}) {
     const isDeletedId = (sid, sessUpdatedAt = '') => {
       const u = String(sid || '').trim().toUpperCase();
       if (!u) return true;
+      const cLive = state.botCommandStatsMap?.[sid] || state.botCommandStatsMap?.[u];
+      if (cLive && ['RUNNING', 'START'].includes(String(cLive.status || '').toUpperCase())) return false;
       if (!deleted.has(u)) return false;
       const dRec = CloudRepo._lastDeletedMap?.[u];
       const delMs = dRec?.deleted_at ? Date.parse(dRec.deleted_at) : 0;
@@ -25365,7 +25412,12 @@ async function syncAllCloudData(opts = {}) {
 
       const dbBerth = TanVuLiveFeed.normalizeBerth(s.berth || '');
       const isManualB = Boolean(s.stats_summary && s.stats_summary.berthManualOverride && dbBerth);
-      const effBerth = isManualB ? dbBerth : (liveBerth || dbBerth);
+      const isBpVerifiedB = Boolean(
+        s.stats_summary &&
+        (s.stats_summary.berthVerifiedByBP || String(s.stats_summary.berthSource || '').toUpperCase() === 'PLTOS_BERTH_PLANNING') &&
+        dbBerth
+      );
+      const effBerth = (isManualB || isBpVerifiedB) ? dbBerth : (liveBerth || dbBerth);
       const updTs = s.updated_at ? (Date.parse(s.updated_at) || 0) : 0;
 
       preparedVesselItems.push({
@@ -38790,7 +38842,11 @@ if (document.readyState === 'loading') {
         const sid = String(sRow?.session_id || '').trim();
         if (!sid) continue;
         const cRow = cmdMap.get(sid) || null;
-        const isCmd100 = cRow && cRow.status === 'COMPLETED_100';
+        const cmdStatusUp = String(cRow?.status || '').toUpperCase();
+        const isCmd100 = cmdStatusUp === 'COMPLETED_100';
+        // v13.56: Không bao giờ chốt oan 100% tàu đang RUNNING/START hoặc last_stats.pct < 100!
+        if (!isCmd100 && ['RUNNING', 'START'].includes(cmdStatusUp)) continue;
+        if (!isCmd100 && cRow?.last_stats && typeof cRow.last_stats.pct === 'number' && cRow.last_stats.pct < 100) continue;
 
         const jobsUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sid)}/jobs.json?t=${Date.now()}`;
         const jobsDoc = await fetch(jobsUrl, { cache: 'no-store', headers }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -38799,7 +38855,27 @@ if (document.readyState === 'loading') {
 
         const doneRows = rawJobs.filter(j => j && String(j.status || '').toUpperCase() === 'C');
         const remCount = rawJobs.length - doneRows.length;
-        const is100 = isCmd100 || (doneRows.length > 0 && remCount === 0);
+        let hasPendingTentative = false;
+        if (!isCmd100 && doneRows.length > 0 && remCount === 0) {
+          // Đối chiếu thêm tentative.json để chặn trường hợp tàu chỉ mới lên 148/341 job Xuất (cả 148 đều C nhưng còn 193 cont trên Tentative chưa lên job!)
+          const tentUrl = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sid)}/tentative.json?t=${Date.now()}`;
+          const tentDoc = await fetch(tentUrl, { cache: 'no-store', headers }).then(r => r.ok ? r.json() : null).catch(() => null);
+          const tentRows = Array.isArray(tentDoc?.rows) ? tentDoc.rows.filter(r => r && !r.cancel && String(r.cntr || '').trim()) : [];
+          if (tentRows.length > 0) {
+            const doneExpSet = new Set(
+              doneRows
+                .filter(j => j.io === 'Export' || /xếp\s*tàu/i.test(String(j.job_type || '')))
+                .map(j => String(j.cntr || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                .filter(Boolean)
+            );
+            const missingTent = tentRows.filter(r => {
+              const k = String(r.cntr || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+              return k && !doneExpSet.has(k);
+            });
+            if (missingTent.length > 0) hasPendingTentative = true;
+          }
+        }
+        const is100 = isCmd100 || (doneRows.length > 0 && remCount === 0 && !hasPendingTentative);
         if (!is100) continue;
 
         const existingHit = (_cachedList || []).find(x =>
