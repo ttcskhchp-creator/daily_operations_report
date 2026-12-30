@@ -4212,6 +4212,29 @@ body.role-viewer .eta-clickable {
   text-decoration: none !important;
   pointer-events: none !important;
 }
+/* v13.65.9: QUYỀN VIEWER APP 2 — CHỈ XEM MÀN HÌNH TỔNG QUAN (tab-dispatch) */
+body.role-viewer .nav-tabs-desktop button:not([data-tab="tab-dispatch"]),
+body.role-viewer .mobile-bottom-nav button:not([data-tab="tab-dispatch"]),
+body.role-viewer .tab-pane:not(#tab-dispatch),
+body.role-viewer #btnNavVesselStats,
+body.role-viewer #btnMobileVesselStats,
+body.role-viewer #menuApp2TopMore button[onclick*="VesselAnalyticsArchiver"],
+body.role-viewer #menuApp2TopMore button[onclick*="switchTab('tab-setup')"],
+body.role-viewer #menuApp2TopMore button[onclick*="switchTab('tab-master-edi')"],
+body.role-viewer #menuApp2TopMore button[onclick*="openAttitudeQuickModal"],
+body.role-viewer #menuApp2TopMore button[onclick*="App2HatchClosePicker"],
+body.role-viewer #menuApp2TopMore button[onclick*="createNewVesselSession"],
+body.role-viewer #menuApp2TopMore button[onclick*="openAdminPinModal"],
+body.role-viewer #menuApp2TopMore button[onclick*="cleanupGhostPlannedSessions"],
+body.role-viewer #menuApp2TopMore button[onclick*="deleteCurrentVesselSession"],
+body.role-viewer button[onclick*="VesselAnalyticsArchiver.openModal"],
+body.role-viewer button[onclick*="switchTab('tab-details'"],
+body.role-viewer button[onclick*="switchTab('tab-setup'"],
+body.role-viewer button[onclick*="switchTab('tab-master-edi'"],
+body.role-viewer button[onclick*="switchTab('tab-holds'"] {
+  display: none !important;
+  pointer-events: none !important;
+}
 
 
 .a2-sh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
@@ -8774,6 +8797,13 @@ const AdminPinGuard = {
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('role-viewer', isViewerNow);
       document.body.classList.toggle('can-bot-admin', canBotAdmin);
+      if (isViewerNow) {
+        const actPane = document.querySelector('.tab-pane.active');
+        if (actPane && actPane.id !== 'tab-dispatch' && typeof switchTab === 'function') {
+          switchTab('tab-dispatch', null, { skipSave: true, preserveScroll: true });
+        }
+        document.getElementById('vesselPerfArchiveModal')?.classList.remove('open');
+      }
     }
     if (typeof AdminMessenger !== 'undefined') {
       if (isViewerNow && AdminMessenger.channel) {
@@ -21236,6 +21266,14 @@ function switchTab(tabId, subKey = null, opts = {}) {
   if (tabId === 'tab-holds') { targetTab = 'tab-details'; targetSub = targetSub || 'holds'; }
   else if (tabId === 'tab-cranes') { targetTab = 'tab-setup'; targetSub = targetSub || 'cranes'; }
   else if (tabId === 'tab-upload') { targetTab = 'tab-setup'; targetSub = targetSub || 'upload'; }
+  const _isViewerA2 = Boolean(
+    document.body?.classList.contains('role-viewer') ||
+    (typeof AdminPinGuard !== 'undefined' && typeof AdminPinGuard.isViewer === 'function' && AdminPinGuard.isViewer())
+  );
+  if (_isViewerA2 && targetTab !== 'tab-dispatch') {
+    targetTab = 'tab-dispatch';
+    targetSub = null;
+  }
 
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === targetTab));
@@ -39521,6 +39559,10 @@ if (document.readyState === 'loading') {
       if (r.ok && r.record) renderDetailView(r.record);
     },
     async openModal() {
+      if (document.body?.classList.contains('role-viewer') || (typeof AdminPinGuard !== 'undefined' && typeof AdminPinGuard.isViewer === 'function' && AdminPinGuard.isViewer())) {
+        if (typeof showToast === 'function') showToast('🔒 Tài khoản VIEWER chỉ xem màn hình Tổng quan, không mở Kho thống kê tàu.', 'warn');
+        return;
+      }
       _activeDetailId = '';
       const m = ensureModal();
       m.classList.add('open');
