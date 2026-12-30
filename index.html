@@ -8554,7 +8554,12 @@ const state = {
 const AdminPinGuard = {
   STORAGE_KEY: 'tos_tanvu_pin_session_exp_v1',
   CENTRAL_SESSION_KEY: 'chp_central_auth_session_v1', // Khóa dùng chung khi ghép Trang Quản lý Tài khoản & PIN tập trung
-  SESSION_TTL_MS: 60 * 60 * 1000, // Phiên đăng nhập thiết bị 60 phút
+  SESSION_TTL_MS: 6 * 60 * 60 * 1000, // Phiên đăng nhập trọn 1 ca (00h / 06h / 12h / 18h giờ VN)
+  getNextShiftBoundaryMs(nowMs = Date.now()) {
+    const VN_OFF = 7 * 3600000;
+    const SHIFT_MS = 6 * 3600000;
+    return (Math.floor((nowMs + VN_OFF) / SHIFT_MS) + 1) * SHIFT_MS - VN_OFF;
+  },
   unlockedUntil: 0,
   currentUser: null, // { username, full_name, role_code, role_level, permissions: [], session_token }
   pendingResolve: null,
@@ -8655,7 +8660,8 @@ const AdminPinGuard = {
       session_token: String(payload.session_token || '')
     };
     this.currentUser = this.sanitizeUserSession(rawUser);
-    this.saveToDevice(Math.min(exp, Date.now() + 8 * 3600000));
+    const nextShift = this.getNextShiftBoundaryMs(Date.now());
+    this.saveToDevice((exp > Date.now() && exp <= nextShift) ? exp : nextShift);
     try {
       localStorage.setItem(this.CENTRAL_SESSION_KEY, JSON.stringify({ ...this.currentUser, exp_ms: this.unlockedUntil }));
     } catch (_) {}
@@ -8707,6 +8713,12 @@ const AdminPinGuard = {
       }
       try { this.applyCentralSession(JSON.parse(ev.newValue)); } catch (_) {}
     });
+    // 3. Tự động đăng xuất tất cả tài khoản đúng mốc giao ca 00h / 06h / 12h / 18h giờ VN
+    setInterval(() => {
+      if (this.unlockedUntil > 0 && Date.now() >= this.unlockedUntil) {
+        this.lockNow('⏱ Đã hết ca làm việc (00h / 06h / 12h / 18h). Vui lòng đăng nhập lại cho ca mới.');
+      }
+    }, 15000);
   },
 
   restoreFromDevice() {
@@ -8718,7 +8730,9 @@ const AdminPinGuard = {
         const parsed = JSON.parse(rawHub);
         if (parsed && Number(parsed.exp_ms || 0) > Date.now()) {
           this.currentUser = this.sanitizeUserSession(parsed);
-          this.unlockedUntil = Number(parsed.exp_ms);
+          const nextS = this.getNextShiftBoundaryMs(Date.now());
+          const rawE = Number(parsed.exp_ms);
+          this.unlockedUntil = (rawE > Date.now() && rawE <= nextS) ? rawE : nextS;
           try { localStorage.setItem(this.CENTRAL_SESSION_KEY, JSON.stringify({ ...this.currentUser, exp_ms: this.unlockedUntil })); } catch (_) {}
           return true;
         }
@@ -8853,7 +8867,7 @@ const AdminPinGuard = {
         });
         if (!v2.error && v2.data) {
           if (v2.data.ok) {
-            this.saveToDevice(Date.now() + this.SESSION_TTL_MS);
+            this.saveToDevice(this.getNextShiftBoundaryMs(Date.now()));
             this.enforceGateUI();
           }
           return v2.data;
@@ -8863,7 +8877,7 @@ const AdminPinGuard = {
     const { data, error } = await sb.rpc('verify_admin_pin', { p_pin: cleanPin });
     if (error) return { ok: false, message: 'Lỗi RPC: ' + error.message };
     if (data && data.ok) {
-      this.saveToDevice(Date.now() + this.SESSION_TTL_MS);
+      this.saveToDevice(this.getNextShiftBoundaryMs(Date.now()));
       this.enforceGateUI();
     }
     return data || { ok: false, message: 'Không nhận được phản hồi xác thực.' };

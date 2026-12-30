@@ -405,9 +405,15 @@
     ds.chpCanSetting = caps.can_app3_settings ? '1' : '0';
   }
 
+  function getNextShiftBoundaryMs(nowMs = Date.now()) {
+    const VN_OFF = 7 * 3600000;
+    const SHIFT_MS = 6 * 3600000;
+    return (Math.floor((nowMs + VN_OFF) / SHIFT_MS) + 1) * SHIFT_MS - VN_OFF;
+  }
+
   function applySession(sess) {
     if (!sess || !sess.username) return false;
-    if (sess.exp_ms && Number(sess.exp_ms) < Date.now()) {
+    if (sess.exp_ms && Number(sess.exp_ms) <= Date.now()) {
       try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
       return false;
     }
@@ -429,9 +435,13 @@
     }
 
     const caps = getCaps(sess);
+    const nextShiftMs = getNextShiftBoundaryMs(Date.now());
+    const rawExp = Number(sess.exp_ms || 0);
+    const shiftExpMs = (rawExp > Date.now() && rawExp <= nextShiftMs) ? rawExp : nextShiftMs;
     currentSession = {
       ...sess,
-      exp_ms: Number(sess.exp_ms || (Date.now() + 8 * 3600000)),
+      exp_ms: shiftExpMs,
+      shift_end_ms: shiftExpMs,
       capabilities: caps
     };
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession)); } catch (_) {}
@@ -471,7 +481,7 @@
         can_use_bot: false,
         can_edit_data: false
       },
-      exp_ms: Date.now() + 8 * 3600000
+      exp_ms: getNextShiftBoundaryMs(Date.now())
     };
   }
 
@@ -502,7 +512,7 @@
   function checkSessionExpiry() {
     if (!currentSession) return;
     if (currentSession.exp_ms && Number(currentSession.exp_ms) <= Date.now()) {
-      clearSession('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      clearSession('⏱ Đã hết ca làm việc (mốc 00h / 06h / 12h / 18h). Toàn bộ tài khoản tự động đăng xuất — vui lòng đăng nhập ca mới.');
     }
   }
 
@@ -869,26 +879,9 @@
   setTimeout(resyncLateHostBridge, 400);
   setTimeout(resyncLateHostBridge, 1200);
 
-  // Kiểm tra hết hạn phiên định kỳ mỗi 60s và khi người dùng quay lại tab
-  setInterval(checkSessionExpiry, 60000);
-
-  // v13.64 (TCVN 14423:2026 3.5.2.2 / 4.5.2.2 / 5.5.2.2): Tự động khóa phiên khi không tương tác
-  // Quản trị viên (SUPER_ADMIN/OPS_ADMIN): <= 5 phút · Tác nghiệp: <= 15 phút · Miễn khóa cho VIEWER công khai
-  let _chpLastActiveMs = Date.now();
-  const _chpTouchActivity = () => { _chpLastActiveMs = Date.now(); };
-  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => {
-    window.addEventListener(ev, _chpTouchActivity, { passive: true, capture: true });
-  });
-  setInterval(() => {
-    if (!currentSession || isViewerSession(currentSession)) return;
-    if (document.body && (document.body.classList.contains('showwall-open') || document.body.classList.contains('wall300-mode'))) return;
-    const isAdminSess = isAdminSession(currentSession);
-    const maxIdleMs = (isAdminSess ? 5 : 15) * 60000;
-    if (Date.now() - _chpLastActiveMs > maxIdleMs) {
-      const mins = isAdminSess ? 5 : 15;
-      clearSession(`Tự động khóa phiên sau ${mins} phút không tương tác (TCVN 14423:2026 4.5.2.2). Vui lòng đăng nhập lại.`);
-    }
-  }, 15000);
+  // v13.66.5: Giữ đăng nhập xuyên suốt 1 ca làm việc (00h / 06h / 12h / 18h giờ VN), KHÔNG khóa giữa ca khi không thao tác;
+  // đúng mốc giao ca (00:00 · 06:00 · 12:00 · 18:00) tự đăng xuất toàn bộ tài khoản (kể cả Admin & Viewer)!
+  setInterval(checkSessionExpiry, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) checkSessionExpiry();
   });
