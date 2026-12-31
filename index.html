@@ -25966,16 +25966,25 @@ function updateEportBanner(sessionId, poolArg = null) {
     if (p.hasData) {
       mainEl.textContent = `${p.grandDone} / ${p.grandTotal} job (${p.grandPct}%)`;
       mainEl.style.color = p.grandPct >= 100 ? 'var(--green)' : 'var(--cyan)';
+      const impRemaining = Math.max(0, (Number(p.impTotal) || 0) - (Number(p.impDone) || 0));
+      const importFinished = (Number(p.impTotal) || 0) === 0 || impRemaining === 0;
       let cmpHtml = '';
       if (p.tentativeTotal > 0) {
         const miss = p.tentMissingJobCount || 0;
         const ext = p.jobExtraOutsideTentCount || 0;
         if (miss === 0 && ext === 0) {
           cmpHtml = ` · <span style="cursor:pointer;color:var(--green);font-weight:800;text-decoration:underline;" onclick="openExceptionModal('TENT_COMPARE')" title="Bấm xem đối chiếu chi tiết giữa Tentative &amp; Job Xuất">✓ Khớp Tent(${p.tentativeTotal})</span>`;
+        } else if (!importFinished) {
+          const waitLbl = (Number(p.expTotal) || 0) === 0
+            ? `⏳ Tent(${p.tentativeTotal}): chờ bắn job Xuất`
+            : `🔍 So Tent(${p.tentativeTotal}): thiếu ${miss} / thừa ${ext}`;
+          cmpHtml = ` · <span style="cursor:pointer;color:var(--muted);font-weight:750;text-decoration:underline;" onclick="openExceptionModal('TENT_COMPARE')" title="Đang làm hàng Nhập (còn ${impRemaining} cont Nhập) — chỉ cảnh báo lệch Tentative sau khi hết hàng Nhập">${waitLbl}</span>`;
         } else {
           cmpHtml = ` · <span style="cursor:pointer;color:var(--amber);font-weight:850;text-decoration:underline;" onclick="openExceptionModal('TENT_COMPARE')" title="Bấm xem chi tiết cont thiếu job hoặc thừa ngoài Tentative">🔍 So Tent(${p.tentativeTotal}): thiếu ${miss} / thừa ${ext}</span>`;
         }
       }
+      subEl.dataset.impRem = String(impRemaining);
+      subEl.dataset.impDoneFlag = importFinished ? '1' : '0';
       const vpCur = (typeof VesselProductivityEngine !== 'undefined' && typeof VesselProductivityEngine.compute === 'function')
         ? VesselProductivityEngine.compute(state, p) : null;
       const rateBadge = (vpCur && vpCur.hasData)
@@ -45539,12 +45548,24 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
       ? etaRep.trucks.slice().sort((a, b) => (Number(b.cycleStats?.p90 || b.cycleStats?.med || 0) - Number(a.cycleStats?.p90 || a.cycleStats?.med || 0)))[0] : null;
     const fEta = etaRep?.fleet || null;
 
-    // 1. Tiến độ Thực tế (Bot OM) — cảnh báo lỗi đồng bộ, lệch Tentative, hoặc cẩu chờ xe / NS hụt ĐM
-    const epSub = document.getElementById('kpiEportSub')?.textContent || '';
+    // 1. Tiến độ Thực tế (Bot OM) — chỉ cảnh báo lệch Tentative sau khi đã làm hết hàng Nhập (tránh báo giả lúc đầu chưa bắn job hàng Xuất)
+    const epSubEl = document.getElementById('kpiEportSub');
+    const epSub = epSubEl?.textContent || '';
     const epMain = document.getElementById('kpiEportProgress')?.textContent || '';
+    let isImportFinishedForTent = true;
+    if (epSubEl && epSubEl.dataset.impDoneFlag !== undefined && epSubEl.dataset.impDoneFlag !== '') {
+      isImportFinishedForTent = epSubEl.dataset.impDoneFlag === '1';
+    } else {
+      const mImp = epSub.match(/\bN:\s*(\d+)\s*\/\s*(\d+)/i);
+      if (mImp) {
+        const iDone = parseInt(mImp[1], 10) || 0;
+        const iTot = parseInt(mImp[2], 10) || 0;
+        if (iTot > 0 && iDone < iTot) isImportFinishedForTent = false;
+      }
+    }
     if (/lỗi|error|mất kết nối/i.test(epMain)) {
       setSev('kpiCardEport', 'red', 'Mất đồng bộ Bot OM tàu ' + vslName, 'KT mục Cài đặt → Bot tự động PL-TOS và khởi động lại phiên cào.');
-    } else if (/thiếu|lệch|dư|ngoài Tent/i.test(epSub)) {
+    } else if (isImportFinishedForTent && /thiếu|lệch|dư|ngoài Tent/i.test(epSub)) {
       setSev('kpiCardEport', 'warn', 'Lệch đối chiếu Tentative / Job trên tàu ' + vslName, 'KT tab Dữ liệu gốc ASC/EDI & đối chiếu lại danh sách cont thiếu/dư.');
     } else if (fEta && ((fEta.craneWaitPct >= 15) || (fEta.craneBenchPct != null && fEta.craneBenchPct < 95))) {
       const sevE = (fEta.craneWaitPct >= 28 || (fEta.craneBenchPct != null && fEta.craneBenchPct < 80)) ? 'red' : 'warn';
