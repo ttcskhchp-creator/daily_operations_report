@@ -31639,6 +31639,9 @@ const AutoScheduleBotEngine = {
       }
     }
     const normTarget = normVesselCoreName(vesselName);
+    if (forceManual && typeof this.clearAutoWakeupState === 'function') {
+      this.clearAutoWakeupState(normTarget);
+    }
     const v = this.getTodayScheduleVessels().find(x => normVesselCoreName(x.vessel) === normTarget);
     if (!v) return;
     const ncInfo = getVesselNonContainerInfo(v.vessel, v);
@@ -31766,8 +31769,40 @@ const AutoScheduleBotEngine = {
 
         const hasKnownCode = this.isValidExplicitCode(resolvedCode);
         const cmdUpdatedMs = matchedCmd?.updated_at ? (Date.parse(matchedCmd.updated_at) || 0) : 0;
+        const cmdLastMsg = String(matchedCmd?.last_message || '');
         const stoppedRecently = matchedCmd && matchedCmd.status === 'STOPPED' &&
           cmdUpdatedMs > 0 && (nowMs - cmdUpdatedMs) < 18 * 3600000;
+        // v13.66.28: Phân biệt rõ Người dùng Dừng tay vs Bot tự tạm nghỉ do quét trượt 4/4
+        const isBotAutoPaused = Boolean(
+          stoppedRecently &&
+          /Tự động bỏ qua|AUTO_SKIP_RETRY_EXHAUSTED|Bỏ qua tàu/i.test(cmdLastMsg) &&
+          !/ĐÃ GỬI LỆNH DỪNG|ĐÃ XÓA KHỎI HÀNG CHỜ|ĐÃ BỊ XÓA/i.test(cmdLastMsg)
+        );
+        const isBotFinalizedDeparted = Boolean(isBotAutoPaused && /Đã tự chốt Kho mốc rời bến/i.test(cmdLastMsg));
+        const isManualStopped = Boolean(stoppedRecently && !isBotAutoPaused);
+        const lastKnownPct = Number(matchedCmd?.last_stats?.pct ?? 0) || 0;
+        const wakeCallKey = `${core}_${v.etbDt ? v.etbDt.toISOString().slice(0, 10) : new Date(nowMs).toISOString().slice(0, 10)}`;
+        const wakeStore = this.loadAutoWakeupMap();
+        const wakeRec = wakeStore[wakeCallKey] || { count: 0, lastAt: 0 };
+        const AUTO_WAKE_COOLDOWN_MS = 15 * 60 * 1000;
+        const AUTO_WAKE_MAX = 2;
+        const msSinceStop = Math.max(0, nowMs - Math.max(cmdUpdatedMs, wakeRec.lastAt || 0));
+        const canAutoWakeBotPaused = Boolean(
+          isBotAutoPaused &&
+          !isBotFinalizedDeparted &&
+          !v.isDeparted &&
+          lastKnownPct < 95 &&
+          this.cfg.enabled &&
+          v.isDueNow &&
+          hasKnownCode &&
+          wakeRec.count < AUTO_WAKE_MAX &&
+          msSinceStop >= AUTO_WAKE_COOLDOWN_MS
+        );
+        const wakeCountdownMin = (isBotAutoPaused && !isBotFinalizedDeparted && !v.isDeparted && lastKnownPct < 95 && wakeRec.count < AUTO_WAKE_MAX)
+          ? Math.max(1, Math.ceil((AUTO_WAKE_COOLDOWN_MS - msSinceStop) / 60000))
+          : 0;
+        let isAutoWakeTriggerNow = false;
+
         const matchedCmdHasValidCode = Boolean(matchedCmd && this.isValidExplicitCode(matchedCmd.vessel_code));
         // COMPLETED_100 của chuyến tuần trước KHÔNG được chặn chuyến cập mới hôm nay!
         const isCompletedSameCall = Boolean(
@@ -31785,11 +31820,14 @@ const AutoScheduleBotEngine = {
           rowStatus = matchedCmd.status;
         } else if (isDeletedThisCall && !matchedSess) {
           rowStatus = 'DELETED_RECENT';
-        } else if (stoppedRecently) {
+        } else if (isManualStopped) {
           rowStatus = 'STOPPED_MANUAL';
+        } else if (isBotAutoPaused && !canAutoWakeBotPaused) {
+          rowStatus = isBotFinalizedDeparted ? 'COMPLETED_100' : 'BOT_AUTO_PAUSED';
         } else if (typeof BotLoginGuardUI !== 'undefined' && BotLoginGuardUI.isLocked() && v.isDueNow) {
           rowStatus = 'LOGIN_LOCKED';
         } else if (this.cfg.enabled && v.isDueNow) {
+          if (canAutoWakeBotPaused) isAutoWakeTriggerNow = true;
           if (!hasKnownCode) {
             // v12.93: TÀU CHƯA CÓ MÃ TÀU OM -> KHÔNG tự tạo chuyến ảo trong vessel_sessions hay bot_commands!
             // Chỉ hiện trạng thái NEED_CODE trong bảng lịch ngày để người dùng nhập Mã OM rồi bấm ⚡ Gọi khi cần.
@@ -31824,15 +31862,22 @@ const AutoScheduleBotEngine = {
                 exe_path: savedExe,
                 extract_mode: this.cfg.extract_mode || 'EXCEL_ALL',
                 interval_minutes: this.cfg.interval_minutes || 5,
-                last_message: `🤖 Tự tạo & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (Cập: ${TanVuLiveFeed.fmtVN(v.etb)}) lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
+                last_message: isAutoWakeTriggerNow
+                  ? `🔄 Tự đánh thức lại Bot (lần ${wakeRec.count + 1}/${AUTO_WAKE_MAX}) sau 15p tạm nghỉ do tàu chưa 100% lúc ${new Date().toLocaleTimeString('vi-VN')}.`
+                  : `🤖 Tự tạo & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (Cập: ${TanVuLiveFeed.fmtVN(v.etb)}) lúc ${new Date().toLocaleTimeString('vi-VN')}.`,
                 updated_at: new Date().toISOString()
               }, { onConflict: 'session_id' });
 
               if (!cmdErr) {
                 autoTriggeredCount++;
                 rowStatus = 'START';
+                if (isAutoWakeTriggerNow) {
+                  this.recordAutoWakeup(wakeCallKey, nowMs);
+                }
                 if (typeof ShiftHistoryManager !== 'undefined') {
-                  ShiftHistoryManager.logAction('AUTO_BOT', `Tự tạo tàu [${matchedSess.session_id}] & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (ETB: ${TanVuLiveFeed.fmtVN(v.etb)}, Mã: ${resolvedCode})`);
+                  ShiftHistoryManager.logAction('AUTO_BOT', isAutoWakeTriggerNow
+                    ? `Tự đánh thức lại Bot [${matchedSess.session_id}] (lần ${wakeRec.count + 1}/${AUTO_WAKE_MAX}, Mã: ${resolvedCode}) do tàu chưa 100%`
+                    : `Tự tạo tàu [${matchedSess.session_id}] & gọi Bot trước giờ cập ${this.cfg.lead_minutes}p (ETB: ${TanVuLiveFeed.fmtVN(v.etb)}, Mã: ${resolvedCode})`);
                 }
               }
             }
@@ -31847,6 +31892,8 @@ const AutoScheduleBotEngine = {
           resolvedCode,
           poisonedOldScan,
           resolvedSeq: (matchedCmd && matchedCmd.vessel_seq && matchedCmd.vessel_seq !== 'AUTO_LATEST') ? matchedCmd.vessel_seq : '',
+          wakeAttempts: wakeRec.count || 0,
+          wakeCountdownMin,
           rowStatus
         });
       }
@@ -31861,6 +31908,37 @@ const AutoScheduleBotEngine = {
     } finally {
       this._busy = false;
     }
+  },
+
+  loadAutoWakeupMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('chp_auto_bot_wakeup_v1') || '{}');
+      const now = Date.now();
+      const out = {};
+      Object.entries(raw || {}).forEach(([k, v]) => {
+        if (v && Number(v.lastAt || 0) > 0 && (now - Number(v.lastAt)) < 36 * 3600000) out[k] = v;
+      });
+      return out;
+    } catch (_) { return {}; }
+  },
+  recordAutoWakeup(callKey, nowMs = Date.now()) {
+    try {
+      const map = this.loadAutoWakeupMap();
+      const prev = map[callKey] || { count: 0, lastAt: 0 };
+      map[callKey] = { count: (prev.count || 0) + 1, lastAt: nowMs };
+      localStorage.setItem('chp_auto_bot_wakeup_v1', JSON.stringify(map));
+    } catch (_) {}
+  },
+  clearAutoWakeupState(normCore) {
+    try {
+      const map = this.loadAutoWakeupMap();
+      const prefix = `${normCore}_`;
+      let changed = false;
+      Object.keys(map).forEach(k => {
+        if (k === normCore || k.startsWith(prefix)) { delete map[k]; changed = true; }
+      });
+      if (changed) localStorage.setItem('chp_auto_bot_wakeup_v1', JSON.stringify(map));
+    } catch (_) {}
   },
 
   renderUI(rows, triggeredNow = 0) {
@@ -31903,6 +31981,7 @@ const AutoScheduleBotEngine = {
       const stBadge = r.rowStatus === 'RUNNING' ? '<span class="badge green">🤖 Bot đang chạy</span>'
         : r.rowStatus === 'START' ? '<span class="badge amber">🚀 Đã gọi Bot</span>'
         : r.rowStatus === 'COMPLETED_100' ? '<span class="badge purple">✅ Xong 100%</span>'
+        : r.rowStatus === 'BOT_AUTO_PAUSED' ? `<span class="badge amber" title="Bot tạm nghỉ sau 4 lần thử lại không lấy được dữ liệu (không phải dừng tay)">⚠️ Bot tạm nghỉ${r.wakeCountdownMin > 0 && this.cfg.enabled ? ` · gọi lại ~${r.wakeCountdownMin}p` : ' (trượt 4/4)'}</span>`
         : r.rowStatus === 'STOPPED_MANUAL' ? '<span class="badge red">🛑 Đã dừng tay</span>'
         : r.rowStatus === 'DELETED_RECENT' ? '<span class="badge red">🗑️ Đã xóa trong ca</span>'
         : r.rowStatus === 'LOGIN_LOCKED' ? '<span class="badge red">🔒 Khóa ĐN 3/3</span>'
