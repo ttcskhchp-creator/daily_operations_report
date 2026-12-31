@@ -3030,8 +3030,8 @@ const APP_CONFIG = {
   SUPABASE_URL: 'https://tncacmmosygygbplwobr.supabase.co',
   SUPABASE_KEY: 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL',
   BUCKET_NAME: 'tos-vessel-plans',
-  POLL_LOGS_MS: 4000,   // Kiểm tra lệnh gọi mới mỗi 4 giây (dự phòng khi chưa bật Realtime)
-  POLL_FILES_MS: 15000, // Kiểm tra cập nhật cấu hình thiết bị, jobs.json & vị trí bãi mỗi 15 giây
+  POLL_LOGS_MS: 45000,  // Dự phòng 45 giây khi Realtime rớt mạng (Realtime push tức thì 0s, tiết kiệm 90% Egress)
+  POLL_FILES_MS: 45000, // Kiểm tra cập nhật cấu hình thiết bị, jobs.json & vị trí bãi mỗi 45 giây qua Edge Cache
   REPEAT_BELL_MS: 12000 // Nhắc lại tiếng chuông mỗi 12 giây nếu còn lệnh mới chưa xác nhận
 };
 
@@ -3688,7 +3688,7 @@ const BackgroundAudioKeeper = {
         // Dùng sự kiện timeupdate làm nhịp đập nền (vẫn chạy đều đặn kể cả khi setInterval bị giảm tốc lúc khóa màn hình)
         bgEl.ontimeupdate = () => {
           const now = Date.now();
-          if (appState.sessionId && now - this.lastHeartbeatPollTs >= APP_CONFIG.POLL_LOGS_MS) {
+          if (appState.sessionId && !window._rtDispatchSubscribed && now - this.lastHeartbeatPollTs >= APP_CONFIG.POLL_LOGS_MS) {
             this.lastHeartbeatPollTs = now;
             syncDispatchLogs(false);
           }
@@ -5049,14 +5049,22 @@ function activateRestMode() {
 // =========================================================================
 async function fetchStorageJson(sessionId, fileName) {
   try {
-    const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(sessionId + '/' + fileName)}?t=${Date.now()}`;
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        apikey: APP_CONFIG.SUPABASE_KEY,
-        Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`
-      }
-    });
+    const cleanSid = String(sessionId || '').trim().replace(/^\/+|\/+$/g, '');
+    const cleanFile = String(fileName || '').trim().replace(/^\/+/, '');
+    const objPath = cleanSid ? `${cleanSid}/${cleanFile}` : cleanFile;
+    const useEdge = /^https?:$/i.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+    if (useEdge) {
+      const bucketV = String(Math.floor(Date.now() / 45000));
+      const edgeRes = await fetch(`/api/ops-edge?type=raw&path=${encodeURIComponent(objPath)}&v=${bucketV}`, { cache: 'default' });
+      if (edgeRes.ok) return await edgeRes.json();
+      if (edgeRes.status === 404) return null;
+    }
+    const url = `${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${encodeURI(objPath)}?t=${Math.floor(Date.now() / 45000)}`;
+    const hdrs = { apikey: APP_CONFIG.SUPABASE_KEY };
+    if (!/^sb_(secret|publishable)_/i.test(APP_CONFIG.SUPABASE_KEY)) {
+      hdrs.Authorization = `Bearer ${APP_CONFIG.SUPABASE_KEY}`;
+    }
+    const res = await fetch(url, { cache: 'default', headers: hdrs });
     if (!res.ok) return null;
     return await res.json();
   } catch (e) { return null; }
@@ -5411,7 +5419,8 @@ async function syncDispatchLogs(isInitial = false) {
       .from('dispatch_logs')
       .select('id, container_no, action_type, crane_id, target_slot, created_at')
       .eq('session_id', sid)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(350);
     if (error) throw error;
     if (appState.sessionId !== sid) return;
 
@@ -5578,7 +5587,9 @@ function subscribeRealtimeDispatchLogs(sessionId) {
         { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${sessionId}` },
         () => { scheduleRealtimeSyncDispatch(); }
       )
-      .subscribe();
+      .subscribe((status) => {
+        window._rtDispatchSubscribed = (status === 'SUBSCRIBED');
+      });
   } catch (e) {}
 }
 
@@ -7923,13 +7934,21 @@ function renderJobCardHtml(it) {
         actionsHtml = `<button class="primary btn-main" onclick="handleTruckJobClaim('${it.cntr}', this)">${hasMyPlate ? `⚡ Nhận ngay (${appState.myTruckNo})` : '🚛 Nhận lệnh (Chọn số xe)'}</button>${skipBtn}`;
         compactActionHtml = `<button class="primary" onclick="event.stopPropagation();handleTruckJobClaim('${it.cntr}', this)">⚡ Nhận</button>`;
       } else if (it.callAction === 'TRUCK_PICKING') {
-        actionsHtml = `
-          <button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Đã lên xe → ${it.craneDisplay}</button>
-          <button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy</button>
-        `;
-        compactActionHtml = `<button class="success" onclick="event.stopPropagation();updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Lên xe</button>`;
+        const isMyClaimedJob = !it.claimedTruck || !appState.myTruckNo || String(it.claimedTruck).toUpperCase() === String(appState.myTruckNo).toUpperCase();
+        if (isMyClaimedJob) {
+          actionsHtml = `
+            <button class="success btn-main" onclick="updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Đã lên xe → ${it.craneDisplay}</button>
+            <button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy</button>
+          `;
+          compactActionHtml = `<button class="success" onclick="event.stopPropagation();updateCommandProgress('${it.cntr}', '${nextOnWayAct}', '🏁 Xe ${plateLabel} đã lên cont ${it.cntr} · Ra ${it.craneDisplay}')">🏁 Lên xe</button>`;
+        } else {
+          actionsHtml = `<span style="font-size:11px;color:#94a3b8;font-weight:700;">🔒 Đang do xe ${it.claimedTruck} nhận</span>`;
+        }
       } else if (it.callAction === 'TRUCK_ON_WAY') {
-        actionsHtml = `<button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy nhận</button>`;
+        const isMyClaimedJob = !it.claimedTruck || !appState.myTruckNo || String(it.claimedTruck).toUpperCase() === String(appState.myTruckNo).toUpperCase();
+        actionsHtml = isMyClaimedJob
+          ? `<button class="danger btn-cancel-sm" onclick="openTruckCancelModal('${it.cntr}')">✕ Hủy nhận</button>`
+          : `<span style="font-size:11px;color:#94a3b8;font-weight:700;">🚛 Xe ${it.claimedTruck} đang ra cầu</span>`;
       }
     } else if (it.isCalled) {
       actionsHtml = `
@@ -8572,8 +8591,12 @@ async function manualSyncAll(showMsg = false) {
 // VÒNG LẶP ĐỒNG BỘ TỰ ĐỘNG + NHẮC CHUÔNG KHI CÒN LỆNH CHƯA XÁC NHẬN
 // =========================================================================
 setInterval(() => {
-  if (appState.sessionId) syncDispatchLogs(false);
+  if (appState.sessionId && !document.hidden && !window._rtDispatchSubscribed) syncDispatchLogs(false);
 }, APP_CONFIG.POLL_LOGS_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && appState.sessionId) syncDispatchLogs(false);
+});
 
 setInterval(() => {
   if (appState.sessionId && (!document.hidden || appState.alertsArmed)) syncSessionFiles(false);
