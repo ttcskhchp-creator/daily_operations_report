@@ -7178,8 +7178,9 @@ const YardLiveBridgeAdapter = {
   },
 
   async fetchGzJson(fileName) {
-    // v13.66.9 (Tối ưu 50 người dùng Free Tier): Ưu tiên 100% qua Vercel Edge CDN Proxy (1 máy làm ấm, 49 máy Cache HIT -> 0 byte Egress Supabase!)
+    // v13.66.15: Khai báo usePrivate ngoài khối if (!res) để tránh ReferenceError khi Edge/Supabase trả HTTP 400-404
     let res = null;
+    let usePrivate = false;
     if (Date.now() >= (window.__CHP_APP2_YARD_EDGE_DOWN_UNTIL || 0)) {
       try {
         const v2m = Math.floor(Date.now() / 120000);
@@ -7196,7 +7197,7 @@ const YardLiveBridgeAdapter = {
     }
     if (!res) {
       const pubKey = this.getPublishableKey();
-      const usePrivate = Boolean(pubKey);
+      usePrivate = Boolean(pubKey);
       const base = usePrivate ? YARD_BRIDGE_CFG.PRIVATE_SNAPSHOT_BASE : YARD_BRIDGE_CFG.SNAPSHOT_BASE;
       const v2m = Math.floor(Date.now() / 120000);
       const url = `${base}/${fileName}?v=${v2m}`;
@@ -36868,10 +36869,12 @@ const AdminMessenger = {
 
   _subDebounceTimer: null,
   _pauseGraceTimer: null,
+  _chSeq: 0,
 
   _safeRemoveChannel(ch) {
     if (!ch || typeof sb === 'undefined') return;
     const doRemove = () => {
+      if (ch === this.channel) return;
       try { sb.removeChannel(ch); } catch (_) {}
     };
     try {
@@ -36943,7 +36946,7 @@ const AdminMessenger = {
       }
       try {
         this.channel = sb
-          .channel('admin_messenger_' + curSid)
+          .channel('admin_messenger_' + curSid + '_' + (++this._chSeq))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'dispatch_logs', filter: `session_id=eq.${curSid}` }, () => {
             this.sync(false);
           })

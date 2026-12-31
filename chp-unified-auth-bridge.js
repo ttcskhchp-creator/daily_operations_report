@@ -562,16 +562,9 @@
       const btn = document.getElementById('chpGateBtn');
 
       const isViewerPinInput = (!u || u.toLowerCase() === 'viewer') && /^[0-9]{4,12}$/.test(secret);
-      if (isViewerPinInput) {
-        if (IS_INTERNAL_APP) {
-          msg.textContent = `⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ mã PIN tham quan.`;
-          return;
-        }
-        if (secret === PUBLIC_VIEWER_PIN) {
-          document.getElementById('chpGateSecret').value = '';
-          applySession(createPublicViewerSession());
-          return;
-        }
+      if (isViewerPinInput && IS_INTERNAL_APP) {
+        msg.textContent = `⛔ Phân hệ nội bộ ${APP_CODE} không hỗ trợ mã PIN tham quan.`;
+        return;
       }
       if ((!u && !isViewerPinInput) || !secret) {
         msg.textContent = IS_INTERNAL_APP
@@ -587,6 +580,9 @@
           let res;
           if (isViewerPinInput) {
             res = await sb.rpc('auth_login_viewer_pin', { p_pin: secret, p_app_code: APP_CODE });
+            if (res && res.error && secret === PUBLIC_VIEWER_PIN) {
+              res = { error: null, data: { ok: true, session: createPublicViewerSession() } };
+            }
           } else {
             res = await sb.rpc('auth_login_user', {
               p_username: u, p_password: secret, p_app_code: APP_CODE
@@ -606,6 +602,11 @@
           document.getElementById('chpGateSecret').value = '';
           applySession(res.data.session);
         } catch (e) {
+          if (isViewerPinInput && secret === PUBLIC_VIEWER_PIN && /thu vien|network|fetch|timeout/i.test(String(e && e.message || ''))) {
+            document.getElementById('chpGateSecret').value = '';
+            applySession(createPublicViewerSession());
+            return;
+          }
           msg.textContent = '❌ ' + e.message;
         } finally {
           btn.disabled = false; btn.textContent = '🔐 Đăng nhập theo cấp quyền';
