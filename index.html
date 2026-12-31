@@ -42965,7 +42965,8 @@ const EquipTruckAnalyticsEngine = (function () {
       const mkEtaAdvice = (sev, l1, l2) => {
         if (!sev || sev === 'ok' || !l1) return '';
         const tip = esc(l2 ? `${l1}\n→ ${l2}` : l1);
-        return `<div class="app2-kpi-reason ${sev}" title="${tip}"><span class="a2-r-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="a2-r-body"><div class="a2-r-l1">${esc(l1)}</div>${l2 ? `<div class="a2-r-l2">💡 ${esc(l2)}</div>` : ''}</div></div>`;
+        const seg = `<span class="a2-r-item"><span class="a2-r-l1">${esc(l1)}</span>${l2 ? `<span class="a2-r-sep">·</span><span class="a2-r-l2">💡 ${esc(l2)}</span>` : ''}</span>`;
+        return `<div class="app2-kpi-reason ${sev}" title="${tip}"><span class="a2-r-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="a2-r-vp"><div class="a2-r-track">${seg}</div></div></div>`;
       };
       const vslTag = String(document.getElementById('cfgVesselName')?.value || r.vesselName || state?.vesselSessionMetaMap?.[state?.sessionId]?.vessel_name || state?.sessionId || '').replace(/_/g, ' ').trim() || 'hiện tại';
       const weakCr = (r.cranes || []).slice().sort((a, b) => ((b.waitPct || 0) - (a.waitPct || 0)) || ((a.deltaMph ?? 0) - (b.deltaMph ?? 0)))[0];
@@ -43061,6 +43062,9 @@ const EquipTruckAnalyticsEngine = (function () {
           <div class="eta-kpi-hint"><span>⏱️ Xem bảng 4 Ca (0/6·6/12·12/18·18/24)</span><span>→</span></div>
         </div>
       `;
+      if (window.App2KpiHelper && typeof App2KpiHelper.syncReasonMarquees === 'function') {
+        requestAnimationFrame(() => App2KpiHelper.syncReasonMarquees(kpiGrid));
+      }
     }
 
     const filterBar = document.getElementById('etaFilterBar');
@@ -45458,20 +45462,38 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   background: linear-gradient(155deg, rgba(239, 68, 68, 0.16), var(--bg)) !important;
 }
 .app2-kpi-reason {
-  display: flex; align-items: flex-start; gap: 5px; margin-top: 4px;
-  font-size: 10px; line-height: 1.3;
-  padding: 4px 6px; border-radius: 6px;
+  display: flex; align-items: center; gap: 5px; margin-top: 3px;
+  font-size: 10px; line-height: 1.25;
+  padding: 3px 6px; border-radius: 6px; min-width: 0; max-width: 100%; overflow: hidden;
 }
-.a2-r-ic { flex: none; font-size: 11px; margin-top: 1px; }
-.a2-r-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.a2-r-l1 {
-  font-family: var(--mono, monospace); font-weight: 800;
-  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+.a2-r-ic { flex: none; font-size: 11px; line-height: 1; }
+.a2-r-vp {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; position: relative;
 }
-.a2-r-l2 {
-  font-weight: 650; font-size: 9.6px; opacity: 0.94;
-  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+.a2-r-vp.is-mq {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
 }
+.a2-r-track {
+  display: inline-flex; align-items: center; white-space: nowrap; will-change: transform;
+}
+.a2-r-vp.is-mq .a2-r-track {
+  animation: a2ReasonSlowMq var(--r-mq-dur, 18s) linear 1.2s infinite;
+}
+.a2-r-item {
+  display: inline-flex; align-items: center; white-space: nowrap; flex: none;
+}
+.a2-r-vp.is-mq .a2-r-item { padding-right: 36px; }
+.kpi-card:hover .a2-r-track,
+.eta-kpi-card:hover .a2-r-track,
+.a2-r-vp:active .a2-r-track { animation-play-state: paused; }
+@keyframes a2ReasonSlowMq {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+.a2-r-l1 { font-family: var(--mono, monospace); font-weight: 850; }
+.a2-r-sep { opacity: 0.65; margin: 0 5px; font-weight: 700; }
+.a2-r-l2 { font-weight: 650; font-size: 9.6px; opacity: 0.94; }
 .app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.18); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.45); }
 .app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.16); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
 [data-theme="dark"] .app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
@@ -45522,15 +45544,54 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
         rEl.className = 'app2-kpi-reason';
         card.appendChild(rEl);
       }
+      const sig = sev + '|' + l1 + '|' + l2;
       rEl.className = 'app2-kpi-reason ' + sev;
       rEl.style.display = 'flex';
-      rEl.innerHTML = '<span class="a2-r-ic">' + (sev === 'red' ? '🚨' : '⚠') + '</span><div class="a2-r-body"><div class="a2-r-l1">' + escH(l1) + '</div>' + (l2 ? '<div class="a2-r-l2">💡 ' + escH(l2) + '</div>' : '') + '</div>';
-      rEl.title = (l2 ? (l1 + '\n→ ' + l2) : l1) + ' — Bấm thẻ để xem chi tiết';
+      rEl.title = (l2 ? (l1 + '\n→ ' + l2) : l1) + ' — Rê chuột để tạm dừng chạy chữ · Bấm thẻ để xem chi tiết';
+      if (rEl.dataset.mqSig !== sig) {
+        rEl.dataset.mqSig = sig;
+        const seg = '<span class="a2-r-item"><span class="a2-r-l1">' + escH(l1) + '</span>' + (l2 ? '<span class="a2-r-sep">·</span><span class="a2-r-l2">💡 ' + escH(l2) + '</span>' : '') + '</span>';
+        rEl.innerHTML = '<span class="a2-r-ic">' + (sev === 'red' ? '🚨' : '⚠') + '</span><div class="a2-r-vp"><div class="a2-r-track">' + seg + '</div></div>';
+        requestAnimationFrame(() => syncReasonMarquees(card));
+      }
     } else if (rEl) {
       rEl.style.display = 'none';
+      rEl.dataset.mqSig = '';
       rEl.textContent = '';
     }
   }
+
+  function syncReasonMarquees(rootEl) {
+    const scope = rootEl || document;
+    const vps = scope.querySelectorAll('.a2-r-vp');
+    for (let i = 0; i < vps.length; i++) {
+      const vp = vps[i];
+      const tr = vp.querySelector(':scope > .a2-r-track');
+      const it = tr && tr.querySelector(':scope > .a2-r-item');
+      if (!tr || !it) continue;
+      const boxW = Math.floor(vp.getBoundingClientRect().width);
+      if (boxW < 20) continue;
+      const wasMq = vp.classList.contains('is-mq');
+      const rawW = Math.ceil(it.getBoundingClientRect().width);
+      const contentW = wasMq ? Math.max(0, rawW - 36) : rawW;
+      if (contentW > boxW + 2) {
+        if (tr.children.length < 2) {
+          const cl = it.cloneNode(true);
+          cl.setAttribute('aria-hidden', 'true');
+          tr.appendChild(cl);
+        }
+        const dur = Math.max(10, Math.min(48, (contentW + 36) / 26)).toFixed(2) + 's';
+        if (tr.dataset.rMqDur !== dur) { tr.dataset.rMqDur = dur; tr.style.setProperty('--r-mq-dur', dur); }
+        vp.classList.add('is-mq');
+      } else {
+        while (tr.children.length > 1) tr.removeChild(tr.lastElementChild);
+        vp.classList.remove('is-mq');
+        tr.dataset.rMqDur = '';
+      }
+    }
+  }
+  let _a2MqResT = null;
+  window.addEventListener('resize', () => { clearTimeout(_a2MqResT); _a2MqResT = setTimeout(() => syncReasonMarquees(document), 180); });
 
   function refreshApp2KpiAlerts() {
     const _rawVsl = String(
@@ -45681,7 +45742,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     m.classList.add('open');
   }
 
-  window.App2KpiHelper = { refreshApp2KpiAlerts, openDetail, setSev };
+  window.App2KpiHelper = { refreshApp2KpiAlerts, openDetail, setSev, syncReasonMarquees };
   setInterval(() => { if (!document.hidden && !window.__CHP_FRAME_HIDDEN__) refreshApp2KpiAlerts(); }, 5000);
   setTimeout(refreshApp2KpiAlerts, 900);
 })();
