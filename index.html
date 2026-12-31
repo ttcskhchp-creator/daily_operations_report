@@ -42944,16 +42944,72 @@ const EquipTruckAnalyticsEngine = (function () {
       const slaCls = f.truckSla15Pct === null ? '' : (f.truckSla15Pct >= 75 ? 'k-green' : (f.truckSla15Pct >= 55 ? 'k-amber' : 'k-red'));
       const hardCls = hs.total > 0 ? 'k-amber' : 'k-green';
       const stopCls = ss.totalEvents > 0 ? 'k-purple' : 'k-green';
+      const fmtVi2 = (n, d = 1) => Number.isFinite(Number(n)) ? Number(n).toFixed(Math.abs(Number(n) - Math.round(Number(n))) < 1e-6 ? 0 : d).replace('.', ',') : '0';
+      const etaDiffTxt = (val, bm, dir, lbl, u) => {
+        const v = Number(val), b = Number(bm);
+        if (!Number.isFinite(v) || !Number.isFinite(b) || b === 0) return '';
+        const diff = v - b, pct = (diff / Math.abs(b)) * 100;
+        const pStr = ` (${diff >= 0 ? '+' : '-'}${fmtVi2(Math.abs(pct), 1)}%)`;
+        return dir === 'low'
+          ? `${lbl} thấp hơn ĐM ${fmtVi2(b)}${u} là -${fmtVi2(Math.abs(diff))}${u}${pStr}`
+          : `${lbl} vượt ĐM ${fmtVi2(b)}${u} là +${fmtVi2(Math.abs(diff))}${u}${pStr}`;
+      };
+      const mkEtaAdvice = (sev, l1, l2) => {
+        if (!sev || sev === 'ok' || !l1) return '';
+        const tip = esc(l2 ? `${l1}\n→ ${l2}` : l1);
+        return `<div class="app2-kpi-reason ${sev}" title="${tip}"><span class="a2-r-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="a2-r-body"><div class="a2-r-l1">${esc(l1)}</div>${l2 ? `<div class="a2-r-l2">💡 ${esc(l2)}</div>` : ''}</div></div>`;
+      };
+      const vslTag = String(state?.vesselName || r.vesselName || 'tàu hiện tại').trim();
+      const weakCr = (r.cranes || []).slice().sort((a, b) => ((b.waitPct || 0) - (a.waitPct || 0)) || ((a.deltaMph ?? 0) - (b.deltaMph ?? 0)))[0];
+      const slowTr = (r.trucks || []).slice().sort((a, b) => (Number(b.cycleStats?.p90 || b.cycleStats?.med || 0) - Number(a.cycleStats?.p90 || a.cycleStats?.med || 0)))[0];
+      const crSev = (f.craneBenchPct != null && f.craneBenchPct < 80) ? 'red' : ((f.craneBenchPct != null && f.craneBenchPct < 95) ? 'warn' : 'ok');
+      const crAdvHtml = (crSev !== 'ok' && f.craneTargetCycleMin > 0 && f.craneCycle?.med > 0)
+        ? mkEtaAdvice(
+            crSev,
+            etaDiffTxt(f.craneBenchPct, 95, 'low', 'Đạt ĐM cẩu', '%'),
+            `KT tàu ${vslTag}${weakCr ? ` · cẩu ${weakCr.craneId} (${weakCr.netMph}/${weakCr.targetMph} mv/h, chờ ${weakCr.waitPct}%)` : ''} → Đề nghị kiểm tra nhịp cẩu & bố trí xe.`
+          ) : '';
+      const waitSev = waitCls === 'k-red' ? 'red' : (waitCls === 'k-amber' ? 'warn' : 'ok');
+      const waitAdvHtml = waitSev !== 'ok'
+        ? mkEtaAdvice(
+            waitSev,
+            etaDiffTxt(f.craneWaitPct, 15, 'high', 'Chờ xe', '%'),
+            `KT ${weakCr ? `cẩu ${weakCr.craneId} (chờ ${weakCr.waitPct}%/${weakCr.waitMin}p)` : `tàu ${vslTag}`}${(f.craneWaitShipsideSharePct || 0) >= 35 ? ' · Đề nghị điều tiết xe bãi ngoài (Shipside).' : ' · Đề nghị bổ sung đầu kéo CY cho cẩu này.'}`
+          ) : '';
+      const cyP90 = (f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.p90 : f.truckCycle.p90);
+      const trSev = truckCls === 'k-red' ? 'red' : (truckCls === 'k-amber' ? 'warn' : 'ok');
+      const trAdvHtml = (trSev !== 'ok' && cyP90 > 0)
+        ? mkEtaAdvice(
+            trSev,
+            etaDiffTxt(cyP90, 16, 'high', 'Vòng xe P90', 'p'),
+            `KT ${slowTr ? `xe ${slowTr.truckId} (Med ${slowTr.cycleStats?.med ?? '—'}p / P90 ${slowTr.cycleStats?.p90 ?? '—'}p @${slowTr.primaryCrane})` : `đội xe tàu ${vslTag}`} → Đề nghị soi vòng chậm & giải tỏa RTG bãi.`
+          ) : '';
+      const slaSev = slaCls === 'k-red' ? 'red' : (slaCls === 'k-amber' ? 'warn' : 'ok');
+      const slaAdvHtml = (slaSev !== 'ok' && f.truckSla15Pct != null)
+        ? mkEtaAdvice(
+            slaSev,
+            etaDiffTxt(f.truckSla15Pct, 75, 'low', 'SLA xe', '%'),
+            `KT ${f.truckSlowOver20 || 0} vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p${slowTr ? ` (chậm nhất ${slowTr.truckId})` : ''} → Đề nghị phân luồng lại đầu kéo & hỗ trợ cẩu bãi.`
+          ) : '';
+      const ssSev = (f.craneWaitShipsideSharePct || 0) >= 35 ? 'warn' : 'ok';
+      const ssAdvHtml = ssSev !== 'ok'
+        ? mkEtaAdvice(
+            ssSev,
+            etaDiffTxt(f.craneWaitShipsideSharePct, 35, 'high', 'Tỷ trọng chờ SS', '%'),
+            `KT bãi ngoài${f.topShipsideYardsTxt ? ` (${f.topShipsideYardsTxt})` : ''} tàu ${vslTag} → Đề nghị đôn đốc xe ngoài vào cổng sớm trước ca.`
+          ) : '';
       kpiGrid.innerHTML = `
         <div class="eta-kpi-card eta-clickable" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_CYCLE')" title="Bấm xem chi tiết toàn bộ nhịp cẩu &amp; số container">
           <small>🏗️ Nhịp Cẩu bờ (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_cycle')" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small>
           <strong>${fmtNum(f.craneCycle.med, 'p')} / ${fmtNum(f.craneCycle.p90, 'p')}</strong>
+          ${crAdvHtml}
           <div class="eta-kpi-sub">ĐM: <b>${fmtNum(f.craneTargetMph, ' mv/h')}</b> · Đạt <b>${fmtNum(f.craneBenchPct, '%')}</b><br><b>📥 Nhập:</b> ${fmtNum(f.craneImpCycle?.med, 'p')}/${fmtNum(f.craneImpCycle?.p90, 'p')}${f.craneImpNetMph != null ? ` (${f.craneImpNetMph} mv/h)` : ''}<br><b>📤 Xuất:</b> ${fmtNum(f.craneExpCycle?.med, 'p')}/${fmtNum(f.craneExpCycle?.p90, 'p')}${f.craneExpNetMph != null ? ` (${f.craneExpNetMph} mv/h)` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 Xem nhịp &amp; cont</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${waitCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_CRANE_WAIT')" title="Bấm xem chi tiết ${f.craneWaitEvents} nhịp cẩu bờ chờ xe (tách riêng CY bãi &amp; Shipside bãi ngoài)">
           <small>⏱️ Cẩu chờ xe (Nhập · Xuất / CY · SS) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Giải thích Cẩu bờ chờ xe Nhập/Xuất &amp; CY/Shipside">?</button></small>
           <strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong>
+          ${waitAdvHtml}
           <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${f.craneWaitImpPct != null ? `${f.craneWaitImpPct}% (${f.craneWaitImpMin ?? 0}p)` : '—'} · <b>📤 Xuất:</b> ${f.craneWaitExpPct != null ? `${f.craneWaitExpPct}% (${f.craneWaitExpMin ?? 0}p)` : '—'}<br>🏠 CY: <b>${f.craneWaitCyOnlyMin ?? f.craneWaitCyMin ?? 0}p</b> · 🚚 Ngoài: <b>${f.craneWaitShipsideOnlyMin ?? f.craneWaitShipsideMin ?? 0}p</b><br>⇄ Đổi N↔X: <b>${f.craneWaitIoSwitchMin ?? 0}p</b> · 🔀 Xen kẽ: <b>${f.craneWaitMixedMin ?? 0}p</b></div>
           <div class="eta-kpi-hint"><span>🔍 ${f.craneWaitEvents} nhịp (CY:${f.craneWaitCyEvents ?? 0} · SS:${f.craneWaitShipsideEvents ?? 0})</span><span>→</span></div>
         </div>
@@ -42972,18 +43028,21 @@ const EquipTruckAnalyticsEngine = (function () {
         <div class="eta-kpi-card eta-clickable ${truckCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_CYCLE')" title="Bấm xem chi tiết ${f.truckCycle.n} vòng đầu kéo (tách Xe kéo CY nội bãi &amp; Xe bãi ngoài Shipside)">
           <small>🚛 Đầu kéo CY · Shipside (Med / P90) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_cycle')" title="Giải thích Vòng Đầu kéo CY &amp; Shipside">?</button></small>
           <strong>${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.med : f.truckCycle.med), 'p')} / ${fmtNum((f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.p90 : f.truckCycle.p90), 'p')}</strong>
+          ${trAdvHtml}
           <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${fmtNum(f.truckImpCycle?.med, 'p')}/${fmtNum(f.truckImpCycle?.p90, 'p')} (${f.truckImpCycle?.n || 0})<br><b>📤 Xuất:</b> ${fmtNum(f.truckExpCycle?.med, 'p')}/${fmtNum(f.truckExpCycle?.p90, 'p')} (${f.truckExpCycle?.n || 0})<br>Xe CY: <b>${f.cyTruckCount ?? f.truckCount}</b> · SS xuất: <b>${f.expShipsidePct ?? 0}%</b> (${f.expShipsideDone ?? 0}/${f.expDoneCount ?? 0})${(f.impDirectDone > 0 || f.impDirectTotal > 0) ? ` <span style="color:var(--muted);">(N có ${f.impDirectDone || f.impDirectTotal} GT)</span>` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 ĐM ${fmtNum(f.truckTargetCycleMin, 'p')} · Đạt ${fmtNum(f.truckBenchPct, '%')}</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${slaCls}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_TRUCK_SLA')" title="Bấm xem chi tiết các vòng chậm &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p, vượt SLA &amp; Dual-Cycle">
           <small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định xe <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_truck_sla')" title="Giải thích SLA &amp; Dual-Cycle">?</button></small>
           <strong>${f.truckSla15Pct !== null ? `${f.truckSla15Pct}%` : '—'} <span style="font-size:11px;font-weight:750;color:var(--muted);">(CV ${fmtNum(f.truckCycle.cvPct, '%')})</span></strong>
+          ${slaAdvHtml}
           <div class="eta-kpi-sub"><b>📥 Nhập:</b> ${fmtNum(f.truckSlaImpPct, '%')} (chậm: ${f.truckSlowImp ?? 0})<br><b>📤 Xuất:</b> ${fmtNum(f.truckSlaExpPct, '%')} (chậm: ${f.truckSlowExp ?? 0})<br>Tổng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: <b>${f.truckSlowOver20}</b> · Dual: <b style="color:var(--purple);">${f.dualCycleCount} (${f.dualCyclePct}%)</b></div>
           <div class="eta-kpi-hint"><span>🔍 Soi ${f.truckSlowOver20} vòng &gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</span><span>→</span></div>
         </div>
         <div class="eta-kpi-card eta-clickable ${(f.craneWaitShipsideSharePct || 0) >= 35 ? 'k-amber' : 'k-purple'}" onclick="EquipTruckAnalyticsEngine.openPopup('KPI_SHIPSIDE')" title="Bấm xem chi tiết toàn bộ container Xuất Shipside, tỷ trọng từng Bãi ngoài (so khớp Tentative/Final List) &amp; thời gian cẩu chờ xe Shipside">
           <small>🚢 Hàng Xuất Shipside (Bãi ngoài) <button type="button" class="help-q-btn" onclick="event.stopPropagation();openHelpPopup('eta_kpi_crane_wait')" title="Shipside = Xuất giao thẳng (Cột 11 Xe kéo trống)">?</button></small>
           <strong>${f.expShipsideDone ?? 0} cont <span style="font-size:11.5px;font-weight:800;color:var(--amber);">(${f.expDoneShipsidePct ?? f.expShipsidePct ?? 0}% Xuất)</span></strong>
+          ${ssAdvHtml}
           <div class="eta-kpi-sub">Chờ SS: <b>${f.craneWaitShipsideMin ?? 0}p</b> (${f.craneWaitShipsidePct ?? 0}% làm · <b>${f.craneWaitShipsideSharePct ?? 0}% tổng chờ</b>)${f.topShipsideYardsTxt ? `<br>Bãi: <b>${esc(f.topShipsideYardsTxt)}</b>` : ''}</div>
           <div class="eta-kpi-hint"><span>🔍 Đối chiếu List từng bãi ngoài</span><span>→</span></div>
         </div>
@@ -44832,6 +44891,7 @@ const EquipTruckAnalyticsEngine = (function () {
       }
       if (updatedRec) registerArchivedRecord(updatedRec);
     },
+    getLastReport() { return ui.lastReport || _liveComputeReport || null; },
     refreshOpenPopup() {
       if (!ui.popup || !ui.popup.mode) return;
       if (ui.popup.mode === 'STOP_EVENTS' && !ui.popup.archiveKey) {
@@ -45390,15 +45450,24 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   background: linear-gradient(155deg, rgba(239, 68, 68, 0.16), var(--bg)) !important;
 }
 .app2-kpi-reason {
-  display: flex; align-items: center; gap: 4px; margin-top: 3px;
-  font-size: 10px; font-weight: 800; line-height: 1.25;
-  padding: 2px 6px; border-radius: 5px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: flex-start; gap: 5px; margin-top: 4px;
+  font-size: 10px; line-height: 1.3;
+  padding: 4px 6px; border-radius: 6px;
 }
-.app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.20); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.45); }
-.app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.18); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
-[data-theme="dark"] .app2-kpi-reason.warn { color: #fde68a; }
-[data-theme="dark"] .app2-kpi-reason.red  { color: #fca5a5; }
+.a2-r-ic { flex: none; font-size: 11px; margin-top: 1px; }
+.a2-r-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.a2-r-l1 {
+  font-family: var(--mono, monospace); font-weight: 800;
+  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.a2-r-l2 {
+  font-weight: 650; font-size: 9.6px; opacity: 0.94;
+  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.18); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.45); }
+.app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.16); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
+[data-theme="dark"] .app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
+[data-theme="dark"] .app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
 #app2KpiDetailModal {
   position: fixed; inset: 0; z-index: 9850; background: rgba(2, 6, 23, 0.68);
   display: none; align-items: center; justify-content: center; padding: 14px;
@@ -45413,14 +45482,34 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 </style>
 <script id="v1247-app2-kpi-reason-js">
 (function () {
-  function setSev(cardId, sev, reasonTxt) {
+  function fmtViN(n, dec) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return '0';
+    const d = Math.abs(v) >= 100 ? 0 : (Math.abs(v - Math.round(v)) < 1e-6 ? 0 : (dec ?? 1));
+    return v.toFixed(d).replace('.', ',');
+  }
+  function fmtDelta(val, bm, dir, label, unit, dec) {
+    const v = Number(val), b = Number(bm);
+    if (!Number.isFinite(v) || !Number.isFinite(b) || b === 0) return '';
+    const diff = v - b, pct = (diff / Math.abs(b)) * 100;
+    const u = unit || '';
+    const pStr = ' (' + (diff >= 0 ? '+' : '-') + fmtViN(Math.abs(pct), 1) + '%)';
+    return dir === 'low'
+      ? (label + ' thấp hơn ĐM ' + fmtViN(b, dec) + u + ' là -' + fmtViN(Math.abs(diff), dec) + u + pStr)
+      : (label + ' vượt ĐM ' + fmtViN(b, dec) + u + ' là +' + fmtViN(Math.abs(diff), dec) + u + pStr);
+  }
+  function escH(t) { return String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function setSev(cardId, sev, line1, line2) {
     const card = document.getElementById(cardId);
     if (!card) return;
     card.classList.remove('app2-sev-warn', 'app2-sev-red');
     if (sev === 'red') card.classList.add('app2-sev-red');
     else if (sev === 'warn') card.classList.add('app2-sev-warn');
     let rEl = card.querySelector('.app2-kpi-reason');
-    if ((sev === 'red' || sev === 'warn') && reasonTxt) {
+    const l1 = String(line1 || '').trim();
+    const l2 = String(line2 || '').trim();
+    if ((sev === 'red' || sev === 'warn') && l1) {
       if (!rEl) {
         rEl = document.createElement('div');
         rEl.className = 'app2-kpi-reason';
@@ -45428,8 +45517,8 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
       }
       rEl.className = 'app2-kpi-reason ' + sev;
       rEl.style.display = 'flex';
-      rEl.innerHTML = '<span>' + (sev === 'red' ? '🚨' : '⚠') + '</span><span style="overflow:hidden;text-overflow:ellipsis;">' + String(reasonTxt).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span>';
-      rEl.title = reasonTxt + ' — Bấm thẻ để xem chi tiết';
+      rEl.innerHTML = '<span class="a2-r-ic">' + (sev === 'red' ? '🚨' : '⚠') + '</span><div class="a2-r-body"><div class="a2-r-l1">' + escH(l1) + '</div>' + (l2 ? '<div class="a2-r-l2">💡 ' + escH(l2) + '</div>' : '') + '</div>';
+      rEl.title = (l2 ? (l1 + '\n→ ' + l2) : l1) + ' — Bấm thẻ để xem chi tiết';
     } else if (rEl) {
       rEl.style.display = 'none';
       rEl.textContent = '';
@@ -45437,40 +45526,61 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   }
 
   function refreshApp2KpiAlerts() {
-    // 1. Tiến độ Thực tế (Bot OM) — cảnh báo khi lệch Tentative hoặc lỗi đồng bộ
+    const vslName = (typeof state !== 'undefined' && state?.vesselName) ? String(state.vesselName).trim() : 'tàu đang chọn';
+    const etaRep = (window.EquipTruckAnalyticsEngine && typeof EquipTruckAnalyticsEngine.getLastReport === 'function')
+      ? EquipTruckAnalyticsEngine.getLastReport() : null;
+    const weakCr = etaRep && Array.isArray(etaRep.cranes) && etaRep.cranes.length
+      ? etaRep.cranes.slice().sort((a, b) => ((b.waitPct || 0) - (a.waitPct || 0)) || ((a.deltaMph ?? 0) - (b.deltaMph ?? 0)))[0] : null;
+    const slowTr = etaRep && Array.isArray(etaRep.trucks) && etaRep.trucks.length
+      ? etaRep.trucks.slice().sort((a, b) => (Number(b.cycleStats?.p90 || b.cycleStats?.med || 0) - Number(a.cycleStats?.p90 || a.cycleStats?.med || 0)))[0] : null;
+    const fEta = etaRep?.fleet || null;
+
+    // 1. Tiến độ Thực tế (Bot OM) — cảnh báo lỗi đồng bộ, lệch Tentative, hoặc cẩu chờ xe / NS hụt ĐM
     const epSub = document.getElementById('kpiEportSub')?.textContent || '';
     const epMain = document.getElementById('kpiEportProgress')?.textContent || '';
     if (/lỗi|error|mất kết nối/i.test(epMain)) {
-      setSev('kpiCardEport', 'red', 'Mất đồng bộ Bot OM');
+      setSev('kpiCardEport', 'red', 'Mất đồng bộ Bot OM tàu ' + vslName, 'KT mục Cài đặt → Bot tự động PL-TOS và khởi động lại phiên cào.');
     } else if (/thiếu|lệch|dư|ngoài Tent/i.test(epSub)) {
-      setSev('kpiCardEport', 'warn', 'Có sai lệch đối chiếu Tentative / Job');
+      setSev('kpiCardEport', 'warn', 'Lệch đối chiếu Tentative / Job trên tàu ' + vslName, 'KT tab Dữ liệu gốc ASC/EDI & đối chiếu lại danh sách cont thiếu/dư.');
+    } else if (fEta && ((fEta.craneWaitPct >= 15) || (fEta.craneBenchPct != null && fEta.craneBenchPct < 95))) {
+      const sevE = (fEta.craneWaitPct >= 28 || (fEta.craneBenchPct != null && fEta.craneBenchPct < 80)) ? 'red' : 'warn';
+      const l1 = fEta.craneWaitPct >= 15
+        ? fmtDelta(fEta.craneWaitPct, 15, 'high', 'Chờ xe', '%', 1)
+        : fmtDelta(fEta.craneBenchPct, 95, 'low', 'Đạt ĐM cẩu', '%', 1);
+      const whereParts = [
+        weakCr ? ('cẩu ' + weakCr.craneId + ' (' + weakCr.netMph + '/' + weakCr.targetMph + ' mv/h, chờ ' + weakCr.waitPct + '%)') : '',
+        slowTr ? ('xe ' + slowTr.truckId + ' (' + (slowTr.cycleStats?.med ?? '—') + 'p)') : ''
+      ].filter(Boolean);
+      setSev('kpiCardEport', sevE, l1, 'KT tàu ' + vslName + (whereParts.length ? ' — ' + whereParts.join(' · ') : '') + ' → Đề nghị bổ sung đầu kéo CY / điều tiết Shipside.');
     } else {
-      setSev('kpiCardEport', 'ok', '');
+      setSev('kpiCardEport', 'ok', '', '');
     }
 
     // 2. Cân bằng Tàu (Nghiêng / Chúi)
     const attMain = document.getElementById('kpiAttitudeLive');
     const attTxt = attMain?.textContent || '';
     if (attTxt.includes('🚨') || /cảnh báo|nguy hiểm|lệch nặng/i.test(attTxt)) {
-      setSev('kpiCardAttitude', 'red', attTxt.replace(/^🚨\s*/, ''));
+      setSev('kpiCardAttitude', 'red', attTxt.replace(/^🚨\s*/, ''), 'KT sơ đồ xếp hầm tàu ' + vslName + ' → Đề nghị cân lại mạn trái/phải & mũi/lái ngay.');
     } else if (attTxt.includes('⚠') || /nghiêng|chênh/i.test(attTxt)) {
-      setSev('kpiCardAttitude', 'warn', attTxt.replace(/^[⚠ℹ️]\s*/, ''));
+      setSev('kpiCardAttitude', 'warn', attTxt.replace(/^[⚠ℹ️]\s*/, ''), 'KT phân bổ trọng lượng hầm tàu ' + vslName + ' → Đề nghị ưu tiên xếp bù mạn nhẹ.');
     } else {
-      setSev('kpiCardAttitude', 'ok', '');
+      setSev('kpiCardAttitude', 'ok', '', '');
     }
 
-    // 3. Thủy Triều Hòn Dáu (đồng bộ ngưỡng Hub <=0.6m Đỏ / <=1.0m Vàng hoặc cảnh báo triều kiệt)
+    // 3. Thủy Triều Hòn Dáu (đồng bộ ngưỡng Hub <=0.6m Đỏ / <=1.0m Vàng)
     const tWin = document.getElementById('kpiTideWindow')?.textContent || '';
     const tLive = document.getElementById('kpiTideLive')?.textContent || '';
     const lowM = tLive.match(/Ròng\s*(-?\d+(?:[.,]\d+)?)m/i);
     const lowV = lowM ? parseFloat(lowM[1].replace(',', '.')) : NaN;
     const ta = window._latestLowTideAlert;
     if ((ta && ta.level === 'URGENT_PRE_ALERT') || (Number.isFinite(lowV) && lowV <= 0.6)) {
-      setSev('kpiCardTide', 'red', Number.isFinite(lowV) && lowV <= 0.6 ? ('Nước ròng ' + lowV.toFixed(2) + 'm ≤ 0.6m (Đỏ)') : (tWin || 'Cảnh báo triều kiệt gấp'));
+      const l1 = Number.isFinite(lowV) && lowV <= 0.6 ? fmtDelta(lowV, 1.0, 'low', 'Nước ròng', 'm', 2) : (tWin || 'Cảnh báo triều kiệt gấp');
+      setSev('kpiCardTide', 'red', l1, 'KT mớn rời tàu ' + vslName + ' & cửa sổ triều Hòn Dáu → Đề nghị chốt xong hàng trước giờ nước ròng.');
     } else if ((ta && ta.level === 'UPCOMING_IN_WINDOW') || (Number.isFinite(lowV) && lowV <= 1.0)) {
-      setSev('kpiCardTide', 'warn', Number.isFinite(lowV) && lowV <= 1.0 ? ('Nước ròng ' + lowV.toFixed(2) + 'm ≤ 1.0m (Vàng)') : (tWin || 'Lưu ý triều kiệt sắp tới'));
+      const l1 = Number.isFinite(lowV) && lowV <= 1.0 ? fmtDelta(lowV, 1.0, 'low', 'Nước ròng', 'm', 2) : (tWin || 'Lưu ý triều kiệt sắp tới');
+      setSev('kpiCardTide', 'warn', l1, 'KT lịch rời cầu tàu ' + vslName + ' → Đề nghị theo dõi mớn an toàn theo giờ nước ròng.');
     } else {
-      setSev('kpiCardTide', 'ok', '');
+      setSev('kpiCardTide', 'ok', '', '');
     }
 
     // 4. Tồn Nhập & Xuất (Còn lại) — cảnh báo khi có nhiều cont bãi ngoài hoặc cont chưa job
@@ -45481,16 +45591,16 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     const noJobCnt = mNoJ ? parseInt(mNoJ[1], 10) : 0;
     if (offCnt >= 50 || noJobCnt >= 30) {
       const parts = [];
-      if (offCnt >= 50) parts.push('Bãi ngoài còn ' + offCnt + 'c');
-      if (noJobCnt >= 30) parts.push(noJobCnt + 'c chưa job');
-      setSev('kpiCardPool', 'red', parts.join(' · '));
+      if (offCnt >= 50) parts.push(fmtDelta(offCnt, 20, 'high', 'Bãi ngoài', 'c', 0));
+      if (noJobCnt >= 30) parts.push(fmtDelta(noJobCnt, 10, 'high', 'Chưa job', 'c', 0));
+      setSev('kpiCardPool', 'red', parts.join(' · '), 'KT tàu ' + vslName + ' (mục Hàng còn lại & Bãi ngoài) → Đề nghị đôn đốc xe kéo bãi ngoài vào cổng & kiểm tra lệnh chưa tạo job.');
     } else if (offCnt > 0 || noJobCnt > 0) {
       const parts = [];
-      if (offCnt > 0) parts.push('Bãi ngoài: ' + offCnt + 'c');
+      if (offCnt > 0) parts.push('Bãi ngoài còn ' + offCnt + 'c');
       if (noJobCnt > 0) parts.push(noJobCnt + 'c chưa job');
-      setSev('kpiCardPool', 'warn', parts.join(' · '));
+      setSev('kpiCardPool', 'warn', parts.join(' · '), 'KT tàu ' + vslName + ' → Đề nghị theo dõi tiến độ hạ bãi/kéo Shipside để không hụt hàng cuối ca.');
     } else {
-      setSev('kpiCardPool', 'ok', '');
+      setSev('kpiCardPool', 'ok', '', '');
     }
 
     // 5. Cloud Supabase & Bot OM
@@ -45498,11 +45608,11 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     const clTxt = clEl?.textContent || '';
     const isRedCol = clEl && /red|#ef4444|#dc2626/i.test(String(clEl.style.color || ''));
     if (isRedCol || /lỗi|ngắt|offline|error|thất bại/i.test(clTxt)) {
-      setSev('kpiCardCloud', 'red', clTxt);
+      setSev('kpiCardCloud', 'red', clTxt, 'KT kết nối mạng máy Bot OM tàu ' + vslName + ' & bấm nút 🔄 Cloud để đồng bộ lại.');
     } else if (/chờ|cảnh báo|chậm|warn/i.test(clTxt)) {
-      setSev('kpiCardCloud', 'warn', clTxt);
+      setSev('kpiCardCloud', 'warn', clTxt, 'KT trạng thái Bot OM tàu ' + vslName + ' trong tab Cài đặt → Nhật ký Realtime.');
     } else {
-      setSev('kpiCardCloud', 'ok', '');
+      setSev('kpiCardCloud', 'ok', '', '');
     }
   }
 
