@@ -48994,12 +48994,94 @@ window.Hold3DMultiFilter = Hold3DMultiFilter;
     margin-left: 0 !important; font-size: 12px !important; min-height: 28px !important;
   }
   #vpaSearchInp { grid-column: 1 / -1 !important; }
+  #vpaModalCard {
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+  }
   #vpaModalBody {
     max-height: none !important;
     overflow-y: visible !important;
     padding-right: 0 !important;
   }
+  #vpaModalBody .table-wrap {
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
   #btnVpaMaximize, #vpaResizeHandle { display: none !important; }
+
+  /* v13.66.27: Mở khóa cuộn dọc 1 tầng mượt mà cho toàn bộ popup chi tiết App 2 trên điện thoại */
+  .modal-shade:not(#adminPinModal):not(#balanceCheckModal):not(#attitudeQuickModal):not(#adminExplainModal):not(#hold3DModal),
+  #app2KpiDetailModal {
+    padding: 0 !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  .modal-shade:not(#adminPinModal):not(#balanceCheckModal):not(#attitudeQuickModal):not(#adminExplainModal):not(#hold3DModal) > .modal-card,
+  .modal-shade:not(#adminPinModal):not(#balanceCheckModal):not(#attitudeQuickModal):not(#adminExplainModal):not(#hold3DModal) > .modal-box,
+  #etaDetailPopupModal .eta-popup-card,
+  #hatchClosePickerModal .hcp-card,
+  #app2KpiDetailBox {
+    display: block !important;
+    width: 100vw !important; max-width: 100vw !important; min-width: 0 !important;
+    height: 100dvh !important; max-height: 100dvh !important; min-height: 0 !important;
+    border-radius: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  #holdNeedDetailModal .modal-head,
+  #yardBridgeModal .modal-head,
+  #craneIncidentModal .modal-head,
+  #app2KpiDetailBox > div:first-child {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 25 !important;
+    background: var(--bg, var(--card, #fff)) !important;
+  }
+  #holdNeedDetailBody,
+  #yardBridgeModalBody,
+  #craneIncidentModal .modal-body,
+  #app2KpiDetailBody {
+    max-height: none !important;
+    overflow-y: visible !important;
+    flex: none !important;
+  }
+  #etaPopupTableWrap,
+  #hatchClosePickerModal .hcp-tbl-wrap,
+  #incModalExistingList,
+  .modal-shade:not(#hold3DModal) .modal-card .table-wrap {
+    max-height: none !important;
+    flex: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+  /* Hộp thoại nhỏ (PIN / Cân bằng / Nghiêng / Giải trình): giữ gọn giữa màn hình và cuộn mượt */
+  #adminPinModal .modal-card,
+  #balanceCheckModal .modal-card,
+  #attitudeQuickModal .modal-card,
+  #adminExplainModal .modal-card {
+    width: min(520px, 95vw) !important; max-width: 95vw !important;
+    height: auto !important; max-height: 92dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+  }
+  /* Popup 3D Hầm tàu: giữ nguyên canvas cảm ứng 3D, chỉ cho phép cuộn mượt phần khung ngoài khi không fullscreen */
+  #hold3DModal:not(.hold3d-clean-fs) .hold3d-modal-card {
+    max-height: 96dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
 }
 </style>
 <script id="v1362-app2-mobile-guard-js">
