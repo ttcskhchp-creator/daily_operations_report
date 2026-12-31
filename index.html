@@ -42958,7 +42958,7 @@ const EquipTruckAnalyticsEngine = (function () {
         const tip = esc(l2 ? `${l1}\n→ ${l2}` : l1);
         return `<div class="app2-kpi-reason ${sev}" title="${tip}"><span class="a2-r-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="a2-r-body"><div class="a2-r-l1">${esc(l1)}</div>${l2 ? `<div class="a2-r-l2">💡 ${esc(l2)}</div>` : ''}</div></div>`;
       };
-      const vslTag = String(state?.vesselName || r.vesselName || 'tàu hiện tại').trim();
+      const vslTag = String(document.getElementById('cfgVesselName')?.value || r.vesselName || state?.vesselSessionMetaMap?.[state?.sessionId]?.vessel_name || state?.sessionId || '').replace(/_/g, ' ').trim() || 'hiện tại';
       const weakCr = (r.cranes || []).slice().sort((a, b) => ((b.waitPct || 0) - (a.waitPct || 0)) || ((a.deltaMph ?? 0) - (b.deltaMph ?? 0)))[0];
       const slowTr = (r.trucks || []).slice().sort((a, b) => (Number(b.cycleStats?.p90 || b.cycleStats?.med || 0) - Number(a.cycleStats?.p90 || a.cycleStats?.med || 0)))[0];
       const crSev = (f.craneBenchPct != null && f.craneBenchPct < 80) ? 'red' : ((f.craneBenchPct != null && f.craneBenchPct < 95) ? 'warn' : 'ok');
@@ -45524,7 +45524,13 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   }
 
   function refreshApp2KpiAlerts() {
-    const vslName = (typeof state !== 'undefined' && state?.vesselName) ? String(state.vesselName).trim() : 'tàu đang chọn';
+    const _rawVsl = String(
+      document.getElementById('cfgVesselName')?.value ||
+      (typeof state !== 'undefined' && state?.vesselSessionMetaMap?.[state?.sessionId]?.vessel_name) ||
+      (typeof state !== 'undefined' && state?.sessionId ? String(state.sessionId).replace(/_\d{3,}.*$/, '').replace(/_/g, ' ') : '') ||
+      ''
+    ).trim();
+    const vslName = _rawVsl || 'hiện tại';
     const etaRep = (window.EquipTruckAnalyticsEngine && typeof EquipTruckAnalyticsEngine.getLastReport === 'function')
       ? EquipTruckAnalyticsEngine.getLastReport() : null;
     const weakCr = etaRep && Array.isArray(etaRep.cranes) && etaRep.cranes.length
@@ -45581,25 +45587,8 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
       setSev('kpiCardTide', 'ok', '', '');
     }
 
-    // 4. Tồn Nhập & Xuất (Còn lại) — cảnh báo khi có nhiều cont bãi ngoài hoặc cont chưa job
-    const odTxt = document.getElementById('kpiOffDockSummary')?.textContent || '';
-    const mOff = odTxt.match(/Bãi ngoài:\s*(\d+)/i);
-    const mNoJ = odTxt.match(/(\d+)\s*chưa job/i);
-    const offCnt = mOff ? parseInt(mOff[1], 10) : 0;
-    const noJobCnt = mNoJ ? parseInt(mNoJ[1], 10) : 0;
-    if (offCnt >= 50 || noJobCnt >= 30) {
-      const parts = [];
-      if (offCnt >= 50) parts.push(fmtDelta(offCnt, 20, 'high', 'Bãi ngoài', 'c', 0));
-      if (noJobCnt >= 30) parts.push(fmtDelta(noJobCnt, 10, 'high', 'Chưa job', 'c', 0));
-      setSev('kpiCardPool', 'red', parts.join(' · '), 'KT tàu ' + vslName + ' (mục Hàng còn lại & Bãi ngoài) → Đề nghị đôn đốc xe kéo bãi ngoài vào cổng & kiểm tra lệnh chưa tạo job.');
-    } else if (offCnt > 0 || noJobCnt > 0) {
-      const parts = [];
-      if (offCnt > 0) parts.push('Bãi ngoài còn ' + offCnt + 'c');
-      if (noJobCnt > 0) parts.push(noJobCnt + 'c chưa job');
-      setSev('kpiCardPool', 'warn', parts.join(' · '), 'KT tàu ' + vslName + ' → Đề nghị theo dõi tiến độ hạ bãi/kéo Shipside để không hụt hàng cuối ca.');
-    } else {
-      setSev('kpiCardPool', 'ok', '', '');
-    }
+    // 4. Tồn Nhập & Xuất (Còn lại) — theo yêu cầu vận hành: không bật cảnh báo Vàng/Đỏ trên thẻ này
+    setSev('kpiCardPool', 'ok', '', '');
 
     // 5. Cloud Supabase & Bot OM
     const clEl = document.getElementById('kpiCloudStatus');
