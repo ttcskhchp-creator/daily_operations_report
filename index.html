@@ -42948,11 +42948,10 @@ const EquipTruckAnalyticsEngine = (function () {
       const etaDiffTxt = (val, bm, dir, lbl, u) => {
         const v = Number(val), b = Number(bm);
         if (!Number.isFinite(v) || !Number.isFinite(b) || b === 0) return '';
-        const diff = v - b, pct = (diff / Math.abs(b)) * 100;
-        const pStr = ` (${diff >= 0 ? '+' : '-'}${fmtVi2(Math.abs(pct), 1)}%)`;
+        const diff = v - b;
         return dir === 'low'
-          ? `${lbl} thấp hơn ĐM ${fmtVi2(b)}${u} là -${fmtVi2(Math.abs(diff))}${u}${pStr}`
-          : `${lbl} vượt ĐM ${fmtVi2(b)}${u} là +${fmtVi2(Math.abs(diff))}${u}${pStr}`;
+          ? `${lbl} thấp hơn ĐM ${fmtVi2(b)}${u} là -${fmtVi2(Math.abs(diff))}${u}`
+          : `${lbl} vượt ĐM ${fmtVi2(b)}${u} là +${fmtVi2(Math.abs(diff))}${u}`;
       };
       const mkEtaAdvice = (sev, l1, l2) => {
         if (!sev || sev === 'ok' || !l1) return '';
@@ -45491,12 +45490,11 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   function fmtDelta(val, bm, dir, label, unit, dec) {
     const v = Number(val), b = Number(bm);
     if (!Number.isFinite(v) || !Number.isFinite(b) || b === 0) return '';
-    const diff = v - b, pct = (diff / Math.abs(b)) * 100;
+    const diff = v - b;
     const u = unit || '';
-    const pStr = ' (' + (diff >= 0 ? '+' : '-') + fmtViN(Math.abs(pct), 1) + '%)';
     return dir === 'low'
-      ? (label + ' thấp hơn ĐM ' + fmtViN(b, dec) + u + ' là -' + fmtViN(Math.abs(diff), dec) + u + pStr)
-      : (label + ' vượt ĐM ' + fmtViN(b, dec) + u + ' là +' + fmtViN(Math.abs(diff), dec) + u + pStr);
+      ? (label + ' thấp hơn ĐM ' + fmtViN(b, dec) + u + ' là -' + fmtViN(Math.abs(diff), dec) + u)
+      : (label + ' vượt ĐM ' + fmtViN(b, dec) + u + ' là +' + fmtViN(Math.abs(diff), dec) + u);
   }
   function escH(t) { return String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
