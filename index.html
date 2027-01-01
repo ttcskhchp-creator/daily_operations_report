@@ -4687,6 +4687,9 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
   <button class="ghost sm" style="min-height:26px;padding:3px 9px;white-space:nowrap;" onclick="openHistoryInboxModal('audit')" title="Xem lịch sử thao tác & bàn giao ca trước">
     📜 Nhật ký ca
   </button>
+  <button class="ghost sm" id="btnHideAdvisoryTicker" style="min-height:26px;width:26px;padding:0;font-weight:900;" onclick="dismissRecommendation(encodeURIComponent('UI_TICKER_BAR'))" title="Ẩn thanh khuyến nghị này trong 2 tiếng">
+    ✕
+  </button>
 </div>
 
 
@@ -28872,7 +28875,7 @@ function renderOpsCockpitAndTicker(pool) {
     ckAlertCnt.textContent = issues.length ? `${issues.length} cần xử lý` : 'Ổn định';
     ckAlertCnt.className = `badge ${issues.some(i => i.severity === 'urgent') ? 'red' : (issues.length ? 'amber' : 'green')}`;
   }
-  const visibleIssues = issues.filter(it => !isRecDismissed('AL_' + (it.id || it.title)));
+  const visibleIssues = issues.filter(it => !isRecDismissed('AL_' + (it.id || it.title), it.severity));
   const dismissedAlertCnt = issues.length - visibleIssues.length;
   if (ckAlertCnt) {
     ckAlertCnt.textContent = visibleIssues.length ? `${visibleIssues.length} cần xử lý` : 'Ổn định';
@@ -29037,7 +29040,7 @@ function renderOpsCockpitAndTicker(pool) {
   };
   const tickerRecs = [
     attitudeTickerItem,
-    ...issues.map(i => ({ severity: i.severity, title: i.title, detail: i.detail, action: i.action || '', linkLabel: i.linkLabel || '🔗 Xem màn hình chi tiết →' })),
+    ...visibleIssues.map(i => ({ severity: i.severity, title: i.title, detail: i.detail, action: i.action || '', linkLabel: i.linkLabel || '🔗 Xem màn hình chi tiết →' })),
     ...topNeeds.slice(0, 3).map(n => ({
       severity: 'info',
       title: `🎯 ${n.craneId} (H${n.holds}) cần nhất: ${n.pod} ${n.size} (${n.weight}T) tại ${n.yardLbl}`,
@@ -29048,6 +29051,10 @@ function renderOpsCockpitAndTicker(pool) {
   ];
   ShiftHistoryManager.pushRecommendations(tickerRecs);
 
+  const tickerBarEl = document.getElementById('advisoryTickerBar');
+  if (tickerBarEl) {
+    tickerBarEl.style.display = isRecDismissed('UI_TICKER_BAR') ? 'none' : '';
+  }
   const track = document.getElementById('advisoryTickerTrack');
   if (track) {
     const displayItems = tickerRecs.length ? tickerRecs : [{ severity: 'ok', title: '✅ Toàn tàu đang khai thác ổn định — Nhấn vào đây để mở Hộp thư & Nhật ký bàn giao ca.' }];
@@ -30562,34 +30569,96 @@ function openHelpPopup(topicKey) {
   document.getElementById('helpInfoModal').classList.add('open');
 }
 
+const A2_ALERT_SHOW_MAX_MS = 60 * 60 * 1000;   // Gợi ý chỉ hiện tối đa 60 phút mỗi đợt
+const A2_ALERT_COOLDOWN_MS = 120 * 60 * 1000;  // Ẩn tay (✕) hoặc hết 60p -> nghỉ 2 tiếng rồi tự hiện lại nếu còn ĐK
 function dismissedStorageKey() { return 'tos_dismissed_recs_v1_' + (state.sessionId || 'DEFAULT'); }
+function dismissedMetaStorageKey() { return 'tos_dismissed_meta_v2_' + (state.sessionId || 'DEFAULT'); }
 function loadDismissedRecs() {
   try {
     const arr = JSON.parse(localStorage.getItem(dismissedStorageKey()) || '[]');
     state.dismissedRecs = new Set(Array.isArray(arr) ? arr : []);
   } catch (e) { state.dismissedRecs = new Set(); }
+  try {
+    const meta = JSON.parse(localStorage.getItem(dismissedMetaStorageKey()) || '{}');
+    state.dismissedMeta = (meta && typeof meta === 'object') ? meta : {};
+  } catch (e) { state.dismissedMeta = {}; }
+  const now = Date.now();
+  let changed = false;
+  Object.keys(state.dismissedMeta).forEach(k => {
+    const m = state.dismissedMeta[k];
+    if (m && m.cooldownUntil && now >= m.cooldownUntil) {
+      delete state.dismissedMeta[k];
+      state.dismissedRecs.delete(k);
+      changed = true;
+    }
+  });
+  if (changed) saveDismissedRecs();
 }
 function saveDismissedRecs() {
   try { localStorage.setItem(dismissedStorageKey(), JSON.stringify(Array.from(state.dismissedRecs || []))); } catch (e) {}
+  try { localStorage.setItem(dismissedMetaStorageKey(), JSON.stringify(state.dismissedMeta || {})); } catch (e) {}
 }
-function isRecDismissed(rawKey) {
-  return state.dismissedRecs && state.dismissedRecs.has(rawKey);
+function isRecDismissed(rawKey, severity = '') {
+  if (!state.dismissedMeta) state.dismissedMeta = {};
+  if (!state.dismissedRecs) state.dismissedRecs = new Set();
+  const now = Date.now();
+  let meta = state.dismissedMeta[rawKey];
+  if (meta && meta.cooldownUntil) {
+    if (now < meta.cooldownUntil) return true;
+    // Hết 2 tiếng nghỉ -> cho hiện lại chu kỳ mới 60 phút!
+    delete state.dismissedMeta[rawKey];
+    state.dismissedRecs.delete(rawKey);
+    state.dismissedMeta[rawKey] = { firstSeenAt: now, cooldownUntil: 0, manual: false };
+    saveDismissedRecs();
+    return false;
+  }
+  if (state.dismissedRecs.has(rawKey)) {
+    state.dismissedMeta[rawKey] = { firstSeenAt: 0, cooldownUntil: now + A2_ALERT_COOLDOWN_MS, manual: true };
+    saveDismissedRecs();
+    return true;
+  }
+  // Các thông báo gợi ý (info / warn / ok): tự ẩn sau tối đa 60 phút, nghỉ 2 tiếng rồi hiện lại
+  if (severity && severity !== 'urgent') {
+    if (!meta || !meta.firstSeenAt) {
+      state.dismissedMeta[rawKey] = { firstSeenAt: now, cooldownUntil: 0, manual: false };
+      saveDismissedRecs();
+      return false;
+    }
+    if ((now - meta.firstSeenAt) >= A2_ALERT_SHOW_MAX_MS) {
+      state.dismissedMeta[rawKey] = { firstSeenAt: 0, cooldownUntil: now + A2_ALERT_COOLDOWN_MS, manual: false };
+      state.dismissedRecs.add(rawKey);
+      saveDismissedRecs();
+      return true;
+    }
+  }
+  return false;
 }
 function dismissRecommendation(encodedKey) {
   const key = decodeURIComponent(encodedKey);
   if (!state.dismissedRecs) state.dismissedRecs = new Set();
+  if (!state.dismissedMeta) state.dismissedMeta = {};
   state.dismissedRecs.add(key);
+  state.dismissedMeta[key] = { firstSeenAt: 0, cooldownUntil: Date.now() + A2_ALERT_COOLDOWN_MS, manual: true };
   saveDismissedRecs();
   renderAll();
+  if (window.App2BasicCockpit && typeof App2BasicCockpit.render === 'function') App2BasicCockpit.render();
 }
 function restoreDismissedRecs(prefix = '') {
-  if (!state.dismissedRecs) return;
-  if (!prefix) state.dismissedRecs.clear();
-  else {
+  if (!state.dismissedRecs) state.dismissedRecs = new Set();
+  if (!state.dismissedMeta) state.dismissedMeta = {};
+  const now = Date.now();
+  if (!prefix) {
+    state.dismissedRecs.clear();
+    state.dismissedMeta = {};
+  } else {
     Array.from(state.dismissedRecs).forEach(k => { if (k.startsWith(prefix)) state.dismissedRecs.delete(k); });
+    Object.keys(state.dismissedMeta).forEach(k => {
+      if (k.startsWith(prefix)) state.dismissedMeta[k] = { firstSeenAt: now, cooldownUntil: 0, manual: false };
+    });
   }
   saveDismissedRecs();
   renderAll();
+  if (window.App2BasicCockpit && typeof App2BasicCockpit.render === 'function') App2BasicCockpit.render();
 }
 
 // Gắn sự kiện vuốt ngang như Gmail cho mọi .swipe-card trên điện thoại
@@ -46427,8 +46496,17 @@ body:not(.chp-mode-basic) #app2PlainSummaryBar { display: none !important; }
 .a2b-prog-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .a2b-prog-meta b { color: var(--ink); }
 .a2b-metrics-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-@media (max-width: 960px) { .a2b-metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .a2b-metrics-4 { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .a2b-metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } }
+@media (max-width: 520px) {
+  .a2b-metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .a2b-metric { padding: 7px 8px; }
+  .a2b-metric strong { font-size: 13.5px; }
+  .a2b-metric span { font-size: 10.2px; }
+  .a2b-card { padding: 10px !important; }
+  .a2b-hatch-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+.a2b-bottleneck-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.a2b-bn-x { flex: none; width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 6px; border: 1px solid rgba(148,163,184,0.45); background: rgba(255,255,255,0.45); color: inherit; font-size: 11px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .a2b-metric {
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
   display: flex; flex-direction: column; gap: 2px; min-width: 0;
@@ -47402,18 +47480,21 @@ window.App2BasicCockpit = (() => {
     if (bnBar) {
       const critH = (etdEval?.criticalHolds || [])[0];
       const watchH = (etdEval?.watchHolds || [])[0];
+      let bnKey = '', bnSev = '', bnCls = 'a2b-bottleneck-bar', bnBody = '';
       if (etdEval?.isFinal2hImpossible && etdEval?.final2hPlan) {
-        bnBar.style.display = 'block';
-        bnBar.className = 'a2b-bottleneck-bar is-red';
-        bnBar.textContent = etdEval.final2hPlan.headline + ' — ' + etdEval.final2hPlan.summary;
+        bnKey = 'AL_BN_FINAL2H'; bnSev = 'urgent'; bnCls = 'a2b-bottleneck-bar is-red';
+        bnBody = esc(etdEval.final2hPlan.headline + ' — ' + etdEval.final2hPlan.summary);
       } else if (critH) {
-        bnBar.style.display = 'block';
-        bnBar.className = 'a2b-bottleneck-bar is-red';
-        bnBar.innerHTML = `🔥 <b>Điểm nghẽn cần đẩy nhanh:</b> Hầm <b>H${String(critH.holdNo).padStart(2, '0')}</b> (${esc(critH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${critH.totalRem} cont</b> — cần tốc độ <b>${critH.reqRate >= 900 ? '>99' : critH.reqRate.toFixed(1)} mv/h</b> để kịp ETD.`;
+        bnKey = `AL_BN_CRIT_H${critH.holdNo}`; bnSev = 'urgent'; bnCls = 'a2b-bottleneck-bar is-red';
+        bnBody = `🔥 <b>Điểm nghẽn cần đẩy nhanh:</b> Hầm <b>H${String(critH.holdNo).padStart(2, '0')}</b> (${esc(critH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${critH.totalRem} cont</b> — cần tốc độ <b>${critH.reqRate >= 900 ? '>99' : critH.reqRate.toFixed(1)} mv/h</b> để kịp ETD.`;
       } else if (watchH) {
-        bnBar.style.display = 'block';
-        bnBar.className = 'a2b-bottleneck-bar';
-        bnBar.innerHTML = `⚠️ <b>Hầm cần bám sát:</b> Hầm <b>H${String(watchH.holdNo).padStart(2, '0')}</b> (${esc(watchH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${watchH.totalRem} cont</b> — cần duy trì <b>${watchH.reqRate.toFixed(1)} mv/h</b>.`;
+        bnKey = `AL_BN_WATCH_H${watchH.holdNo}`; bnSev = 'warn'; bnCls = 'a2b-bottleneck-bar';
+        bnBody = `⚠️ <b>Hầm cần bám sát:</b> Hầm <b>H${String(watchH.holdNo).padStart(2, '0')}</b> (${esc(watchH.primaryCraneId || 'Chưa gán cẩu')}) còn <b>${watchH.totalRem} cont</b> — cần duy trì <b>${watchH.reqRate.toFixed(1)} mv/h</b>.`;
+      }
+      if (bnKey && !isRecDismissed(bnKey, bnSev)) {
+        bnBar.style.display = 'flex';
+        bnBar.className = bnCls;
+        bnBar.innerHTML = `<div style="flex:1;min-width:0;">${bnBody}</div><button type="button" class="a2b-bn-x" title="Ẩn thông báo này trong 2 tiếng" onclick="event.stopPropagation();dismissRecommendation('${encodeURIComponent(bnKey)}')">✕</button>`;
       } else {
         bnBar.style.display = 'none';
       }
