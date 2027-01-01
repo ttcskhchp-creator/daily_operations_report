@@ -39327,33 +39327,65 @@ if (document.readyState === 'loading') {
     XLSX.writeFile(wb, `Bao_Cao_Kho_Tau_${mTag}_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
-  function populateFilterDropdowns() {
+  let _vpaDefaultApplied = false;
+  function getVnPeriodTokens() {
+    const d = new Date(Date.now() + 7 * 3600000);
+    const curYear = String(d.getUTCFullYear());
+    const m = d.getUTCMonth() + 1;
+    const curMonth = `${curYear}-${String(m).padStart(2, '0')}`;
+    const prevYear = m === 1 ? String(Number(curYear) - 1) : curYear;
+    const prevMonth = `${prevYear}-${String(m === 1 ? 12 : (m - 1)).padStart(2, '0')}`;
+    return { curYear, curMonth, prevYear, prevMonth };
+  }
+
+  function updateVpaPresetHighlights() {
+    const { curYear, curMonth, prevYear, prevMonth } = getVnPeriodTokens();
+    const y = document.getElementById('vpaYearSel')?.value || 'ALL';
+    const m = document.getElementById('vpaMonthSel')?.value || 'ALL';
+    const f = (document.getElementById('vpaFromDate')?.value || '').trim();
+    const t = (document.getElementById('vpaToDate')?.value || '').trim();
+    const activeKey = (!f && !t)
+      ? (y === curYear && m === curMonth ? 'CUR_MONTH' : (y === prevYear && m === prevMonth ? 'PREV_MONTH' : (y === curYear && m === 'ALL' ? 'CUR_YEAR' : (y === 'ALL' && m === 'ALL' ? 'ALL' : ''))))
+      : '';
+    document.querySelectorAll('#vesselArchiveModal [data-vpa-preset]').forEach(btn => {
+      btn.classList.toggle('primary', btn.getAttribute('data-vpa-preset') === activeKey);
+    });
+  }
+
+  function populateFilterDropdowns(overrideYear = null, overrideMonth = null) {
     const list = (_cachedList || []).map(normalizeArchiveMeta);
-    const years = Array.from(new Set(list.map(x => String(x.call_year)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
-    const months = Array.from(new Set(list.map(x => String(x.call_month)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+    const { curYear, curMonth, prevYear, prevMonth } = getVnPeriodTokens();
+    const years = Array.from(new Set([curYear, prevYear, ...list.map(x => String(x.call_year)).filter(Boolean)])).sort((a, b) => b.localeCompare(a));
+    const allMonths = Array.from(new Set([curMonth, prevMonth, ...list.map(x => String(x.call_month)).filter(Boolean)])).sort((a, b) => b.localeCompare(a));
     const vessels = Array.from(new Set(list.map(x => x.vessel_name).filter(Boolean))).sort();
 
     const yEl = document.getElementById('vpaYearSel');
-    if (yEl) {
-      const prev = yEl.value || 'ALL';
-      yEl.innerHTML = `<option value="ALL">📅 Tất cả năm (${years.length})</option>` + years.map(y => `<option value="${y}">Năm ${y}</option>`).join('');
-      if (years.includes(prev)) yEl.value = prev;
-    }
     const mEl = document.getElementById('vpaMonthSel');
+    const vEl = document.getElementById('vpaVesselSel');
+
+    let targetYear = overrideYear !== null ? overrideYear : (_vpaDefaultApplied ? (yEl?.value || 'ALL') : curYear);
+    let targetMonth = overrideMonth !== null ? overrideMonth : (_vpaDefaultApplied ? (mEl?.value || 'ALL') : curMonth);
+    _vpaDefaultApplied = true;
+
+    if (yEl) {
+      yEl.innerHTML = `<option value="ALL">📅 Tất cả năm (${years.length})</option>` + years.map(y => `<option value="${y}">Năm ${y}</option>`).join('');
+      yEl.value = years.includes(targetYear) ? targetYear : 'ALL';
+      targetYear = yEl.value;
+    }
     if (mEl) {
-      const prev = mEl.value || 'ALL';
-      mEl.innerHTML = `<option value="ALL">🗓️ Tất cả tháng</option>` + months.map(m => {
+      const scopedMonths = targetYear !== 'ALL' ? allMonths.filter(m => m.startsWith(targetYear + '-')) : allMonths;
+      mEl.innerHTML = `<option value="ALL">${targetYear !== 'ALL' ? `🗓️ Cả năm ${targetYear}` : '🗓️ Tất cả tháng'}</option>` + scopedMonths.map(m => {
         const [yy, mm] = m.split('-');
         return `<option value="${m}">Tháng ${mm}/${yy}</option>`;
       }).join('');
-      if (months.includes(prev)) mEl.value = prev;
+      mEl.value = scopedMonths.includes(targetMonth) ? targetMonth : 'ALL';
     }
-    const vEl = document.getElementById('vpaVesselSel');
     if (vEl) {
       const prev = vEl.value || 'ALL';
       vEl.innerHTML = `<option value="ALL">🚢 Tất cả tàu (${vessels.length})</option>` + vessels.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
       if (vessels.includes(prev)) vEl.value = prev;
     }
+    updateVpaPresetHighlights();
   }
 
   function ensureModal() {
@@ -39378,12 +39410,18 @@ if (document.readyState === 'loading') {
         </div>
       </div>
       <div style="flex:0 0 auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:9px;padding:7px 8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;">
-        <select id="vpaYearSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">📅 Tất cả năm</option></select>
-        <select id="vpaMonthSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🗓️ Tất cả tháng</option></select>
+        <div style="display:inline-flex;gap:4px;flex-wrap:wrap;padding-right:6px;border-right:1px solid var(--line);">
+          <button type="button" class="sm primary" data-vpa-preset="CUR_MONTH" onclick="VesselAnalyticsArchiver.applyQuickPeriod('CUR_MONTH')">📅 Tháng này</button>
+          <button type="button" class="sm" data-vpa-preset="PREV_MONTH" onclick="VesselAnalyticsArchiver.applyQuickPeriod('PREV_MONTH')">⏪ Tháng trước</button>
+          <button type="button" class="sm" data-vpa-preset="CUR_YEAR" onclick="VesselAnalyticsArchiver.applyQuickPeriod('CUR_YEAR')">🗓️ Cả năm</button>
+          <button type="button" class="sm" data-vpa-preset="ALL" onclick="VesselAnalyticsArchiver.applyQuickPeriod('ALL')">🌐 Tất cả</button>
+        </div>
+        <select id="vpaYearSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.onYearFilterChange()"><option value="ALL">📅 Tất cả năm</option></select>
+        <select id="vpaMonthSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.onMonthFilterChange()"><option value="ALL">🗓️ Tất cả tháng</option></select>
         <select id="vpaVesselSel" style="min-height:29px;font-size:11.5px;max-width:190px;" onchange="VesselAnalyticsArchiver.backToList()"><option value="ALL">🚢 Tất cả tàu</option></select>
-        <input id="vpaFromDate" type="date" title="Từ ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+        <input id="vpaFromDate" type="date" title="Từ ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.onDateRangeChange()">
         <span style="font-size:11px;color:var(--muted);">→</span>
-        <input id="vpaToDate" type="date" title="Đến ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
+        <input id="vpaToDate" type="date" title="Đến ngày" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.onDateRangeChange()">
         <select id="vpaStatusSel" style="min-height:29px;font-size:11.5px;" onchange="VesselAnalyticsArchiver.backToList()">
           <option value="ALL">Trạng thái: Tất cả</option>
           <option value="FINAL">🏁 Đã chốt</option>
@@ -39829,6 +39867,45 @@ if (document.readyState === 'loading') {
     exportFilteredSummaryExcel,
     listArchives,
     loadFullRecord,
+    applyQuickPeriod(preset) {
+      const { curYear, curMonth, prevYear, prevMonth } = getVnPeriodTokens();
+      const fEl = document.getElementById('vpaFromDate');
+      const tEl = document.getElementById('vpaToDate');
+      if (fEl) fEl.value = '';
+      if (tEl) tEl.value = '';
+      if (preset === 'CUR_MONTH') populateFilterDropdowns(curYear, curMonth);
+      else if (preset === 'PREV_MONTH') populateFilterDropdowns(prevYear, prevMonth);
+      else if (preset === 'CUR_YEAR') populateFilterDropdowns(curYear, 'ALL');
+      else populateFilterDropdowns('ALL', 'ALL');
+      this.backToList();
+    },
+    onYearFilterChange() {
+      const yVal = document.getElementById('vpaYearSel')?.value || 'ALL';
+      populateFilterDropdowns(yVal, 'ALL');
+      this.backToList();
+    },
+    onMonthFilterChange() {
+      const mVal = document.getElementById('vpaMonthSel')?.value || 'ALL';
+      const yVal = mVal !== 'ALL' ? mVal.slice(0, 4) : (document.getElementById('vpaYearSel')?.value || 'ALL');
+      populateFilterDropdowns(yVal, mVal);
+      this.backToList();
+    },
+    onDateRangeChange() {
+      const fVal = (document.getElementById('vpaFromDate')?.value || '').trim();
+      const tVal = (document.getElementById('vpaToDate')?.value || '').trim();
+      const yEl = document.getElementById('vpaYearSel');
+      const mEl = document.getElementById('vpaMonthSel');
+      const sample = fVal || tVal;
+      if (sample && mEl && yEl) {
+        let nextY = yEl.value || 'ALL';
+        let nextM = mEl.value || 'ALL';
+        if (nextM !== 'ALL' && sample.slice(0, 7) !== nextM) nextM = 'ALL';
+        if (nextY !== 'ALL' && sample.slice(0, 4) !== nextY) nextY = 'ALL';
+        if (nextY !== yEl.value || nextM !== mEl.value) populateFilterDropdowns(nextY, nextM);
+      }
+      updateVpaPresetHighlights();
+      this.backToList();
+    },
     backToList() {
       _activeDetailId = '';
       this.renderModalList();
@@ -39869,7 +39946,14 @@ if (document.readyState === 'loading') {
       const body = document.getElementById('vpaModalBody');
       if (!body) return;
       if (!rows.length) {
-        body.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);">Chưa có chuyến tàu nào trong kho lưu trữ phù hợp bộ lọc.</div>';
+        const { prevMonth } = getVnPeriodTokens();
+        body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);">
+          Chưa có chuyến tàu nào trong kỳ đang lọc.
+          <div style="margin-top:8px;display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="sm" onclick="VesselAnalyticsArchiver.applyQuickPeriod('PREV_MONTH')">⏪ Xem Tháng ${prevMonth.slice(5, 7)}/${prevMonth.slice(0, 4)}</button>
+            <button type="button" class="sm" onclick="VesselAnalyticsArchiver.applyQuickPeriod('ALL')">🌐 Xem tất cả lịch sử</button>
+          </div>
+        </div>`;
         return;
       }
       const finCnt = rows.filter(x => x.is_finalized).length;
@@ -43149,7 +43233,7 @@ const EquipTruckAnalyticsEngine = (function () {
         ? mkEtaAdvice(
             waitSev,
             etaDiffTxt(f.craneWaitPct, 15, 'high', 'Chờ xe', '%'),
-            `KT ${weakCr ? `cẩu ${weakCr.craneId} (chờ ${weakCr.waitPct}%/${weakCr.waitMin}p)` : `tàu ${vslTag}`}${(f.craneWaitShipsideSharePct || 0) >= 35 ? ' · Đề nghị điều tiết xe bãi ngoài (Shipside).' : ' · Đề nghị bổ sung đầu kéo CY cho cẩu này.'}`
+            `KT ${weakCr ? `cẩu ${weakCr.craneId} (chờ ${weakCr.waitPct}%/${weakCr.waitMin}p)` : `tàu ${vslTag}`}${(f.craneWaitShipsideSharePct || 0) >= 35 ? ' · Đề nghị điều tiết xe bãi ngoài (Shipside).' : ' · Đề nghị kiểm tra lại hoạt động các xe, tăng tốc/tăng chuyến hoặc bổ sung đầu kéo CY cho cẩu này.'}`
           ) : '';
       const cyP90 = (f.cyTruckCycle && f.cyTruckCycle.n ? f.cyTruckCycle.p90 : f.truckCycle.p90);
       const trSev = truckCls === 'k-red' ? 'red' : (truckCls === 'k-amber' ? 'warn' : 'ok');
@@ -43157,14 +43241,14 @@ const EquipTruckAnalyticsEngine = (function () {
         ? mkEtaAdvice(
             trSev,
             etaDiffTxt(cyP90, 16, 'high', 'Vòng xe P90', 'p'),
-            `KT ${slowTr ? `xe ${slowTr.truckId} (Med ${slowTr.cycleStats?.med ?? '—'}p / P90 ${slowTr.cycleStats?.p90 ?? '—'}p @${slowTr.primaryCrane})` : `đội xe tàu ${vslTag}`} → Đề nghị soi vòng chậm & giải tỏa RTG bãi.`
+            `KT ${slowTr ? `xe ${slowTr.truckId} (Med ${slowTr.cycleStats?.med ?? '—'}p / P90 ${slowTr.cycleStats?.p90 ?? '—'}p @${slowTr.primaryCrane})` : `đội xe tàu ${vslTag}`} → Đề nghị kiểm tra lại hoạt động xe, tăng tốc/tăng chuyến & giải tỏa RTG bãi.`
           ) : '';
       const slaSev = slaCls === 'k-red' ? 'red' : (slaCls === 'k-amber' ? 'warn' : 'ok');
       const slaAdvHtml = (slaSev !== 'ok' && f.truckSla15Pct != null)
         ? mkEtaAdvice(
             slaSev,
             etaDiffTxt(f.truckSla15Pct, 75, 'low', 'SLA xe', '%'),
-            `KT ${f.truckSlowOver20 || 0} vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p${slowTr ? ` (chậm nhất ${slowTr.truckId})` : ''} → Đề nghị phân luồng lại đầu kéo & hỗ trợ cẩu bãi.`
+            `KT ${f.truckSlowOver20 || 0} vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p${slowTr ? ` (chậm nhất ${slowTr.truckId})` : ''} → Đề nghị kiểm tra lại hoạt động các xe, tăng tốc/tăng chuyến hoặc bổ sung thêm xe & hỗ trợ cẩu bãi.`
           ) : '';
       const ssSev = (f.craneWaitShipsideSharePct || 0) >= 35 ? 'warn' : 'ok';
       const ssAdvHtml = ssSev !== 'ok'
