@@ -26079,6 +26079,9 @@ function updateEportBanner(sessionId, poolArg = null) {
         : '';
       const teuTxt = ` · <b>${(p.grandTeuDone || 0).toLocaleString('en-US')}/${(p.grandTeuTotal || 0).toLocaleString('en-US')} TEU</b>`;
       subEl.innerHTML = `${berthPrefix}N: ${p.impDone}/${p.impTotal} (${p.impPct}%) · X: ${p.expDone}/${p.expTotal} (${p.expPct}%)${teuTxt}${rateBadge}${cmpHtml}`;
+      if (window.App2KpiHelper && typeof window.App2KpiHelper.refreshApp2KpiAlerts === 'function') {
+        try { setTimeout(() => window.App2KpiHelper.refreshApp2KpiAlerts(), 60); } catch (_) {}
+      }
       return;
     }
   }
@@ -45695,6 +45698,8 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 
 <style id="v1247-app2-kpi-reason-css">
 .kpi-card.app2-kpi-click {
+  display: flex;
+  flex-direction: column;
   cursor: pointer;
   transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
 }
@@ -45712,18 +45717,26 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
   background: linear-gradient(155deg, rgba(239, 68, 68, 0.16), var(--bg)) !important;
 }
 .app2-kpi-reason {
-  display: flex; align-items: center; gap: 5px; margin-top: 3px;
-  font-size: 10px; line-height: 1.25;
-  padding: 3px 6px; border-radius: 6px; min-width: 0; max-width: 100%; overflow: hidden;
+  display: flex; align-items: center; gap: 5px; margin-top: auto;
+  font-size: 10.2px; line-height: 1.28;
+  padding: 4px 7px; border-radius: 7px; min-width: 0; max-width: 100%; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
 }
+.kpi-card .kpi-sub { margin-bottom: 4px; }
 .a2-r-ic { flex: none; font-size: 11px; line-height: 1; }
 .a2-r-vp {
   flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; position: relative;
 }
 .a2-r-vp.is-mq {
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 95%, transparent 100%);
 }
+.a2-r-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 0 5px; border-radius: 4px; font-weight: 900; font-size: 9.8px;
+  background: rgba(15,23,42,0.08); margin-right: 5px;
+}
+[data-theme="dark"] .a2-r-tag { background: rgba(255,255,255,0.12); }
 .a2-r-track {
   display: inline-flex; align-items: center; white-space: nowrap; will-change: transform;
 }
@@ -45744,8 +45757,12 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
 .a2-r-l1 { font-family: var(--mono, monospace); font-weight: 850; }
 .a2-r-sep { opacity: 0.65; margin: 0 5px; font-weight: 700; }
 .a2-r-l2 { font-weight: 650; font-size: 9.6px; opacity: 0.94; }
+.app2-kpi-reason.ok   { background: rgba(16, 185, 129, 0.14); color: #065f46; border: 1px solid rgba(16, 185, 129, 0.38); }
+.app2-kpi-reason.info { background: rgba(2, 132, 199, 0.12); color: #0369a1; border: 1px solid rgba(2, 132, 199, 0.34); }
 .app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.18); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.45); }
 .app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.16); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
+[data-theme="dark"] .app2-kpi-reason.ok   { background: rgba(16, 185, 129, 0.20); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.42); }
+[data-theme="dark"] .app2-kpi-reason.info { background: rgba(2, 132, 199, 0.20); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
 [data-theme="dark"] .app2-kpi-reason.warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
 [data-theme="dark"] .app2-kpi-reason.red  { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
 #app2KpiDetailModal {
@@ -45788,7 +45805,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
     let rEl = card.querySelector('.app2-kpi-reason');
     const l1 = String(line1 || '').trim();
     const l2 = String(line2 || '').trim();
-    if ((sev === 'red' || sev === 'warn') && l1) {
+    if ((sev === 'red' || sev === 'warn' || sev === 'ok' || sev === 'info') && l1) {
       if (!rEl) {
         rEl = document.createElement('div');
         rEl.className = 'app2-kpi-reason';
@@ -45800,8 +45817,13 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
       rEl.title = (l2 ? (l1 + '\n→ ' + l2) : l1) + ' — Rê chuột để tạm dừng chạy chữ · Bấm thẻ để xem chi tiết';
       if (rEl.dataset.mqSig !== sig) {
         rEl.dataset.mqSig = sig;
-        const seg = '<span class="a2-r-item"><span class="a2-r-l1">' + escH(l1) + '</span>' + (l2 ? '<span class="a2-r-sep">·</span><span class="a2-r-l2">💡 ' + escH(l2) + '</span>' : '') + '</span>';
-        rEl.innerHTML = '<span class="a2-r-ic">' + (sev === 'red' ? '🚨' : '⚠') + '</span><div class="a2-r-vp"><div class="a2-r-track">' + seg + '</div></div>';
+        const ic = sev === 'red' ? '🚨' : (sev === 'warn' ? '⚠' : (sev === 'ok' ? '✅' : '⏱️'));
+        const partsL1 = l1.split(' · ');
+        const styledL1 = partsL1.length > 1 && /^Dự kiến xong|^Đã xong 100%/i.test(partsL1[0])
+          ? '<span class="a2-r-tag">' + escH(partsL1[0]) + '</span><span class="a2-r-l1">' + escH(partsL1.slice(1).join(' · ')) + '</span>'
+          : '<span class="a2-r-l1">' + escH(l1) + '</span>';
+        const seg = '<span class="a2-r-item">' + styledL1 + (l2 ? '<span class="a2-r-sep">•</span><span class="a2-r-l2">' + ((sev === 'red' || sev === 'warn') ? '💡 ' : '') + escH(l2) + '</span>' : '') + '</span>';
+        rEl.innerHTML = '<span class="a2-r-ic">' + ic + '</span><div class="a2-r-vp"><div class="a2-r-track">' + seg + '</div></div>';
         requestAnimationFrame(() => syncReasonMarquees(card));
       }
     } else if (rEl) {
@@ -45874,20 +45896,84 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
         if (iTot > 0 && iDone < iTot) isImportFinishedForTent = false;
       }
     }
+    // Dự kiến thời gian xong hàng & còn mấy tiếng nữa cho thanh chạy ngang thẻ Tiến độ thực tế
+    const fmtVnClock = (ms) => {
+      if (!Number.isFinite(ms) || ms <= 0) return '';
+      const d = new Date(ms + 7 * 3600000);
+      const p2 = n => String(n).padStart(2, '0');
+      return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())} ${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}`;
+    };
+    const fmtHoursVn = (h) => {
+      if (!Number.isFinite(h) || h <= 0) return '0 phút';
+      const totalMins = Math.max(1, Math.round(h * 60));
+      const hh = Math.floor(totalMins / 60);
+      const mm = totalMins % 60;
+      if (hh === 0) return `~${mm} phút`;
+      return `~${h.toFixed(1)} tiếng (${hh}h${String(mm).padStart(2, '0')}p)`;
+    };
+    let forecastText = '';
+    let forecastSev = 'info';
+    try {
+      const pLive = (typeof computeActualBotProgress === 'function' && typeof state !== 'undefined' && state?.sessionId)
+        ? computeActualBotProgress(state) : null;
+      const vpNow = (pLive && pLive.hasData && typeof VesselProductivityEngine !== 'undefined' && typeof VesselProductivityEngine.compute === 'function')
+        ? VesselProductivityEngine.compute(state, pLive) : null;
+      const etdIso = String(state?.etdAt || state?._matchedLiveVessel?.etdIso || '').trim();
+      const etdMs = etdIso ? Date.parse(etdIso) : 0;
+      const etdClock = etdMs > 0 ? fmtVnClock(etdMs) : '';
+
+      if (pLive && pLive.hasData) {
+        const remJobs = Math.max(0, (Number(pLive.grandTotal) || 0) - (Number(pLive.grandDone) || 0));
+        if (remJobs === 0 && (Number(pLive.grandDone) || 0) > 0) {
+          forecastText = `Đã xong 100% hàng (${pLive.grandDone} job)${etdClock ? ` · ETD ${etdClock}` : ' · Sẵn sàng rời cầu'}`;
+          forecastSev = 'ok';
+        } else if (remJobs > 0) {
+          const activeCrCnt = Math.max(1, (state?.cranes || []).filter(c => c && c.active && !c.paused).length || (etaRep?.cranes?.length || 1));
+          const effRate = Number(vpNow?.finalNetMph) || Number(vpNow?.finalGrossMph) || Number(vpNow?.last60mMph) || (fEta?.craneNetMph ? Number(fEta.craneNetMph) * activeCrCnt : 0) || (activeCrCnt * 20);
+          if (effRate > 0) {
+            const hrsLeft = remJobs / effRate;
+            const estFinMs = Date.now() + hrsLeft * 3600000;
+            const finClock = fmtVnClock(estFinMs);
+            let etdCompare = 'Chưa có ETD';
+            if (etdMs > 0) {
+              const deltaHrs = (etdMs - estFinMs) / 3600000;
+              if (deltaHrs >= 0.5) {
+                etdCompare = `Kịp ETD ${etdClock} (dư ~${deltaHrs.toFixed(1)}h)`;
+                forecastSev = 'ok';
+              } else if (deltaHrs >= 0) {
+                etdCompare = `Sát giờ ETD ${etdClock} (dư ${Math.max(0, Math.round(deltaHrs * 60))}p)`;
+                forecastSev = 'warn';
+              } else {
+                const overHrs = Math.abs(deltaHrs);
+                etdCompare = `Vượt ETD ${etdClock} (+${overHrs < 1 ? Math.round(overHrs * 60) + 'p' : overHrs.toFixed(1) + 'h'}) → cần tăng tốc hoặc điều chỉnh kế hoạch rời`;
+                forecastSev = 'red';
+              }
+            }
+            forecastText = `Dự kiến xong: ~${finClock} (sau ${fmtHoursVn(hrsLeft)}) · Còn ${remJobs} job @ ${effRate.toFixed(1)} mv/h · ${etdCompare}`;
+          }
+        }
+      }
+    } catch (_) {}
+
     if (/lỗi|error|mất kết nối/i.test(epMain)) {
       setSev('kpiCardEport', 'red', 'Mất đồng bộ Bot OM tàu ' + vslName, 'KT mục Cài đặt → Bot tự động PL-TOS và khởi động lại phiên cào.');
     } else if (isImportFinishedForTent && /thiếu|lệch|dư|ngoài Tent/i.test(epSub)) {
-      setSev('kpiCardEport', 'warn', 'Lệch đối chiếu Tentative / Job trên tàu ' + vslName, 'KT tab Dữ liệu gốc ASC/EDI & đối chiếu lại danh sách cont thiếu/dư.');
+      const l1 = forecastText ? (forecastText + ' · Lệch đối chiếu Tentative/Job') : ('Lệch đối chiếu Tentative / Job trên tàu ' + vslName);
+      setSev('kpiCardEport', forecastSev === 'red' ? 'red' : 'warn', l1, 'KT tab Dữ liệu gốc ASC/EDI & đối chiếu lại danh sách cont thiếu/dư.');
     } else if (fEta && ((fEta.craneWaitPct >= 15) || (fEta.craneBenchPct != null && fEta.craneBenchPct < 95))) {
-      const sevE = (fEta.craneWaitPct >= 28 || (fEta.craneBenchPct != null && fEta.craneBenchPct < 80)) ? 'red' : 'warn';
-      const l1 = fEta.craneWaitPct >= 15
+      const baseSev = (fEta.craneWaitPct >= 28 || (fEta.craneBenchPct != null && fEta.craneBenchPct < 80)) ? 'red' : 'warn';
+      const sevE = (baseSev === 'red' || forecastSev === 'red') ? 'red' : 'warn';
+      const alertL1 = fEta.craneWaitPct >= 15
         ? fmtDelta(fEta.craneWaitPct, 15, 'high', 'Chờ xe', '%', 1)
         : fmtDelta(fEta.craneBenchPct, 95, 'low', 'Đạt ĐM cẩu', '%', 1);
+      const l1 = forecastText ? (forecastText + ' · ' + alertL1) : alertL1;
       const whereParts = [
         weakCr ? ('cẩu ' + weakCr.craneId + ' (' + weakCr.netMph + '/' + weakCr.targetMph + ' mv/h, chờ ' + weakCr.waitPct + '%)') : '',
         slowTr ? ('xe ' + slowTr.truckId + ' (' + (slowTr.cycleStats?.med ?? '—') + 'p)') : ''
       ].filter(Boolean);
-      setSev('kpiCardEport', sevE, l1, 'KT tàu ' + vslName + (whereParts.length ? ' — ' + whereParts.join(' · ') : '') + ' → Đề nghị bổ sung đầu kéo CY / điều tiết Shipside.');
+      setSev('kpiCardEport', sevE, l1, 'KT tàu ' + vslName + (whereParts.length ? ' — ' + whereParts.join(' · ') : '') + ' → Đề nghị kiểm tra lại hoạt động các xe, tăng tốc/tăng chuyến hoặc bổ sung đầu kéo CY.');
+    } else if (forecastText) {
+      setSev('kpiCardEport', forecastSev, forecastText, '');
     } else {
       setSev('kpiCardEport', 'ok', '', '');
     }
