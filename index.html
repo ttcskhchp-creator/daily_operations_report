@@ -1,6 +1,93 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script id="chpEdgeRouterV136633">
+(function(){
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function' || window.__CHP_EDGE_ROUTER_INSTALLED__) return;
+  if (location.protocol !== 'https:' || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) return;
+  window.__CHP_EDGE_ROUTER_INSTALLED__ = true;
+  var origFetch = window.fetch.bind(window);
+  var downUntil = { ops: 0, port: 0 };
+  var hostNow = String(location.hostname || '').toLowerCase();
+  var OPS_EDGE = (hostNow.indexOf('dailyoperationsreport') !== -1 ? '' : 'https://dailyoperationsreport.vercel.app') + '/api/ops-edge';
+  var PORT_EDGE = (hostNow.indexOf('vesselcalldaily') !== -1 ? '' : 'https://vesselcalldaily.vercel.app') + '/api/port-edge';
+
+  function isOpsAllowed(p) {
+    if (!p || p.indexOf('..') !== -1 || p.indexOf('//') !== -1) return false;
+    if (p === '_deleted_vessels.json' || p === '_bot_control/bot_alerts.json' || p === '_bot_control/ops_benchmarks.json') return true;
+    if (/^_integration\/[a-zA-Z0-9._-]+\.(json|json\.gz)$/i.test(p)) return true;
+    if (/^_archive\/[a-zA-Z0-9._\/-]+\.(json|json\.gz)$/i.test(p)) return true;
+    if (/^[a-zA-Z0-9._-]+\/(jobs|tentative|reserved|final|edi_stowage|ops_annotations)\.(json|json\.gz)$/i.test(p)) return true;
+    return false;
+  }
+
+  function isPortAllowed(p) {
+    if (!p || p.indexOf('..') !== -1 || p.indexOf('//') !== -1) return false;
+    if (/^(cangvu_calls|cangvu_shifting|berth_allocation_live|hon_dau_tide_full|vessel_catalog|channel_config|_backup_status|bot3_live_status)\.json$/i.test(p)) return true;
+    if (p === 'history/_index.json' || /^history\/\d{4}-\d{2}\.json$/i.test(p)) return true;
+    return false;
+  }
+
+  function computeBucketV(kind, p) {
+    var now = Date.now();
+    if (kind === 'ops') {
+      if (/^_archive\/\d{4}\/\d{2}\//i.test(p)) return 'hist1';
+      if (/\/(tentative|reserved|final|edi_stowage)\.json/i.test(p) || /tanvu_berth_plan\.json$/i.test(p) || p === '_archive/_index.json') return String(Math.floor(now / 120000));
+      return String(Math.floor(now / 30000));
+    }
+    if (p === 'hon_dau_tide_full.json') return String(Math.floor(now / 3600000));
+    if (p === 'bot3_live_status.json') return String(Math.floor(now / 25000));
+    if (/^history\/\d{4}-\d{2}\.json$/i.test(p)) {
+      var curYm = new Date(now + 7 * 3600000).toISOString().slice(0, 7);
+      var m = p.match(/^history\/(\d{4}-\d{2})\.json$/i);
+      if (m && m[1] < curYm) return 'hist1';
+      return String(Math.floor(now / 300000));
+    }
+    return String(Math.floor(now / 120000));
+  }
+
+  window.fetch = function(input, init) {
+    try {
+      var method = (init && init.method) ? String(init.method).toUpperCase() : ((typeof Request !== 'undefined' && input instanceof Request && input.method) ? String(input.method).toUpperCase() : 'GET');
+      if (method !== 'GET') return origFetch(input, init);
+      var rawUrl = (typeof input === 'string') ? input : (input && input.url ? String(input.url) : '');
+      if (!rawUrl || rawUrl.indexOf('/storage/v1/object/') === -1) return origFetch(input, init);
+
+      var u = new URL(rawUrl, location.href);
+      var edgeKind = '';
+      var objPath = '';
+      var mOps = u.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?tos-vessel-plans\/(.+)$/i);
+      var mPort = u.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?port-documents\/(.+)$/i);
+      if (mOps && Date.now() >= downUntil.ops) {
+        var pOps = decodeURIComponent(mOps[1]).replace(/^\/+/, '');
+        if (isOpsAllowed(pOps)) { edgeKind = 'ops'; objPath = pOps; }
+      } else if (mPort && Date.now() >= downUntil.port) {
+        var pPort = decodeURIComponent(mPort[1]).replace(/^\/+/, '');
+        if (isPortAllowed(pPort)) { edgeKind = 'port'; objPath = pPort; }
+      }
+      if (!edgeKind) return origFetch(input, init);
+
+      var edgeBase = edgeKind === 'ops' ? OPS_EDGE : PORT_EDGE;
+      var vTag = computeBucketV(edgeKind, objPath);
+      var edgeUrl = edgeBase + '?type=raw&path=' + encodeURIComponent(objPath) + '&v=' + encodeURIComponent(vTag);
+      var fetchOpts = { method: 'GET', cache: 'default' };
+      if (init && init.signal) fetchOpts.signal = init.signal;
+
+      return origFetch(edgeUrl, fetchOpts).then(function(res) {
+        if (res.ok || res.status === 404) return res;
+        if (res.status >= 500) downUntil[edgeKind] = Date.now() + 180000;
+        return origFetch(input, init);
+      }).catch(function() {
+        downUntil[edgeKind] = Date.now() + 180000;
+        return origFetch(input, init);
+      });
+    } catch (_) {
+      return origFetch(input, init);
+    }
+  };
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚢</text></svg>">
