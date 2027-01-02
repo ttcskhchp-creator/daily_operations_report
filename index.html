@@ -1252,13 +1252,31 @@ pre.schema-box {
 :root[data-view="mobile"] .grid-2,
 :root[data-view="mobile"] .grid-3 { grid-template-columns: 1fr !important; }
 :root[data-view="mobile"] .kpi-strip {
-  display: flex;
-  overflow-x: auto;
+  display: flex !important;
+  overflow-x: auto !important;
   scroll-snap-type: x mandatory;
-  padding: 7px 10px;
-  gap: 7px;
+  padding: 7px 10px !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  box-sizing: border-box !important;
+  -webkit-overflow-scrolling: touch;
 }
-:root[data-view="mobile"] .kpi-card { min-width: 158px; flex: 0 0 auto; scroll-snap-align: start; }
+:root[data-view="mobile"] .kpi-card {
+  flex: 0 0 calc(100vw - 24px) !important;
+  width: calc(100vw - 24px) !important;
+  max-width: calc(100vw - 24px) !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  scroll-snap-align: center !important;
+}
+:root[data-view="mobile"] .kpi-card .kpi-sub {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  line-height: 1.38 !important;
+}
 :root[data-view="mobile"] .brand-sub { display: none; }
 :root[data-view="mobile"] .advisory-ticker-bar { top: 0; position: relative; }
 
@@ -1297,13 +1315,31 @@ pre.schema-box {
   }
   .vessel-select-box select { flex: 1; min-width: 0; max-width: none; }
   .kpi-strip {
-    display: flex;
-    overflow-x: auto;
+    display: flex !important;
+    overflow-x: auto !important;
     scroll-snap-type: x mandatory;
-    padding: 8px 10px;
-    gap: 8px;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch;
   }
-  .kpi-card { min-width: 170px; flex: 0 0 auto; scroll-snap-align: start; }
+  .kpi-card {
+    flex: 0 0 calc(100vw - 24px) !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    scroll-snap-align: center !important;
+  }
+  .kpi-card .kpi-sub {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    line-height: 1.38 !important;
+  }
   .nav-tabs-desktop { display: none; }
   .mobile-bottom-nav { display: grid; }
   .container { padding: 10px 10px 24px; }
@@ -2062,7 +2098,7 @@ body:not(.can-bot-admin) button[onclick*="refreshBotCommandStatus"] {
 .hold3d-stage-wrap {
   position: relative;
   width: 100%;
-  height: 440px;
+  height: 520px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -2079,7 +2115,7 @@ body:not(.can-bot-admin) button[onclick*="refreshBotCommandStatus"] {
   padding: 13px !important;
 }
 .hold3d-modal-card .hold3d-stage-wrap {
-  height: min(60vh, 560px);
+  height: min(68vh, 660px);
 }
 .hold3d-canvas {
   width: 100%;
@@ -2221,9 +2257,21 @@ body:not(.can-bot-admin) button[onclick*="refreshBotCommandStatus"] {
   width: 14px;
   height: 14px;
 }
+.hold3d-filter-toggle-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; margin-bottom: 6px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.hold3d-filter-toggle-bar .h3d-ft-sum {
+  font-size: 11px; font-weight: 750; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1;
+}
+.hold3d-filter-drawer.is-collapsed { display: none !important; }
+#panel-hold-3d.h3d-filters-collapsed .hold3d-stage-wrap { height: 570px; }
 @media (max-width: 768px) {
-  .hold3d-stage-wrap { height: 340px; }
-  .hold3d-modal-card .hold3d-stage-wrap { height: 52vh; }
+  .hold3d-stage-wrap { height: min(56dvh, 450px); min-height: 390px; }
+  #panel-hold-3d.h3d-filters-collapsed .hold3d-stage-wrap { height: min(64dvh, 520px); min-height: 430px; }
+  .hold3d-modal-card .hold3d-stage-wrap { height: 62dvh; }
   .hold3d-hint { display: none; }
 }
 
@@ -4309,6 +4357,7 @@ body.role-viewer #menuApp2TopMore button[onclick*="VesselAnalyticsArchiver"],
 body.role-viewer #menuApp2TopMore button[onclick*="switchTab('tab-setup')"],
 body.role-viewer #menuApp2TopMore button[onclick*="switchTab('tab-master-edi')"],
 body.role-viewer #menuApp2TopMore button[onclick*="openAttitudeQuickModal"],
+body.role-viewer #menuApp2TopMore button[onclick*="openStopIncidentModal"],
 body.role-viewer #menuApp2TopMore button[onclick*="App2HatchClosePicker"],
 body.role-viewer #menuApp2TopMore button[onclick*="createNewVesselSession"],
 body.role-viewer #menuApp2TopMore button[onclick*="openAdminPinModal"],
@@ -4608,6 +4657,7 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
           <button type="button" class="chp-more-item" onclick="syncAllCloudData()">🔄 Đồng bộ dữ liệu Cloud</button>
           <button type="button" class="chp-more-item" onclick="if(window.VesselAnalyticsArchiver) VesselAnalyticsArchiver.openModal()">📚 Thống kê tàu (Kho)</button>
           <button type="button" class="chp-more-item" onclick="openAttitudeQuickModal()">⚖️ Báo Nghiêng mạn / Mũi-Lái</button>
+          <button type="button" class="chp-more-item" onclick="OpsShiftIncidentHub.openStopIncidentModal('', 'CRANE')">🛑 Báo dừng phương tiện (QC / Xe VC)</button>
           <button type="button" class="chp-more-item" onclick="switchTab('tab-setup')">⚙️ Cài đặt tàu</button>
           <button type="button" class="chp-more-item" onclick="App2HatchClosePicker.open()">🔒 Lấy Cont đóng nắp hầm (Hầm / Bay)</button>
           <div class="chp-more-div chp-adv-only"></div>
@@ -4961,6 +5011,11 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
       <div class="panel-body">
         <div class="hold3d-etd-hud" id="inline3dEtdHud"></div>
         <div class="hold3d-picker-bar" id="inline3dHoldPicker"></div>
+        <div class="hold3d-filter-toggle-bar" id="inline3dFilterToggleBar">
+          <span class="h3d-ft-sum" id="inline3dFilterSummary">🎛️ Bộ lọc 3D: Hỗn hợp · Màu theo Cảng · ASC</span>
+          <button type="button" class="sm" id="btnToggleInline3dFilters" onclick="toggleHold3DFilterDrawer('inline')" style="min-height:26px;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap;">▲ Thu gọn bộ lọc</button>
+        </div>
+        <div class="hold3d-filter-drawer" id="inline3dFilterDrawer">
         <div class="hold3d-toolbar">
           <div class="hold3d-seg" title="Chế độ xem: Hỗn hợp (dỡ nhập tới đâu hiện xuất tới đó), Chỉ xem Hàng Nhập, hoặc Chỉ xem Hàng Xuất">
             <button id="inline3dCargoMixed" class="active" onclick="onHold3DControlChange('cargoMode', 'MIXED')">🔄 Hỗn hợp</button>
@@ -5009,6 +5064,7 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
           <label class="hold3d-check" id="lblIncludeNoJob3dInline" title="Mặc định ẩn cont chưa bắn Job OM. Tích chọn để hiển thị cả cont chưa có Job nhằm cân đối tư vấn hãng tàu.">
             <input type="checkbox" id="chkIncludeNoJob3dInline" onchange="toggleIncludeNoJobInHolds(this.checked)"> <span id="txtIncludeNoJob3dInline">+ Chưa Job (0)</span>
           </label>
+        </div>
         </div>
         <div class="hold3d-stage-wrap" id="inline3dStageWrap">
           <canvas class="hold3d-canvas" id="inline3dCanvas"></canvas>
@@ -6089,6 +6145,11 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
     </div>
     <div class="hold3d-etd-hud" id="modal3dEtdHud"></div>
     <div class="hold3d-picker-bar" id="modal3dHoldPicker"></div>
+    <div class="hold3d-filter-toggle-bar" id="modal3dFilterToggleBar">
+      <span class="h3d-ft-sum" id="modal3dFilterSummary">🎛️ Bộ lọc 3D: Hỗn hợp · Màu theo Cảng · ASC</span>
+      <button type="button" class="sm" id="btnToggleModal3dFilters" onclick="toggleHold3DFilterDrawer('modal')" style="min-height:26px;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap;">▲ Thu gọn bộ lọc</button>
+    </div>
+    <div class="hold3d-filter-drawer" id="modal3dFilterDrawer">
     <div class="hold3d-toolbar">
       <div class="hold3d-seg" title="Chế độ xem: Hỗn hợp (dỡ nhập tới đâu hiện xuất tới đó), Chỉ xem Hàng Nhập, hoặc Chỉ xem Hàng Xuất">
         <button id="modal3dCargoMixed" class="active" onclick="onHold3DControlChange('cargoMode', 'MIXED')">🔄 Hỗn hợp</button>
@@ -6137,6 +6198,7 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
       <label class="hold3d-check" id="lblIncludeNoJob3dModal" title="Mặc định ẩn cont chưa bắn Job OM. Tích chọn để hiển thị cả cont chưa có Job nhằm cân đối tư vấn hãng tàu.">
         <input type="checkbox" id="chkIncludeNoJob3dModal" onchange="toggleIncludeNoJobInHolds(this.checked)"> <span id="txtIncludeNoJob3dModal">+ Chưa Job (0)</span>
       </label>
+    </div>
     </div>
     <div class="hold3d-stage-wrap" id="modal3dStageWrap">
       <div class="hold3d-cleanfs-bar" id="modal3dCleanFsBar">
@@ -6930,12 +6992,20 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
       <button type="button" class="sm" onclick="closeModal('craneIncidentModal')">✕ Đóng</button>
     </div>
     <div class="modal-body" style="padding:12px 14px;max-height:80vh;overflow-y:auto;">
-      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;">
-        Ghi nhận sự cố dừng cẩu sẽ <b>tự động phân bổ thời gian nghỉ theo 4 ca cố định (0/6 · 6/12 · 12/18 · 18/24)</b>, đồng bộ trực tiếp vào <b>Lý do nghỉ cẩu</b> trên phân tích thiết bị và <b>Kho Dữ liệu Lịch sử</b>.
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px;padding:7px 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);">
+        <div style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="sm primary" id="btnIncKindCrane" onclick="OpsShiftIncidentHub.setModalEquipKind('CRANE')">🏗️ Cẩu bờ (QC / TK)</button>
+          <button type="button" class="sm" id="btnIncKindTruck" onclick="OpsShiftIncidentHub.setModalEquipKind('TRUCK')">🚛 Xe vận chuyển (Đầu kéo)</button>
+        </div>
+        <span class="badge" id="incModalVesselBadge" style="font-size:10.5px;">🚢 Tàu hiện tại</span>
+      </div>
+      <input type="hidden" id="incModalEquipKind" value="CRANE">
+      <div id="incModalDescNote" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;">
+        Ghi nhận sự cố dừng <b>Cẩu bờ (QC/TK)</b> hoặc <b>Xe vận chuyển</b> của chuyến tàu đang chọn — tự phân bổ theo 4 ca cố định và đồng bộ trực tiếp vào Nhật ký ca &amp; Kho Dữ liệu Lịch sử.
       </div>
       <div class="grid-form" style="grid-template-columns:repeat(2, minmax(0, 1fr));gap:9px;">
         <div class="form-field" style="margin:0;">
-          <label>Cẩu gặp sự cố (QC / TK) (*)</label>
+          <label id="incModalEquipLbl">Cẩu gặp sự cố (QC / TK) (*)</label>
           <input id="incModalCraneId" list="incModalCraneDatalist" placeholder="VD: QC12, TK07..." style="text-transform:uppercase;font-weight:800;">
           <datalist id="incModalCraneDatalist"></datalist>
         </div>
@@ -6969,7 +7039,7 @@ body.role-viewer button[onclick*="switchTab('tab-holds'"] {
         <button type="button" class="danger" id="btnIncModalSave" onclick="OpsShiftIncidentHub.submitStopIncidentModal()">🛑 Xác nhận Dừng sự cố &amp; Đồng bộ Kho</button>
       </div>
       <div style="margin-top:10px;">
-        <div style="font-size:11.5px;font-weight:900;color:var(--navy);margin-bottom:6px;">📋 Danh sách Sự cố dừng cẩu đã ghi nhận trên chuyến tàu này</div>
+        <div style="font-size:11.5px;font-weight:900;color:var(--navy);margin-bottom:6px;">📋 Danh sách Phương tiện (QC / Xe VC) báo dừng trên chuyến tàu này</div>
         <div id="incModalExistingList" class="table-wrap" style="max-height:220px;"></div>
       </div>
     </div>
@@ -9183,7 +9253,8 @@ const OpsShiftIncidentHub = (function () {
         updated_at: '',
         updated_by: ''
       },
-      crane_incidents: []
+      crane_incidents: [],
+      truck_incidents: []
     };
   }
 
@@ -9277,11 +9348,16 @@ const OpsShiftIncidentHub = (function () {
       ...(Array.isArray(a.crane_incidents) ? a.crane_incidents : []),
       ...(Array.isArray(b.crane_incidents) ? b.crane_incidents : [])
     ]);
+    const trIncList = normalizeIncidents([
+      ...(Array.isArray(a.truck_incidents) ? a.truck_incidents : []),
+      ...(Array.isArray(b.truck_incidents) ? b.truck_incidents : [])
+    ]).map(x => ({ ...x, equip_type: 'TRUCK' }));
     return {
       updated_at: (tsB > tsA ? b.updated_at : a.updated_at) || mergedExp.updated_at || '',
       updated_by: (tsB > tsA ? b.updated_by : a.updated_by) || mergedExp.updated_by || '',
       explanations: mergedExp,
-      crane_incidents: incList
+      crane_incidents: incList,
+      truck_incidents: trIncList
     };
   }
 
@@ -9431,7 +9507,8 @@ const OpsShiftIncidentHub = (function () {
         updated_at: nowIso,
         updated_by: actor
       },
-      crane_incidents: normalizeIncidents(state.opsAnnotations?.crane_incidents)
+      crane_incidents: normalizeIncidents(state.opsAnnotations?.crane_incidents),
+      truck_incidents: normalizeIncidents(state.opsAnnotations?.truck_incidents).map(x => ({ ...x, equip_type: 'TRUCK' }))
     };
     state.opsAnnotations = payload;
 
@@ -9447,6 +9524,7 @@ const OpsShiftIncidentHub = (function () {
           stats_summary: {
             ...prevSs,
             craneIncidents: payload.crane_incidents,
+            truckIncidents: payload.truck_incidents,
             manualExplanations: payload.explanations,
             opsAnnotationsUpdatedAt: nowIso,
             opsAnnotationsUpdatedBy: actor
@@ -9477,31 +9555,107 @@ const OpsShiftIncidentHub = (function () {
     return true;
   }
 
-  function renderIncidentModalList(filterCraneId = '') {
+  const TRUCK_INCIDENT_CATEGORIES = {
+    XE_HONG_KY_THUAT: '🔧 Hỏng kỹ thuật đầu kéo / rơ-moóc / lốp',
+    XE_KET_BAI_RTG: '🧱 Kẹt luồng bãi / Chờ RTG quá lâu',
+    XE_DOI_TAI_NGHI: '⏱️ Đổi tài xế / Nghỉ ca / Tiếp nhiên liệu',
+    XE_SU_CO_AN_TOAN: '🦺 Sự cố an toàn / Giao thông nội cảng',
+    XE_KHAC: '📝 Lý do dừng xe vận chuyển khác'
+  };
+
+  function getVesselTruckIdsForModal() {
+    const set = new Set();
+    (state.liveJobs || []).forEach(j => {
+      const tr = String(j?.truck || j?.tractor || j?.truck_no || '').trim().toUpperCase();
+      if (tr && tr.length >= 2 && tr !== '---' && tr !== 'NULL') set.add(tr);
+    });
+    try {
+      const rep = (typeof EquipTruckAnalyticsEngine !== 'undefined' && EquipTruckAnalyticsEngine.getLastReport)
+        ? EquipTruckAnalyticsEngine.getLastReport() : null;
+      (rep?.trucks || []).forEach(t => { if (t?.truckId) set.add(String(t.truckId).trim().toUpperCase()); });
+    } catch (_) {}
+    return Array.from(set).sort();
+  }
+
+  function setModalEquipKind(kind = 'CRANE', presetId = '') {
+    const isTruck = String(kind || '').toUpperCase() === 'TRUCK';
+    const hid = document.getElementById('incModalEquipKind');
+    if (hid) hid.value = isTruck ? 'TRUCK' : 'CRANE';
+    const bCr = document.getElementById('btnIncKindCrane');
+    const bTr = document.getElementById('btnIncKindTruck');
+    if (bCr) bCr.classList.toggle('primary', !isTruck);
+    if (bTr) bTr.classList.toggle('primary', isTruck);
+
+    const lbl = document.getElementById('incModalEquipLbl');
+    if (lbl) lbl.textContent = isTruck ? 'Biển số / Mã Xe vận chuyển gặp sự cố (*)' : 'Cẩu bờ gặp sự cố (QC / TK) (*)';
+
+    const inpC = document.getElementById('incModalCraneId');
+    const dl = document.getElementById('incModalCraneDatalist');
+    const ids = isTruck
+      ? getVesselTruckIdsForModal()
+      : Array.from(new Set([
+          ...(state.cranes || []).map(c => c.id),
+          ...(state.liveJobs || []).map(j => String(j.crane || '').trim().toUpperCase())
+        ])).filter(Boolean).sort();
+    if (dl) dl.innerHTML = ids.map(id => `<option value="${id}"></option>`).join('');
+    if (inpC) {
+      inpC.placeholder = isTruck ? 'VD: TV08, 15C-12345, DK12...' : 'VD: QC12, TK07...';
+      inpC.value = presetId ? String(presetId).trim().toUpperCase() : (isTruck ? (ids[0] || '') : (state.cranes.find(c => c.active)?.id || ids[0] || ''));
+    }
+
+    const catSel = document.getElementById('incModalCategory');
+    if (catSel) {
+      catSel.innerHTML = isTruck
+        ? Object.entries(TRUCK_INCIDENT_CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')
+        : `<option value="SU_CO_KY_THUAT">🔧 Sự cố kỹ thuật cẩu (Điện/Thủy lực/Ngáng/Cáp)</option>
+           <option value="SU_CO_THOI_TIET">⛈️ Thời tiết xấu (Mưa bão/Gió lớn/Sương mù)</option>
+           <option value="CHO_HANG_CHUNG_TU">📋 Chờ hàng / Chờ chứng từ / Hãng tàu</option>
+           <option value="MAT_DIEN_MANG">⚡ Mất điện lưới / Lỗi mạng - TOS</option>
+           <option value="SU_CO_AN_TOAN">🦺 Sự cố an toàn / Va chạm / Kiểm tra tàu</option>
+           <option value="THAY_DOI_KE_HOACH">🔄 Đóng mở nắp hầm / Chuyển hầm / Đổi sơ đồ</option>
+           <option value="KHAC">📝 Sự cố / Lý do nghỉ cẩu khác</option>`;
+    }
+    const inpR = document.getElementById('incModalReason');
+    if (inpR) {
+      inpR.placeholder = isTruck
+        ? 'VD: Xe TV08 nổ lốp / hỏng hơi rơ-moóc, đang gọi xưởng sửa chữa...'
+        : 'VD: Hỏng cảm biến ngáng 40ft, đang gọi đội kỹ thuật xử lý...';
+    }
+  }
+
+  function renderIncidentModalList(filterEquipId = '') {
     const wrap = document.getElementById('incModalExistingList');
     if (!wrap) return;
     const ann = getAnnotationsForState(state);
-    const list = ann.crane_incidents.slice().reverse();
+    const combined = [
+      ...(ann.crane_incidents || []).map(x => ({ ...x, equip_type: 'CRANE' })),
+      ...(ann.truck_incidents || []).map(x => ({ ...x, equip_type: 'TRUCK' }))
+    ].sort((a, b) => (b.start_ms || 0) - (a.start_ms || 0));
     const isAdm = typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isAdmin && AdminPinGuard.isAdmin();
-    if (!list.length) {
-      wrap.innerHTML = '<div style="padding:12px;text-align:center;font-size:11.5px;color:var(--muted);">Chưa ghi nhận sự cố dừng cẩu nào trên tàu này.</div>';
+    if (!combined.length) {
+      wrap.innerHTML = '<div style="padding:12px;text-align:center;font-size:11.5px;color:var(--muted);">Chưa ghi nhận phương tiện (QC / Xe VC) báo dừng nào trên chuyến tàu này.</div>';
       return;
     }
     const escH = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     wrap.innerHTML = `
       <table>
-        <thead><tr><th>Cẩu</th><th>Nhóm &amp; Lý do sự cố</th><th>Từ → Đến · Ca</th><th>Phút</th><th>Thao tác</th></tr></thead>
+        <thead><tr><th>Phương tiện</th><th>Nhóm &amp; Lý do dừng</th><th>Từ → Đến · Ca</th><th>Phút</th><th>Thao tác</th></tr></thead>
         <tbody>
-          ${list.map(inc => {
+          ${combined.map(inc => {
+            const isTr = inc.equip_type === 'TRUCK';
             const durMin = inc.ongoing ? Math.max(1, Math.round((Date.now() - inc.start_ms) / 60000)) : inc.duration_min;
-            const hl = filterCraneId && inc.crane_id === filterCraneId ? 'background:rgba(220,38,38,0.06);' : '';
+            const hl = filterEquipId && inc.crane_id === filterEquipId ? 'background:rgba(220,38,38,0.06);' : '';
+            const typeTag = isTr ? '<span class="badge amber" style="font-size:9px;padding:0 4px;">🚛 Xe VC</span>' : '<span class="badge" style="font-size:9px;padding:0 4px;">🏗️ QC/TK</span>';
+            const catLbl = TRUCK_INCIDENT_CATEGORIES[inc.category] || INCIDENT_CATEGORIES[inc.category] || inc.category_label || inc.category;
             return `<tr style="${hl}">
-              <td><b>${escH(inc.crane_id)}</b>${inc.ongoing ? '<div><span class="badge red">Đang dừng</span></div>' : ''}</td>
-              <td style="white-space:normal;min-width:190px;"><b>${escH(inc.category_label)}</b><div style="font-size:11px;margin-top:2px;">${escH(inc.reason)}</div></td>
+              <td><div>${typeTag} <b>${escH(inc.crane_id)}</b></div>${inc.ongoing ? '<div style="margin-top:2px;"><span class="badge red">Đang dừng</span></div>' : ''}</td>
+              <td style="white-space:normal;min-width:185px;"><b>${escH(catLbl)}</b><div style="font-size:11px;margin-top:2px;">${escH(inc.reason)}</div></td>
               <td style="font-size:10.5px;">${fmtVnClockShort(inc.start_ms)} → ${inc.ongoing ? '<b style="color:var(--red);">Đang dừng</b>' : fmtVnClockShort(inc.end_ms)}<div style="color:var(--cyan);font-weight:700;">${escH(inc.shift_key)}</div></td>
               <td style="font-weight:900;color:var(--red);">${durMin}p</td>
               <td>
-                ${inc.ongoing ? `<button type="button" class="sm success" onclick="OpsShiftIncidentHub.resumeCraneFromPause('${escH(inc.crane_id)}')">▶ Chạy lại</button> ` : ''}
+                ${inc.ongoing ? (isTr
+                  ? `<button type="button" class="sm success" onclick="OpsShiftIncidentHub.resumeTruckIncident('${escH(inc.id)}')">▶ Chạy lại</button> `
+                  : `<button type="button" class="sm success" onclick="OpsShiftIncidentHub.resumeCraneFromPause('${escH(inc.crane_id)}')">▶ Chạy lại</button> `) : ''}
                 ${isAdm ? `<button type="button" class="sm" style="color:var(--red);" onclick="OpsShiftIncidentHub.deleteIncident('${escH(inc.id)}')">🗑</button>` : ''}
               </td>
             </tr>`;
@@ -9510,22 +9664,20 @@ const OpsShiftIncidentHub = (function () {
       </table>`;
   }
 
-  function openStopIncidentModal(craneId = '') {
+  function openStopIncidentModal(equipId = '', kind = 'CRANE') {
     if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) {
-      alert('⛔ Tài khoản VIEWER chỉ có quyền xem, không thể báo dừng sự cố cẩu.');
+      alert('⛔ Tài khoản VIEWER chỉ có quyền xem, không thể báo dừng phương tiện.');
       return;
     }
-    const cid = String(craneId || '').trim().toUpperCase();
-    const dl = document.getElementById('incModalCraneDatalist');
-    if (dl) {
-      const ids = Array.from(new Set([
-        ...(state.cranes || []).map(c => c.id),
-        ...(state.liveJobs || []).map(j => String(j.crane || '').trim().toUpperCase())
-      ])).filter(Boolean).sort();
-      dl.innerHTML = ids.map(id => `<option value="${id}"></option>`).join('');
-    }
-    const inpC = document.getElementById('incModalCraneId');
-    if (inpC) inpC.value = cid || (state.cranes.find(c => c.active)?.id || '');
+    const cid = String(equipId || '').trim().toUpperCase();
+    const effKind = String(kind || '').toUpperCase() === 'TRUCK' ? 'TRUCK' : 'CRANE';
+    const vslName = String(document.getElementById('cfgVesselName')?.value || state?.vesselSessionMetaMap?.[state?.sessionId]?.vessel_name || state?.sessionId || 'Tàu hiện tại').replace(/_/g, ' ').trim();
+    const vslBerth = (typeof getEffectiveBerth === 'function' ? getEffectiveBerth(state) : '') || '';
+    const vBadge = document.getElementById('incModalVesselBadge');
+    if (vBadge) vBadge.textContent = `🚢 ${vslName}${vslBerth ? ` · ${vslBerth}` : ''}`;
+
+    setModalEquipKind(effKind, cid);
+
     const inpS = document.getElementById('incModalStartAt');
     if (inpS) inpS.value = toVnDateTimeLocalValue(Date.now());
     const inpE = document.getElementById('incModalEndAt');
@@ -9533,7 +9685,7 @@ const OpsShiftIncidentHub = (function () {
     const inpR = document.getElementById('incModalReason');
     if (inpR) inpR.value = '';
     const titleEl = document.getElementById('craneIncModalTitle');
-    if (titleEl) titleEl.textContent = cid ? `🛑 Báo Dừng sự cố thiết bị ${cid} & Đồng bộ Kho` : '🛑 Báo Dừng cẩu do Sự cố & Đồng bộ Lý do Nghỉ cẩu';
+    if (titleEl) titleEl.textContent = cid ? `🛑 Báo Dừng phương tiện ${cid} · ${vslName}` : `🛑 Báo Dừng phương tiện (QC / Xe VC) · ${vslName}`;
     renderIncidentModalList(cid);
     const modal = document.getElementById('craneIncidentModal');
     if (modal) modal.classList.add('open');
@@ -9541,17 +9693,19 @@ const OpsShiftIncidentHub = (function () {
   }
 
   async function submitStopIncidentModal() {
+    const equipKind = (document.getElementById('incModalEquipKind')?.value || 'CRANE').toUpperCase();
+    const isTruck = equipKind === 'TRUCK';
     const cid = (document.getElementById('incModalCraneId')?.value || '').trim().toUpperCase();
-    const cat = document.getElementById('incModalCategory')?.value || 'SU_CO_KY_THUAT';
+    const cat = document.getElementById('incModalCategory')?.value || (isTruck ? 'XE_HONG_KY_THUAT' : 'SU_CO_KY_THUAT');
     const reason = (document.getElementById('incModalReason')?.value || '').trim();
     const startMs = fromVnDateTimeLocalValue(document.getElementById('incModalStartAt')?.value) || Date.now();
     const endMs = fromVnDateTimeLocalValue(document.getElementById('incModalEndAt')?.value);
-    if (!cid) { alert('Vui lòng chọn/nhập mã thiết bị cẩu (VD: QC12, TK07).'); return; }
-    if (!reason) { alert('Vui lòng nhập chi tiết lý do sự cố dừng cẩu.'); return; }
+    if (!cid) { alert(isTruck ? 'Vui lòng chọn/nhập số xe vận chuyển (VD: TV08, 15C-12345).' : 'Vui lòng chọn/nhập mã thiết bị cẩu (VD: QC12, TK07).'); return; }
+    if (!reason) { alert('Vui lòng nhập chi tiết lý do báo dừng phương tiện.'); return; }
     if (endMs && endMs <= startMs) { alert('Thời điểm hoạt động lại phải lớn hơn thời điểm bắt đầu dừng.'); return; }
 
     const okAuth = (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.requireAuth)
-      ? await AdminPinGuard.requireAuth(`ghi nhận sự cố dừng cẩu ${cid}`, 'EDIT_VESSEL')
+      ? await AdminPinGuard.requireAuth(`ghi nhận báo dừng ${isTruck ? 'xe vận chuyển' : 'cẩu'} ${cid}`, 'EDIT_VESSEL')
       : true;
     if (!okAuth) return;
 
@@ -9560,13 +9714,15 @@ const OpsShiftIncidentHub = (function () {
     try {
       const sbk = formatVn4ShiftBucket(startMs);
       const actor = (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.getActorTag) ? AdminPinGuard.getActorTag() : 'ADMIN';
-      const incId = `inc_${cid}_${Date.now()}`;
-      const baseSnap = getCraneLiveBaseline(cid, state);
+      const incId = `${isTruck ? 'trk' : 'inc'}_${cid}_${Date.now()}`;
+      const catLabel = isTruck ? (TRUCK_INCIDENT_CATEGORIES[cat] || cat) : (INCIDENT_CATEGORIES[cat] || cat);
+      const baseSnap = isTruck ? { count: 0, lastMoveMs: 0 } : getCraneLiveBaseline(cid, state);
       const newInc = {
         id: incId,
+        equip_type: isTruck ? 'TRUCK' : 'CRANE',
         crane_id: cid,
         category: cat,
-        category_label: INCIDENT_CATEGORIES[cat] || cat,
+        category_label: catLabel,
         reason,
         start_at: new Date(startMs).toISOString(),
         end_at: endMs ? new Date(endMs).toISOString() : '',
@@ -9574,7 +9730,7 @@ const OpsShiftIncidentHub = (function () {
         end_ms: endMs || 0,
         duration_min: endMs ? Math.max(1, Math.round((endMs - startMs) / 60000)) : 0,
         ongoing: !endMs,
-        auto_resume_on_move: !endMs,
+        auto_resume_on_move: !isTruck && !endMs,
         baseline_c_count: baseSnap.count,
         baseline_last_move_ms: baseSnap.lastMoveMs,
         shift_key: sbk.key,
@@ -9584,28 +9740,59 @@ const OpsShiftIncidentHub = (function () {
         updated_at: new Date().toISOString()
       };
       if (!state.opsAnnotations) state.opsAnnotations = createEmptyAnnotations();
-      state.opsAnnotations.crane_incidents = normalizeIncidents([...(state.opsAnnotations.crane_incidents || []), newInc]);
 
-      const craneObj = (state.cranes || []).find(c => c.id === cid);
-      if (craneObj && !endMs) {
-        craneObj.paused = true;
-        craneObj.pauseStart = startMs;
-        craneObj.pauseIncidentId = incId;
-        craneObj.pauseReason = `[${newInc.category_label}] ${reason}`;
-        if (typeof saveCraneAndVesselConfigPersist === 'function') saveCraneAndVesselConfigPersist(false, true);
+      if (isTruck) {
+        state.opsAnnotations.truck_incidents = normalizeIncidents([...(state.opsAnnotations.truck_incidents || []), newInc]).map(x => ({ ...x, equip_type: 'TRUCK' }));
+        if (typeof ShiftHistoryManager !== 'undefined') {
+          ShiftHistoryManager.logAction('DỪNG XE VC', `Báo dừng xe ${cid} [${catLabel}]: ${reason}${endMs ? ` (${newInc.duration_min}p)` : ' (Đang dừng)'}`);
+        }
+        await persistAll(state.sessionId, 'TRUCK_INCIDENT_STOP');
+        renderIncidentModalList(cid);
+        if (typeof toast === 'function') toast(`🛑 Đã ghi nhận dừng xe vận chuyển ${cid} & đồng bộ Nhật ký ca + Kho!`, 'ok');
+      } else {
+        state.opsAnnotations.crane_incidents = normalizeIncidents([...(state.opsAnnotations.crane_incidents || []), newInc]);
+        const craneObj = (state.cranes || []).find(c => c.id === cid);
+        if (craneObj && !endMs) {
+          craneObj.paused = true;
+          craneObj.pauseStart = startMs;
+          craneObj.pauseIncidentId = incId;
+          craneObj.pauseReason = `[${newInc.category_label}] ${reason}`;
+          if (typeof saveCraneAndVesselConfigPersist === 'function') saveCraneAndVesselConfigPersist(false, true);
+        }
+        if (typeof ShiftHistoryManager !== 'undefined') {
+          ShiftHistoryManager.logAction('SỰ CỐ CẨU', `Báo dừng sự cố ${cid} [${newInc.category_label}]: ${reason}${endMs ? ` (${newInc.duration_min}p)` : ' (Đang dừng)'}`);
+        }
+        await persistAll(state.sessionId, 'CRANE_INCIDENT_STOP');
+        renderIncidentModalList(cid);
+        if (typeof toast === 'function') toast(`🛑 Đã ghi nhận sự cố cẩu ${cid} & đồng bộ vào Lý do nghỉ cẩu + Kho!`, 'ok');
       }
-      if (typeof ShiftHistoryManager !== 'undefined') {
-        ShiftHistoryManager.logAction('SỰ CỐ CẨU', `Báo dừng sự cố ${cid} [${newInc.category_label}]: ${reason}${endMs ? ` (${newInc.duration_min}p)` : ' (Đang dừng)'}`);
-      }
-      await persistAll(state.sessionId, 'CRANE_INCIDENT_STOP');
-      renderIncidentModalList(cid);
-      if (typeof toast === 'function') toast(`🛑 Đã ghi nhận sự cố cẩu ${cid} & đồng bộ vào Lý do nghỉ cẩu + Kho!`, 'ok');
       closeModal('craneIncidentModal');
     } catch (e) {
-      alert('❌ Lỗi lưu sự cố dừng cẩu: ' + e.message);
+      alert('❌ Lỗi lưu báo dừng phương tiện: ' + e.message);
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '🛑 Xác nhận Dừng sự cố & Đồng bộ Kho'; }
     }
+  }
+
+  async function resumeTruckIncident(incId) {
+    const nowMs = Date.now();
+    const list = state.opsAnnotations?.truck_incidents || [];
+    const target = list.find(x => x.id === incId);
+    if (!target) return;
+    const effEndMs = Math.max(nowMs, (target.start_ms || nowMs) + 60000);
+    const durMin = Math.max(1, Math.round((effEndMs - (target.start_ms || nowMs)) / 60000));
+    const actor = (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.getActorTag) ? AdminPinGuard.getActorTag() : 'ADMIN';
+    state.opsAnnotations.truck_incidents = list.map(x =>
+      x.id === incId
+        ? { ...x, end_at: new Date(effEndMs).toISOString(), end_ms: effEndMs, duration_min: durMin, ongoing: false, updated_by: actor, updated_at: new Date().toISOString() }
+        : x
+    );
+    if (typeof ShiftHistoryManager !== 'undefined') {
+      ShiftHistoryManager.logAction('DỪNG XE VC', `Chốt xe ${target.crane_id} hoạt động lại (tổng dừng ${durMin}p)`);
+    }
+    await persistAll(state.sessionId, 'TRUCK_INCIDENT_RESUME');
+    renderIncidentModalList(target.crane_id);
+    if (typeof toast === 'function') toast(`▶ Đã chốt xe vận chuyển ${target.crane_id} chạy lại (${durMin}p)!`, 'ok');
   }
 
   async function resumeCraneFromPause(craneId) {
@@ -9651,6 +9838,7 @@ const OpsShiftIncidentHub = (function () {
     if (!confirm('Xóa sự cố dừng cẩu này khỏi tàu & Kho dữ liệu?')) return;
     const target = (state.opsAnnotations?.crane_incidents || []).find(x => x.id === incId);
     state.opsAnnotations.crane_incidents = (state.opsAnnotations?.crane_incidents || []).filter(x => x.id !== incId);
+    state.opsAnnotations.truck_incidents = (state.opsAnnotations?.truck_incidents || []).filter(x => x.id !== incId);
     if (target) {
       const cObj = (state.cranes || []).find(c => c.id === target.crane_id && c.pauseIncidentId === incId);
       if (cObj) { cObj.paused = false; cObj.pauseStart = null; cObj.pauseIncidentId = ''; cObj.pauseReason = ''; }
@@ -9920,6 +10108,9 @@ const OpsShiftIncidentHub = (function () {
   return {
     FIXED_4_SHIFTS,
     INCIDENT_CATEGORIES,
+    TRUCK_INCIDENT_CATEGORIES,
+    setModalEquipKind,
+    resumeTruckIncident,
     parseAnyTimeMs,
     formatVn4ShiftBucket,
     splitIntervalAcross4Shifts,
@@ -34956,10 +35147,60 @@ const hold3dControllers = { inline: null, modal: null };
 
 function ensureHold3DControllers() {
   if (!hold3dControllers.inline && document.getElementById('inline3dCanvas')) {
-    hold3dControllers.inline = new Hold3DCanvasController('inline');
+    function updateHold3DFilterSummaryLabels() {
+  const h = state.hold3d || {};
+  const cargoMap = { MIXED: 'Hỗn hợp', IMPORT_ONLY: 'Chỉ Nhập', EXPORT_ONLY: 'Chỉ Xuất' };
+  const colorMap = { POD: 'Màu Cảng', WEIGHT: 'Màu Tấn' };
+  const zoneMap = { ALL: 'Cả Boong & Hầm', HOLD: 'Dưới hầm', DECK: 'Trên boong' };
+  const parts = [
+    cargoMap[h.cargoMode] || 'Hỗn hợp',
+    colorMap[h.colorMode] || 'Màu Cảng',
+    zoneMap[h.zoneFilter] || 'Cả Boong & Hầm'
+  ];
+  if (h.bayFilter && h.bayFilter !== 'ALL') parts.push('Bay ' + h.bayFilter);
+  if (Array.isArray(h.podFilters) && h.podFilters.length) parts.push('POD:' + h.podFilters.join(','));
+  if (h.showRob) parts.push('ROB');
+  const txt = '🎛️ Bộ lọc 3D: ' + parts.join(' · ');
+  ['inline3dFilterSummary', 'modal3dFilterSummary'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+}
+
+function toggleHold3DFilterDrawer(prefix = 'inline', forceState = null) {
+  const drawer = document.getElementById(prefix === 'modal' ? 'modal3dFilterDrawer' : 'inline3dFilterDrawer');
+  const btn = document.getElementById(prefix === 'modal' ? 'btnToggleModal3dFilters' : 'btnToggleInline3dFilters');
+  if (!drawer) return;
+  const nextCollapsed = (forceState !== null) ? Boolean(forceState) : !drawer.classList.contains('is-collapsed');
+  drawer.classList.toggle('is-collapsed', nextCollapsed);
+  if (prefix === 'inline') {
+    const panel = document.getElementById('panel-hold-3d');
+    if (panel) panel.classList.toggle('h3d-filters-collapsed', nextCollapsed);
+  }
+  if (btn) btn.textContent = nextCollapsed ? '▼ Mở bộ lọc' : '▲ Thu gọn bộ lọc';
+  updateHold3DFilterSummaryLabels();
+  try {
+    const ctrl = hold3dControllers[prefix];
+    if (ctrl && typeof ctrl.render === 'function') {
+      requestAnimationFrame(() => ctrl.render());
+      setTimeout(() => ctrl.render(), 140);
+    }
+  } catch (_) {}
+}
+window.toggleHold3DFilterDrawer = toggleHold3DFilterDrawer;
+window.updateHold3DFilterSummaryLabels = updateHold3DFilterSummaryLabels;
+
+hold3dControllers.inline = new Hold3DCanvasController('inline');
   }
   if (!hold3dControllers.modal && document.getElementById('modal3dCanvas')) {
     hold3dControllers.modal = new Hold3DCanvasController('modal');
+// Trên điện thoại mặc định thu gọn dải bộ lọc 3D để khung 3D to và thấy ngay!
+if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+  setTimeout(() => {
+    toggleHold3DFilterDrawer('inline', true);
+    toggleHold3DFilterDrawer('modal', true);
+  }, 120);
+}
   }
 }
 
@@ -35517,6 +35758,7 @@ function resizeAndRenderHold3D(prefix = 'inline') {
 }
 
 function onHold3DControlChange(key, value) {
+  setTimeout(() => { if (typeof updateHold3DFilterSummaryLabels === 'function') updateHold3DFilterSummaryLabels(); }, 30);
   if (key === 'holdNo') {
     const n = parseInt(value, 10) || 1;
     state.hold3d.holdNo = n;
@@ -39435,8 +39677,11 @@ if (document.readyState === 'loading') {
     const mEl = document.getElementById('vpaMonthSel');
     const vEl = document.getElementById('vpaVesselSel');
 
-    let targetYear = overrideYear !== null ? overrideYear : (_vpaDefaultApplied ? (yEl?.value || 'ALL') : curYear);
-    let targetMonth = overrideMonth !== null ? overrideMonth : (_vpaDefaultApplied ? (mEl?.value || 'ALL') : curMonth);
+    const dataMonths = Array.from(new Set(list.map(x => String(x.call_month)).filter(m => /^\d{4}-\d{2}$/.test(m)))).sort((a, b) => b.localeCompare(a));
+    const latestMonthDef = dataMonths.length ? dataMonths[0] : curMonth;
+    const latestYearDef = latestMonthDef.slice(0, 4);
+    let targetYear = overrideYear !== null ? overrideYear : (_vpaDefaultApplied ? (yEl?.value || 'ALL') : latestYearDef);
+    let targetMonth = overrideMonth !== null ? overrideMonth : (_vpaDefaultApplied ? (mEl?.value || 'ALL') : latestMonthDef);
     _vpaDefaultApplied = true;
 
     if (yEl) {
@@ -39708,23 +39953,94 @@ if (document.readyState === 'loading') {
     </tr>`;
   }
 
-  // Quét toàn bộ tàu đã đạt 100% trên Cloud (không cần mở từng tàu) + tự động gộp sạch dòng trùng lặp & dòng 0 moves rác
+  function readActiveArchiveFilterSpec() {
+    const q = (document.getElementById('vpaSearchInp')?.value || '').trim().toUpperCase();
+    const yearF = document.getElementById('vpaYearSel')?.value || 'ALL';
+    const monthF = document.getElementById('vpaMonthSel')?.value || 'ALL';
+    const vesselF = document.getElementById('vpaVesselSel')?.value || 'ALL';
+    const statusF = document.getElementById('vpaStatusSel')?.value || 'ALL';
+    const fromD = (document.getElementById('vpaFromDate')?.value || '').trim();
+    const toD = (document.getElementById('vpaToDate')?.value || '').trim();
+    const parts = [];
+    if (monthF !== 'ALL') parts.push(`Tháng ${monthF.slice(5, 7)}/${monthF.slice(0, 4)}`);
+    else if (yearF !== 'ALL') parts.push(`Năm ${yearF}`);
+    else parts.push('Tất cả thời gian');
+    if (vesselF !== 'ALL') parts.push(`Tàu ${vesselF}`);
+    if (fromD || toD) parts.push(`${fromD || '...'} → ${toD || '...'}`);
+    if (q) parts.push(`"${q}"`);
+    return { q, yearF, monthF, vesselF, statusF, fromD, toD, label: parts.join(' · ') };
+  }
+
+  function itemMatchesActiveFilter(meta, flt) {
+    if (!meta || !flt) return true;
+    const cDate = String(meta.call_date || '').trim();
+    const cMonth = String(meta.call_month || (cDate ? cDate.slice(0, 7) : '')).trim();
+    const cYear = String(meta.call_year || (cMonth ? cMonth.slice(0, 4) : '')).trim();
+    const vName = String(meta.vessel_name || '').trim().toUpperCase();
+    if (flt.yearF !== 'ALL' && cYear && cYear !== flt.yearF) return false;
+    if (flt.monthF !== 'ALL' && cMonth && cMonth !== flt.monthF) return false;
+    if (flt.vesselF !== 'ALL' && vName && vName !== flt.vesselF) return false;
+    if (flt.fromD && cDate && cDate < flt.fromD) return false;
+    if (flt.toD && cDate && cDate > flt.toD) return false;
+    if (flt.q) {
+      const hay = `${vName} ${meta.voyage || ''} ${cDate} ${meta.berth || ''} ${meta.archive_id || ''} ${meta.session_id || ''}`.toUpperCase();
+      if (!hay.includes(flt.q)) return false;
+    }
+    return true;
+  }
+
+  function sessionMatchesActiveFilter(sRow, cRow, flt) {
+    if (!sRow || !flt) return true;
+    const ss = (sRow.stats_summary && typeof sRow.stats_summary === 'object') ? sRow.stats_summary : {};
+    const vName = String(sRow.vessel_name || sRow.session_id || '').replace(/_/g, ' ').trim().toUpperCase();
+    const dateCandidates = [
+      ss.callDate,
+      ss.firstDoneCAt,
+      ss.lastDoneCAt,
+      ss.scheduledEtb,
+      ss.etdAt,
+      cRow?.updated_at,
+      sRow.updated_at
+    ].filter(Boolean);
+    let isoDate = '';
+    for (const rawD of dateCandidates) {
+      const str = String(rawD).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) { isoDate = str.slice(0, 10); break; }
+      const d = Date.parse(str);
+      if (Number.isFinite(d) && d > 0) {
+        isoDate = new Date(d + 7 * 3600000).toISOString().slice(0, 10);
+        break;
+      }
+    }
+    return itemMatchesActiveFilter({
+      session_id: sRow.session_id,
+      vessel_name: vName,
+      voyage: sRow.voyage || ss.omVoyageSeq || ss.scheduleVoyage || '',
+      berth: sRow.berth || '',
+      call_date: isoDate,
+      call_month: isoDate ? isoDate.slice(0, 7) : '',
+      call_year: isoDate ? isoDate.slice(0, 4) : ''
+    }, flt);
+  }
+
+  // Quét tàu đã đạt 100% trên Cloud CHỈ TRONG BỘ LỌC HIỆN TẠI (tránh quét toàn bộ kho quá lâu!) + gộp sạch dòng trùng
   async function syncAllCompletedVessels() {
     if (typeof AdminPinGuard !== 'undefined' && AdminPinGuard.isViewer && AdminPinGuard.isViewer()) {
       alert('🔒 Tài khoản VIEWER không có quyền đồng bộ / chỉnh sửa Kho thống kê.');
       return;
     }
+    const flt = readActiveArchiveFilterSpec();
     const btn = document.getElementById('btnVpaSyncAll100');
     const body = document.getElementById('vpaModalBody');
     const origText = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gom tàu 100%...'; }
-    if (body) body.innerHTML = '<div style="padding:18px;text-align:center;font-weight:700;">⏳ Đang quét toàn bộ tàu đạt 100% trên Cloud, chốt vào Kho &amp; gộp sạch dòng trùng...</div>';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gom kỳ lọc...'; }
+    if (body) body.innerHTML = `<div style="padding:18px;text-align:center;font-weight:700;">⏳ Đang quét chốt tàu 100% theo bộ lọc hiện tại (<b>${escHtml(flt.label)}</b>)...</div>`;
 
     try {
       const headers = { apikey: APP_CONFIG.SUPABASE_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_KEY}`, 'Cache-Control': 'no-cache' };
       const [sessRes, cmdRes, rawIdx] = await Promise.all([
-        sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, length_m, beam_m, deck_tier_min, stats_summary').limit(80),
-        sb.from('bot_commands').select('session_id, status, vessel_code, vessel_seq, last_stats').limit(100),
+        sb.from('vessel_sessions').select('session_id, vessel_name, voyage, berth, length_m, beam_m, deck_tier_min, stats_summary, updated_at').limit(80),
+        sb.from('bot_commands').select('session_id, status, vessel_code, vessel_seq, last_stats, updated_at').limit(100),
         fetch(`${APP_CONFIG.SUPABASE_URL}/storage/v1/object/${APP_CONFIG.BUCKET_NAME}/${ARCHIVE_INDEX_PATH}?t=${Date.now()}`, { cache: 'no-store', headers })
           .then(r => r.ok ? r.json() : []).catch(() => [])
       ]);
@@ -39737,6 +40053,7 @@ if (document.readyState === 'loading') {
 
       const sessions = Array.isArray(sessRes?.data) ? sessRes.data : [];
       const cmdMap = new Map((Array.isArray(cmdRes?.data) ? cmdRes.data : []).map(c => [c.session_id, c]));
+      const touchedMonthsSet = new Set();
 
       let syncedCount = 0;
       const syncedNames = [];
@@ -39745,6 +40062,7 @@ if (document.readyState === 'loading') {
         const sid = String(sRow?.session_id || '').trim();
         if (!sid) continue;
         const cRow = cmdMap.get(sid) || null;
+        if (!sessionMatchesActiveFilter(sRow, cRow, flt)) continue;
         const cmdStatusUp = String(cRow?.status || '').toUpperCase();
         const isCmd100 = cmdStatusUp === 'COMPLETED_100';
         // v13.56: Không bao giờ chốt oan 100% tàu đang RUNNING/START hoặc last_stats.pct < 100!
@@ -39825,14 +40143,16 @@ if (document.readyState === 'loading') {
         });
         if (res && res.ok && res.record) {
           syncedCount++;
+          if (res.record.call_month) touchedMonthsSet.add(res.record.call_month);
           syncedNames.push(`${res.record.vessel_name}${res.record.voyage ? ' (' + res.record.voyage + ')' : ''}: ${res.record.total_moves} moves`);
         }
       }
 
-      // Nâng cấp thêm các tàu cũ trong Kho chưa có dữ liệu 4 Ca / Phân tích Cẩu-Xe (ngay cả khi session đã xóa, miễn còn _jobs.json hoặc hourly_timeline)
+      // Chỉ nâng cấp các tàu trong KỲ LỌC HIỆN TẠI chưa có dữ liệu 4 Ca / Phân tích Cẩu-Xe (không quét toàn bộ lịch sử nhiều năm!)
       let upgradedOldCount = 0;
       for (const oldMeta of cleanedBefore) {
         if (!oldMeta || Number(oldMeta.shifts_count || 0) > 0) continue;
+        if (!itemMatchesActiveFilter(oldMeta, flt)) continue;
         try {
           let fullOld = await loadFullRecord(oldMeta.archive_id || oldMeta.session_id);
           if (!fullOld) continue;
@@ -39856,6 +40176,7 @@ if (document.readyState === 'loading') {
                 { upsert: true, contentType: 'application/json' }
               ).catch(() => {});
               await upsertIndexFile(ARCHIVE_INDEX_PATH, makeIndexEntry(saveObj), 5000);
+              if (saveObj.call_month) touchedMonthsSet.add(saveObj.call_month);
               upgradedOldCount++;
             }
           }
@@ -39870,9 +40191,11 @@ if (document.readyState === 'loading') {
         { upsert: true, contentType: 'application/json' }
       );
 
+      if (flt.monthF !== 'ALL') touchedMonthsSet.add(flt.monthF);
       const byMo = new Map();
       freshAll.forEach(item => {
         if (!item.call_month || !item.call_year) return;
+        if (touchedMonthsSet.size > 0 && !touchedMonthsSet.has(item.call_month) && beforeRawCount === cleanedBefore.length) return;
         if (!byMo.has(item.call_month)) byMo.set(item.call_month, []);
         byMo.get(item.call_month).push(item);
       });
@@ -39908,11 +40231,11 @@ if (document.readyState === 'loading') {
       window.VesselAnalyticsArchiver.renderModalList();
 
       const msgLines = [
-        '✅ Hoàn tất đồng bộ Kho Thống kê!',
+        `✅ Hoàn tất đồng bộ Kho theo bộ lọc (${flt.label})!`,
         `• Đã chốt thêm / cập nhật lên 100%: ${syncedCount} chuyến tàu${syncedNames.length ? ' (' + syncedNames.join(', ') + ')' : ''}`,
-        ...(upgradedOldCount > 0 ? [`• Đã tái tạo & nâng cấp Phân tích Cẩu/Xe/4 Ca cho: ${upgradedOldCount} tàu cũ trong Kho`] : []),
+        ...(upgradedOldCount > 0 ? [`• Đã nâng cấp Phân tích Cẩu/Xe/4 Ca trong kỳ lọc: ${upgradedOldCount} chuyến`] : []),
         `• Đã gộp sạch dòng trùng lặp & dòng 0 moves rác: ${removedDups} bản ghi`,
-        `• Tổng số chuyến chuẩn hiện có trong Kho: ${freshAll.length} chuyến`
+        `• Tổng số chuyến chuẩn toàn Kho: ${freshAll.length} chuyến`
       ];
       alert(msgLines.join('\n'));
     } catch (err) {
@@ -40272,9 +40595,11 @@ if (document.readyState === 'loading') {
         const touchedMonths = new Set();
         const detailPatches = [];
 
+        const bpActiveFlt = !silent ? readActiveArchiveFilterSpec() : null;
         for (let i = 0; i < idxArr.length; i++) {
           const ar = idxArr[i];
           if (!ar || !ar.vessel_name) continue;
+          if (bpActiveFlt && !itemMatchesActiveFilter(ar, bpActiveFlt)) continue;
           const hasAtbWait = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)) && ar.readiness_source !== 'ETB_FALLBACK');
           const missingTimes = !ar.atb_at || !ar.atd_at || !ar.etd_at || !ar.etb_at;
           const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
