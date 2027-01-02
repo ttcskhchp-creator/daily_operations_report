@@ -1081,7 +1081,7 @@ pre.schema-box {
   gap: 28px;
   white-space: nowrap;
   will-change: transform;
-  animation: tickerScroll 36s linear infinite;
+  animation: tickerScroll var(--ticker-dur, 54s) linear infinite;
 }
 .ticker-viewport:hover .ticker-track {
   animation-play-state: paused;
@@ -3619,7 +3619,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
   display: inline-block;
   padding-right: 18px;
   will-change: transform;
-  animation: btnMarqueeX 7.5s linear infinite;
+  animation: btnMarqueeX var(--mq-dur, 13s) linear infinite alternate;
 }
 .btn-mq-host:hover .btn-mq-inner {
   animation-play-state: paused;
@@ -4310,7 +4310,7 @@ button.primary,.topbar-btn-group button.primary{background:var(--cyan) !importan
 .chp-mq-btn { position: relative; overflow: hidden !important; text-overflow: clip !important; }
 .chp-mq-inner { display: inline-block; white-space: nowrap; will-change: transform; }
 .chp-mq-btn.is-overflow .chp-mq-inner {
-  animation: chpBtnMarquee2 6.5s linear infinite alternate;
+  animation: chpBtnMarquee2 var(--mq-dur, 12s) linear infinite alternate;
 }
 @keyframes chpBtnMarquee2 {
   0%, 18% { transform: translateX(0); }
@@ -29251,8 +29251,13 @@ function renderOpsCockpitAndTicker(pool) {
     const displayItems = tickerRecs.length ? tickerRecs : [{ severity: 'ok', title: '✅ Toàn tàu đang khai thác ổn định — Nhấn vào đây để mở Hộp thư & Nhật ký bàn giao ca.' }];
     const renderSpan = it => `<span class="ticker-item"><span class="ticker-dot ${it.severity}"></span>${it.title}</span>`;
     const half = displayItems.map(renderSpan).join('');
-    // Nhân đôi nội dung để vòng chạy marquee nối liền mạch không bị khoảng trống
+    // Nhân đôi nội dung để vòng chạy marquee nối liền mạch & tính tốc độ ổn định ~20 px/giây (dễ đọc kể cả khi có nhiều cảnh báo)
     track.innerHTML = half + half;
+    requestAnimationFrame(() => {
+      const halfW = Math.max(300, (track.scrollWidth || 800) / 2);
+      const durSec = Math.max(26, Math.min(260, halfW / 20)).toFixed(1) + 's';
+      track.style.setProperty('--ticker-dur', durSec);
+    });
   }
 }
 
@@ -37922,7 +37927,8 @@ function scheduleButtonMarqueeScan() {
       const overflow = btn.scrollWidth - btn.clientWidth;
       if (overflow > 4 && btn.clientWidth > 20) {
         btn.classList.add('btn-mq-host');
-        btn.innerHTML = `<span class="btn-mq-inner" style="--mq-shift:-${overflow + 14}px;">${rawText}</span>`;
+        const bDur = Math.max(10, Math.min(30, 4 + (overflow + 14) / 14)).toFixed(1);
+        btn.innerHTML = `<span class="btn-mq-inner" style="--mq-shift:-${overflow + 14}px;--mq-dur:${bDur}s;">${rawText}</span>`;
       }
     });
   }, 120);
@@ -45632,6 +45638,7 @@ window.EquipTruckAnalyticsEngine = EquipTruckAnalyticsEngine;
       if (diff > 6) {
         btn.classList.add('is-overflow');
         btn.style.setProperty('--mq-shift', `-${diff}px`);
+        btn.style.setProperty('--mq-dur', `${Math.max(10, Math.min(30, 4 + diff / 14)).toFixed(1)}s`);
       } else {
         btn.classList.remove('is-overflow');
       }
@@ -50007,7 +50014,13 @@ html, body { max-width: 100%; }
   :where(.btn,.sm,.chp-more-btn,.chp-more-item,.nav-tab,.hub-nav-btn,.side-item) { touch-action: manipulation; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  *:not(.hub-mq-track):not(.kpi-r-track):not(.sw-ticker-track):not(.sw-live-dot):not(.alert-ticker-content):not(.ticker-track):not(.btn-mq-inner):not(.chp-mq-inner):not(.v12-ticker-track):not(.v16-mq-track):not(.chp-ft-mq-track):not(.mq),
+  *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 </style>
 
